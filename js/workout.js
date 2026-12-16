@@ -230,13 +230,12 @@ function abot() {
 }
 function viewActive() {
   const a = S.active, curI = activePos().i, n = a.exercises.filter(e => e.sets.every(s => s.done)).length;
-  return `${sleepWarn()}${a.deload ? `<div class="deload-line">${ic('drop')} Tuần giảm tải: ít hiệp hơn, tạ ~90%, đừng cố phá kỷ lục</div>` : a.wF ? `<div class="deload-line">${ic('drop')} Buổi nhẹ theo trạng thái hôm nay: ít hiệp hơn, tạ ~${Math.round(a.wF * 100)}%</div>` : ''}${a.quick ? `<div class="deload-line" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)">${ic('clock')} Buổi nhanh ~30 phút: chỉ giữ bài chính</div>` : ''}${heroCard()}
-    <div class="ec-head"><span>Bài tập <b>${n}/${a.exercises.length}</b></span><span class="grow"></span>
+  return `<div class="act-l">${sleepWarn()}${a.deload ? `<div class="deload-line">${ic('drop')} Tuần giảm tải: ít hiệp hơn, tạ ~90%, đừng cố phá kỷ lục</div>` : a.wF ? `<div class="deload-line">${ic('drop')} Buổi nhẹ theo trạng thái hôm nay: ít hiệp hơn, tạ ~${Math.round(a.wF * 100)}%</div>` : ''}${a.quick ? `<div class="deload-line" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)">${ic('clock')} Buổi nhanh ~30 phút: chỉ giữ bài chính</div>` : ''}${heroCard()}${abot()}</div>
+    <div class="act-r"><div class="ec-head"><span>Bài tập <b>${n}/${a.exercises.length}</b></span><span class="grow"></span>
       <button class="icon" data-act="exAll" aria-label="${exAllOpen ? 'Thu gọn' : 'Mở tất cả'}">${ic(exAllOpen ? 'minus' : 'grid')}</button>
       <button class="icon add" data-act="addExercise" aria-label="Thêm bài">${ic('plus')}</button></div>
     ${a.exercises.map((ex, i) => exCard2(ex, i, curI)).join('') || '<div class="empty">Thêm bài tập đầu tiên để bắt đầu</div>'}
-    <button class="text-btn" data-act="cancelWorkout">Hủy buổi tập</button>
-    ${abot()}`;
+    <button class="text-btn" data-act="cancelWorkout">Hủy buổi tập</button></div>`;
 }
 function openExMenu(i) {
   const a = S.active, ex = a.exercises[i];

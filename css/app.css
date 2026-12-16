@@ -564,3 +564,32 @@ body.on-active main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .queue-card{border:1px solid color-mix(in srgb,var(--warn) 50%,transparent)}.queue-card .qt-ic{color:var(--warn)}.queue-card small{display:block;font-size:12px;color:var(--muted)}.queue-card small.err{color:var(--danger)}
 .qthumbs{display:flex;gap:8px;overflow-x:auto;margin-top:10px}.qthumb{position:relative;flex:none;width:72px}.qthumb img{width:72px;height:72px;border-radius:10px;object-fit:cover;display:block}
 .qthumb span{display:block;font-size:11px;color:var(--muted);text-align:center;margin-top:2px}.qthumb .del{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center}
+
+/* ---------- Landscape phone: tab rail on the left, content in two columns ---------- */
+@media (orientation:landscape) and (max-height:600px){
+  :root{--rail:calc(78px + env(safe-area-inset-left))}
+  body{max-width:none;padding:0 env(safe-area-inset-right) calc(10px + env(safe-area-inset-bottom)) var(--rail)}
+  body.has-rest{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  header{padding:8px 18px 8px}
+  header h1{font-size:22px}
+  main{padding:4px 18px 20px;column-count:2;column-gap:16px}
+  main>*{break-inside:avoid}
+  main .section-h{break-after:avoid}
+  main>.seg:first-child,main>.daynav:first-child{column-span:all}
+  main:has(#libList){column-count:auto}
+  .pick-list{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .chips,.qmeals{margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+  nav#tabs{top:0;bottom:0;right:auto;width:var(--rail);max-width:none;margin:0;flex-direction:column;justify-content:center;gap:2px;border-top:0;border-right:1px solid var(--line);padding:env(safe-area-inset-top) 4px env(safe-area-inset-bottom) calc(4px + env(safe-area-inset-left))}
+  nav#tabs button{flex:none;height:62px}
+  #rest{left:auto;right:calc(12px + env(safe-area-inset-right));width:360px;bottom:calc(10px + env(safe-area-inset-bottom))}
+  .sheet-panel{max-width:620px;max-height:96vh;padding-left:20px;padding-right:20px}
+  /* active workout: controls stay on the left, the list scrolls on the right */
+  body.on-active main{column-count:auto;display:flex;gap:16px;align-items:flex-start;padding-bottom:20px}
+  .act-l{position:sticky;top:64px;flex:0 0 46%;max-height:calc(100vh - 72px);overflow:auto;scrollbar-width:none}
+  .act-l::-webkit-scrollbar{display:none}
+  .act-r{flex:1;min-width:0}
+  .act-l .hero2{margin-bottom:10px}
+  .act-l .h2-img{aspect-ratio:auto;height:min(42vh,190px)}
+  .act-l .abot{position:static;width:auto;margin:0;box-shadow:none}
+  .act-l:has(.abot[data-state=rest]) .hero2{display:none}
+}

@@ -224,6 +224,88 @@ const T = {
       if (realKey == null) w.localStorage.removeItem('gymlog.geminikey'); else w.localStorage.setItem('gymlog.geminikey', realKey);
     }
   },
+  'Ăn lại bữa cũ và bữa quen': () => {
+    const y = `dayStart(addDays(dayKey(), -1)) + 8 * 36e5`;
+    fresh(`S.food[addDays(dayKey(), -1)] = [{ id: 'b1', t: ${y}, name: 'Bánh mì trứng', g: 170, kcal: 400, p: 16, c: 50, f: 15, dish: 'Bánh mì trứng' }, { id: 'b2', t: ${y} + 6e5, name: 'Sữa đậu nành', g: 250, kcal: 130, p: 7, c: 15, f: 4 }]`);
+    const rec = ev(`recentMeals()`);
+    eq(rec.length, 1, 'có 1 bữa gần đây'); eq(rec[0].meal, 'Sáng');
+    ok(ev(`quickMealsRow()`).includes('Ăn lại Sáng hôm qua'), 'thẻ ăn lại hiện trên Thực đơn');
+    ev(`openRepeat('rec:' + recentMeals()[0].id); const cb = document.querySelector('[data-rep="1"]'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true }))`);
+    ok(ev(`document.querySelector('#repTot').textContent`).startsWith('400 kcal'), 'bỏ chọn sữa thì tổng còn 400');
+    ev(`favAdd()`); // prompt is stubbed to return '1'
+    eq(ev(`S.favMeals.length`), 1, 'lưu được bữa quen'); eq(ev(`S.favMeals[0].items.length`), 1);
+    ev(`repeatSave()`);
+    eq(ev(`(S.food[dayKey()] || []).map(f => f.name)`), ['Bánh mì trứng'], 'ghi lại đúng món đã chọn');
+    eq(ev(`S.food[dayKey()][0].src`), 'repeat');
+    ok(ev(`quickMealsRow()`).includes('data-id="fav:'), 'bữa quen hiện đầu hàng');
+  },
+  'Quét mã vạch: đọc mã, tra Open Food Facts, lưu sản phẩm': async () => {
+    fresh();
+    const w = frame.contentWindow, realFetch = w.fetch;
+    await ev(`loadZXing()`);
+    // draw a real EAN-13 and read it back with the same reader the camera uses
+    const ean = d => { // EAN-13 bars: start, 6 left digits (L/G by first digit), middle, 6 right digits, end
+      const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+      const R = L.map(b => [...b].map(x => x === '0' ? '1' : '0').join('')), G = R.map(b => [...b].reverse().join(''));
+      const par = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][+d[0]];
+      return '101' + [...d.slice(1, 7)].map((x, i) => (par[i] === 'L' ? L : G)[+x]).join('') + '01010' + [...d.slice(7)].map(x => R[+x]).join('') + '101';
+    };
+    const bits = ean('8934673123457'), c = document.createElement('canvas'); c.width = bits.length * 3 + 60; c.height = 160;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    [...bits].forEach((b, i) => { if (b === '1') g.fillRect(30 + i * 3, 20, 3, 120); });
+    const code = await ev(`zxNew().decodeFromImageUrl(${JSON.stringify(c.toDataURL())}).then(r => r.getText())`);
+    eq(code, '8934673123457', 'đọc được mã EAN-13');
+    let asked = 0;
+    w.fetch = async url => { if (/openfoodfacts/.test(url)) { asked++; return new w.Response(JSON.stringify(/8934673123457/.test(url)
+        ? { status: 1, product: { product_name: 'Sữa tươi ít đường', brands: 'Vinamilk', quantity: '180 ml', serving_quantity: 180, nutriments: { 'energy-kcal_100g': 61, proteins_100g: 3.1, carbohydrates_100g: 6.4, fat_100g: 2.5 } } }
+        : { status: 0 })); } return realFetch(url); };
+    try {
+      await ev(`lookupBarcode('8934673123457')`);
+      ok(ev(`$('#pdName').value`).includes('Sữa tươi ít đường'), 'tên sản phẩm');
+      eq(ev(`prodDraft.unit`), 'ml'); eq(ev(`prodDraft.g`), 180, 'mặc định 1 phần');
+      ev(`$('#pdG').value = '220'; $('#pdG').dispatchEvent(new Event('input', { bubbles: true }))`);
+      ok(ev(`$('#pdTot').textContent`).startsWith('134 kcal'), '220 ml = 134 kcal');
+      ev(`prodSave()`);
+      eq(ev(`Math.round(S.food[dayKey()][0].kcal)`), 134); eq(ev(`S.food[dayKey()][0].code`), '8934673123457');
+      // second scan: from the phone, no network call
+      await ev(`lookupBarcode('8934673123457')`);
+      eq(asked, 1, 'lần 2 không cần mạng'); eq(ev(`prodDraft.g`), 220, 'nhớ lượng lần trước'); ev(`closeSheet()`);
+      // unknown product: typed in from the label, remembered next time
+      await ev(`lookupBarcode('8930000000017')`);
+      ok(ev(`prodDraft.manual`), 'sản phẩm lạ thì nhập tay');
+      ev(`$('#pdName').value = 'Bánh quy bơ'; $('#pdK').value = '480'; $('#pdP').value = '6'; $('#pdG').value = '50'; prodSave()`);
+      eq(ev(`Math.round(S.food[dayKey()][1].kcal)`), 240);
+      eq(ev(`S.barcodes['8930000000017'].name`), 'Bánh quy bơ');
+    } finally { w.fetch = realFetch; }
+  },
+  'Hàng chờ: mất mạng thì giữ ảnh, có mạng tự tính': async () => {
+    fresh();
+    const w = frame.contentWindow, realFetch = w.fetch, realKey = w.localStorage.getItem('gymlog.geminikey');
+    const setOnline = v => Object.defineProperty(w.navigator, 'onLine', { get: () => v, configurable: true });
+    const MEAL = JSON.stringify({ isFood: true, note: 'Ổn', items: [{ name: 'Cơm gà', grams: 450, kcal: 700, protein: 35, carbs: 90, fat: 20 }] });
+    try {
+      setOnline(false);
+      ev(`const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').fillRect(0, 0, 32, 32);
+        mealDraft = { img: c.toDataURL('image/jpeg'), stage: 'note', hint: '', items: [] }; slot = { k: dayKey(), meal: 'Trưa', time: '12:15' }; renderMealSheet(); A.mealAnalyze()`);
+      eq(ev(`S.mealQueue.length`), 1, 'ảnh vào hàng chờ'); ok(ev(`$('#sheet').hidden`), 'đóng bảng');
+      ev(`tab = 'nutrition'; render()`); ok(ev(`$('#main').innerHTML`).includes('1 bữa chờ AI tính'), 'thẻ hàng chờ hiện');
+      await ev(`runMealQueue()`); eq(ev(`S.mealQueue.length`), 1, 'mất mạng thì chưa gửi');
+      // back online: the queue goes to the (fake) AI and lands in the log at the photo's meal time
+      setOnline(true); w.localStorage.setItem('gymlog.geminikey', 'AIza-test'); ev(`S.settings.ai = 'gemini'`);
+      w.fetch = async (url, opt) => { url = String(url);
+        if (/\/models\?/.test(url)) return new w.Response('{"models":[]}');
+        if (/generativelanguage/.test(url)) return new w.Response(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: MEAL }] }, finishReason: 'STOP' }] })}\n\n`);
+        return realFetch(url, opt); };
+      await ev(`runMealQueue()`);
+      eq(ev(`S.mealQueue.length`), 0, 'hàng chờ trống');
+      const f = ev(`S.food[dayKey()][0]`);
+      eq([f.name, f.kcal, ev(`hhmm(S.food[dayKey()][0].t)`)], ['Cơm gà', 700, '12:15'], 'món, kcal, giờ ăn');
+      ok(f.ph && ev(`!!S.photos[S.food[dayKey()][0].ph]`), 'giữ ảnh thu nhỏ');
+    } finally {
+      delete w.navigator.onLine; w.fetch = realFetch; ev(`lastAI = null; geminiAlts = null`);
+      if (realKey == null) w.localStorage.removeItem('gymlog.geminikey'); else w.localStorage.setItem('gymlog.geminikey', realKey);
+    }
+  },
 };
 
 (async () => {

@@ -21,7 +21,7 @@ async function aiFetch(url, opt, who) {
     if (e.name === 'AbortError') throw new Error(`${who} trả lời quá lâu (hơn 60 giây). Thử lại.`);
     await new Promise(r => setTimeout(r, 1200));
     try { return await once(); }
-    catch (e2) { throw new Error(`Không kết nối được tới ${who} (${e2.message}). Thử bật Wi-Fi hoặc tắt VPN/chặn quảng cáo rồi thử lại. Nếu vẫn lỗi: Thêm → Cài đặt → Thử kết nối.`); }
+    catch (e2) { throw Object.assign(new Error(`Không kết nối được tới ${who} (${e2.message}). Thử bật Wi-Fi hoặc tắt VPN/chặn quảng cáo rồi thử lại. Nếu vẫn lỗi: Thêm → Cài đặt → Thử kết nối.`), { offline: true }); }
   }
 }
 const askAI = o => aiProv() === 'gemini' ? askGemini(o) : askClaude(o);
@@ -123,7 +123,7 @@ async function gemStream(model, body, signal, onText) {
 const HEDGE_MS = { MINIMAL: 8000, LOW: 12000 };
 async function askGemini({ system, content, schema, think = 'MINIMAL', onPartial, media }) {
   if (!hasKey()) throw new Error('Chưa có API key Gemini. Vào Thêm → Cài đặt để nhập.');
-  if (!navigator.onLine) throw new Error('Không có mạng.');
+  if (!navigator.onLine) throw Object.assign(new Error('Không có mạng.'), { offline: true });
   const parts = content.map(c => c.image ? { inlineData: { mimeType: 'image/jpeg', data: c.image } } : { text: c.text });
   // thinkingLevel is for the main model; fallbacks use their own default thinking.
   // mediaResolution MEDIUM: about half the image tokens of the default, still sharp enough for food and body photos.
@@ -162,8 +162,8 @@ async function askGemini({ system, content, schema, think = 'MINIMAL', onPartial
   });
   const run = async (model, isMain, hedge) => {
     const o = await attempt(model, isMain, hedge);
-    if (o.err) throw new Error(o.err.name === 'AbortError' ? 'Gemini trả lời quá lâu (hơn 90 giây). Thử lại.'
-      : 'Không kết nối được tới Gemini (' + o.err.message + '). Thử bật Wi-Fi hoặc tắt VPN/chặn quảng cáo rồi thử lại. Nếu vẫn lỗi: Thêm → Cài đặt → Thử kết nối.');
+    if (o.err) throw Object.assign(new Error(o.err.name === 'AbortError' ? 'Gemini trả lời quá lâu (hơn 90 giây). Thử lại.'
+      : 'Không kết nối được tới Gemini (' + o.err.message + '). Thử bật Wi-Fi hoặc tắt VPN/chặn quảng cáo rồi thử lại. Nếu vẫn lỗi: Thêm → Cài đặt → Thử kết nối.'), { offline: o.err.name !== 'AbortError' });
     return o;
   };
   // Overloaded (503): wait and retry the main model. Out of quota (429) or overloaded: try other Flash models,
@@ -198,7 +198,7 @@ async function askGemini({ system, content, schema, think = 'MINIMAL', onPartial
 const aiStamp = () => lastAI && aiProv() === 'gemini' ? '<div class="ai-stamp">' + esc(lastAI.model) + (lastAI.backup ? ' (dự phòng)' : '') + ' · ' + (lastAI.ms / 1000).toFixed(1).replace('.', ',') + ' giây</div>' : '';
 async function askClaude({ system, content, schema, maxTokens = 4000 }) {
   if (!hasKey()) throw new Error('Chưa có API key Claude. Vào Thêm → Cài đặt để nhập.');
-  if (!navigator.onLine) throw new Error('Không có mạng.');
+  if (!navigator.onLine) throw Object.assign(new Error('Không có mạng.'), { offline: true });
   const res = await aiFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {

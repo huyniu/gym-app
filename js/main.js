@@ -126,14 +126,33 @@ const A = {
     m.stage = 'edit'; if (mealDraft === m) renderMealSheet();
   },
   mealAnalyze: async () => {
-    const m = mealDraft; m.hint = $('#mealHint').value.trim(); m.stage = 'busy'; renderMealSheet();
+    const m = mealDraft; m.hint = $('#mealHint').value.trim();
+    if (!navigator.onLine) { A.mealQueue(); return; }
+    m.stage = 'busy'; renderMealSheet();
     try {
       const r = await aiMeal(m.img, m.hint, mealPart);
       m.items = (r.isFood ? r.items : []).filter(i => i.grams > 0).map(i => ({ ...i, per: { kcal: i.kcal / i.grams, protein: i.protein / i.grams, carbs: i.carbs / i.grams, fat: i.fat / i.grams } }));
       m.note = r.isFood ? r.note : 'Ảnh này không giống đồ ăn.'; m.stage = 'edit';
-    } catch (e) { m.stage = 'note'; toast(e.message, 9000); }
+    } catch (e) {
+      if (e.offline && mealDraft === m) { A.mealQueue(); return; }
+      m.stage = 'note'; toast(e.message, 9000);
+    }
     if (mealDraft === m) renderMealSheet();
   },
+  // No network: keep the photo and let the AI do it later (runMealQueue).
+  mealQueue: () => { const m = mealDraft; queueMeal(m.img, m.hint, slot); mealDraft = null; slot = null; sheetOnClose = null; closeSheet(); render(); toast('Không có mạng: đã giữ ảnh. Có mạng app tự tính và thêm vào nhật ký.', 4500); },
+  queueRun: () => { (S.mealQueue || []).forEach(q => delete q.err); runMealQueue(); toast('Đang gửi cho AI…'); },
+  queueDel: d => { if (!confirm('Bỏ ảnh này khỏi hàng chờ?')) return; S.mealQueue = (S.mealQueue || []).filter(q => q.id !== d.id); save(); render(); },
+  repeatOpen: d => openRepeat(d.id),
+  repeatSave: () => repeatSave(),
+  favAdd: () => favAdd(),
+  favDel: () => favDel(),
+  scanOpen: () => openScan(),
+  scanType: () => lookupBarcode($('#scanCode').value),
+  scanPhoto: () => { scanStop(); $('#scanFile').click(); },
+  prodG: d => { $('#pdG').value = d.v; prodTot(); },
+  prodSave: () => prodSave(),
+  prodForget: () => prodForget(),
   mealDel: d => { mealDraft.items.splice(+d.i, 1); renderMealSheet(); },
   mealSave: async () => {
     let ph = null;
@@ -471,6 +490,8 @@ const A = {
     const bids = new Set((S.body || []).map(b => b.id)); S.body = [...(S.body || []), ...(d.body || []).filter(b => !bids.has(b.id))];
     if (d.photoAt && !(S.photoAt > d.photoAt)) S.photoAt = d.photoAt;
     S.photos = { ...(d.photos || {}), ...(S.photos || {}) };
+    S.barcodes = { ...(d.barcodes || {}), ...(S.barcodes || {}) };
+    const fids = new Set((S.favMeals || []).map(m => m.id)); S.favMeals = [...(S.favMeals || []), ...(d.favMeals || []).filter(m => !fids.has(m.id))];
     S.sleep = { ...(d.sleep || {}), ...(S.sleep || {}) }; S.naps = { ...(d.naps || {}), ...(S.naps || {}) };
     if (d.sleepSince && !(S.sleepSince <= d.sleepSince)) S.sleepSince = d.sleepSince;
     for (const [k, v] of Object.entries(d.food || {})) { const have = new Set((S.food[k] || []).map(f => f.id)); S.food[k] = [...(S.food[k] || []), ...v.filter(f => !have.has(f.id))]; }
@@ -492,6 +513,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
+  if (d.rep != null && repeatDraft) { repeatDraft.items[+d.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); return; }
+  if (/^pd[KPCFG]$/.test(t.id) && prodDraft) { prodTot(); return; }
   if (d.f && target()) { const s = target().exercises[+d.i].sets[+d.j]; s[d.f] = t.value; save(); }
   else if (d.bind === 'activeName' && S.active) { S.active.name = t.value; save(); }
   else if (d.bind === 'editName' && editW) editW.name = t.value;
@@ -532,8 +555,14 @@ document.addEventListener('input', e => {
   else if (t.id === 'libQ') { libQ = t.value; $('#libList').innerHTML = libList(); }
   else if (pDraft && { pAge: 'age', pHeight: 'height', pWeight: 'weight', pAct: 'act' }[t.id]) pDraft[{ pAge: 'age', pHeight: 'height', pWeight: 'weight', pAct: 'act' }[t.id]] = t.value;
 });
-document.addEventListener('change', e => { if (e.target.dataset.bind === 'progEx') { progEx = e.target.value; render(); } });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.rep != null && repeatDraft) { repeatDraft.items[+t.dataset.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); }
+  else if (t.dataset.bind === 'progEx') { progEx = t.value; render(); }
+});
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pickQ') { const f = document.querySelector('#pickList .pick, #pickList .ex-row'); if (f) f.click(); } });
+$('#scanFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scanFromPhoto(f); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'scanCode') lookupBarcode(e.target.value); });
 $('#famFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !famDraft) return;
   try { await famPhoto(f); } catch (err) { toast(err.message); }
@@ -577,6 +606,11 @@ $('#importFile').addEventListener('change', async e => {
 });
 
 render(); tick(); requestWake();
+// Meal photos taken without network go to the AI as soon as the phone is online again.
+window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
+window.addEventListener('offline', () => render());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runMealQueue(); });
+setTimeout(runMealQueue, 2000);
 setTimeout(() => { try { checkBadges(); } catch (e) {} }, 2500);
 if (/[?&]check/.test(location.search)) { history.replaceState(null, '', location.pathname); eveningCheck(true); } else eveningCheck(false);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

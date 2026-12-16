@@ -207,6 +207,7 @@ function foodLogCard(t) {
   <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b><small>Còn ${fmtNum(Math.max(0, Math.round(left)))} kcal · ${fmtNum(Math.max(0, Math.round(t.protein - tot.p)))} g đạm</small></span>${ic('chev')}</button>
   <div class="row gap meal-btns"><button class="btn primary" data-act="snapMeal">${ic('camera')} Chụp bữa ăn</button><button class="btn" data-act="addFoodManual">${ic('edit')} Nhập tay</button></div>
   <button class="btn big fam-btn" data-act="famOpen">${ic('apple')} Mâm cơm gia đình <small>đếm phần mình ăn</small></button>
+  ${queueCard()}${quickMealsRow()}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">
     <div class="mh"><span>${ic(MEAL_IC[m])} Bữa ${m.toLowerCase()}</span><span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
     ${foodGroups(it)}</div>` : ''; }).join('')}`;
@@ -231,7 +232,7 @@ function aiPartList(text, key, kcalOf) {
 const mealPart = t => aiPartList(t, 'items', x => x.kcal);
 const MEAL_SCHEMA = obj({ isFood: { type: 'boolean' }, note: { type: 'string' },
   items: { type: 'array', items: obj({ name: { type: 'string' }, grams: { type: 'number' }, kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } }) } });
-async function aiMeal(dataUrl, hint, onPartial) {
+async function aiMeal(dataUrl, hint, onPartial, k) {
   return askAI({
     system: 'Bạn là chuyên gia dinh dưỡng Việt Nam khó tính, nói thẳng. Người dùng đang theo dõi calo để giảm mỡ, nên ước THẤP là lỗi nghiêm trọng hơn ước cao. ' +
       'Nhìn ảnh bữa ăn, liệt kê từng món/thành phần riêng (cơm, thịt, rau, canh, nước chấm, dầu mỡ…) với khối lượng đã nấu chín ước tính theo gram, và calo, đạm, tinh bột, chất béo (gram) của đúng khối lượng đó. ' +
@@ -239,14 +240,14 @@ async function aiMeal(dataUrl, hint, onPartial) {
       'Món chiên, xào, kho, rim luôn có dầu mỡ: ghi thành một dòng riêng tên "Dầu mỡ (…)" với lượng hợp lý, không bỏ qua. Cơm suất/cơm quán thường nhiều cơm hơn cơm nhà. Tên món tiếng Việt, ngắn gọn. ' +
       'Theo ghi chú của người dùng nếu có (ví dụ ăn một nửa, bỏ da). Nếu ảnh không phải đồ ăn: isFood=false, items rỗng. ' +
       'note: 1 câu dưới 30 từ, giọng thẳng, không an ủi: so bữa này với mục tiêu ngày được cung cấp (nhiều calo, ít đạm, nhiều tinh bột hay dầu mỡ thì nói rõ) và nêu 1 việc cụ thể nên đổi lần sau. Nếu có phần khó nhìn thì nói đã ước theo mức cao.',
-    content: dataUrl ? [{ image: dataUrl.split(',')[1] }, { text: mealContext() + (hint ? '\nGhi chú của tôi: ' + hint : '\nƯớc tính bữa ăn này.') }]
-      : [{ text: mealContext() + '\nKhông có ảnh. Món tôi ăn: ' + hint + '. Nếu tôi không nói khẩu phần, dùng khẩu phần phổ biến ở Việt Nam (theo mức cao).' }],
+    content: dataUrl ? [{ image: dataUrl.split(',')[1] }, { text: mealContext(k) + (hint ? '\nGhi chú của tôi: ' + hint : '\nƯớc tính bữa ăn này.') }]
+      : [{ text: mealContext(k) + '\nKhông có ảnh. Món tôi ăn: ' + hint + '. Nếu tôi không nói khẩu phần, dùng khẩu phần phổ biến ở Việt Nam (theo mức cao).' }],
     schema: MEAL_SCHEMA, maxTokens: 3000, onPartial, ...(dataUrl ? { media: 'MEDIA_RESOLUTION_MEDIUM' } : {}),
   });
 }
-function mealContext() {
+function mealContext(k = slot ? slot.k : foodDay) {
   const p = S.profile; if (!p) return 'Chưa có mục tiêu calo.';
-  const t = targets(p), tot = dayTotals(slot ? slot.k : foodDay);
+  const t = targets(p), tot = dayTotals(k);
   return `Mục tiêu: ${GOALS[p.goal][0]}, ${t.kcal} kcal và ${t.protein} g đạm mỗi ngày. Đã ăn trước bữa này: ${Math.round(tot.kcal)} kcal, ${Math.round(tot.p)} g đạm.`;
 }
 function renderMealSheet() {

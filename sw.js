@@ -1,8 +1,8 @@
 // Network-first with cache fallback: always gets updates when online, works offline at the gym.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v42';
-const JS = ['core', 'ai', 'workout', 'coach', 'food', 'body', 'vault', 'days', 'views', 'main'].map(f => `./js/${f}.js`);
-const ASSETS = ['./', './index.html', './data.js', './css/app.css', ...JS, './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/inter-latin.woff2', './fonts/inter-vi.woff2', './fonts/grotesk-latin.woff2', './fonts/grotesk-vi.woff2',
+const CACHE = 'gymlog-v43';
+const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'main'].map(f => `./js/${f}.js`);
+const ASSETS = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/inter-latin.woff2', './fonts/inter-vi.woff2', './fonts/grotesk-latin.woff2', './fonts/grotesk-vi.woff2',
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),
   ...Object.keys(DISH_SRC).map(n => `./img/food/${foodSlug(n)}.jpg`)];
 

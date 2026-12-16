@@ -88,6 +88,7 @@ Không có bước build: trình duyệt nạp thẳng các file theo thứ tự
 | `js/workout.js` | Trang chủ, lịch tuần, màn hình đang tập, routine, đồng hồ nghỉ |
 | `js/coach.js` | Chấm hiệp và bài, gợi ý tạ, khởi động, đổi bài, mức gắng sức, giảm tải, đau, trạng thái, số set tuần, AI chấm buổi |
 | `js/food.js` | Mục tiêu calo, nhật ký ăn, AI chụp bữa, mâm cơm, gợi ý bữa tiếp, nước |
+| `js/quick.js` | Ăn lại bữa cũ, bữa quen, quét mã vạch (Open Food Facts), hàng chờ ảnh khi mất mạng |
 | `js/body.js` | Cân đo, giấc ngủ, % mỡ, Big 3, huy hiệu, hồ sơ, mục tiêu, báo cáo tuần |
 | `js/vault.js` | Kho ảnh body mã hóa, AI chấm ảnh, ảnh ghép trước–sau |
 | `js/days.js` | Điểm ngày, AI chấm ngày, lịch và lịch sử |

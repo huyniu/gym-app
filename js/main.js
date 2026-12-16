@@ -610,6 +610,11 @@ render(); tick(); requestWake();
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runMealQueue(); });
+// iOS: after the keyboard closes, fixed bars (tabs, rest timer) can stay where the keyboard's top edge was
+// until the page scrolls. A one-pixel scroll puts them back at the bottom.
+const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);
+document.addEventListener('focusout', kbNudge);
+window.visualViewport?.addEventListener('resize', kbNudge);
 setTimeout(runMealQueue, 2000);
 setTimeout(() => { try { checkBadges(); } catch (e) {} }, 2500);
 if (/[?&]check/.test(location.search)) { history.replaceState(null, '', location.pathname); eveningCheck(true); } else eveningCheck(false);

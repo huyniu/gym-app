@@ -45,7 +45,8 @@ function renderRepeat() {
     <div class="fam-tot"><span class="grow">Tổng</span><b id="repTot">${repeatTotText()}</b></div>
     <button class="btn primary big mt" data-act="repeatSave">Thêm vào nhật ký</button>
     ${r.kind === 'fav' ? `<button class="text-btn" data-act="favDel" style="color:var(--danger)">Xóa khỏi bữa quen</button>`
-      : `<button class="text-btn" data-act="favAdd">${ic('star')} Lưu thành bữa quen</button>`}`, () => { repeatDraft = null; slot = null; });
+      : `<input id="favName" class="mt" placeholder="Đặt tên bữa quen (tùy chọn)" value="">
+         <button class="text-btn" data-act="favAdd">${ic('star')} Lưu thành bữa quen</button>`}`, () => { repeatDraft = null; slot = null; });
 }
 function repeatSave() {
   const on = repeatDraft.items.filter(i => i.on); if (!on.length) { toast('Chọn ít nhất 1 món'); return; }
@@ -55,7 +56,8 @@ function repeatSave() {
 }
 function favAdd() {
   const on = repeatDraft.items.filter(i => i.on); if (!on.length) { toast('Chọn ít nhất 1 món'); return; }
-  const name = (prompt('Đặt tên bữa quen', 'Bữa ' + repeatDraft.name.split(' ')[0].toLowerCase() + ' quen') || '').trim(); if (!name) return;
+  const typed = $('#favName')?.value.trim();
+  const name = typed || (prompt('Đặt tên bữa quen', 'Bữa ' + repeatDraft.name.split(' ')[0].toLowerCase() + ' quen') || '').trim(); if (!name) return;
   const fav = { id: uid(), name, items: on.map(({ on: _, ...i }) => i) };
   S.favMeals = [...(S.favMeals || []), fav]; save(); render();
   repeatDraft = { ...repeatDraft, kind: 'fav', id: fav.id, name }; renderRepeat(); toast('Đã lưu bữa quen, lần sau chạm một cái là ghi');

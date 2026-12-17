@@ -306,6 +306,186 @@ const T = {
       if (realKey == null) w.localStorage.removeItem('gymlog.geminikey'); else w.localStorage.setItem('gymlog.geminikey', realKey);
     }
   },
+  'Gộp sao lưu giữ đủ nước, mục tiêu, đau, huy hiệu, ghi chú': () => {
+    fresh(`S.workouts = [${workout('a', 2, [{ name: 'Squat', sets: [{ w: 80, r: 5 }] }])}];`);
+    const k = ev(`dayKey()`);
+    ev(`pendingImport = {
+      workouts: [${workout('b', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }]).replace(/'/g, '"')}],
+      routines: [], customEx: [], exNotes: { 'Bench Press': 'Ghế 3' }, customFoods: [{ id: 'cf1', name: 'Trà protein', kcal: 120, p: 20 }],
+      water: { ['${k}']: 1500 }, suppLog: { ['${k}']: ['Creatine'] },
+      goals: [{ id: 'g9', kind: 'weight', target: 68, start: 72, t: Date.now() }],
+      pain: [{ area: 'Vai', t: Date.now() }], dayAI: { ['${k}']: { verdict: 'Đạt', verdictReason: 'Tốt', summary: 'Ổn', biggestMistake: 'Không', tomorrow: 'Giữ' } },
+      bodyRev: { 1000: { score: 75, verdict: 'Đạt' } }, badges: { w1: 12345 }
+    }; A.importMerge();`);
+    eq(ev(`S.workouts.length`), 2, 'gộp 2 buổi');
+    eq(ev(`waterOf(dayKey())`), 1500, 'giữ nước');
+    eq(ev(`suppsOf(dayKey())`), ['Creatine'], 'giữ bổ sung');
+    eq(ev(`S.goals.length`), 1, 'giữ mục tiêu');
+    eq(ev(`painNow()`), ['Vai'], 'giữ vùng đau');
+    eq(ev(`S.exNotes['Bench Press']`), 'Ghế 3', 'giữ ghi chú bài');
+    eq(ev(`S.customFoods.length`), 1, 'giữ món cá nhân');
+    ok(ev(`!!S.dayAI[dayKey()] && !!S.bodyRev[1000] && !!S.badges.w1`), 'giữ AI và huy hiệu');
+  },
+  'Sửa buổi tập giữ AI review và lưu ghi chú': () => {
+    fresh(`S.workouts = [{ id: 'w1', name: 'Đẩy', startedAt: Date.now() - 72e5, endedAt: Date.now() - 36e5, prs: [], ai: { verdict: 'Đạt', summary: 'Tốt' }, ready: { level: 0 }, exercises: [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }] }]`);
+    ev(`A.editWorkout({ id: 'w1' }); editW.note = 'Căng ngực'; A.saveEdit();`);
+    eq(ev(`S.workouts[0].note`), 'Căng ngực', 'lưu ghi chú');
+    eq(ev(`S.workouts[0].ai.verdict`), 'Đạt', 'giữ AI review');
+    eq(ev(`S.workouts[0].ready.level`), 0, 'giữ ready');
+  },
+  'Đồng hồ nghỉ: trừ quá 0 thì dừng sạch': () => {
+    fresh(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Bench Press', sets: [{ w: 60, r: 8, done: false }] }] }; startRest(5);`);
+    ev(`A.restAdj({ d: '-15' })`);
+    eq(ev(`restEnd`), 0, 'restEnd phải về 0');
+    ok(ev(`$('#rest').hidden`), 'thanh nghỉ phải ẩn');
+  },
+  'Hiệp khởi động không tính vào set tập, PR hay chấm điểm': () => {
+    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 40, r: 10, type: 'w' }, { w: 60, r: 8 }, { w: 60, r: 8 }] }])}]`);
+    eq(ev(`weekSets(weekStart()).chest.n`), 2, 'chỉ tính 2 set chính');
+    eq(ev(`bestOf('Bench Press').maxW`), 60, 'PR bỏ qua warmup');
+    fresh(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Bench Press', reps: '8–10', planSets: 2, sets: [{ w: '40', r: '10', type: 'w', done: true }, { w: '60', r: '10', done: true }, { w: '60', r: '10', done: true }] }] }`);
+    eq(ev(`setGrade(S.active.exercises[0], 0)`), null, 'không chấm điểm warmup');
+    eq(ev(`exGrade(S.active.exercises[0]).verdict`), 'Xuất sắc', 'chấm bài chỉ xét set chính');
+  },
+  'Routine: gắn thứ, rep mục tiêu, nghỉ riêng, đổi thứ tự, nhân bản': () => {
+    fresh();
+    ev(`A.newRoutine(); draft.name = 'Ngực'; A.draftDay({ v: '1' }); draft.exercises.push({ name: 'Bench Press', sets: 3 }, { name: 'Pec Deck', sets: 2 });
+      draft.exercises[0].reps = '6–8'; A.draftRest({ i: '0' }); A.draftMove({ i: '1', d: '-1' }); A.saveRoutine();`);
+    eq(ev(`S.routines[0].day`), 1, 'gắn thứ 2');
+    eq(ev(`S.routines[0].exercises.map(e => e.name)`), ['Pec Deck', 'Bench Press'], 'đổi thứ tự');
+    eq(ev(`S.routines[0].exercises[1].reps`), '6–8', 'lưu rep mục tiêu');
+    ok(ev(`S.routines[0].exercises[1].rest > 0`), 'lưu nghỉ riêng');
+    ev(`A.editRoutine({ id: S.routines[0].id }); A.dupRoutine();`);
+    eq(ev(`S.routines.length`), 2, 'nhân bản routine');
+  },
+  'Bài giữ tĩnh (Plank) & Superset nhảy bài không nghỉ': () => {
+    fresh(`S.active = { name: 'SS', startedAt: Date.now(), exercises: [
+      { name: 'Bicep Curl', sets: [{ w: '12', r: '10', done: false }, { w: '12', r: '10', done: false }] },
+      { name: 'Plank', sets: [{ w: '0', r: '45', done: false }, { w: '0', r: '45', done: false }] }
+    ] }`);
+    ev(`A.exSuperset({ i: '0' })`);
+    ok(ev(`S.active.exercises[0].ss && S.active.exercises[0].ss === S.active.exercises[1].ss`), 'ghép chung id superset');
+    ev(`A.toggleSet({ i: '0', j: '0' })`);
+    eq(ev(`restEnd`), 0, 'chưa nghỉ sau bài đầu superset');
+    eq(ev(`focusEx`), 1, 'tự nhảy sang Plank');
+    ev(`A.toggleSet({ i: '1', j: '0' })`);
+    ok(ev(`restEnd > Date.now()`), 'bắt đầu nghỉ sau khi xong cặp superset');
+  },
+  'Tùy chỉnh bánh tạ và thanh đòn 15 kg': () => {
+    fresh(`S.settings.barKg = 15; S.settings.plates = [20, 10, 5, 2.5];`);
+    eq(ev(`platesText(60, 'bb')`), 'Mỗi bên: 20 + 2,5', 'thanh 15kg + 20 + 2.5 mỗi bên = 60kg');
+    eq(ev(`platesText(62.5, 'bb')`), 'Mỗi bên: 20 + 2,5 (lẻ 2,5 kg)', 'báo lẻ khi phòng không có bánh 1,25kg');
+  },
+  'Danh sách đi chợ, lọc dụng cụ thư viện & bài tự tạo nhiều nhóm cơ': () => {
+    fresh();
+    const g = ev(`groceryItems(3)`);
+    ok(g.length >= 4 && g.some(x => x.name === 'Ức gà' || x.name === 'Cơm trắng'), 'tổng hợp được nguyên liệu đi chợ');
+    ev(`tab = 'library'; libEquip = 'bb'; render();`);
+    ok(ev(`$('#libList').textContent`).includes('Bench Press') && !ev(`$('#libList').textContent`).includes('Lat Pulldown'), 'lọc theo thanh đòn');
+    ev(`openMuscleChooser('Kettlebell Clean', n => S.customEx.push(n)); A.mcLoad({ v: 'db' }); A.mcPrimary({ m: 'glutes' }); A.mcPrimary({ m: 'hamstrings' }); A.mcSecondary({ m: 'lowerBack' }); A.mcSave();`);
+    eq(ev(`S.exMeta['Kettlebell Clean'].p`), ['glutes', 'hamstrings'], 'lưu nhiều cơ chính');
+    eq(ev(`S.exMeta['Kettlebell Clean'].load`), 'db', 'lưu loại tạ');
+  },
+  'Cơ thể ghi bù ngày cũ, tiến độ Cardio & mục tiêu tùy chỉnh': () => {
+    fresh(`S.settings.goalLabel = 'Đi biển'; S.settings.goalDate = '2027-06-01';`);
+    const yk = ev(`addDays(dayKey(), -2)`);
+    ev(`tab = 'body'; render(); $('#bDate').value = '${yk}'; $('#bW').value = '70.5'; A.saveBody();`);
+    eq(ev(`bodyLog().length`), 1, 'lưu cân nặng ngày cũ');
+    eq(ev(`dayKey(S.body[0].t)`), yk, 'đúng ngày đã chọn');
+    ev(`S.workouts = [${workout('c1', 1, [{ name: 'Treadmill Walk', sets: [{ w: 2, r: 20 }] }])}]`);
+    ev(`progEx = 'Treadmill Walk'; tab = 'progress'; render();`);
+    ok(ev(`$('#main').innerHTML`).includes('Tổng phút'), 'hiển thị tiến độ Cardio');
+    ok(ev(`goalDeadline().label`), 'Đi biển', 'đổi tên mục tiêu');
+  },
+  'Kho ảnh: mã hóa & giải mã AES-GCM và đổi khóa': async () => {
+    const raw = await ev(`(async () => {
+      const s1 = crypto.getRandomValues(new Uint8Array(16)), k1 = await deriveKey('1234', s1);
+      const blob = await enc(k1, new TextEncoder().encode(CHECK));
+      const ok1 = new TextDecoder().decode(await dec(k1, blob)) === CHECK;
+      const s2 = crypto.getRandomValues(new Uint8Array(16)), k2 = await deriveKey('5678', s2);
+      const blob2 = await enc(k2, await dec(k1, blob));
+      const ok2 = new TextDecoder().decode(await dec(k2, blob2)) === CHECK;
+      let bad = false; try { await dec(k1, blob2); } catch (e) { bad = true; }
+      return ok1 && ok2 && bad;
+    })()`);
+    ok(raw, 'mã hóa AES-GCM và đổi khóa hoạt động đúng');
+  },
+  'Sửa buổi cũ: nhãn Giây cho bài giữ tĩnh, đổi loại hiệp, giữ Superset': () => {
+    fresh(`S.workouts = [{ id: 'w1', name: 'Bụng', startedAt: Date.now() - 72e5, endedAt: Date.now() - 36e5, prs: [], exercises: [
+      { name: 'Plank', ss: 'g1', sets: [{ w: 0, r: 45 }] }, { name: 'Crunch', ss: 'g1', sets: [{ w: 0, r: 15 }] }] }]`);
+    ev(`A.editWorkout({ id: 'w1' })`);
+    ok(ev(`[...document.querySelectorAll('#ex0 .set.head span')].some(x => x.textContent === 'Giây')`), 'cột Giây cho Plank');
+    ev(`A.cycleSetType({ i: '1', j: '0' })`);
+    eq(ev(`editW.exercises[1].sets[0].type`), 'w', 'đổi loại hiệp khi sửa');
+    ev(`A.saveEdit()`);
+    eq(ev(`S.workouts[0].exercises.map(e => e.ss)`), ['g1', 'g1'], 'giữ Superset sau khi lưu');
+    eq(ev(`S.workouts[0].exercises[1].sets[0].type`), 'w', 'lưu loại hiệp');
+  },
+  'Đơn vị lb: nhập lb, lưu kg, PR và khối lượng tính bằng kg': () => {
+    fresh(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Lat Pulldown', sets: [{ w: '', r: '10', done: false }, { w: '', r: '10', done: false }] }] }; tab = 'workout'; render();`);
+    ev(`A.exUnit({ name: 'Lat Pulldown' })`);
+    eq(ev(`wUnit('Lat Pulldown')`), 'lb', 'đã đổi sang lb');
+    ev(`const el = document.querySelector('[data-f="w"]'); el.value = '100'; el.dispatchEvent(new Event('input', { bubbles: true }))`);
+    eq(ev(`Math.round(num(S.active.exercises[0].sets[0].w) * 10) / 10`), 45.4, '100 lb lưu thành 45,4 kg');
+    eq(ev(`kgShow('Lat Pulldown', S.active.exercises[0].sets[0].w)`), 100, 'hiện lại đúng 100 lb');
+    ev(`A.step({ i: '0', j: '0', f: 'w', v: '1' })`);
+    eq(ev(`kgShow('Lat Pulldown', S.active.exercises[0].sets[0].w)`), 105, 'nút + tăng 5 lb');
+    ok(ev(`document.querySelector('.ec-cols').textContent.includes('lb')`), 'cột ghi lb');
+    eq(ev(`fmtSet({ w: 45.359237, r: 10 }, 'Lat Pulldown')`), '100 lb×10', 'lần trước hiện lb');
+    ev(`A.exUnit({ name: 'Lat Pulldown' })`);
+    eq(ev(`wUnit('Lat Pulldown')`), 'kg', 'đổi lại kg');
+  },
+  'Nghỉ ốm: không đứt chuỗi, không tính bỏ buổi': () => {
+    const k = n => `addDays(dayKey(), -${n})`;
+    fresh(`S.workouts = [${workout('a', 0, [{ name: 'Squat', sets: [{ w: 60, r: 5 }] }])}, ${workout('b', 2, [{ name: 'Squat', sets: [{ w: 60, r: 5 }] }])}]`);
+    eq(ev(`streakDays()`), 1, 'thiếu hôm qua thì đứt chuỗi');
+    ev(`A.offDay({ k: ${k(1)}, v: 'sick' })`);
+    eq(ev(`streakDays()`), 2, 'ngày ốm giữ chuỗi');
+    ok(ev(`dayScore(${k(1)}).items.some(i => /Nghỉ ốm/.test(i[1]))`), 'chấm ngày ghi nghỉ ốm');
+    ev(`A.offDay({ k: ${k(1)}, v: '' })`);
+    eq(ev(`streakDays()`), 1, 'bỏ đánh dấu');
+  },
+  'Lịch sử: tìm theo tên bài (cả tiếng Việt) và lọc PR': () => {
+    fresh(`S.workouts = [{ ...${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}, prs: ['Bench Press'] }, ${workout('b', 2, [{ name: 'Leg Curl', sets: [{ w: 30, r: 10 }] }])}]; histQ = ''; histPR = false;`);
+    ev(`histQ = 'đùi sau'`); eq(ev(`histMatches().map(w => w.id)`), ['b'], 'tìm bằng tên tiếng Việt');
+    ev(`histQ = 'bench'`); eq(ev(`histMatches().map(w => w.id)`), ['a'], 'tìm bằng tên tiếng Anh');
+    ev(`histQ = ''; histPR = true`); eq(ev(`histMatches().map(w => w.id)`), ['a'], 'lọc buổi có PR');
+    ev(`histPR = false`);
+  },
+  'Thực đơn mẫu ghi 1 chạm, chép bữa sang hôm nay': () => {
+    fresh(`S.food = { [addDays(dayKey(), -1)]: [{ id: 'f1', t: dayStart(addDays(dayKey(), -1)) + 12.5 * 36e5, name: 'Cơm gà', g: 450, kcal: 700, p: 35, c: 90, f: 20, ph: 'x' }] }`);
+    ev(`menuEat(0)`);
+    const today = ev(`S.food[dayKey()]`);
+    ok(today.length >= 3 && today.every(f => f.src === 'menu' && f.kcal > 0), 'ghi đủ món bữa sáng');
+    eq(ev(`mealOf(S.food[dayKey()][0].t)`), 'Sáng', 'vào bữa sáng');
+    ev(`foodDay = addDays(dayKey(), -1); copyMeal('Trưa')`);
+    const c = ev(`S.food[dayKey()].filter(f => f.src === 'copy')`);
+    eq(c.length, 1, 'chép 1 món'); eq(c[0].kcal, 700, 'giữ calo'); ok(!c[0].ph, 'không chép ảnh');
+    eq(ev(`hhmm(S.food[dayKey()].find(f => f.src === 'copy').t)`), '12:30', 'giữ giờ ăn');
+  },
+  'AI tạo giáo án: chỉ giữ bài có trong thư viện, lưu thành routine': () => {
+    fresh(`aiPlanDraft = { days: 2, min: 45, eq: 'gym', focus: 'balance', result: null }`);
+    const r = ev(`aiPlanClean({ summary: 'ok', routines: [
+      { name: 'Thứ 2 · Trên', day: 1, exercises: [{ name: 'bench press', sets: 9, reps: '6–8', rest: 5 }, { name: 'Bài bịa', sets: 3, reps: '10', rest: 90 }] },
+      { name: 'Thứ 5 · Dưới', day: 3, exercises: [{ name: 'Squat', sets: 3, reps: '5', rest: 150 }] }, { name: 'Dư', day: 6, exercises: [{ name: 'Squat', sets: 3 }] }] })`);
+    eq(r.routines.length, 2, 'đúng số buổi');
+    eq(r.routines[0].exercises.map(e => e.name), ['Bench Press'], 'sửa tên, bỏ bài bịa');
+    eq([r.routines[0].exercises[0].sets, r.routines[0].exercises[0].rest], [6, 30], 'giới hạn set và nghỉ');
+    eq(r.routines[1].day, 4, 'thứ không hợp lệ đổi theo lịch 2 buổi');
+    ev(`aiPlanDraft.result = aiPlanClean(${JSON.stringify({ routines: [{ name: 'A', day: 1, exercises: [{ name: 'Squat', sets: 3, reps: '5', rest: 120 }] }] })}); aiPlanSave()`);
+    eq(ev(`S.routines.map(r => r.name)`), ['A'], 'lưu routine');
+  },
+  'Xuất CSV và hiện dung lượng': async () => {
+    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);
+    await sleep(300);
+    ok(/Dữ liệu ghi chép/.test(ev(`$('#storeUse').textContent`)), 'hiện dung lượng');
+    const w = frame.contentWindow, got = [];
+    const share = w.navigator.share, can = w.navigator.canShare;
+    w.navigator.canShare = () => true; w.navigator.share = async o => { for (const f of o.files) got.push([f.name, await f.text()]); };
+    try { await ev(`A.exportCsv()`); } finally { w.navigator.share = share; w.navigator.canShare = can; }
+    eq(got.length, 1, 'chỉ 1 file (chưa có ăn uống, cân nặng)');
+    ok(got[0][0].startsWith('gym-tap-luyen-') && got[0][1].includes('Bench Press,Đẩy ngực tạ đòn,1,Thường,60,5'), 'nội dung CSV tập luyện');
+  },
 };
 
 (async () => {

@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2026.12.18';
+const APP_VERSION = '2026.12.20';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -54,7 +54,19 @@ const fmtDur = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.fl
 const fmtDate = ts => new Date(ts).toLocaleDateString('vi-VN', {weekday:'short', day:'2-digit', month:'2-digit', year:'numeric'});
 const e1rm = (w, r) => (w > 0 && r > 0) ? (r === 1 ? w : w * (1 + r / 30)) : 0;
 const isCardio = name => getEx(name)?.g === 'cardio';
-const volume = w => w.exercises.reduce((a, e) => a + (isCardio(e.name) ? 0 : e.sets.reduce((b, s) => b + s.w * s.r, 0)), 0);
+const TIMED_EX = new Set(['Plank', 'Side Plank', "Farmer's Walk"]);
+const isTimed = name => TIMED_EX.has(name) || !!getEx(name)?.timed;
+// Weights are always stored in kg. An exercise can be switched to lb (imported machines) and then
+// only what is shown and typed changes, so PRs, 1RM and volume stay comparable.
+const LB = 0.45359237;
+const isLb = name => !isCardio(name) && S.exUnit?.[name] === 'lb';
+const wUnit = name => isCardio(name) ? 'km' : isLb(name) ? 'lb' : 'kg';
+const kgShow = (name, kg) => isLb(name) ? Math.round(num(kg) / LB * 10) / 10 : num(kg); // stored kg -> number shown
+const kgIn = (name, v) => isLb(name) ? Math.round(num(v) * LB * 1000) / 1000 : num(v);  // number typed -> kg
+const wField = (name, w) => w === '' || w == null ? '' : isLb(name) ? String(kgShow(name, w)) : String(w); // input value
+const SET_TYPES = { '': ['', 'Thường'], w: ['W', 'Khởi động'], d: ['D', 'Drop set'], f: ['F', 'Kiệt sức'] };
+const workSets = sets => (sets || []).filter(s => s.type !== 'w');
+const volume = w => w.exercises.reduce((a, e) => a + (isCardio(e.name) || isTimed(e.name) ? 0 : workSets(e.sets).reduce((b, s) => b + num(s.w) * s.r, 0)), 0);
 const fmtRest = s => s >= 60 ? (s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s / 60) + ' phút' : s + ' giây';
 // Search: case/diacritic-insensitive over English name, Vietnamese name, muscles and group; every word must match.
 const fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -66,16 +78,67 @@ function exMatch(n, q) {
 }
 const sortedRoutines = () => [...S.routines].sort((a, b) => (a.day || 99) - (b.day || 99));
 
-function defaults() { return { routines: [], workouts: [], active: null, customEx: [], exMeta: {}, food: {}, body: [], profile: null, menuIdx: 0, settings: { rest: 90, ai: 'gemini' } }; }
+function defaults() { return { routines: [], workouts: [], active: null, customEx: [], exMeta: {}, exNotes: {}, customFoods: [], food: {}, body: [], profile: null, menuIdx: 0, settings: { rest: 90, ai: 'gemini', sound: true, countdownBeep: true } }; }
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings); return s; } } catch (e) {}
   return defaults();
 }
 let S = load();
 for (const m of Object.values(S.exMeta || {})) for (const k of ['p', 's']) if ((m[k] || []).includes('shoulders')) m[k] = [...new Set(m[k].flatMap(x => x === 'shoulders' ? ['frontDelt', 'sideDelt'] : [x]))];
-// Meal photo thumbnails are kept 60 days so localStorage (≈5 MB) never fills up; the food entries stay.
-if (S.photos) { const cut = Date.now() - 60 * 864e5; for (const [id, p] of Object.entries(S.photos)) if (p.t < cut) delete S.photos[id]; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('⚠️ Không lưu được dữ liệu'); } if (typeof queueBadges === 'function') queueBadges(); }
+function prunePhotos(photos) {
+  if (!photos) return photos;
+  const cut = Date.now() - 60 * 864e5;
+  for (const [id, p] of Object.entries(photos)) if (p.t < cut) delete photos[id];
+  return photos;
+}
+prunePhotos(S.photos);
+
+// Offload heavy base64 meal thumbnails and offline queue images into IndexedDB so localStorage (~5 MB on iOS) never overflows.
+const MEDIA_DB = 'gymlog-media';
+function mediaOpen() {
+  return new Promise((ok, bad) => {
+    if (!window.indexedDB) return bad(new Error('no idb'));
+    const r = indexedDB.open(MEDIA_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => bad(r.error);
+  });
+}
+async function mediaPut(val) {
+  try {
+    const db = await mediaOpen();
+    await new Promise((ok, bad) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(val, 'media'); t.oncomplete = ok; t.onerror = () => bad(t.error); });
+  } catch (e) {}
+}
+async function mediaLoad() {
+  try {
+    const db = await mediaOpen();
+    const d = await new Promise((ok, bad) => { const t = db.transaction('kv', 'readonly'), r = t.objectStore('kv').get('media'); t.oncomplete = () => ok(r.result); t.onerror = () => bad(t.error); });
+    if (!d) return;
+    let changed = false;
+    if (d.photos && Object.keys(d.photos).length) { S.photos = prunePhotos({ ...d.photos, ...(S.photos || {}) }); changed = true; }
+    if (d.mealQueue?.length) {
+      const have = new Set((S.mealQueue || []).map(q => q.id));
+      S.mealQueue = [...(S.mealQueue || []), ...d.mealQueue.filter(q => !have.has(q.id))].slice(-8);
+      changed = true;
+    }
+    if (changed && typeof render === 'function') render();
+  } catch (e) {}
+}
+function save() {
+  prunePhotos(S.photos);
+  const { photos, mealQueue, ...slim } = S;
+  const hasMedia = (photos && Object.keys(photos).length) || (mealQueue && mealQueue.length);
+  if (window.indexedDB && hasMedia) mediaPut({ photos: photos || {}, mealQueue: mealQueue || [] });
+  else if (window.indexedDB && !hasMedia) mediaPut({ photos: {}, mealQueue: [] });
+  const writeSlim = window.indexedDB ? slim : S;
+  try { localStorage.setItem(KEY, JSON.stringify(writeSlim)); }
+  catch (e) {
+    try { localStorage.setItem(KEY, JSON.stringify(slim)); }
+    catch (e2) { toast('⚠️ Không lưu được dữ liệu'); }
+  }
+  if (typeof queueBadges === 'function') queueBadges();
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 let tab = 'workout', openId = null, progEx = null, draft = null, sheetOnClose = null, pickCb = null;
@@ -85,7 +148,8 @@ function lastSets(name) {
   for (const w of S.workouts) {
     // While editing a saved workout, "last time" means the session before it.
     if (tab === 'edit' && editW && (w.id === editW.id || w.startedAt >= editW.startedAt)) continue;
-    const ex = w.exercises.find(e => e.name === name); if (ex && ex.sets.length) return ex.sets;
+    const ex = w.exercises.find(e => e.name === name);
+    if (ex && ex.sets.length) { const ws = workSets(ex.sets); return ws.length ? ws : ex.sets; }
   }
   return null;
 }
@@ -95,8 +159,9 @@ function recomputePRs() {
   for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) {
     w.prs = [];
     for (const e of w.exercises) {
-      if (isCardio(e.name)) continue;
-      const m = Math.max(...e.sets.map(s => s.w));
+      if (isCardio(e.name) || isTimed(e.name)) continue;
+      const ws = workSets(e.sets); if (!ws.length) continue;
+      const m = Math.max(...ws.map(s => num(s.w)));
       if (best[e.name] > 0 && m > best[e.name]) w.prs.push(e.name);
       best[e.name] = Math.max(best[e.name] || 0, m);
     }
@@ -106,7 +171,7 @@ let editW = null, editOrig = '', pendingImport = null, routineOffer = null;
 const target = () => tab === 'edit' ? editW : S.active; // workout the set editor is working on
 function bestOf(name) {
   let maxW = 0, best = 0;
-  for (const w of S.workouts) for (const e of w.exercises) if (e.name === name) for (const s of e.sets) { maxW = Math.max(maxW, s.w); best = Math.max(best, e1rm(s.w, s.r)); }
+  for (const w of S.workouts) for (const e of w.exercises) if (e.name === name) for (const s of workSets(e.sets)) { maxW = Math.max(maxW, s.w); best = Math.max(best, e1rm(s.w, s.r)); }
   return { maxW, best };
 }
 function allExercises() {
@@ -139,7 +204,7 @@ function exThumb(name) {
     ${getEx(name)?.p.length ? `<div class="mthumb">${muscleThumb(name)}</div>` : ''}</div>`;
 }
 function lastDoneH(name) { const w = S.workouts.find(w => w.exercises.some(e => e.name === name)); return w ? (Date.now() - w.endedAt) / 36e5 : null; }
-const fmtSet = (s, name) => name && isCardio(name) ? `${s.r} phút${s.w ? ' · ' + fmtNum(s.w) + ' km' : ''}` : s.w ? `${fmtNum(s.w)}×${s.r}` : `${s.r} reps`;
+const fmtSet = (s, name) => name && isCardio(name) ? `${s.r} phút${s.w ? ' · ' + fmtNum(s.w) + ' km' : ''}` : name && isTimed(name) ? `${s.r} giây${s.w ? ' · ' + fmtNum(kgShow(name, s.w)) + ' ' + wUnit(name) : ''}` : s.w ? `${fmtNum(name ? kgShow(name, s.w) : s.w)}${name && isLb(name) ? ' lb' : ''}×${s.r}` : `${s.r} reps`;
 const agoText = h => h == null ? 'Chưa tập' : h < 1 ? 'Vừa tập' : h < 24 ? `${Math.round(h)} giờ trước` : `${Math.floor(h / 24)} ngày trước`;
 
 /* ---------- recovery model ----------
@@ -153,7 +218,7 @@ function recovery(now = Date.now()) {
     const load = {};
     for (const e of w.exercises) {
       const x = getEx(e.name); if (!x) continue;
-      const n = e.sets.length;
+      const n = workSets(e.sets).length; if (!n) continue;
       x.p.forEach(m => load[m] = (load[m] || 0) + n);
       (x.s || []).forEach(m => load[m] = (load[m] || 0) + n * .5);
     }
@@ -195,27 +260,32 @@ function exTag(name, extra = '') {
   return `<span class="exm">${exPic(name)}
     <span class="exm-t"><b>${esc(name)}</b>${exVi(name) ? `<small>${esc(exVi(name))}</small>` : ''}${extra}</span></span>`;
 }
-const isBodyEx = n => EX_LOAD[n] === 'body';
+const exLoad = n => EX_LOAD[n] || S.exMeta?.[n]?.load;
+const isBodyEx = n => exLoad(n) === 'body';
 const exTitle = n => EX_VI[n] || n;
 function exThumbSm(name) { const src = exImg(name, 0); return src ? `<img src="${src}" alt="" loading="lazy">` : `<span class="ph">${ic('barbell')}</span>`; }
 const scoreCol = s => s >= 70 ? 'var(--ok)' : s >= 50 ? 'var(--warn)' : 'var(--danger)';
-function chart(vals, labels) {
+function chart(vals, labels, opts = {}) {
   const W = 320, H = 150, P = 24;
   if (!vals.length) return '';
-  const mn = Math.min(...vals), mx = Math.max(...vals), rng = (mx - mn) || 1;
+  const all = opts.avg ? [...vals, ...opts.avg.filter(v => v != null)] : vals;
+  const mn = Math.min(...all), mx = Math.max(...all), rng = (mx - mn) || 1;
   const x = i => vals.length === 1 ? W / 2 : P + i * (W - 2 * P) / (vals.length - 1);
   const y = v => mx === mn ? H / 2 : H - P - (v - mn) / rng * (H - 2 * P);
   const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ tiến độ">
+  const avgPts = opts.avg ? opts.avg.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(' ') : '';
+  const unit = opts.unit || '';
+  return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ tiến độ">
     <line x1="${P}" x2="${W - P}" y1="${y(mx)}" y2="${y(mx)}" stroke="#2c313c" stroke-dasharray="3 4"/>
     <line x1="${P}" x2="${W - P}" y1="${y(mn)}" y2="${y(mn)}" stroke="#2c313c" stroke-dasharray="3 4"/>
-    <text x="${W - P}" y="${y(mx) - 6}" fill="#8b93a3" font-size="11" text-anchor="end">${fmtNum(Math.round(mx * 10) / 10)}</text>
-    ${mx !== mn ? `<text x="${W - P}" y="${y(mn) + 14}" fill="#8b93a3" font-size="11" text-anchor="end">${fmtNum(Math.round(mn * 10) / 10)}</text>` : ''}
+    <text x="${W - P}" y="${y(mx) - 6}" fill="#8b93a3" font-size="11" text-anchor="end">${fmtNum(Math.round(mx * 10) / 10)}${esc(unit)}</text>
+    ${mx !== mn ? `<text x="${W - P}" y="${y(mn) + 14}" fill="#8b93a3" font-size="11" text-anchor="end">${fmtNum(Math.round(mn * 10) / 10)}${esc(unit)}</text>` : ''}
+    ${avgPts ? `<polyline points="${avgPts}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
     <polyline points="${pts}" fill="none" stroke="#c6f432" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#c6f432"/>`).join('')}
+    ${vals.map((v, i) => `<circle class="ch-pt" data-act="chartPt" data-l="${esc(labels[i] || '')}" data-v="${fmtNum(Math.round(v * 100) / 100)}${esc(unit)}" cx="${x(i)}" cy="${y(v)}" r="4.5" fill="#c6f432" stroke="#0a0a0b" stroke-width="1.2"/>`).join('')}
     <text x="${P}" y="${H - 4}" fill="#8b93a3" font-size="11">${esc(labels[0])}</text>
     ${vals.length > 1 ? `<text x="${W - P}" y="${H - 4}" fill="#8b93a3" font-size="11" text-anchor="end">${esc(labels[labels.length - 1])}</text>` : ''}
-  </svg>`;
+  </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#38bdf8">--- TB 7 ngày</span> · ' : ''}Chạm vào điểm để xem chi tiết</div></div>`;
 }
 
 const parseReps = s => { const m = String(s || '').match(/(\d+)\s*[–-]\s*(\d+)/) || String(s || '').match(/(\d+)/); return m ? [+m[1], +(m[2] || m[1])] : null; };
@@ -228,7 +298,8 @@ function prevSession(name, before) {
 const obj = (props, req = Object.keys(props)) => ({ type: 'object', properties: props, required: req, additionalProperties: false });
 const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const hhmm = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
-const TET = '2027-02-06'; // Tết Đinh Mùi — the user's goal date
+const TET = '2027-02-06'; // default goal date
+const goalDeadline = () => ({ date: S.settings?.goalDate || TET, label: (S.settings?.goalLabel || 'Tết').trim() || 'Tết' });
 const bodyLog = () => [...(S.body || [])].sort((a, b) => a.t - b.t);
 const daysAgo = t => t ? Math.floor((Date.now() - t) / 864e5) : null;
 const fmtSigned = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(v * 100) / 100));

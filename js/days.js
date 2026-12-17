@@ -1,7 +1,13 @@
 // Daily score, day sheet, AI day review, calendar and history.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-let histMode = 'cal', calM = null;
+let histMode = 'cal', calM = null, histQ = '', histPR = false;
+// Workouts matching the history search (name, exercise English/Vietnamese name; every word must match) and the PR filter.
+function histMatches() {
+  const words = fold(histQ.trim()).split(/\s+/).filter(Boolean);
+  return S.workouts.filter(w => (!histPR || (w.prs || []).length) &&
+    (!words.length || (txt => words.every(x => txt.includes(x)))(fold([w.name, w.note || '', ...w.exercises.flatMap(e => [e.name, exVi(e.name) || ''])].join(' ')))));
+}
 function firstDataDay() {
   const ts = [...S.workouts.map(w => w.startedAt), ...(S.body || []).map(b => b.t), ...Object.keys(S.food).filter(k => S.food[k].length).map(dayStart), ...Object.keys(S.sleep || {}).map(dayStart)].filter(isFinite);
   return ts.length ? dayKey(Math.min(...ts)) : dayKey();
@@ -79,7 +85,8 @@ function dayDetail(k) {
   const sec = (title, inner) => `<div class="dd-sec"><h4>${title}</h4>${inner}</div>`;
   let out = '';
   out += sec(`${ic('barbell')} Tập luyện`, ws.length ? ws.map(w => `<div class="dd-w"><div class="row"><b class="grow">${esc(w.name)}</b><span class="muted small">${hhmm(w.startedAt)}–${hhmm(w.endedAt)} · ${fmtDur(w.endedAt - w.startedAt)}</span></div>
-      ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `${(w.prs || []).includes(e.name) ? '<span class="badge">PR</span>' : ''}<em>${e.sets.map(s => isCardio(e.name) ? fmtSet(s, e.name) : `${fmtNum(s.w)}×${s.r}`).join(' · ')}</em>`)}</div>`).join('')}
+      ${w.note ? `<div class="muted small" style="margin:4px 0">${esc(w.note)}</div>` : ''}
+      ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `${(w.prs || []).includes(e.name) ? '<span class="badge">PR</span>' : ''}<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}</em>`)}</div>`).join('')}
       <div class="row gap mt"><button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button><button class="btn" data-act="dayEditW" data-id="${w.id}">${ic('edit')} Sửa</button></div></div>`).join('')
     : '<div class="muted small">Không tập</div>');
   out += sec(`${ic('apple')} Ăn uống${food.length ? ` · ${fmtNum(Math.round(tot.kcal))} kcal · ${Math.round(tot.p)} g đạm` : ''}`,
@@ -94,6 +101,8 @@ function dayDetail(k) {
   ];
   out += sec(`${ic('moon')} Ngủ và cơ thể`, bodyBits.map(t => `<div class="small" style="margin:4px 0">${t}</div>`).join('') +
     `<div class="row gap"><button class="text-btn" data-act="sleepLog" data-k="${k}">${sl ? 'Sửa giấc ngủ' : 'Ghi bù giấc ngủ'}</button><button class="text-btn" data-act="napLog" data-k="${k}">${napMin(k) ? 'Sửa ngủ trưa' : 'Ghi ngủ trưa'}</button></div>`);
+  if (k <= dayKey()) out += sec(`${ic('calendar')} Ngày nghỉ đặc biệt`, `<div class="muted small" style="margin-bottom:8px">Ốm hoặc đi công tác: không đứt chuỗi ngày tập, không tính là bỏ buổi.</div>
+    <div class="seg">${[['', 'Bình thường'], ['sick', 'Ốm'], ['trip', 'Công tác / bận']].map(([v, l]) => `<button class="${(offDay(k) || '') === v ? 'on' : ''}" data-act="offDay" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`);
   return out;
 }
 function viewHistory() {
@@ -102,8 +111,14 @@ function viewHistory() {
 }
 function viewHistoryList() {
   if (!S.workouts.length) return '<div class="empty">Chưa có buổi tập nào.<br>Hoàn thành buổi tập đầu tiên để xem lịch sử.</div>';
+  return `<div class="hist-find"><input id="histQ" class="search" placeholder="Tìm buổi hoặc bài (VD: bench, đùi sau)…" value="${esc(histQ)}" autocomplete="off" autocorrect="off">
+    <button class="chip ${histPR ? 'on' : ''}" data-act="histPR">${ic('trophy')} Có PR</button></div><div id="histList">${histListHtml()}</div>`;
+}
+function histListHtml() {
+  const list = histMatches();
+  if (!list.length) return `<div class="empty">Không có buổi nào khớp${histQ.trim() ? ` "${esc(histQ.trim())}"` : ''}${histPR ? ' có PR' : ''}.</div>`;
   let lastMonth = '';
-  return S.workouts.map(w => {
+  return (histQ.trim() || histPR ? `<div class="muted small" style="margin:0 2px 8px">${list.length} buổi</div>` : '') + list.map(w => {
     const m = new Date(w.startedAt).toLocaleDateString('vi-VN', {month:'long', year:'numeric'});
     const head = m !== lastMonth ? `<div class="section-h"><h2>${esc(m.charAt(0).toUpperCase() + m.slice(1))}</h2></div>` : '';
     lastMonth = m;
@@ -115,7 +130,8 @@ function viewHistoryList() {
         <span class="chev" style="transform:rotate(${open ? 90 : 0}deg)">${ic('chev')}</span>
       </button>
       ${open ? `<div class="hist-body">
-        ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `${(w.prs || []).includes(e.name) ? '<span class="badge">PR</span>' : ''}<em>${e.sets.map(s => isCardio(e.name) ? fmtSet(s, e.name) : `${fmtNum(s.w)}×${s.r}`).join(' · ')}</em>`)}</div>`).join('')}
+        ${w.note ? `<div class="muted small" style="margin-bottom:6px">📝 ${esc(w.note)}</div>` : ''}
+        ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `${(w.prs || []).includes(e.name) ? '<span class="badge">PR</span>' : ''}<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}</em>`)}</div>`).join('')}
         <div class="row gap mt" style="flex-wrap:wrap">
           <button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button>
           <button class="btn" data-act="editWorkout" data-id="${w.id}">${ic('edit')} Sửa</button>
@@ -133,7 +149,8 @@ function dayScore(k) {
   const st = schedState(t0 + 1), planned = st ? st.plan[dowOf(t0)] : null;
   // training (40)
   let train;
-  if (ws.length) {
+  if (!ws.length && offDay(k)) { train = 35; items.push(['info', `${OFF_KIND[offDay(k)][0]}: không tính là bỏ buổi`]); }
+  else if (ws.length) {
     const best = Math.max(...ws.map(w => reviewWorkout(w).score));
     train = Math.round(35 * best / 100);
     items.push([best >= 70 ? 'ok' : 'warn', `Tập ${ws.map(w => `${w.name} lúc ${hhmm(w.startedAt)}–${hhmm(w.endedAt)}`).join(', ')}: ${best}/100 điểm buổi tập`]);
@@ -183,7 +200,7 @@ function dayScore(k) {
 function dayCard() {
   if (!S.profile && !S.workouts.length) return '';
   const y = dayScore(addDays(dayKey(), -1)), t = dayScore(dayKey());
-  const tile = (d, lbl) => `<button class="dtile" data-act="openDay" data-k="${d.k}"><small>${lbl}</small><b style="color:${recColor(d.score * 1.0)}">${d.score}<span>/100</span></b><em>${d.grade}${S.dayAI?.[d.k] ? ' · AI: ' + esc(S.dayAI[d.k].verdict) : ''}</em></button>`;
+  const tile = (d, lbl) => `<button class="dtile" data-act="openDay" data-k="${d.k}"><small>${lbl}</small><b style="color:${scoreCol(d.score)}">${d.score}<span>/100</span></b><em>${d.grade}${S.dayAI?.[d.k] ? ' · AI: ' + esc(S.dayAI[d.k].verdict) : ''}</em></button>`;
   return `<div class="dtiles">${tile(y, 'Tổng kết hôm qua')}${tile(t, 'Hôm nay đến giờ')}</div>`;
 }
 function openDay(k) {

@@ -10,23 +10,85 @@ function openProgPicker() {
 }
 function renderProgList(q) {
   const f = fold(q.trim()), last = {};
-  S.workouts.forEach(w => w.exercises.forEach(e => { if (!isCardio(e.name)) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); }));
+  S.workouts.forEach(w => w.exercises.forEach(e => { last[e.name] = Math.max(last[e.name] || 0, w.startedAt); }));
   const names = Object.keys(last).filter(n => exMatch(n, f)).sort((a, b) => last[b] - last[a]);
-  $('#progList').innerHTML = names.map(n => { const b = bestOf(n), k = S.workouts.filter(w => w.exercises.some(e => e.name === n)).length;
-    return `<button class="ex-row2${n === progEx ? ' on' : ''}" data-act="progSet" data-name="${esc(n)}">${exThumbSm(n)}<span class="grow"><b>${esc(n)}</b><small>${esc(EX_VI[n] || '')}${EX_VI[n] ? ' · ' : ''}${k} buổi · ${agoText((Date.now() - last[n]) / 36e5).toLowerCase()}</small></span><span class="prog">${b.maxW ? fmtNum(b.maxW) + ' kg' : ''}</span></button>`; }).join('') || '<div class="empty">Không tìm thấy</div>';
+  $('#progList').innerHTML = names.map(n => { const cardio = isCardio(n), timed = isTimed(n), b = bestOf(n), k = S.workouts.filter(w => w.exercises.some(e => e.name === n)).length;
+    const right = cardio ? 'Cardio' : timed ? 'Giữ tĩnh' : b.maxW ? fmtNum(b.maxW) + ' kg' : '';
+    return `<button class="ex-row2${n === progEx ? ' on' : ''}" data-act="progSet" data-name="${esc(n)}">${exThumbSm(n)}<span class="grow"><b>${esc(n)}</b><small>${esc(EX_VI[n] || '')}${EX_VI[n] ? ' · ' : ''}${k} buổi · ${agoText((Date.now() - last[n]) / 36e5).toLowerCase()}</small></span><span class="prog">${right}</span></button>`; }).join('') || '<div class="empty">Không tìm thấy</div>';
+}
+function weeklyVolumeChart() {
+  if (S.workouts.length < 2) return '';
+  const curWs = weekStart(), vals = [], labels = [];
+  for (let i = 7; i >= 0; i--) {
+    const ws = curWs - i * 7 * 864e5, we = ws + 7 * 864e5;
+    const wsList = S.workouts.filter(w => w.startedAt >= ws && w.startedAt < we);
+    if (!vals.length && !wsList.length) continue;
+    vals.push(Math.round(wsList.reduce((a, w) => a + volume(w), 0)));
+    labels.push(new Date(ws).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }));
+  }
+  if (vals.length < 2) return '';
+  return `<div class="section-h"><h2>Tổng khối lượng theo tuần</h2><span class="muted small">kg × reps</span></div><div class="card">${chart(vals, labels, { unit: ' kg' })}</div>`;
 }
 function viewProgress() {
-  const names = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].filter(n => !isCardio(n)).sort((a, b) => a.localeCompare(b));
+  const names = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].sort((a, b) => a.localeCompare(b));
   if (!names.length) return '<div class="empty">Chưa có dữ liệu.<br>Tiến độ từng bài tập sẽ hiện ở đây sau khi bạn tập.</div>';
   if (!names.includes(progEx)) progEx = names[0];
+  const cardio = isCardio(progEx), timed = isTimed(progEx);
   const pts = S.workouts.filter(w => w.exercises.some(e => e.name === progEx)).map(w => {
-    const e = w.exercises.find(e => e.name === progEx);
-    return { t: w.startedAt, best: Math.max(...e.sets.map(s => e1rm(s.w, s.r))), maxW: Math.max(...e.sets.map(s => s.w)),
-      vol: e.sets.reduce((a, s) => a + s.w * s.r, 0), sets: e.sets };
+    const e = w.exercises.find(e => e.name === progEx), ws = workSets(e.sets);
+    if (cardio) {
+      const mins = e.sets.reduce((a, s) => a + s.r, 0), km = e.sets.reduce((a, s) => a + s.w, 0);
+      return { t: w.startedAt, mins, km, spd: mins > 0 && km > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, sets: e.sets };
+    }
+    if (timed) {
+      const maxS = ws.length ? Math.max(...ws.map(s => s.r)) : 0, totS = ws.reduce((a, s) => a + s.r, 0);
+      return { t: w.startedAt, maxS, totS, sets: e.sets };
+    }
+    return { t: w.startedAt, best: ws.length ? Math.max(...ws.map(s => e1rm(s.w, s.r))) : 0, maxW: ws.length ? Math.max(...ws.map(s => s.w)) : 0,
+      vol: ws.reduce((a, s) => a + s.w * s.r, 0), sets: e.sets };
   }).reverse();
+  const recent = pts.slice(-30);
+  if (cardio) {
+    const mKey = ['mins', 'km', 'spd'].includes(progMetric) ? progMetric : 'mins';
+    const mLbl = { mins: ['Phút', 'Thời gian (phút)', ' p'], km: ['Quãng đường', 'Quãng đường (km)', ' km'], spd: ['Tốc độ', 'Tốc độ TB (km/h)', ' km/h'] };
+    const totMins = Math.round(pts.reduce((a, p) => a + p.mins, 0)), maxKm = Math.max(0, ...pts.map(p => p.km));
+    return `
+      <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(progEx)}</b><small>${esc(EX_VI[progEx] || 'Cardio')}</small></span><span class="prog">Đổi bài ${ic('chev')}</span></button>
+      <div class="stats mt">
+        <div class="stat"><b>${fmtNum(totMins)}</b><span>Tổng phút</span></div>
+        <div class="stat"><b>${fmtNum(Math.round(maxKm * 10) / 10)}</b><span>Xa nhất (km)</span></div>
+        <div class="stat"><b>${pts.length}</b><span>buổi đã tập</span></div>
+      </div>
+      <div class="card">
+        <div class="seg" style="margin-bottom:10px">${Object.entries(mLbl).map(([k, [l]]) => `<button class="${mKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${l}</button>`).join('')}</div>
+        <div class="muted small">${mLbl[mKey][1]}</div>
+        ${chart(recent.map(p => p[mKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })), { unit: mLbl[mKey][2] })}
+      </div>
+      ${weeklyVolumeChart()}
+      <div class="section-h"><h2>Các buổi gần đây</h2></div>
+      ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => fmtSet(s, progEx)).join(' · ')}</div></div>`).join('')}`;
+  }
+  if (timed) {
+    const tKey = ['maxS', 'totS'].includes(progMetric) ? progMetric : 'maxS';
+    const maxHold = Math.max(0, ...pts.map(p => p.maxS)), totAll = pts.reduce((a, p) => a + p.totS, 0);
+    return `
+      <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(progEx)}</b><small>${esc(EX_VI[progEx] || '')}</small></span><span class="prog">Đổi bài ${ic('chev')}</span></button>
+      <div class="stats mt">
+        <div class="stat"><b>${fmtNum(maxHold)}s</b><span>Giữ lâu nhất</span></div>
+        <div class="stat"><b>${fmtNum(totAll)}s</b><span>Tổng thời gian</span></div>
+        <div class="stat"><b>${pts.length}</b><span>buổi đã tập</span></div>
+      </div>
+      <div class="card">
+        <div class="seg" style="margin-bottom:10px"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
+        ${chart(recent.map(p => p[tKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })), { unit: 's' })}
+      </div>
+      ${weeklyVolumeChart()}
+      <div class="section-h"><h2>Các buổi gần đây</h2></div>
+      ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => fmtSet(s, progEx)).join(' · ')}</div></div>`).join('')}`;
+  }
+  const sKey = ['best', 'maxW', 'vol'].includes(progMetric) ? progMetric : 'best';
   const b = bestOf(progEx);
   const metricLabel = { best: 'Ước tính 1RM (kg)', maxW: 'Mức tạ cao nhất (kg)', vol: 'Khối lượng (kg × reps)' };
-  const recent = pts.slice(-30);
   return `
     <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(progEx)}</b><small>${esc(EX_VI[progEx] || '')}</small></span><span class="prog">Đổi bài ${ic('chev')}</span></button>
     <div class="stats mt">
@@ -36,22 +98,48 @@ function viewProgress() {
     </div>
     <div class="card">
       <div class="seg" style="margin-bottom:10px">
-        ${Object.keys(metricLabel).map(k => `<button class="${progMetric === k ? 'on' : ''}" data-act="metric" data-k="${k}">${{best:'1RM',maxW:'Tạ max',vol:'Khối lượng'}[k]}</button>`).join('')}
+        ${Object.keys(metricLabel).map(k => `<button class="${sKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${{best:'1RM',maxW:'Tạ max',vol:'Khối lượng'}[k]}</button>`).join('')}
       </div>
-      <div class="muted small">${metricLabel[progMetric]}</div>
-      ${chart(recent.map(p => p[progMetric]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit'})))}
+      <div class="muted small">${metricLabel[sKey]}</div>
+      ${chart(recent.map(p => p[sKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit'})), { unit: ' kg' })}
     </div>
+    ${weeklyVolumeChart()}
     <div class="section-h"><h2>Các buổi gần đây</h2></div>
-    ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => `${fmtNum(s.w)}×${s.r}`).join(' · ')}</div></div>`).join('')}`;
+    ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, progEx)).join(' · ')}</div></div>`).join('')}`;
 }
 
+// Settings: how much this app keeps on the phone (app data in localStorage + photos/cache reported by the browser).
+async function fillStorage() {
+  const el = $('#storeUse'); if (!el) return;
+  let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('gymlog')) ls += (k.length + (localStorage.getItem(k) || '').length) * 2; }
+  const mb = b => b >= 1048576 ? fmtNum(Math.round(b / 104857.6) / 10) + ' MB' : fmtNum(Math.max(1, Math.round(b / 1024))) + ' KB';
+  let txt = `Dữ liệu ghi chép: <b>${mb(ls)}</b>`;
+  try { const e = await navigator.storage?.estimate?.(); if (e?.usage) txt += ` · Tổng app (cả ảnh và bộ nhớ đệm): <b>${mb(e.usage)}</b>`; } catch (e) { /* not supported */ }
+  if ($('#storeUse')) $('#storeUse').innerHTML = txt;
+}
 function viewSettings() {
   const opts = [60, 90, 120, 180];
   return `
     <div class="card">
-      <div class="title" style="margin-bottom:10px">Thời gian nghỉ mặc định</div>
+      <div class="title" style="margin-bottom:10px">Thời gian nghỉ & Thiết bị</div>
       <div class="seg">${opts.map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>
       <div class="muted small mt">Đồng hồ nghỉ tự chạy khi bạn tick ✓ một set.</div>
+      <div class="row gap mt">
+        <button class="btn grow" data-act="toggleSetting" data-k="sound">${S.settings.sound !== false ? '🔊 Bật tiếng bíp' : '🔇 Đã tắt tiếng'}</button>
+        <button class="btn" data-act="testBeep">Thử tiếng</button>
+      </div>
+      <div class="row gap mt">
+        <button class="btn grow" data-act="toggleSetting" data-k="countdownBeep">${S.settings.countdownBeep !== false ? '⏱️ Đếm 3-2-1: Bật' : '⏱️ Đếm 3-2-1: Tắt'}</button>
+        <button class="btn" data-act="plateCfg">${ic('barbell')} Bánh tạ</button>
+      </div>
+      <button class="btn big mt" data-act="toggleSetting" data-k="mediaSession">${S.settings.mediaSession ? '📱 Hiện bài trên màn khóa: Bật' : '📱 Hiện bài trên màn khóa: Tắt'}</button>
+    </div>
+    <div class="card">
+      <div class="title" style="margin-bottom:8px">${ic('flame')} Mục tiêu sự kiện</div>
+      <div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
+        <label>Tên sự kiện<input id="setGoalLabel" value="${esc(goalDeadline().label)}" placeholder="Tết"></label>
+        <label>Ngày đích<input type="date" id="setGoalDate" value="${esc(goalDeadline().date)}"></label>
+      </div>
     </div>
     <div class="card">
       <div class="title row" style="margin-bottom:10px"><span class="grow">${ic('bolt')} AI</span>${tip('ai')}</div>
@@ -86,7 +174,9 @@ function viewSettings() {
       <div class="title row" style="margin-bottom:6px"><span class="grow">${ic('download')} Sao lưu dữ liệu</span>${tip('backup')}</div>
       <div class="small" style="margin-bottom:10px">Lần sao lưu cuối: <b>${S.lastBackup ? fmtDate(S.lastBackup) + ' (' + agoText((Date.now() - S.lastBackup) / 36e5) + ')' : 'chưa có'}</b></div>
       <div class="row gap"><button class="btn grow" data-act="exportData">Xuất dữ liệu</button><button class="btn grow" data-act="importData">Nhập dữ liệu</button></div>
-    </div>
+      <button class="btn mt" style="width:100%" data-act="exportCsv">${ic('chart')} Xuất CSV để mở bằng Excel / Google Sheets</button>
+      <div class="muted small mt" id="storeUse">Đang tính dung lượng…</div>
+    </div>${(setTimeout(fillStorage, 0), '')}
     <div class="card">
       <div class="title" style="margin-bottom:4px">Nguồn ảnh</div>
       <div class="muted small">Ảnh bài tập: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:var(--accent)">free-exercise-db</a> (Unlicense).</div>
@@ -179,16 +269,17 @@ function openMuscle(m) {
     ${suggest.length ? `<h4>Bài tập gợi ý</h4><div class="chips wrap">${suggest.map(n => `<button class="chip" data-act="showEx" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`);
 }
 
-let libGroup = 'all', libQ = '';
+let libGroup = 'all', libEquip = 'all', libQ = '';
 function viewLibrary() {
   return `<input class="search" id="libQ" placeholder="Tìm bài tập…" value="${esc(libQ)}" autocomplete="off" autocorrect="off">
     <div class="chips">${[['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${libGroup === k ? 'on' : ''}" data-act="libGroup" data-g="${k}">${l}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:-6px">${EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${libEquip === k ? 'on' : ''}" data-act="libEquip" data-eq="${k}">${l}</button>`).join('')}</div>
     <div id="libList">${libList()}</div>`;
 }
 function libList() {
   const q = fold(libQ.trim());
   const names = [...DEFAULT_EX, ...S.customEx.filter(n => !EX_MAP[n])]
-    .filter(n => { const x = getEx(n); return (libGroup === 'all' || x?.g === libGroup) && exMatch(n, q); });
+    .filter(n => { const x = getEx(n); return (libGroup === 'all' || x?.g === libGroup) && exEquipMatch(n, libEquip) && exMatch(n, q); });
   if (!names.length) return '<div class="empty">Không tìm thấy bài tập</div>';
   return `<div class="pick-list">${names.map(n => exRow(n, null, 'showEx')).join('')}</div>`;
 }
@@ -196,30 +287,42 @@ function openExercise(name) {
   const x = getEx(name);
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' hướng dẫn kỹ thuật');
   const b = bestOf(name), n = S.workouts.filter(w => w.exercises.some(e => e.name === name)).length;
+  const isCustom = S.customEx.includes(name) && !EX_MAP[name];
   openSheet(`<div class="sheet-h"><h3>${esc(name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(EX_VI[name])}</div>` : ''}
-    ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu"><img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc">
+    ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}
       <span class="demo-tag">Demo</span></div><div class="muted small" style="text-align:right;margin-top:4px">Ảnh: free-exercise-db</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Bài cardio: tốt cho tim mạch và đốt calo, không tính vào phục hồi cơ. Ghi số phút (và km nếu có).</div>' : ''}
     ${x?.p.length ? `${bodySvg(m => x.p.includes(m) ? '#c6f432' : (x.s || []).includes(m) ? 'rgba(198,244,50,.38)' : null)}
       <div class="legend"><span><i style="background:#c6f432"></i>Cơ chính: ${x.p.map(m => MUSCLES[m]).join(', ')}</span>
       ${x.s?.length ? `<span><i style="background:rgba(198,244,50,.38)"></i>Cơ phụ: ${x.s.map(m => MUSCLES[m]).join(', ')}</span>` : ''}</div>` : ''}
+    ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu trên YouTube</a>
+    ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}
     ${x?.steps?.length ? `<h4>Cách thực hiện</h4><ol class="steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-    ${n ? `<h4>Thành tích của bạn</h4><div class="muted">Đã tập ${n} buổi · Tạ cao nhất ${fmtNum(b.maxW)} kg · 1RM ước tính ${fmtNum(Math.round(b.best * 10) / 10)} kg</div>` : ''}`);
+    ${n ? `<h4>Thành tích của bạn</h4><div class="muted">Đã tập ${n} buổi · Tạ cao nhất ${fmtNum(b.maxW)} kg · 1RM ước tính ${fmtNum(Math.round(b.best * 10) / 10)} kg</div>` : ''}
+    ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
 }
-function openMuscleChooser(name, cb, onCancel) {
-  openSheet(`<div class="sheet-h"><h3>"${esc(name)}" tác động cơ nào?</h3><button class="link" data-act="closeSheet">Bỏ qua</button></div>
-    <div class="muted small" style="margin-bottom:10px">Chọn cơ chính để app tính được độ phục hồi.</div>
-    <div class="chips wrap">${Object.entries(MUSCLES).map(([k, l]) => `<button class="chip" data-act="chooseMuscle" data-m="${k}">${l}</button>`).join('')}</div>`,
-    () => cb(name));
-  muscleCb = m => {
-    const g = { chest: 'chest', frontDelt: 'shoulders', sideDelt: 'shoulders', rearDelt: 'shoulders', traps: 'back', lats: 'back', midBack: 'back', lowerBack: 'back', biceps: 'arms', triceps: 'arms', forearms: 'arms', abs: 'core', obliques: 'core' }[m] || 'legs';
-    S.exMeta[name] = { g, p: [m], s: [] }; save(); sheetOnClose = null; $('#sheet').hidden = true; cb(name);
-  };
+let muscleDraft = null;
+function openMuscleChooser(name, cb, editing) {
+  const cur = S.exMeta[name] || { p: [], s: [], load: 'db', timed: false };
+  muscleDraft = { name, p: [...(cur.p || [])], s: [...(cur.s || [])], load: cur.load || 'db', timed: !!cur.timed, cb: cb || (() => {}) };
+  renderMuscleChooser(editing);
 }
-let muscleCb = null;
+function renderMuscleChooser(editing) {
+  const d = muscleDraft; if (!d) return;
+  openSheet(`<div class="sheet-h"><h3>${editing ? 'Sửa' : 'Cấu hình'} "${esc(d.name)}"</h3><button class="link" data-act="closeSheet">${editing ? 'Đóng' : 'Bỏ qua'}</button></div>
+    <div class="small muted" style="margin-bottom:6px">Dụng cụ / cách tính tạ:</div>
+    <div class="chips wrap" style="margin-bottom:10px">${[['bb', 'Thanh đòn'], ['db', 'Tạ đơn'], ['machine', 'Máy'], ['cable', 'Cáp'], ['body', 'Tự trọng']].map(([k, l]) => `<button class="chip ${d.load === k ? 'on' : ''}" data-act="mcLoad" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin-bottom:6px">Cơ chính (chọn 1 hoặc nhiều):</div>
+    <div class="chips wrap" style="margin-bottom:10px">${Object.entries(MUSCLES).map(([k, l]) => `<button class="chip ${d.p.includes(k) ? 'on' : ''}" data-act="mcPrimary" data-m="${k}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin-bottom:6px">Cơ phụ (tùy chọn):</div>
+    <div class="chips wrap" style="margin-bottom:10px">${Object.entries(MUSCLES).filter(([k]) => !d.p.includes(k)).map(([k, l]) => `<button class="chip ${d.s.includes(k) ? 'on' : ''}" data-act="mcSecondary" data-m="${k}">${l}</button>`).join('')}</div>
+    <label class="rep-i" style="border:0;padding:4px 0"><input type="checkbox" id="mcTimed" ${d.timed ? 'checked' : ''}><span class="small">Bài giữ tĩnh theo giây (như Plank)</span></label>
+    <button class="btn primary big mt" data-act="mcSave">Lưu bài tập</button>`,
+    () => { const f = muscleDraft?.cb; muscleDraft = null; if (!editing && f) f(d.name); });
+}
 
 function homeHeader() {
   const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });

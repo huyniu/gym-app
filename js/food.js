@@ -56,9 +56,12 @@ const ACT = [[1.2, 'Ít vận động (văn phòng)'], [1.375, 'Tập 1–3 bu�
 const GOALS = { cut: ['Giảm mỡ', -450], keep: ['Giữ cân', 0], bulk: ['Tăng cơ', 300] };
 function targets(p) {
   const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161);
-  const tdee = bmr * p.act, kcal = Math.round((tdee + GOALS[p.goal][1] + (p.adj || 0)) / 10) * 10;
-  const protein = Math.round(p.weight * (p.goal === 'cut' ? 2.2 : 2));
-  const fat = Math.round(kcal * .25 / 9);
+  const tdee = bmr * p.act, delta = p.kcalDelta != null ? p.kcalDelta : GOALS[p.goal][1];
+  const kcal = Math.round((tdee + delta + (p.adj || 0)) / 10) * 10;
+  const protPerKg = p.protPerKg || (p.goal === 'cut' ? 2.2 : 2);
+  const fatPct = (p.fatPct || 25) / 100;
+  const protein = Math.round(p.weight * protPerKg);
+  const fat = Math.round(kcal * fatPct / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carbs, water: Math.round(p.weight * 35 / 100) / 10 };
 }
@@ -105,6 +108,13 @@ function viewNutrition() {
       <label class="lbl">Mức vận động<select id="pAct">${ACT.map(([k, l]) => `<option value="${k}" ${+v.act === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="lbl">Mục tiêu</div>
       <div class="seg">${Object.entries(GOALS).map(([k, [l]]) => `<button class="${v.goal === k ? 'on' : ''}" data-act="pGoal" data-v="${k}">${l}</button>`).join('')}</div>
+      <details class="fold mt"><summary class="small muted">Tùy chỉnh calo & tỷ lệ macro (nâng cao)</summary>
+        <div class="form3 mt">
+          <label>Lệch TDEE (kcal)<input id="pDelta" inputmode="text" value="${esc(v.kcalDelta ?? GOALS[v.goal][1])}" placeholder="-450"></label>
+          <label>Đạm (g/kg)<input id="pProt" inputmode="decimal" value="${esc(v.protPerKg ?? (v.goal === 'cut' ? 2.2 : 2))}" placeholder="2"></label>
+          <label>% Chất béo<input id="pFat" inputmode="numeric" value="${esc(v.fatPct ?? 25)}" placeholder="25"></label>
+        </div>
+      </details>
       <button class="btn primary big mt" data-act="saveProfile">Tính thực đơn</button>
       ${p ? '<button class="btn big mt" data-act="cancelProfile">Hủy</button>' : ''}</div>`;
   }
@@ -122,10 +132,11 @@ function viewNutrition() {
       ${p.adj ? `<div class="row small mt"><span class="grow">Đã chỉnh theo xu hướng cân: <b>${fmtSigned(p.adj)} kcal/ngày</b></span><button class="link" data-act="resetAdj">Đặt lại</button></div>` : ''}
       <div class="row mt"><span class="grow muted small">BMR ${fmtNum(t.bmr)} · Tiêu hao/ngày (TDEE) ${fmtNum(t.tdee)} kcal</span><button class="link" data-act="editProfile">Sửa</button></div>
     </div>
-    <div class="section-h"><h2>${menu.name}</h2><button class="link" data-act="nextMenu">${ic('refresh')} Đổi thực đơn</button></div>
-    ${plan.map(([meal, items]) => { const k = items.reduce((a, [, , m]) => a + m[0], 0); return `<div class="card">
+    <div class="section-h"><h2>${menu.name}</h2><div class="row gap"><button class="link" data-act="groceryOpen">${ic('check')} Đi chợ</button><button class="link" data-act="nextMenu">${ic('refresh')} Đổi thực đơn</button></div></div>
+    ${plan.map(([meal, items], mi) => { const k = items.reduce((a, [, , m]) => a + m[0], 0); return `<div class="card">
       <div class="row"><div class="title grow">${meal}</div><span class="muted small">${fmtNum(Math.round(k))} kcal</span></div>
-      ${items.map(([f, g, m]) => `<div class="food"><span class="grow">${esc(f)}</span><span>${portion(f, g)}</span></div>`).join('')}</div>`; }).join('')}
+      ${items.map(([f, g, m]) => `<div class="food"><span class="grow">${esc(f)}</span><span>${portion(f, g)}</span></div>`).join('')}
+      <button class="btn mt" style="width:100%" data-act="menuEat" data-m="${mi}">${ic('plus')} Đã ăn bữa này (ghi vào hôm nay)</button></div>`; }).join('')}
     <div class="card"><div class="muted small">Tổng thực đơn: <b style="color:var(--text)">${fmtNum(Math.round(tot[0]))} kcal</b> · Đạm ${Math.round(tot[1])}g · Tinh bột ${Math.round(tot[2])}g · Béo ${Math.round(tot[3])}g</div></div>
     <div style="text-align:center">${tip('menu')}</div>`;
 }
@@ -174,12 +185,16 @@ let foodEditing = null;
 function findFood(id) { for (const [k, l] of Object.entries(S.food)) { const f = l.find(x => x.id === id); if (f) return { k, f }; } return null; }
 function openFoodEdit(id) {
   const x = findFood(id); if (!x) return; const f = x.f;
-  foodEditing = { id, base: { g: f.g || 0, kcal: f.kcal, p: f.p || 0, c: f.c || 0, f: f.f || 0 } };
+  foodEditing = { id, origK: x.k, base: { g: f.g || 0, kcal: f.kcal, p: f.p || 0, c: f.c || 0, f: f.f || 0 } };
   const v = n => fmtNum(Math.round((n || 0) * 10) / 10);
+  const days = Array.from({ length: 14 }, (_, i) => addDays(dayKey(), -i));
+  if (!days.includes(x.k)) days.push(x.k);
   openSheet(`<div class="sheet-h"><h3>Sửa món</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <input id="feName" list="dishNames2" value="${esc(f.name)}" placeholder="Tên món"><datalist id="dishNames2">${DISHES.map(d => `<option value="${esc(d[0])}">`).join('')}</datalist>
-    <div class="mi-row mt"><label>Giờ ăn<input type="time" id="feTime" value="${hhmm(f.t)}"></label><label>Gram<input id="feG" inputmode="decimal" value="${v(f.g)}"></label><label>Kcal<input id="feK" inputmode="decimal" value="${v(f.kcal)}"></label></div>
-    <div class="mi-row mt"><label>Đạm g<input id="feP" inputmode="decimal" value="${v(f.p)}"></label><label>Tinh bột g<input id="feC" inputmode="decimal" value="${v(f.c)}"></label><label>Béo g<input id="feF" inputmode="decimal" value="${v(f.f)}"></label></div>
+    <div class="slot mt"><select id="feDay" aria-label="Ngày">${days.map(k => `<option value="${k}" ${k === x.k ? 'selected' : ''}>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</option>`).join('')}</select>
+      <label class="slot-time">${ic('clock')}<input type="time" id="feTime" value="${hhmm(f.t)}"></label></div>
+    <div class="mi-row mt"><label>Gram<input id="feG" inputmode="decimal" value="${v(f.g)}"></label><label>Kcal<input id="feK" inputmode="decimal" value="${v(f.kcal)}"></label><label>Đạm g<input id="feP" inputmode="decimal" value="${v(f.p)}"></label></div>
+    <div class="mi-row mt"><label>Tinh bột g<input id="feC" inputmode="decimal" value="${v(f.c)}"></label><label>Béo g<input id="feF" inputmode="decimal" value="${v(f.f)}"></label></div>
     <div class="muted small mt">Đổi số gram thì calo và đạm tự tính lại theo tỉ lệ.</div>
     <button class="btn primary big mt" data-act="foodEditSave">Lưu</button>
     <button class="text-btn" data-act="foodEditDel" style="color:var(--danger)">Xóa món này</button>`, () => { foodEditing = null; });
@@ -206,10 +221,10 @@ function foodLogCard(t) {
   ${waterCard(foodDay)}
   <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b><small>Còn ${fmtNum(Math.max(0, Math.round(left)))} kcal · ${fmtNum(Math.max(0, Math.round(t.protein - tot.p)))} g đạm</small></span>${ic('chev')}</button>
   <div class="row gap meal-btns"><button class="btn primary" data-act="snapMeal">${ic('camera')} Chụp bữa ăn</button><button class="btn" data-act="addFoodManual">${ic('edit')} Nhập tay</button></div>
-  <button class="btn big fam-btn" data-act="famOpen">${ic('apple')} Mâm cơm gia đình <small>đếm phần mình ăn</small></button>
+  <div class="row gap" style="margin:-4px 0 12px"><button class="btn grow" data-act="famOpen">${ic('apple')} Mâm cơm</button><button class="btn" data-act="savedFoodsOpen">${ic('star')} Món đã lưu</button></div>
   ${queueCard()}${quickMealsRow()}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">
-    <div class="mh"><span>${ic(MEAL_IC[m])} Bữa ${m.toLowerCase()}</span><span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
+    <div class="mh"><span>${ic(MEAL_IC[m])} Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
     ${foodGroups(it)}</div>` : ''; }).join('')}`;
 }
 // Downscale a photo to ≤768px JPEG so upload is fast and cheap.
@@ -278,17 +293,52 @@ function openManualFood() {
     <div id="mfList" class="pick-list"></div>
     <div class="muted small" style="margin:12px 0 6px">Hoặc nhập món tự do:</div>
     <div class="form3"><label>Tên món<input id="mfName" placeholder="Bánh mì"></label><label>Calo<input id="mfKcal" inputmode="numeric" placeholder="350"></label><label>Đạm (g)<input id="mfP" inputmode="decimal" placeholder="12"></label></div>
+    <label class="rep-i" style="border:0;padding:8px 0 0"><input type="checkbox" id="mfKeep"><span class="small">Lưu vào danh sách món của tôi để dùng lại</span></label>
     <button class="btn primary big mt" data-act="mfSave">Thêm</button>`);
   renderManualList('');
 }
 function renderManualList(q) {
   const f = fold(q.trim());
+  const customs = (S.customFoods || []).filter(c => !f || fold(c.name).includes(f));
   const dishes = DISHES.map((d, i) => [d, i]).filter(([d]) => !f || fold(d[0] + ' ' + d[7]).includes(f)).slice(0, f ? 8 : 10);
   const foods = f ? Object.keys(FOODS).filter(n => fold(n).includes(f)).slice(0, 6) : [];
-  $('#mfList').innerHTML = (!f ? '<div class="muted small" style="margin:2px 0 4px">Món hay ăn (1 phần phổ biến):</div>' : '') +
+  $('#mfList').innerHTML = (customs.length ? '<div class="muted small" style="margin:2px 0 4px">Món của bạn:</div>' +
+    customs.map(c => `<button class="pick dish" data-act="cfPick" data-id="${c.id}"><span class="fthumb ph">${ic('star')}</span><span class="grow">${esc(c.name)}<br><span class="muted small">${c.p ? Math.round(c.p) + ' g đạm' : 'Món cá nhân'}</span></span><b class="small">${Math.round(c.kcal)} kcal</b></button>`).join('') : '') +
+    (!f ? '<div class="muted small" style="margin:2px 0 4px">Món hay ăn (1 phần phổ biến):</div>' : '') +
     dishes.map(([d, i]) => `<button class="pick dish" data-act="dishPick" data-i="${i}">${foodThumb({ dish: d[0] })}<span class="grow">${esc(d[0])}<br><span class="muted small">${esc(d[1])} · ${d[4]} g đạm</span></span><b class="small">${d[3]} kcal</b></button>`).join('') +
     foods.map(n => `<button class="pick dish" data-act="mfPick" data-name="${esc(n)}">${foodThumb({})}<span class="grow">${esc(n)}<br><span class="muted small">nguyên liệu, tính theo gram</span></span><b class="small">${FOODS[n][0]} kcal/100g</b></button>`).join('') +
     (f.length >= 2 ? `<button class="pick new" data-act="askDishAI">${ic('bolt')} Hỏi AI: "${esc(q.trim())}" bao nhiêu calo?</button>` : '');
+}
+let groceryDays = 3;
+function groceryItems(days = groceryDays) {
+  const p = S.profile; if (!p) return [];
+  const t = targets(p), menu = MENUS[S.menuIdx % MENUS.length], plan = planMenu(menu, t, p.goal);
+  const sum = {};
+  for (const [, items] of plan) for (const [f, g] of items) sum[f] = (sum[f] || 0) + g * days;
+  return Object.entries(sum).map(([name, g]) => {
+    const u = FOODS[name]?.[4];
+    const qty = u && (name.startsWith('Trứng') || name.startsWith('Lòng')) ? `${Math.round(g / u[1])} ${u[0]} (${Math.round(g)}g)`
+      : g >= 1000 ? `${fmtNum(Math.round(g / 100) / 10)} kg` : `${Math.round(g)} g`;
+    return { name, g: Math.round(g), qty };
+  }).sort((a, b) => b.g - a.g);
+}
+function openGrocery() {
+  const items = groceryItems(groceryDays), done = new Set(S.groceryDone || []);
+  openSheet(`<div class="sheet-h"><h3>Danh sách đi chợ</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="seg" style="margin-bottom:10px">${[1, 3, 5, 7].map(d => `<button class="${groceryDays === d ? 'on' : ''}" data-act="groceryDays" data-v="${d}">${d} ngày</button>`).join('')}</div>
+    <div class="muted small" style="margin-bottom:8px">Tính theo <b>${esc(MENUS[S.menuIdx % MENUS.length].name)}</b> (đã chỉnh đúng mục tiêu của bạn).</div>
+    ${items.map(it => `<label class="rep-i"><input type="checkbox" data-groc="${esc(it.name)}" ${done.has(it.name) ? 'checked' : ''}><span class="grow">${esc(it.name)}</span><b>${esc(it.qty)}</b></label>`).join('')}
+    <button class="text-btn" data-act="groceryClear">Bỏ tick tất cả</button>`);
+}
+function openSavedFoods() {
+  const cf = S.customFoods || [], bc = Object.entries(S.barcodes || {}), fm = S.famRecent || [];
+  openSheet(`<div class="sheet-h"><h3>Món & mã vạch đã lưu</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <h4>Món của bạn (${cf.length})</h4>
+    ${cf.length ? cf.map(c => `<div class="food"><span class="grow">${esc(c.name)}<div class="muted small">${Math.round(c.kcal)} kcal · ${Math.round(c.p || 0)}g đạm</div></span><button class="del" data-act="delCustomFood" data-id="${c.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('') : '<div class="muted small">Chưa có món cá nhân nào.</div>'}
+    <h4>Mã vạch đã quét (${bc.length})</h4>
+    ${bc.length ? bc.map(([code, p]) => `<div class="food"><span class="grow">${esc(p.name)}<div class="muted small">Mã ${esc(code)} · ${Math.round(p.per?.kcal || 0)} kcal/100${esc(p.unit || 'g')}</div></span><button class="del" data-act="delBarcode" data-code="${esc(code)}" aria-label="Xóa">${ic('x')}</button></div>`).join('') : '<div class="muted small">Chưa lưu mã vạch nào.</div>'}
+    <h4>Món mâm cơm AI đã học (${fm.length})</h4>
+    ${fm.length ? fm.map((m, i) => `<div class="food"><span class="grow">${esc(m.name)} (${esc(m.unit)})<div class="muted small">${Math.round(m.kcal)} kcal · ${Math.round(m.p || 0)}g đạm</div></span><button class="del" data-act="delFamRecent" data-i="${i}" aria-label="Xóa">${ic('x')}</button></div>`).join('') : '<div class="muted small">Chưa có món nào.</div>'}`);
 }
 // name, unit, grams per unit, kcal, protein, carbs, fat (per unit, home cooking, oil included)
 const FAM = [
@@ -384,6 +434,21 @@ async function famSave() {
   if (learned.length) S.famRecent = [...learned, ...(S.famRecent || []).filter(x => !learned.some(y => fold(y.name) === fold(x.name)))].slice(0, 24);
   const t = famTotals(), lbl = `${slot.meal.toLowerCase()} ${dayLabel(slot.k).toLowerCase()}`;
   save(); famDraft = null; slot = null; sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${fmtNum(Math.round(t.kcal))} kcal vào bữa ${lbl}`);
+}
+// Sample-menu meal -> today's log, at that meal's usual hour (or now if that hour has passed less than 2h ago).
+const MENU_HOUR = m => /sáng/i.test(m) ? 7.5 : /trưa/i.test(m) ? 12 : /phụ/i.test(m) ? 16 : 19;
+function menuEat(mi) {
+  const p = S.profile; if (!p) return;
+  const plan = planMenu(MENUS[S.menuIdx % MENUS.length], targets(p), p.goal), meal = plan[mi]; if (!meal) return;
+  const k = dayKey(), t = dayStart(k) + MENU_HOUR(meal[0]) * 36e5;
+  (S.food[k] = S.food[k] || []).push(...meal[1].map(([f, g, m]) => ({ id: uid(), t, name: f, g: Math.round(g), kcal: m[0], p: m[1], c: m[2], f: m[3], src: 'menu' })));
+  foodDay = k; save(); render(); toast(`Đã ghi ${meal[0].toLowerCase()}: ${fmtNum(Math.round(meal[1].reduce((a, [, , m]) => a + m[0], 0)))} kcal`);
+}
+function copyMeal(m) {
+  const from = foodDay, k = dayKey(), it = (S.food[from] || []).filter(f => mealOf(f.t) === m); if (!it.length || from === k) return;
+  const shift = dayStart(k) - dayStart(from);
+  (S.food[k] = S.food[k] || []).push(...it.map(({ ph, ...f }) => ({ ...f, id: uid(), t: f.t + shift, src: 'copy' })));
+  foodDay = k; save(); render(); window.scrollTo(0, 0); toast(`Đã chép bữa ${m.toLowerCase()} (${it.length} món) sang hôm nay`);
 }
 function addFood(items) {
   const s = slot || newSlot(foodDay), t = slot ? slotTime() : (foodDay === dayKey() ? Date.now() : dayStart(foodDay) + 12 * 36e5);

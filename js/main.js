@@ -20,12 +20,15 @@ const A = {
   },
   cancelEdit: () => { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; const id = editW.id; editW = null; tab = 'history'; openId = id; render(); },
   saveEdit: () => {
-    const exs = editW.exercises.map(e => ({ name: e.name, sets: e.sets.map(s => ({ w: num(s.w), r: num(s.r) })).filter(s => s.r > 0) })).filter(e => e.sets.length);
+    const exs = editW.exercises.map(e => ({ name: e.name, ...(e.ss ? { ss: e.ss } : {}), ...(e.reps ? { reps: e.reps } : {}), ...(e.rest ? { rest: e.rest } : {}),
+      sets: e.sets.map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}), ...(s.g != null ? { g: s.g } : {}) })).filter(s => s.r > 0) })).filter(e => e.sets.length);
     if (!exs.length) { toast('Cần ít nhất 1 set có số reps'); return; }
     if (!isFinite(editW.startedAt) || editW.startedAt > Date.now()) { toast('Ngày giờ bắt đầu không hợp lệ'); return; }
     const dur = num(editW._dur); if (dur < 1 || dur > 600) { toast('Thời lượng phải từ 1 đến 600 phút'); return; }
+    const note = (editW.note || '').trim();
     const w = { id: editW.id, name: editW.name.trim() || 'Buổi tập', startedAt: editW.startedAt, endedAt: editW.startedAt + dur * 6e4, exercises: exs,
-      ...(editW.plan ? { plan: editW.plan } : {}), ...(editW.routineId ? { routineId: editW.routineId } : {}) };
+      ...(note ? { note } : {}), ...(editW.plan ? { plan: editW.plan } : {}), ...(editW.routineId ? { routineId: editW.routineId } : {}),
+      ...(editW.ai ? { ai: editW.ai } : {}), ...(editW.ready ? { ready: editW.ready } : {}), ...(editW.quick ? { quick: true } : {}) };
     S.workouts = (S.workouts.some(x => x.id === w.id) ? S.workouts.map(x => x.id === w.id ? w : x) : [...S.workouts, w]).sort((a, b) => b.startedAt - a.startedAt);
     recomputePRs(); save(); editW = null; tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0); toast('Đã lưu thay đổi');
   },
@@ -39,32 +42,53 @@ const A = {
   addSet: d => { const ex = target().exercises[+d.i], p = ex.sets[ex.sets.length - 1]; ex.sets.push({ w: p ? p.w : '', r: p ? p.r : '', done: tab === 'edit' }); save(); render(); },
   delSet: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.pop(); save(); render(); } },
   toggleSet: d => {
-    const ex = S.active.exercises[+d.i], s = ex.sets[+d.j];
+    const i = +d.i, j = +d.j, ex = S.active.exercises[i], s = ex.sets[j];
     if (!s.done) {
-      const last = lastSets(ex.name), p = last && (last[+d.j] || last[last.length - 1]);
+      if (holdRun && holdRun.i === i && holdRun.j === j) { if (s.r === '') s.r = String(Math.max(1, holdSec())); holdRun = null; }
+      const last = lastSets(ex.name), p = last && (last[j] || last[last.length - 1]);
       const hn = weightHint(ex.name, ex.reps); if (s.w === '' && (hn || p)) s.w = String(hn ? hn.w : p.w);
       if (s.r === '' && p) s.r = String(p.r);
-      if (s.r === '' || num(s.r) <= 0) { toast(isCardio(ex.name) ? 'Nhập số phút trước nhé' : 'Nhập số reps trước nhé'); return; }
+      if (s.r === '' || num(s.r) <= 0) { toast(isCardio(ex.name) ? 'Nhập số phút trước nhé' : isTimed(ex.name) ? 'Nhập số giây trước nhé' : 'Nhập số reps trước nhé'); return; }
       const w = num(s.w), maxW = bestOf(ex.name).maxW;
-      if (!isCardio(ex.name) && (w > 300 || (maxW > 0 && w > maxW * 3)) && !confirm(`${fmtNum(w)} kg cho ${ex.name}${maxW ? ` (cao nhất trước đây ${fmtNum(maxW)} kg)` : ''}. Có đúng không?`)) return;
-      s.done = true; S.active.lastSet = { i: +d.i, j: +d.j }; s.g = setGrade(ex, +d.j)?.score; if (!isCardio(ex.name)) startRest(ex.rest || S.settings.rest);
-      if (ex.sets.every(x => x.done) && focusEx === +d.i) focusEx = null;
-      if (ex.sets.every(x => x.done) && !isCardio(ex.name)) setTimeout(() => openExGrade(+d.i), 250);
+      if (!isCardio(ex.name) && !isTimed(ex.name) && s.type !== 'w' && (w > 300 || (maxW > 0 && w > maxW * 3)) && !confirm(`${fmtNum(w)} kg cho ${ex.name}${maxW ? ` (cao nhất trước đây ${fmtNum(maxW)} kg)` : ''}. Có đúng không?`)) return;
+      s.done = true; S.active.lastSet = { i, j }; s.g = setGrade(ex, j)?.score;
+      // Superset: if another exercise in the same superset still needs this round, jump to it without resting yet.
+      let jumped = false;
+      if (ex.ss) {
+        const partnerIdx = S.active.exercises.findIndex((o, k) => k !== i && o.ss === ex.ss && o.sets.some(x => !x.done) && (k > i ? o.sets.filter(x => x.done).length < ex.sets.filter(x => x.done).length : o.sets.filter(x => x.done).length < ex.sets.filter(x => x.done).length - 1));
+        if (partnerIdx >= 0) { focusEx = partnerIdx; jumped = true; toast(`Superset → ${exTitle(S.active.exercises[partnerIdx].name)}`); }
+      }
+      if (!jumped && !isCardio(ex.name)) startRest(s.type === 'w' ? Math.min(60, ex.rest || S.settings.rest) : (ex.rest || S.settings.rest));
+      if (!jumped && ex.sets.every(x => x.done) && focusEx === i) focusEx = null;
+      if (ex.sets.every(x => x.done) && !isCardio(ex.name) && !isTimed(ex.name) && workSets(ex.sets).length) setTimeout(() => openExGrade(i), 250);
     } else s.done = false;
     save(); render();
   },
-  restAdj: d => { restEnd += +d.d * 1000; restTotal = Math.max(1, restTotal + +d.d); persistRest(); tick(); },
+  cycleSetType: d => {
+    const ex = target().exercises[+d.i], s = ex.sets[+d.j], order = ['', 'w', 'd', 'f'];
+    s.type = order[(order.indexOf(s.type || '') + 1) % order.length];
+    if (s.done && S.active && target() === S.active) s.g = setGrade(ex, +d.j)?.score;
+    save(); render(); toast(`Loại hiệp: ${(SET_TYPES[s.type] || SET_TYPES[''])[1]}`);
+  },
+  holdToggle: d => {
+    const i = +d.i, j = +d.j, ex = S.active.exercises[i];
+    if (holdRun && holdRun.i === i && holdRun.j === j) {
+      ex.sets[j].r = String(Math.max(1, holdSec())); holdRun = null; save(); render();
+    } else { holdRun = { i, j, start: Date.now() }; render(); }
+  },
+  restAdj: d => { restEnd += +d.d * 1000; restTotal = Math.max(1, restTotal + +d.d); if (restEnd <= Date.now()) stopRest(); else { persistRest(); tick(); } },
   restSkip: () => stopRest(),
-  cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { S.active = null; restEnd = 0; save(); releaseWake(); render(); } },
+  cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
   finishWorkout: () => {
     const a = S.active;
-    const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.rir != null ? { rir: s.rir } : {}) })), ...(e.skipped ? { skipped: true } : {}) })).filter(e => e.sets.length);
-    if (!exs.length) { if (confirm('Chưa có set nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; save(); releaseWake(); render(); } return; }
+    const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}) })), ...(e.skipped ? { skipped: true } : {}), ...(e.ss ? { ss: e.ss } : {}) })).filter(e => e.sets.length);
+    if (!exs.length) { if (confirm('Chưa có set nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } return; }
     if (!confirm('Kết thúc và lưu buổi tập?')) return;
-    const prs = exs.filter(e => { const b = bestOf(e.name); return !isCardio(e.name) && b.maxW > 0 && Math.max(...e.sets.map(s => s.w)) > b.maxW; }).map(e => e.name);
+    const prs = exs.filter(e => { const b = bestOf(e.name), ws = workSets(e.sets); return !isCardio(e.name) && !isTimed(e.name) && ws.length && b.maxW > 0 && Math.max(...ws.map(s => s.w)) > b.maxW; }).map(e => e.name);
+    const note = (a.note || '').trim();
     const w = { id: uid(), name: a.name.trim() || 'Buổi tập', startedAt: a.startedAt, endedAt: a.startedAt + activeMs(a), exercises: exs, prs,
-      plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
-    S.workouts.unshift(w); S.active = null; restEnd = 0; save(); releaseWake();
+      ...(note ? { note } : {}), plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
+    S.workouts.unshift(w); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake();
     tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0);
     toast(prs.length ? `🏆 PR mới: ${prs.join(', ')}` : 'Đã lưu buổi tập 🎉');
     // Show the review; when not started from a routine, it also offers to save it as one.
@@ -75,6 +99,13 @@ const A = {
   },
   saveOffer: () => { if (!routineOffer) return; draft = { id: null, ...routineOffer }; routineOffer = null; renderRoutineSheet(); },
   histMode: d => { histMode = d.v; render(); },
+  histPR: () => { histPR = !histPR; render(); },
+  menuEat: d => menuEat(+d.m),
+  copyMeal: d => copyMeal(d.m),
+  aiPlanOpen: () => { aiWarm(); openAiPlan(); },
+  aiPlanOpt: d => { aiPlanDraft[d.k] = d.k === 'days' || d.k === 'min' ? +d.v : d.v; aiPlanDraft.result = null; openAiPlan(); },
+  aiPlanRun: () => aiPlanRun(),
+  aiPlanSave: () => aiPlanSave(),
   calNav: d => { const n = new Date(), c = calM || new Date(n.getFullYear(), n.getMonth(), 1); calM = new Date(c.getFullYear(), c.getMonth() + +d.v, 1); render(); },
   calDay: d => openDay(d.k),
   calMode: d => { calMode = d.v; render(); },
@@ -89,11 +120,12 @@ const A = {
     const w = S.workouts.find(x => x.id === d.id); startFrom(w.name, w.exercises.map(e => ({ name: e.name, sets: e.sets.length })));
   },
   histToRoutine: d => { const w = S.workouts.find(x => x.id === d.id); draft = { id: null, name: w.name, exercises: w.exercises.map(e => ({ name: e.name, sets: e.sets.length })) }; renderRoutineSheet(); },
-  loadTemplate: () => {
-    if (!confirm('Thêm 5 routine theo lịch tập: T2 Đẩy, T3 Kéo, T4 Chân, T6 Thân trên, T7 Thân dưới?')) return;
-    ROUTINE_TPL.forEach(t => S.routines.push({ id: uid(), name: t.name, day: t.day, tpl: true,
+  loadTemplate: () => openTemplates(),
+  applyTemplate: d => {
+    const tpl = EXTRA_TPLS[d.k]; if (!tpl) return;
+    tpl.list.forEach(t => S.routines.push({ id: uid(), name: t.name, day: t.day, tpl: true,
       exercises: t.ex.map(([name, sets, reps, rest]) => ({ name, sets, reps, ...(rest ? { rest } : {}) })) }));
-    save(); render(); toast('Đã thêm 5 routine theo lịch');
+    save(); closeSheet(); render(); toast(`Đã nạp lịch ${tpl.list.length} buổi`);
   },
   reviewOpen: d => { aiWarm(); openReview(d.id); },
   aiReview: async d => {
@@ -107,9 +139,16 @@ const A = {
   foodEditSave: () => {
     const x = findFood(foodEditing?.id); if (!x) return; const f = x.f, k = num($('#feK').value);
     if (!(k >= 0)) { toast('Kcal không hợp lệ'); return; }
+    const newK = $('#feDay')?.value || x.k;
     const [hh, mm] = ($('#feTime').value || hhmm(f.t)).split(':').map(Number);
-    Object.assign(f, { name: $('#feName').value.trim() || f.name, g: Math.round(num($('#feG').value)) || 0, kcal: k, p: num($('#feP').value), c: num($('#feC').value), f: num($('#feF').value), t: dayStart(x.k) + hh * 36e5 + mm * 6e4, edited: true });
+    Object.assign(f, { name: $('#feName').value.trim() || f.name, g: Math.round(num($('#feG').value)) || 0, kcal: k, p: num($('#feP').value), c: num($('#feC').value), f: num($('#feF').value), t: dayStart(newK) + hh * 36e5 + mm * 6e4, edited: true });
     const dish = DISHES.find(z => z[0] === f.name); if (dish) f.dish = dish[0];
+    if (newK !== x.k) {
+      S.food[x.k] = S.food[x.k].filter(z => z.id !== f.id);
+      if (!S.food[x.k].length) delete S.food[x.k];
+      (S.food[newK] = S.food[newK] || []).push(f);
+      foodDay = newK;
+    }
     save(); sheetOnClose = null; closeSheet(); foodEditing = null; render(); toast('Đã sửa');
   },
   foodEditDel: () => { const x = findFood(foodEditing?.id); if (!x || !confirm('Xóa món này?')) return; S.food[x.k] = S.food[x.k].filter(f => f.id !== x.f.id); if (!S.food[x.k].length) delete S.food[x.k]; save(); sheetOnClose = null; closeSheet(); foodEditing = null; render(); },
@@ -168,7 +207,18 @@ const A = {
   famBowl: () => { const z = [120, 150, 180, 220, 250], i = z.indexOf(bowlG()); S.settings.bowlG = z[(i + 1) % z.length]; save(); renderFamily(); },
   famSave: () => famSave(),
   dishPick: d => {
-    const x = DISHES[+d.i], n = num(prompt(`${x[0]} (${x[1]} ≈ ${x[3]} kcal). Ăn bao nhiêu phần? 1 = cả phần, 0,5 = nửa phần`, '1')); if (n <= 0) return;
+    const x = DISHES[+d.i];
+    openSheet(`<div class="sheet-h"><h3>${esc(x[0])}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+      <div class="row gap" style="margin-bottom:12px">${foodThumb({ dish: x[0] })}<div class="grow"><b>${esc(x[1])}</b><div class="muted small">${x[3]} kcal · ${x[4]}g đạm · ${x[2]}g</div></div></div>
+      <div class="small muted" style="margin-bottom:6px">Chọn số phần:</div>
+      <div class="chips wrap" style="margin-bottom:10px">${[0.5, 1, 1.5, 2].map(v => `<button class="chip ${v === 1 ? 'on' : ''}" data-act="dishQ" data-v="${v}">${fmtNum(v)} phần</button>`).join('')}</div>
+      <label>Số phần<input id="dishN" inputmode="decimal" value="1"></label>
+      <div class="fam-tot"><span class="grow">Tổng</span><b id="dishTot">${x[3]} kcal · ${x[4]} g đạm</b></div>
+      <button class="btn primary big mt" data-act="dishSave" data-i="${d.i}">Thêm vào nhật ký</button>`);
+  },
+  dishQ: d => { $('#dishN').value = fmtNum(+d.v); $('#dishN').dispatchEvent(new Event('input', { bubbles: true })); },
+  dishSave: d => {
+    const x = DISHES[+d.i], n = num($('#dishN').value); if (n <= 0) { toast('Số phần phải > 0'); return; }
     addFood([{ name: n === 1 ? x[0] : `${x[0]} (${fmtNum(n)} phần)`, g: Math.round(x[2] * n), kcal: x[3] * n, p: x[4] * n, c: x[5] * n, f: x[6] * n, src: 'manual', dish: x[0] }]);
     slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(x[3] * n)} kcal`);
   },
@@ -189,14 +239,37 @@ const A = {
     document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); $('.slot-hint')?.remove();
   },
   mfPick: d => {
-    const g = num(prompt(`${d.name}: bao nhiêu gram (đã nấu chín)?`, '100')); if (g <= 0) return;
+    const f = FOODS[d.name];
+    openSheet(`<div class="sheet-h"><h3>${esc(d.name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+      <div class="muted small" style="margin-bottom:10px">${f[0]} kcal · ${f[1]}g đạm mỗi 100g (đã nấu chín)</div>
+      <div class="chips wrap" style="margin-bottom:10px">${[50, 100, 150, 200, 250].map(v => `<button class="chip ${v === 100 ? 'on' : ''}" data-act="mfQ" data-v="${v}">${v} g</button>`).join('')}</div>
+      <label>Khối lượng (gram)<input id="mfG" inputmode="decimal" value="100"></label>
+      <div class="fam-tot"><span class="grow">Tổng</span><b id="mfTot">${Math.round(f[0])} kcal · ${Math.round(f[1])} g đạm</b></div>
+      <button class="btn primary big mt" data-act="mfPickSave" data-name="${esc(d.name)}">Thêm vào nhật ký</button>`);
+  },
+  mfQ: d => { $('#mfG').value = d.v; $('#mfG').dispatchEvent(new Event('input', { bubbles: true })); },
+  mfPickSave: d => {
+    const g = num($('#mfG').value); if (g <= 0) { toast('Khối lượng phải > 0'); return; }
     const [k, p, c, f] = macro(d.name, g); addFood([{ name: d.name, g, kcal: k, p, c, f, src: 'manual' }]); slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(k)} kcal`);
+  },
+  cfPick: d => {
+    const c = (S.customFoods || []).find(x => x.id === d.id); if (!c) return;
+    addFood([{ name: c.name, g: c.g || 0, kcal: c.kcal, p: c.p || 0, c: c.c || 0, f: c.f || 0, src: 'manual' }]);
+    slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(c.kcal)} kcal`);
   },
   mfSave: () => {
     const name = $('#mfName').value.trim(), k = num($('#mfKcal').value), p = num($('#mfP').value);
     if (!name || k <= 0) { toast('Nhập tên món và số calo'); return; }
+    if ($('#mfKeep')?.checked) S.customFoods = [{ id: uid(), name, g: 0, kcal: k, p, c: 0, f: 0 }, ...(S.customFoods || []).filter(x => fold(x.name) !== fold(name))].slice(0, 50);
     addFood([{ name, g: 0, kcal: k, p, c: 0, f: 0, src: 'manual' }]); slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(k)} kcal`);
   },
+  groceryOpen: () => openGrocery(),
+  groceryDays: d => { groceryDays = +d.v; openGrocery(); },
+  groceryClear: () => { S.groceryDone = []; save(); openGrocery(); },
+  savedFoodsOpen: () => openSavedFoods(),
+  delCustomFood: d => { S.customFoods = (S.customFoods || []).filter(c => c.id !== d.id); save(); openSavedFoods(); },
+  delBarcode: d => { if (S.barcodes) delete S.barcodes[d.code]; save(); openSavedFoods(); },
+  delFamRecent: d => { S.famRecent = (S.famRecent || []).filter((_, i) => i !== +d.i); save(); openSavedFoods(); },
   saveKey: () => {
     const v = $('#apiKey').value.trim();
     if (!v) { toast('Dán API key vào ô trước'); return; }
@@ -230,12 +303,13 @@ const A = {
       ${done ? `<div class="muted small mt">Mạng: ${navigator.onLine ? 'có' : 'không'} · Key ${esc(getKey().slice(0, 3))}… (${getKey().length} ký tự) · App ${esc(navigator.userAgent.match(/(iPhone OS [\d_]+|Android [\d.]+|Windows NT [\d.]+|Mac OS X [\d_]+)/)?.[0] || '')}<br>Nếu có dòng đỏ, chụp màn hình này gửi người hỗ trợ (ảnh không chứa key).</div>` : '<div class="empty">Đang kiểm tra…</div>'}`);
     const step = async (label, fn) => { lines.push([null, label]); show(false); try { const t = await fn(); lines[lines.length - 1] = [true, t || label]; return true; } catch (e) { lines[lines.length - 1] = [false, label + ': ' + e.message]; return false; } };
     if (p === 'gemini') {
+      const gm = gemModel();
       await step('Kết nối tới Google và kiểm tra key', async () => {
-        let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash', { headers: { 'x-goog-api-key': getKey() } }); }
+        let r; try { r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(gm), { headers: { 'x-goog-api-key': getKey() } }); }
         catch (e) { throw new Error(`không gửi được yêu cầu (${e.name}: ${e.message})`); }
         const d = await r.json().catch(() => ({})), x = Array.isArray(d) ? d[0] || {} : d;
         if (!r.ok) throw new Error(`Google trả lỗi ${r.status} ${x.error?.status || ''}: ${x.error?.message || r.statusText}`);
-        return 'Kết nối Google được, key hợp lệ, có model gemini-3.8-flash';
+        return `Kết nối Google được, key hợp lệ, có model ${gm}`;
       });
     }
     const textOk = await step('Gọi AI bằng chữ', async () => { const r = await askAI({ system: 'Trả lời ngắn.', content: [{ text: 'Trả về ok=true.' }], schema: obj({ ok: { type: 'boolean' } }), maxTokens: 1000 }); if (!r.ok) throw new Error('AI trả lời lạ'); return 'Gọi AI bằng chữ: thành công'; });
@@ -249,16 +323,30 @@ const A = {
   tip: d => openSheet(`<div class="sheet-h"><h3>${TIPS[d.k][0]}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="tip-body">${TIPS[d.k][1]}</div>`),
   saveBody: () => {
     const w = num($('#bW').value), waist = num($('#bWaist').value), neck = num($('#bNeck')?.value), hip = num($('#bHip')?.value);
+    const dk = $('#bDate')?.value || dayKey();
     const okNeck = neck >= 20 && neck <= 70, okHip = hip >= 50 && hip <= 200;
     if (!(w >= 30 && w <= 250) && !(waist >= 40 && waist <= 200) && !okNeck && !okHip) { toast('Nhập cân nặng (kg) hoặc số đo (cm)'); return; }
     S.body = S.body || [];
-    let b = S.body.find(x => dayKey(x.t) === dayKey());
-    if (!b) { b = { id: uid(), t: Date.now() }; S.body.push(b); }
-    if (w >= 30 && w <= 250) { b.w = w; if (S.profile) S.profile.weight = w; }
+    let b = S.body.find(x => dayKey(x.t) === dk);
+    if (!b) { b = { id: uid(), t: dk === dayKey() ? Date.now() : dayStart(dk) + 8 * 36e5 }; S.body.push(b); }
+    if (w >= 30 && w <= 250) { b.w = w; const latest = bodyLog().filter(x => x.w).pop(); if (S.profile && (!latest || b.t >= latest.t)) S.profile.weight = w; }
     if (waist >= 40 && waist <= 200) b.waist = waist;
     if (okNeck) b.neck = neck;
     if (okHip) b.hip = hip;
     save(); render(); toast('Đã lưu');
+  },
+  editBody: d => openBodyEdit(d.id),
+  saveBodyEdit: d => {
+    const b = (S.body || []).find(x => x.id === d.id); if (!b) return;
+    const dk = $('#ebDate')?.value || dayKey(b.t), w = num($('#ebW').value), waist = num($('#ebWaist').value), neck = num($('#ebNeck').value), hip = num($('#ebHip')?.value);
+    if (!(w >= 30 && w <= 250) && !(waist >= 40 && waist <= 200) && !(neck >= 20 && neck <= 70) && !(hip >= 50 && hip <= 200)) { toast('Cần ít nhất 1 số đo hợp lệ'); return; }
+    b.t = dk === dayKey(b.t) ? b.t : dayStart(dk) + 8 * 36e5;
+    if (w >= 30 && w <= 250) b.w = w; else delete b.w;
+    if (waist >= 40 && waist <= 200) b.waist = waist; else delete b.waist;
+    if (neck >= 20 && neck <= 70) b.neck = neck; else delete b.neck;
+    if (hip >= 50 && hip <= 200) b.hip = hip; else delete b.hip;
+    const latest = bodyLog().filter(x => x.w).pop(); if (S.profile && latest) S.profile.weight = latest.w;
+    save(); closeSheet(); render(); toast('Đã cập nhật');
   },
   delBody: d => { if (confirm('Xóa lần ghi này?')) { S.body = S.body.filter(b => b.id !== d.id); save(); render(); } },
   applyAdj: d => { S.profile.adj = (S.profile.adj || 0) + +d.d; S.adjAt = Date.now(); save(); render(); toast(`Mục tiêu mới: ${fmtNum(targets(S.profile).kcal)} kcal/ngày`); },
@@ -310,6 +398,15 @@ const A = {
   vaultCancel: () => closeSheet(),
   vaultRepick: () => { closeSheet(); $('#vaultFile').click(); },
   vaultPoseSheet: d => { vault.pose = d.v; const f = vault.pendingFile; vault.pendingFile = null; closeSheet(); vault.pendingFile = f; render(); vaultPreview(); },
+  vaultGhost: () => { vault.ghost = !vault.ghost; const f = vault.pendingFile; vault.pendingFile = null; closeSheet(); vault.pendingFile = f; vaultPreview(); },
+  vaultSlide: d => openSlider(d.a, d.b, d.p),
+  vaultPwOpen: () => openVaultPw(),
+  vaultPwSave: async () => {
+    const o = $('#vpOld').value, n1 = $('#vpNew').value, n2 = $('#vpNew2').value;
+    if (n1.length < 4) { toast('Mật khẩu mới ít nhất 4 ký tự'); return; }
+    if (n1 !== n2) { toast('Mật khẩu nhập lại không khớp'); return; }
+    try { await vaultChangePassword(o, n1); closeSheet(); render(); toast('Đã đổi mật khẩu kho ảnh'); } catch (e) { toast(e.message); }
+  },
   vaultExport: () => vaultExport(),
   vaultImportBtn: () => $('#vaultImportFile').click(),
   saveSleep: d => {
@@ -339,8 +436,9 @@ const A = {
   setSleepH: d => { S.settings.sleepH = +d.v; save(); render(); },
   step: d => {
     const ex = S.active.exercises[+d.i], j = +d.j, f = d.f, cardio = isCardio(ex.name);
-    const sz = f === 'r' ? 1 : cardio ? .5 : EX_LOAD[ex.name] === 'db' ? 1 : 2.5;
-    const v = Math.max(0, Math.round((setVal(ex, j, f) + +d.v * sz) * 100) / 100);
+    const lb = f === 'w' && isLb(ex.name), sz = f === 'r' ? 1 : cardio ? .5 : lb ? 5 : exLoad(ex.name) === 'db' ? 1 : 2.5;
+    const shown = lb ? kgShow(ex.name, setVal(ex, j, f)) : setVal(ex, j, f);
+    const v = lb ? kgIn(ex.name, Math.max(0, Math.round((shown + +d.v * sz) * 10) / 10)) : Math.max(0, Math.round((shown + +d.v * sz) * 100) / 100);
     ex.sets[j][f] = String(v);
     if (f === 'w') for (let k = j + 1; k < ex.sets.length; k++) if (!ex.sets[k].done) ex.sets[k].w = String(v);
     save(); render();
@@ -365,7 +463,51 @@ const A = {
   exRemove: d => { closeSheet(); A.removeEx(d); },
   exSwap: d => openSwap(+d.i),
   swapTo: d => swapTo(+d.i, d.name),
-  barKg: () => { S.settings.barKg = barKg() === 20 ? 15 : 20; save(); render(); toast(`Thanh đòn ${barKg()} kg`); },
+  offDay: d => { S.offDays = S.offDays || {}; if (d.v) S.offDays[d.k] = d.v; else delete S.offDays[d.k]; save(); render(); if ($('#sheet') && !$('#sheet').hidden && $('.sheet-panel .dd-sec')) openDay(d.k); toast(d.v ? `Đã đánh dấu: ${OFF_KIND[d.v][0]}` : 'Đã bỏ đánh dấu ngày nghỉ'); },
+  exUnit: d => { S.exUnit = S.exUnit || {}; if (isLb(d.name)) delete S.exUnit[d.name]; else S.exUnit[d.name] = 'lb'; save(); closeSheet(); render(); toast(`${exTitle(d.name)}: ghi tạ bằng ${wUnit(d.name)}`); },
+  plateCfg: () => openPlateCfg(),
+  setBarKg: d => { S.settings.barKg = +d.v; save(); openPlateCfg(); render(); },
+  plateToggle: d => {
+    const p = +d.v, cur = new Set(availPlates());
+    if (cur.has(p)) { if (cur.size <= 1) { toast('Phải giữ ít nhất 1 loại bánh tạ'); return; } cur.delete(p); } else cur.add(p);
+    S.settings.plates = [...cur].sort((a, b) => b - a); save(); openPlateCfg(); render();
+  },
+  activeNote: () => {
+    openSheet(`<div class="sheet-h"><h3>Ghi chú buổi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+      <input id="actNoteIn" value="${esc(S.active.note || '')}" placeholder="VD: Hơi mệt, tập giữ kỹ thuật">
+      <button class="btn primary big mt" data-act="saveActiveNote">Lưu ghi chú</button>`);
+  },
+  saveActiveNote: () => { S.active.note = $('#actNoteIn').value.trim(); save(); closeSheet(); render(); },
+  exNote: d => {
+    const ex = S.active.exercises[+d.i];
+    openSheet(`<div class="sheet-h"><h3>Ghi chú · ${esc(exTitle(ex.name))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+      <div class="muted small" style="margin-bottom:8px">Lưu cố định cho bài này (mức ghế, độ rộng tay, lưu ý riêng).</div>
+      <input id="exNoteIn" value="${esc(S.exNotes?.[ex.name] || '')}" placeholder="VD: Ghế số 4, chốt mức 3">
+      <button class="btn primary big mt" data-act="saveExNote" data-name="${esc(ex.name)}">Lưu</button>`);
+  },
+  saveExNote: d => {
+    const v = $('#exNoteIn').value.trim(); S.exNotes = S.exNotes || {};
+    if (v) S.exNotes[d.name] = v; else delete S.exNotes[d.name];
+    save(); closeSheet(); render();
+  },
+  exSuperset: d => {
+    const a = S.active.exercises, i = +d.i, cur = a[i], nxt = a[i + 1];
+    if (cur.ss && (!nxt || nxt.ss === cur.ss)) {
+      const id = cur.ss;
+      a.forEach(e => { if (e.ss === id) delete e.ss; });
+      toast('Đã tách Superset');
+    } else if (nxt) {
+      const id = cur.ss || uid(); cur.ss = id; nxt.ss = id;
+      toast(`Đã ghép Superset: ${exTitle(cur.name)} + ${exTitle(nxt.name)}`);
+    }
+    save(); closeSheet(); render();
+  },
+  toggleSetting: d => { S.settings[d.k] = !(S.settings[d.k] ?? (d.k !== 'mediaSession')); save(); render(); },
+  testBeep: () => { beep(); toast('Đã phát tiếng bíp'); },
+  chartPt: (d, b) => {
+    const wrap = b.closest('.chart-wrap');
+    if (wrap) wrap.querySelector('.chart-tip').innerHTML = `<b>${esc(d.l)}</b>: <span class="lime">${esc(d.v)}</span>`;
+  },
   nextMeal: () => openNextMeal(),
   nextMealAdd: d => {
     const x = nextIdeas?.ideas[+d.i]; if (!x) return;
@@ -432,12 +574,22 @@ const A = {
   newRoutine: () => { draft = { id: null, name: '', exercises: [] }; renderRoutineSheet(); },
   editRoutine: d => { draft = JSON.parse(JSON.stringify(S.routines.find(r => r.id === d.id))); renderRoutineSheet(); },
   draftAdd: () => openPicker(name => { draft.exercises.push({ name, sets: 3 }); renderRoutineSheet(); }, renderRoutineSheet),
+  draftDay: d => { if (+d.v) draft.day = +d.v; else delete draft.day; renderRoutineSheet(); },
+  draftMove: d => { const i = +d.i, k = i + +d.d, a = draft.exercises; if (a[k]) [a[i], a[k]] = [a[k], a[i]]; renderRoutineSheet(); },
+  draftRest: d => { const e = draft.exercises[+d.i]; e.rest = REST_OPTS[(REST_OPTS.indexOf(e.rest || 0) + 1) % REST_OPTS.length]; if (!e.rest) delete e.rest; renderRoutineSheet(); },
+  dupRoutine: () => {
+    if (!draft) return;
+    const copy = { ...JSON.parse(JSON.stringify(draft)), id: uid(), name: (draft.name.trim() || 'Routine') + ' (bản sao)' };
+    delete copy.tpl; delete copy.day;
+    S.routines.push(copy); save(); sheetOnClose = null; closeSheet(); draft = null; render(); toast('Đã nhân bản routine');
+  },
   draftSets: d => { const e = draft.exercises[+d.i]; e.sets = Math.min(10, Math.max(1, e.sets + +d.d)); renderRoutineSheet(); },
   draftRemove: d => { draft.exercises.splice(+d.i, 1); renderRoutineSheet(); },
   saveRoutine: () => {
     if (!draft.name.trim()) { toast('Đặt tên cho routine nhé'); return; }
     if (!draft.exercises.length) { toast('Thêm ít nhất 1 bài tập'); return; }
     draft.name = draft.name.trim();
+    draft.exercises.forEach(e => { if (e.reps) e.reps = e.reps.trim(); if (!e.reps) delete e.reps; });
     if (draft.id) S.routines = S.routines.map(r => r.id === draft.id ? draft : r); else S.routines.push({ ...draft, id: uid() });
     save(); sheetOnClose = null; closeSheet(); draft = null; tab = 'workout'; render(); toast('Đã lưu routine');
   },
@@ -455,15 +607,42 @@ const A = {
     const ex = target().exercises[+d.i], s = ex.sets[+d.j], p = lastSets(ex.name)?.[+d.j];
     if (p) { s.w = String(p.w); s.r = String(p.r); save(); render(); }
   },
-  chooseMuscle: d => { const f = muscleCb; muscleCb = null; if (f) f(d.m); },
+  mcLoad: d => { if (muscleDraft) { muscleDraft.load = d.v; renderMuscleChooser(true); } },
+  mcPrimary: d => { if (!muscleDraft) return; const i = muscleDraft.p.indexOf(d.m); if (i >= 0) muscleDraft.p.splice(i, 1); else { muscleDraft.p.push(d.m); muscleDraft.s = muscleDraft.s.filter(x => x !== d.m); } renderMuscleChooser(true); },
+  mcSecondary: d => { if (!muscleDraft) return; const i = muscleDraft.s.indexOf(d.m); if (i >= 0) muscleDraft.s.splice(i, 1); else muscleDraft.s.push(d.m); renderMuscleChooser(true); },
+  mcSave: () => {
+    const d = muscleDraft; if (!d) return;
+    if (!d.p.length) { toast('Chọn ít nhất 1 nhóm cơ chính'); return; }
+    const gMap = { chest: 'chest', frontDelt: 'shoulders', sideDelt: 'shoulders', rearDelt: 'shoulders', traps: 'back', lats: 'back', midBack: 'back', lowerBack: 'back', biceps: 'arms', triceps: 'arms', forearms: 'arms', abs: 'core', obliques: 'core' };
+    S.exMeta[d.name] = { g: gMap[d.p[0]] || 'legs', p: d.p, s: d.s, load: d.load, ...(d.timed ? { timed: true } : {}) };
+    const cb = d.cb; muscleDraft = null; save(); sheetOnClose = null; $('#sheet').hidden = true; render(); if (cb) cb(d.name); toast('Đã lưu bài tập');
+  },
+  addExFromLib: d => {
+    if (!S.active) return;
+    S.active.exercises.push({ name: d.name, sets: newSets(lastSets(d.name)?.length || 3) });
+    save(); closeSheet(); tab = 'workout'; render(); toast(`Đã thêm ${exTitle(d.name)}`);
+  },
+  editCustomEx: d => openMuscleChooser(d.name, null, true),
+  delCustomEx: d => {
+    if (!confirm(`Xóa bài tự tạo "${d.name}" khỏi thư viện?`)) return;
+    S.customEx = S.customEx.filter(x => x !== d.name); delete S.exMeta[d.name]; save(); closeSheet(); render(); toast('Đã xóa bài tập');
+  },
   showEx: d => openExercise(d.name),
   libGroup: d => { libGroup = d.g; render(); },
+  libEquip: d => { libEquip = d.eq; render(); },
   pickGroup: d => { pickGroup = d.g; renderPick($('#pickQ').value); },
+  pickEquip: d => { pickEquip = d.eq; renderPick($('#pickQ').value); },
   pSex: d => { pDraft.sex = d.v; render(); },
-  pGoal: d => { pDraft.goal = d.v; render(); },
+  pGoal: d => { pDraft.goal = d.v; if ($('#pDelta')) pDraft.kcalDelta = GOALS[d.v][1]; if ($('#pProt')) pDraft.protPerKg = d.v === 'cut' ? 2.2 : 2; render(); },
   saveProfile: () => {
     const p = { ...pDraft, age: num(pDraft.age), height: num(pDraft.height), weight: num(pDraft.weight), act: +pDraft.act };
     if (p.age < 12 || p.age > 90 || p.height < 120 || p.height > 230 || p.weight < 30 || p.weight > 250) { toast('Kiểm tra lại tuổi, chiều cao, cân nặng'); return; }
+    if ($('#pDelta')) {
+      const kd = num($('#pDelta').value), pr = num($('#pProt').value), ft = num($('#pFat').value);
+      if (isFinite(kd) && kd >= -1200 && kd <= 1200) p.kcalDelta = kd;
+      if (pr >= 1 && pr <= 3.5) p.protPerKg = pr;
+      if (ft >= 15 && ft <= 50) p.fatPct = ft;
+    }
     S.profile = p; save(); nutEdit = false; pDraft = null; render(); window.scrollTo(0, 0);
   },
   editProfile: () => { nutEdit = true; pDraft = null; render(); },
@@ -479,6 +658,26 @@ const A = {
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); done(); } catch (e) { /* user cancelled */ } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); done();
   },
+  exportCsv: async () => {
+    const q = v => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = rows => '\uFEFF' + rows.map(r => r.map(q).join(',')).join('\r\n');
+    const d = t => new Date(t), ymd = t => dayKey(t), n = v => v === '' || v == null ? '' : Math.round(num(v) * 100) / 100;
+    const train = [['Ngày', 'Giờ', 'Buổi', 'Bài', 'Tên tiếng Việt', 'Hiệp', 'Loại', 'kg / km', 'Reps / phút / giây', 'PR']];
+    for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) for (const e of w.exercises) e.sets.forEach((s, j) =>
+      train.push([ymd(w.startedAt), hhmm(w.startedAt), w.name, e.name, exVi(e.name) || '', j + 1, (SET_TYPES[s.type || ''] || SET_TYPES[''])[1], n(s.w), n(s.r), (w.prs || []).includes(e.name) ? 'PR' : '']));
+    const food = [['Ngày', 'Giờ', 'Bữa', 'Món', 'Gram', 'kcal', 'Đạm (g)', 'Tinh bột (g)', 'Béo (g)']];
+    for (const k of Object.keys(S.food || {}).sort()) for (const f of [...S.food[k]].sort((a, b) => a.t - b.t))
+      food.push([k, hhmm(f.t), mealOf(f.t), f.name, n(f.g), n(f.kcal), n(f.p), n(f.c), n(f.f)]);
+    const body = [['Ngày', 'Giờ', 'Cân nặng (kg)', 'Vòng bụng (cm)', 'Vòng cổ (cm)', 'Vòng hông (cm)']];
+    for (const b of [...(S.body || [])].sort((a, b) => a.t - b.t)) body.push([ymd(b.t), hhmm(b.t), n(b.w), n(b.waist), n(b.neck), n(b.hip)]);
+    const day = new Date().toISOString().slice(0, 10);
+    const files = [['tap-luyen', train], ['an-uong', food], ['co-the', body]].filter(([, r]) => r.length > 1)
+      .map(([nm, r]) => new File([csv(r)], `gym-${nm}-${day}.csv`, { type: 'text/csv' }));
+    if (!files.length) { toast('Chưa có dữ liệu để xuất'); return; }
+    if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: 'Gym Log CSV' }); toast(`Đã xuất ${files.length} file CSV`); } catch (e) { /* cancelled */ } return; }
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    toast(`Đã tải ${files.length} file CSV`);
+  },
   importMerge: () => {
     const d = pendingImport; pendingImport = null; if (!d) return;
     const ids = new Set(S.workouts.map(w => w.id)), add = d.workouts.filter(w => !ids.has(w.id));
@@ -486,15 +685,32 @@ const A = {
     const rids = new Set(S.routines.map(r => r.id)); S.routines.push(...d.routines.filter(r => !rids.has(r.id)));
     S.customEx = [...new Set([...S.customEx, ...(d.customEx || [])])];
     S.exMeta = { ...(d.exMeta || {}), ...S.exMeta };
+    S.exNotes = { ...(d.exNotes || {}), ...(S.exNotes || {}) };
+    S.exUnit = { ...(d.exUnit || {}), ...(S.exUnit || {}) };
+    S.offDays = { ...(d.offDays || {}), ...(S.offDays || {}) };
     if (!S.profile && d.profile) S.profile = d.profile;
     const bids = new Set((S.body || []).map(b => b.id)); S.body = [...(S.body || []), ...(d.body || []).filter(b => !bids.has(b.id))];
     if (d.photoAt && !(S.photoAt > d.photoAt)) S.photoAt = d.photoAt;
     S.photos = { ...(d.photos || {}), ...(S.photos || {}) };
     S.barcodes = { ...(d.barcodes || {}), ...(S.barcodes || {}) };
     const fids = new Set((S.favMeals || []).map(m => m.id)); S.favMeals = [...(S.favMeals || []), ...(d.favMeals || []).filter(m => !fids.has(m.id))];
+    const cfIds = new Set((S.customFoods || []).map(c => c.id)); S.customFoods = [...(S.customFoods || []), ...(d.customFoods || []).filter(c => !cfIds.has(c.id))];
+    if (d.famRecent?.length) S.famRecent = [...(S.famRecent || []), ...d.famRecent.filter(x => !(S.famRecent || []).some(y => fold(y.name) === fold(x.name)))].slice(0, 24);
     S.sleep = { ...(d.sleep || {}), ...(S.sleep || {}) }; S.naps = { ...(d.naps || {}), ...(S.naps || {}) };
     if (d.sleepSince && !(S.sleepSince <= d.sleepSince)) S.sleepSince = d.sleepSince;
     for (const [k, v] of Object.entries(d.food || {})) { const have = new Set((S.food[k] || []).map(f => f.id)); S.food[k] = [...(S.food[k] || []), ...v.filter(f => !have.has(f.id))]; }
+    for (const [k, v] of Object.entries(d.water || {})) { S.water = S.water || {}; S.water[k] = Math.max(S.water[k] || 0, v); }
+    for (const [k, v] of Object.entries(d.suppLog || {})) { S.suppLog = S.suppLog || {}; S.suppLog[k] = [...new Set([...(S.suppLog[k] || []), ...v])]; }
+    const gids = new Set((S.goals || []).map(g => g.id)); S.goals = [...(S.goals || []), ...(d.goals || []).filter(g => !gids.has(g.id))];
+    const pareas = new Set((S.pain || []).map(p => p.area)); S.pain = [...(S.pain || []), ...(d.pain || []).filter(p => !pareas.has(p.area))];
+    if (d.deload && (!S.deload || d.deload.until > S.deload.until)) S.deload = d.deload;
+    const skey = s => s.id + '|' + s.t; const sks = new Set((S.skips || []).map(skey)); S.skips = [...(S.skips || []), ...(d.skips || []).filter(s => !sks.has(skey(s)))];
+    S.dayAI = { ...(d.dayAI || {}), ...(S.dayAI || {}) };
+    S.bodyRev = { ...(d.bodyRev || {}), ...(S.bodyRev || {}) };
+    S.vPoses = { ...(d.vPoses || {}), ...(S.vPoses || {}) };
+    if (d.vDays?.length) S.vDays = [...new Set([...(S.vDays || []), ...d.vDays])];
+    if (d.badges) S.badges = { ...d.badges, ...(S.badges || {}) };
+    S.settings = { ...(d.settings || {}), ...S.settings };
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${add.length} buổi tập mới`);
   },
   importReplace: () => {
@@ -507,20 +723,29 @@ const A = {
 };
 
 document.addEventListener('click', e => {
-  unlockAudio();
+  unlockAudio(); if (vault.key) vaultTouch();
   const b = e.target.closest('[data-act]'); if (!b) return;
   const fn = A[b.dataset.act]; if (fn) fn(b.dataset, b, e);
 });
 document.addEventListener('input', e => {
+  if (vault.key) vaultTouch();
   const t = e.target, d = t.dataset;
+  if (t.id === 'slRange' && $('#sliderBox')) { $('#sliderBox').style.setProperty('--pos', t.value + '%'); return; }
+  if (t.id === 'dishN') { const btn = $('[data-act="dishSave"]'); const x = btn && DISHES[+btn.dataset.i]; if (x && $('#dishTot')) { const n = Math.max(0, num(t.value)); $('#dishTot').textContent = `${fmtNum(Math.round(x[3] * n))} kcal · ${Math.round(x[4] * n)} g đạm`; } return; }
+  if (t.id === 'mfG') { const btn = $('[data-act="mfPickSave"]'); const f = btn && FOODS[btn.dataset.name]; if (f && $('#mfTot')) { const g = Math.max(0, num(t.value)) / 100; $('#mfTot').textContent = `${fmtNum(Math.round(f[0] * g))} kcal · ${Math.round(f[1] * g)} g đạm`; } return; }
+  if (d.dr != null && draft) { draft.exercises[+d.dr].reps = t.value; return; }
   if (d.rep != null && repeatDraft) { repeatDraft.items[+d.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); return; }
   if (/^pd[KPCFG]$/.test(t.id) && prodDraft) { prodTot(); return; }
-  if (d.f && target()) { const s = target().exercises[+d.i].sets[+d.j]; s[d.f] = t.value; save(); }
+  if (t.id === 'histQ') { histQ = t.value; if ($('#histList')) $('#histList').innerHTML = histListHtml(); return; }
+  if (d.f && target()) { const ex = target().exercises[+d.i], s = ex.sets[+d.j]; s[d.f] = d.f === 'w' && t.value.trim() !== '' && isLb(ex.name) ? String(kgIn(ex.name, t.value)) : t.value; save(); }
   else if (d.bind === 'activeName' && S.active) { S.active.name = t.value; save(); }
   else if (d.bind === 'editName' && editW) editW.name = t.value;
+  else if (d.bind === 'editNote' && editW) editW.note = t.value;
   else if (t.id === 'editStart' && editW) { const ts = new Date(t.value).getTime(); editW.startedAt = isFinite(ts) ? ts : NaN; }
   else if (t.id === 'editDur' && editW) editW._dur = t.value;
   else if (d.bind === 'draftName' && draft) draft.name = t.value;
+  else if (t.id === 'setGoalLabel') { S.settings.goalLabel = t.value; save(); }
+  else if (t.id === 'setGoalDate' && t.value) { S.settings.goalDate = t.value; save(); }
   else if (t.id === 'pickQ') renderPick(t.value);
   else if (t.id === 'mfQ') renderManualList(t.value);
   else if (t.id === 'progQ') renderProgList(t.value);
@@ -558,6 +783,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.rep != null && repeatDraft) { repeatDraft.items[+t.dataset.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); }
+  else if (t.dataset.groc != null) { const set = new Set(S.groceryDone || []); if (t.checked) set.add(t.dataset.groc); else set.delete(t.dataset.groc); S.groceryDone = [...set]; save(); }
+  else if (t.id === 'mcTimed' && muscleDraft) { muscleDraft.timed = t.checked; }
   else if (t.dataset.bind === 'progEx') { progEx = t.value; render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pickQ') { const f = document.querySelector('#pickList .pick, #pickList .ex-row'); if (f) f.click(); } });
@@ -605,7 +832,7 @@ $('#importFile').addEventListener('change', async e => {
   } catch (err) { toast('File không hợp lệ'); }
 });
 
-render(); tick(); requestWake();
+render(); tick(); requestWake(); mediaLoad();
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());

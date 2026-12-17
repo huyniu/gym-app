@@ -42,7 +42,12 @@ async function saveCollage() {
 /* ---------- body photo vault: IndexedDB, AES-GCM with a key derived from the user's password ----------
    The password is never stored; only a salt and an encrypted check value. Wrong password -> decrypt fails. */
 const VAULT_DB = 'gymlog-vault', POSES = ['Trước', 'Nghiêng', 'Sau'];
-let vault = { key: null, items: [], reviews: {}, salt: null, busy: false, fails: 0, lockUntil: 0, pose: 'Trước', cmp: null };
+let vault = { key: null, items: [], reviews: {}, salt: null, busy: false, fails: 0, lockUntil: 0, pose: 'Trước', cmp: null, ghost: false };
+let vaultIdleT = null;
+function vaultTouch() {
+  clearTimeout(vaultIdleT);
+  if (vault.key) vaultIdleT = setTimeout(() => { if (vault.key) { vaultLock(); if (tab === 'vault') render(); toast('Kho ảnh tự khóa do không thao tác', 2500); } }, 5 * 60e3);
+}
 function vdb() {
   return new Promise((ok, bad) => { const r = indexedDB.open(VAULT_DB, 1);
     r.onupgradeneeded = () => { const db = r.result; db.createObjectStore('meta'); db.createObjectStore('photos', { keyPath: 'id' }); };
@@ -73,7 +78,45 @@ async function vaultSetPassword(pw) {
 async function vaultUnlock(pw) {
   const m = await vaultMeta(), key = await deriveKey(pw, m.salt);
   try { if (new TextDecoder().decode(await dec(key, m.check)) !== CHECK) throw 0; } catch (e) { return false; }
-  vault.key = key; vault.salt = m.salt; await vaultLoad(); return true;
+  vault.key = key; vault.salt = m.salt; await vaultLoad(); vaultTouch(); return true;
+}
+async function vaultChangePassword(oldPw, newPw) {
+  const m = await vaultMeta(); if (!m) throw new Error('Chưa có kho ảnh');
+  const oldKey = await deriveKey(oldPw, m.salt);
+  try { if (new TextDecoder().decode(await dec(oldKey, m.check)) !== CHECK) throw 0; } catch (e) { throw new Error('Mật khẩu hiện tại không đúng'); }
+  const salt = crypto.getRandomValues(new Uint8Array(16)), newKey = await deriveKey(newPw, salt);
+  const rows = await vAll('photos'), rvRow = await vGet('meta', 'reviews');
+  const decRows = [];
+  for (const r of rows) decRows.push({ id: r.id, t: r.t, pose: r.pose, full: await dec(oldKey, r.full), thumb: await dec(oldKey, r.thumb) });
+  const decRev = rvRow ? await dec(oldKey, rvRow) : null;
+  await vPut('meta', { salt, check: await enc(newKey, new TextEncoder().encode(CHECK)) }, 'kdf');
+  for (const r of decRows) await vPut('photos', { id: r.id, t: r.t, pose: r.pose, full: await enc(newKey, r.full), thumb: await enc(newKey, r.thumb) });
+  if (decRev) await vPut('meta', await enc(newKey, decRev), 'reviews');
+  vault.key = newKey; vault.salt = salt; await vaultLoad(); vaultTouch();
+}
+function openVaultPw() {
+  openSheet(`<div class="sheet-h"><h3>Đổi mật khẩu kho ảnh</h3><button class="link" data-act="closeSheet">Hủy</button></div>
+    <div class="muted small" style="margin-bottom:10px">Toàn bộ ảnh sẽ được mã hóa lại bằng mật khẩu mới.</div>
+    <input id="vpOld" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu hiện tại">
+    <input id="vpNew" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu mới (≥ 4 ký tự)" style="margin-top:8px">
+    <input id="vpNew2" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập lại mật khẩu mới" style="margin-top:8px">
+    <button class="btn primary big mt" data-act="vaultPwSave">Đổi mật khẩu</button>`);
+}
+async function openSlider(wa, wb, pose) {
+  const A = vault.items.filter(i => weekStart(i.t) === +wa && i.pose === pose).sort((a, b) => b.t - a.t)[0];
+  const B = vault.items.filter(i => weekStart(i.t) === +wb && i.pose === pose).sort((a, b) => b.t - a.t)[0];
+  if (!A || !B) { toast('Thiếu ảnh ở một trong hai tuần'); return; }
+  openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${ic('refresh')} Đang mở ảnh…</div>`);
+  const [srcA, srcB] = await Promise.all([vaultFull(A.id), vaultFull(B.id)]);
+  openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="slider-box" id="sliderBox" style="--pos:50%">
+      <img src="${srcA}" alt="Trước">
+      <img class="sl-top" src="${srcB}" alt="Sau">
+      <i class="sl-line"></i>
+      <span class="sl-lbl l">${new Date(A.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span>
+      <span class="sl-lbl r">${new Date(B.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span>
+    </div>
+    <input type="range" id="slRange" min="0" max="100" value="50" class="sl-range">`);
 }
 async function vaultLoad() {
   vaultUrls();
@@ -83,7 +126,7 @@ async function vaultLoad() {
   await loadReviews(); vaultIndex();
 }
 function vaultUrls() { vault.items.forEach(i => { URL.revokeObjectURL(i.thumb); if (i.full) URL.revokeObjectURL(i.full); }); }
-function vaultLock() { vaultUrls(); vault = { ...vault, key: null, items: [], reviews: {}, cmp: null }; }
+function vaultLock() { clearTimeout(vaultIdleT); vaultUrls(); vault = { ...vault, key: null, items: [], reviews: {}, cmp: null, ghost: false }; }
 function resizeJpeg(src, max, q) {
   return new Promise((ok, bad) => { const img = new Image(); img.onload = () => {
     const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -150,13 +193,14 @@ function viewVault() {
       <div class="slot"><select id="vCmpA">${wk.map((w, i) => `<option value="${w}" ${(vault.cmp?.[0] ?? wk[wk.length - 1]) == w ? 'selected' : ''}>${lbl(w)}</option>`).join('')}</select>
       <select id="vCmpB">${wk.map(w => `<option value="${w}" ${(vault.cmp?.[1] ?? wk[0]) == w ? 'selected' : ''}>${lbl(w)}</option>`).join('')}</select></div>
       ${POSES.map(p => { const [a, b] = vault.cmp || [wk[wk.length - 1], wk[0]], A = (weeks[a] || []).find(i => i.pose === p), B = (weeks[b] || []).find(i => i.pose === p);
-        return A || B ? `<div class="vcmp"><span>${p}</span><div>${A ? `<img src="${A.thumb}" data-act="vaultView" data-id="${A.id}" alt="">` : '<i></i>'}${B ? `<img src="${B.thumb}" data-act="vaultView" data-id="${B.id}" alt="">` : '<i></i>'}</div></div>` : ''; }).join('')}
+        return A || B ? `<div class="vcmp"><span>${p}${A && B ? `<button class="link sl-btn" data-act="vaultSlide" data-a="${a}" data-b="${b}" data-p="${p}">Trượt</button>` : ''}</span><div>${A ? `<img src="${A.thumb}" data-act="vaultView" data-id="${A.id}" alt="">` : '<i></i>'}${B ? `<img src="${B.thumb}" data-act="vaultView" data-id="${B.id}" alt="">` : '<i></i>'}</div></div>` : ''; }).join('')}
       <button class="btn big mt" data-act="collage">${ic('camera')} Tạo ảnh ghép trước – sau</button></div>` : ''}
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>
       <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || '<div class="empty">Chưa có ảnh nào</div>'}
-    <div class="card mt"><div class="title" style="margin-bottom:4px">Sao lưu kho ảnh</div>
+    <div class="card mt"><div class="title" style="margin-bottom:4px">Bảo mật & Sao lưu kho ảnh</div>
       <div class="muted small" style="margin-bottom:10px">Không nằm trong sao lưu thường, nhớ xuất riêng.</div>
-      <div class="row gap"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất kho ảnh</button><button class="btn grow" data-act="vaultImportBtn">Nhập kho ảnh</button></div></div>`;
+      <div class="row gap"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất kho ảnh</button><button class="btn grow" data-act="vaultImportBtn">Nhập kho ảnh</button></div>
+      <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu kho ảnh</button></div>`;
 }
 /* ---------- AI body review: mandatory once a week's 3 poses are in. Full results stay encrypted in the vault;
    S.bodyRev only keeps score/verdict per week so reminders and the day score work while the vault is locked. ---------- */
@@ -193,7 +237,7 @@ async function runBodyReview(w, onPartial) {
   const prev = prevW != null ? posesOf(prevW) : [], content = [];
   for (const [i, x] of cur.entries()) { content.push({ text: `ẢNH TUẦN NÀY – ${POSES[i]} (${new Date(x.t).toLocaleDateString('vi-VN')})` }); content.push({ image: await photo64(x.id) }); }
   for (const [i, x] of prev.entries()) if (x) { content.push({ text: `ẢNH LẦN TRƯỚC – ${POSES[i]} (${new Date(x.t).toLocaleDateString('vi-VN')})` }); content.push({ image: await photo64(x.id) }); }
-  const p = S.profile, tr = weightTrend(), wa = bodyLog().filter(b => b.waist), tet = Math.ceil((new Date(TET + 'T00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
+  const p = S.profile, tr = weightTrend(), wa = bodyLog().filter(b => b.waist), tet = Math.ceil((new Date(goalDeadline().date + 'T00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
   const pr = prevW != null ? vault.reviews[prevW] : null, last7 = [1, 2, 3, 4, 5, 6, 7].map(i => addDays(dayKey(), -i));
   const nights = last7.filter(k => S.sleep?.[k]);
   const data = {
@@ -274,9 +318,11 @@ function vaultPreview() {
   if (vault.pendingUrl) URL.revokeObjectURL(vault.pendingUrl);
   vault.pendingUrl = URL.createObjectURL(f);
   const left = POSES.filter((p, i) => !posesOf(weekStart())[i] && p !== vault.pose), last = left.length === 0 && !posesOf(weekStart())[POSES.indexOf(vault.pose)];
+  const prevRef = vault.items.find(i => i.pose === vault.pose && weekStart(i.t) < weekStart());
   openSheet(`<div class="sheet-h"><h3>Kiểm tra trước khi lưu</h3><button class="link" data-act="vaultCancel">Hủy</button></div>
     <div class="seg" style="margin-bottom:10px">${POSES.map(p => `<button class="${vault.pose === p ? 'on' : ''}" data-act="vaultPoseSheet" data-v="${p}">${p}</button>`).join('')}</div>
-    <img src="${vault.pendingUrl}" alt="" style="width:100%;max-height:55vh;object-fit:contain;border-radius:14px;background:var(--card2)">
+    <div class="ghost-box"><img src="${vault.pendingUrl}" alt="">${prevRef && vault.ghost ? `<img class="ghost-ov" src="${prevRef.thumb}" alt="">` : ''}</div>
+    ${prevRef ? `<button class="btn mt" style="width:100%" data-act="vaultGhost">${vault.ghost ? 'Ẩn ảnh tuần trước' : 'Hiện ảnh tuần trước mờ (so góc)'}</button>` : ''}
     ${last ? `<div class="small mt" style="color:var(--warn)">Đây là tư thế cuối của tuần: bấm Lưu là AI chấm ngay (ảnh được gửi đi).</div>` : ''}
     <button class="btn primary big mt" data-act="vaultSave">${ic('check')} Lưu ảnh ${vault.pose.toLowerCase()}</button>
     <button class="btn big mt" data-act="vaultRepick">${ic('camera')} Chọn ảnh khác</button>`, () => { if (vault.pendingUrl) URL.revokeObjectURL(vault.pendingUrl); vault.pendingUrl = null; vault.pendingFile = null; });

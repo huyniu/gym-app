@@ -138,8 +138,9 @@ async function vaultAdd(file) {
   try {
     const [full, thumb] = await Promise.all([resizeJpeg(url, 1280, .82), resizeJpeg(url, 300, .7)]);
     const age = Date.now() - file.lastModified, t = age > 10 * 6e4 && age < 60 * 864e5 ? file.lastModified : Date.now();
-    await vPut('photos', { id: uid(), t, pose: vault.pose, full: await enc(vault.key, await full.arrayBuffer()), thumb: await enc(vault.key, await thumb.arrayBuffer()) });
-    S.photoAt = Math.max(S.photoAt || 0, t); save();
+    const id = uid();
+    await vPut('photos', { id, t, pose: vault.pose, full: await enc(vault.key, await full.arrayBuffer()), thumb: await enc(vault.key, await thumb.arrayBuffer()) });
+    S.photoAt = Math.max(S.photoAt || 0, t); S.vLastAdd = { id, at: Date.now(), w: weekStart(t) }; save();
     await vaultLoad();
   } finally { URL.revokeObjectURL(url); }
 }
@@ -194,7 +195,8 @@ function viewVault() {
       <select id="vCmpB">${wk.map(w => `<option value="${w}" ${(vault.cmp?.[1] ?? wk[0]) == w ? 'selected' : ''}>${lbl(w)}</option>`).join('')}</select></div>
       ${POSES.map(p => { const [a, b] = vault.cmp || [wk[wk.length - 1], wk[0]], A = (weeks[a] || []).find(i => i.pose === p), B = (weeks[b] || []).find(i => i.pose === p);
         return A || B ? `<div class="vcmp"><span>${p}${A && B ? `<button class="link sl-btn" data-act="vaultSlide" data-a="${a}" data-b="${b}" data-p="${p}">Trượt</button>` : ''}</span><div>${A ? `<img src="${A.thumb}" data-act="vaultView" data-id="${A.id}" alt="">` : '<i></i>'}${B ? `<img src="${B.thumb}" data-act="vaultView" data-id="${B.id}" alt="">` : '<i></i>'}</div></div>` : ''; }).join('')}
-      <button class="btn big mt" data-act="collage">${ic('camera')} Tạo ảnh ghép trước – sau</button></div>` : ''}
+      <button class="btn big mt" data-act="collage">${ic('camera')} Tạo ảnh ghép trước – sau</button>
+      ${tlPoses().length ? `<button class="btn big mt" data-act="timelapse">${ic('play')} Video timelapse</button>` : ''}</div>` : ''}
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>
       <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || '<div class="empty">Chưa có ảnh nào</div>'}
     <div class="card mt"><div class="title" style="margin-bottom:4px">Bảo mật & Sao lưu kho ảnh</div>
@@ -204,12 +206,13 @@ function viewVault() {
 }
 /* ---------- AI body review: mandatory once a week's 3 poses are in. Full results stay encrypted in the vault;
    S.bodyRev only keeps score/verdict per week so reminders and the day score work while the vault is locked. ---------- */
-// 'review' = this week's 3 poses are in but not graded (or re-shot after a retake); 'retake' = AI rejected the photos
+// Every new photo is graded right away. 'review' = a photo of this week is not graded yet (no key, offline, error);
+// 'retake' = AI rejected the last photo. S.vLastAdd records when a photo was added, since a photo's own date can be older.
 function bodyPending() {
-  const w = weekStart(), v = S.vPoses?.[w], rev = S.bodyRev?.[w];
-  const complete = v && POSES.every(p => v.p.includes(p));
-  if (rev?.retake) return v && v.last > rev.t && complete ? 'review' : 'retake';
-  return complete && !rev ? 'review' : null;
+  const w = weekStart(), v = S.vPoses?.[w], rev = S.bodyRev?.[w], la = S.vLastAdd;
+  if (!v) return null;
+  if (!rev || (la && la.w === w && la.at > rev.t)) return 'review';
+  return rev.retake ? 'retake' : null;
 }
 function vaultIndex() {
   const vp = {};
@@ -227,16 +230,26 @@ const BODY_SCHEMA = obj({
   score: { type: 'integer' }, verdict: { type: 'string', enum: ['Đạt', 'Tạm', 'Không đạt'] }, verdictReason: { type: 'string' },
   bodyFat: { type: 'string' }, summary: { type: 'string' },
   areas: { type: 'array', items: obj({ area: { type: 'string' }, note: { type: 'string' } }) },
-  weakest: { type: 'string' }, posture: { type: 'string' }, vsLast: { type: 'string' },
+  weakest: { type: 'string' }, posture: { type: 'string' }, vsLast: { type: 'string' }, vsFirst: { type: 'string' },
   nextWeek: { type: 'array', items: { type: 'string' } },
 });
-async function runBodyReview(w, onPartial) {
-  const cur = posesOf(w); if (cur.some(x => !x)) throw new Error('Cần đủ 3 tư thế: ' + POSES.join(', '));
-  const weeks = [...new Set(vault.items.map(i => weekStart(i.t)))].filter(x => x < w).sort((a, b) => b - a);
-  const prevW = weeks.find(x => vault.reviews[x] && vault.reviews[x].photoQuality !== 'Chụp lại') ?? weeks[weeks.length - 1] ?? null;
-  const prev = prevW != null ? posesOf(prevW) : [], content = [];
-  for (const [i, x] of cur.entries()) { content.push({ text: `ẢNH TUẦN NÀY – ${POSES[i]} (${new Date(x.t).toLocaleDateString('vi-VN')})` }); content.push({ image: await photo64(x.id) }); }
-  for (const [i, x] of prev.entries()) if (x) { content.push({ text: `ẢNH LẦN TRƯỚC – ${POSES[i]} (${new Date(x.t).toLocaleDateString('vi-VN')})` }); content.push({ image: await photo64(x.id) }); }
+// The photo to grade: the one given, else the one the week's grade was for, else the week's newest.
+function revPhoto(w, id) {
+  return vault.items.find(i => i.id === (id || vault.reviews?.[w]?.photoId)) || vault.items.filter(i => weekStart(i.t) === w).sort((a, b) => b.t - a.t)[0] || null;
+}
+// Same pose: the very first photo (starting point) and the latest one before the new photo.
+function revRefs(cur) {
+  const same = vault.items.filter(i => i.pose === cur.pose && i.id !== cur.id && i.t < cur.t).sort((a, b) => a.t - b.t);
+  const first = same[0] || null, last = same.length > 1 ? same[same.length - 1] : null;
+  return { first, last };
+}
+async function runBodyReview(w, onPartial, id) {
+  const cur = revPhoto(w, id); if (!cur) throw new Error('Chưa có ảnh nào trong tuần này');
+  const { first, last } = revRefs(cur), content = [], d = t => new Date(t).toLocaleDateString('vi-VN');
+  content.push({ text: `ẢNH VỪA CHỤP – ${cur.pose} (${d(cur.t)})` }); content.push({ image: await photo64(cur.id) });
+  if (first) { content.push({ text: `ẢNH ĐẦU TIÊN (mốc xuất phát) – ${cur.pose} (${d(first.t)})` }); content.push({ image: await photo64(first.id) }); }
+  if (last) { content.push({ text: `ẢNH GẦN NHẤT TRƯỚC ĐÓ – ${cur.pose} (${d(last.t)})` }); content.push({ image: await photo64(last.id) }); }
+  const prevW = Object.keys(vault.reviews || {}).map(Number).filter(x => x !== w && vault.reviews[x].photoQuality !== 'Chụp lại').sort((a, b) => b - a)[0] ?? null;
   const p = S.profile, tr = weightTrend(), wa = bodyLog().filter(b => b.waist), tet = Math.ceil((new Date(goalDeadline().date + 'T00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
   const pr = prevW != null ? vault.reviews[prevW] : null, last7 = [1, 2, 3, 4, 5, 6, 7].map(i => addDays(dayKey(), -i));
   const nights = last7.filter(k => S.sleep?.[k]);
@@ -248,16 +261,17 @@ async function runBodyReview(w, onPartial) {
     avgDayScoreLast7: Math.round(last7.reduce((a, k) => a + dayScore(k).score, 0) / 7),
     avgSleepHoursLast7: nights.length ? Math.round(nights.reduce((a, k) => a + sleepMin(S.sleep[k]), 0) / nights.length / 6) / 10 : 'không ghi',
     previousReview: pr ? { date: new Date(+prevW).toLocaleDateString('vi-VN'), score: pr.score, bodyFat: pr.bodyFat, weakest: pr.weakest } : null,
-    hasPreviousPhotos: prev.some(Boolean),
+    pose: cur.pose, daysSinceFirstPhoto: first ? Math.round((cur.t - first.t) / 864e5) : null, daysSinceLatestPhoto: (last || first) ? Math.round((cur.t - (last || first).t) / 864e5) : null,
+    hasFirstPhoto: !!first, hasLatestPhoto: !!last,
   };
   content.push({ text: 'Dữ liệu: ' + JSON.stringify(data) });
   return askAI({
-    system: 'Bạn là HLV thể hình kiêm giám khảo cực kỳ khó tính, nói tiếng Việt, phũ và thẳng. Chấm ảnh body hằng tuần (3 tư thế: trước, nghiêng, sau) của người đang tập để đạt mục tiêu trước Tết. ' +
-      'Bước 1, kiểm tra ảnh: nếu ảnh quá tối, mờ, bị che, không thấy rõ thân người, sai tư thế, hoặc góc/khoảng cách/ánh sáng khác hẳn ảnh lần trước đến mức không so sánh được thì photoQuality="Chụp lại", photoIssue nói rõ phải sửa gì, score=0, verdict="Không đạt", các mục khác ghi ngắn "Chưa chấm được". Ảnh dùng được thì photoQuality="Đạt", photoIssue="". ' +
+    system: 'Bạn là HLV thể hình kiêm giám khảo cực kỳ khó tính, nói tiếng Việt, phũ và thẳng. Chấm MỘT ảnh body vừa chụp (tư thế ghi trong dữ liệu: trước, nghiêng hoặc sau) của người đang tập để đạt mục tiêu trước Tết, so với ẢNH ĐẦU TIÊN (mốc xuất phát) và ẢNH GẦN NHẤT trước đó cùng tư thế nếu có. ' +
+      'Bước 1, kiểm tra ảnh: nếu ảnh quá tối, mờ, bị che, không thấy rõ thân người, sai tư thế, hoặc góc/khoảng cách/ánh sáng khác hẳn ảnh lần trước đến mức không so sánh được thì photoQuality="Chụp lại", photoIssue nói rõ phải sửa gì (so với ẢNH ĐẦU TIÊN và ẢNH GẦN NHẤT), score=0, verdict="Không đạt", các mục khác ghi ngắn "Chưa chấm được". Ảnh dùng được thì photoQuality="Đạt", photoIssue="". ' +
       'Bước 2, chấm khắt khe. Thang điểm: 50 = không thấy thay đổi so với lần trước; dưới 50 = xấu đi (mỡ bụng nhiều hơn, mềm hơn); 60–70 = tiến bộ nhỏ nhưng thấy được; trên 80 chỉ khi tiến bộ rõ ràng nhìn bằng mắt VÀ khớp số liệu (cân/vòng bụng); trên 90 gần như không cho. Lần đầu (không có ảnh trước) thì chấm theo khoảng cách tới mục tiêu, tối đa 60. Nghi ngờ thì chấm thấp. ' +
       'verdict so với tốc độ cần để kịp mục tiêu Tết (daysUntilTetGoal): "Đạt" khi tiến bộ đúng tốc độ, "Tạm" khi chậm, "Không đạt" khi đứng yên hoặc xấu đi. verdictReason: 1 câu có căn cứ. ' +
       'Viết NGẮN. bodyFat: ước lượng % mỡ bằng khoảng, ví dụ "18–21%". summary: 2 câu phũ, tổng dưới 40 từ, nói điều quan trọng nhất. areas: đúng 6 mục theo thứ tự Bụng, Ngực, Vai, Lưng, Tay, Chân; mỗi note 1 câu thẳng dưới 15 từ (vùng không thấy rõ thì ghi "không thấy rõ trong ảnh"). ' +
-      'weakest: vùng yếu nhất và lý do. posture: lệch vai, gù, nghiêng hông, bụng đẩy trước nếu thấy; không có thì ghi "Không thấy lỗi rõ". vsLast: so với ảnh lần trước cụ thể chỗ nào thay đổi, không có ảnh trước thì ghi "Lần đầu, chưa so sánh". ' +
+      'weakest: vùng yếu nhất và lý do. posture: lệch vai, gù, nghiêng hông, bụng đẩy trước nếu thấy; không có thì ghi "Không thấy lỗi rõ". vsLast: so với ẢNH GẦN NHẤT cụ thể chỗ nào thay đổi (không có thì so với ẢNH ĐẦU TIÊN; không có ảnh nào trước thì ghi "Lần đầu, chưa so sánh"). vsFirst: so với ẢNH ĐẦU TIÊN tổng thay đổi từ lúc bắt đầu, dưới 30 từ (không có thì ghi "Đây là ảnh mốc"). Điểm chấm theo thay đổi so với ẢNH GẦN NHẤT (hoặc ẢNH ĐẦU TIÊN nếu chỉ có ảnh đó). Vùng không nhìn thấy ở tư thế này thì ghi "không thấy ở tư thế này". ' +
       'nextWeek: đúng 3 lệnh cụ thể cho tuần tới (tập, ăn, ngủ), mỗi lệnh dưới 15 từ, dựa trên dữ liệu kèm theo. ' +
       'Luật: cấm khen xã giao và câu an ủi; chỉ khen khi thấy rõ trong ảnh. Phũ về kết quả, KHÔNG chế giễu hay xúc phạm cơ thể con người. Không khuyên ăn dưới kcalTarget, không khuyên nhịn ăn, không khuyên thuốc hay chất bổ trợ; không chẩn đoán y tế. Chỉ nói điều thấy trong ảnh hoặc có trong dữ liệu.',
     content, schema: BODY_SCHEMA, think: 'MEDIUM', maxTokens: 4000, onPartial, media: 'MEDIA_RESOLUTION_MEDIUM',
@@ -266,38 +280,41 @@ async function runBodyReview(w, onPartial) {
 const VC = { 'Đạt': 'var(--ok)', 'Tạm': 'var(--warn)', 'Không đạt': 'var(--danger)' };
 function bodyRevHtml(r, w) {
   const retake = r.photoQuality === 'Chụp lại';
-  return `<div class="sheet-h"><h3>AI chấm body · tuần ${new Date(+w).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  const ph = r.photoId && vault.items.find(i => i.id === r.photoId);
+  return `<div class="sheet-h"><h3>AI chấm body · ${ph ? `${ph.pose.toLowerCase()} ${new Date(ph.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}` : `tuần ${new Date(+w).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}`}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     ${retake ? `<div class="verdict" style="color:var(--danger);background:color-mix(in srgb, var(--danger) 15%, transparent)"><b>Chụp lại</b><span>${esc(r.photoIssue)}</span></div>
-      <div class="muted small mt">Chụp lại đủ tư thế bị lỗi rồi app tự chấm lại. Tuần này chưa tính là xong.</div>
+      <div class="muted small mt">Chụp lại ảnh này rồi app tự chấm lại.</div>
       <button class="btn primary big mt" data-act="closeSheet">${ic('camera')} Đi chụp lại</button>` : `
     <div class="score"><div class="ring" style="--p:${r.score}"><b>${r.score}</b></div><div class="grow"><div class="title" style="color:${VC[r.verdict]}">${esc(r.verdict)}</div>
       <div class="muted small">${esc(r.verdictReason)}</div><div class="small" style="margin-top:4px">Mỡ ước lượng: <b>${esc(r.bodyFat)}</b></div></div></div>
     <div class="ai-card"><p>${esc(r.summary)}</p>
       <h4>Từng vùng</h4>${(r.areas || []).map(a => `<div class="rev-i"><b style="min-width:42px">${esc(a.area)}</b><span>${esc(a.note)}</span></div>`).join('')}
-      <h4>Yếu nhất</h4><p>${esc(r.weakest)}</p><h4>Tư thế</h4><p>${esc(r.posture)}</p><h4>So với lần trước</h4><p>${esc(r.vsLast)}</p>
+      <h4>Yếu nhất</h4><p>${esc(r.weakest)}</p><h4>Tư thế</h4><p>${esc(r.posture)}</p><h4>So với ảnh gần nhất</h4><p>${esc(r.vsLast)}</p>${r.vsFirst ? `<h4>So với ảnh đầu tiên</h4><p>${esc(r.vsFirst)}</p>` : ''}
       <h4>Tuần tới phải làm</h4><ol class="steps small" style="font-size:14px">${(r.nextWeek || []).map(t => `<li>${esc(t)}</li>`).join('')}</ol></div>`}
-    <button class="text-btn" data-act="bodyReview" data-w="${w}">${ic('refresh')} Chấm lại</button>`;
+    <button class="text-btn" data-act="bodyReview" data-w="${w}" data-id="${r.photoId || ''}">${ic('refresh')} Chấm lại</button>`;
 }
 function bodyRevCard() {
-  const w = weekStart(), cur = posesOf(w), miss = POSES.filter((p, i) => !cur[i]), r = vault.reviews?.[w], bp = bodyPending();
-  if (miss.length === 3 && !r) return '';
+  const w = weekStart(), cur = posesOf(w), r = vault.reviews?.[w], bp = bodyPending();
+  if (!cur.some(Boolean) && !r) return '';
   return `<div class="card body-rev">
     <div class="row gap"><span class="qt-ic">${ic('bolt')}</span><div class="grow"><div class="title" style="font-size:15px">AI chấm body tuần này</div>
-      <div class="muted small">${miss.length ? `Còn thiếu: ${miss.join(', ')}. Đủ 3 tư thế là AI chấm ngay (bắt buộc).`
-        : bp === 'review' ? '<b style="color:var(--warn)">Chưa chấm, bắt buộc trước khi xong tuần</b>'
+      <div class="muted small">${bp === 'review' ? '<b style="color:var(--warn)">Chưa chấm, bắt buộc trước khi xong tuần</b>'
         : bp === 'retake' ? `<b style="color:var(--danger)">AI yêu cầu chụp lại:</b> ${esc(r?.photoIssue || '')}`
-        : r ? `<b style="color:${VC[r.verdict]}">${r.score}/100 · ${esc(r.verdict)}</b> · mỡ ~${esc(r.bodyFat)}` : ''}</div></div></div>
-    ${bp === 'review' ? `<button class="btn primary big mt" data-act="bodyReview" data-w="${w}">${ic('bolt')} Chấm ngay</button>`
+        : r ? `<b style="color:${VC[r.verdict]}">${r.score}/100 · ${esc(r.verdict)}</b> · mỡ ~${esc(r.bodyFat)}` : ''}
+        <div style="margin-top:2px">Mỗi ảnh mới được chấm ngay, so với ảnh đầu tiên và ảnh gần nhất cùng tư thế.</div></div></div></div>
+    ${bp === 'review' ? `<button class="btn primary big mt" data-act="bodyReview" data-w="${w}" data-id="${S.vLastAdd?.w === w ? S.vLastAdd.id : ''}">${ic('bolt')} Chấm ngay</button>`
       : r && !bp ? `<button class="btn mt" data-act="bodyRevView" data-w="${w}">Xem chi tiết</button>` : ''}
     ${(() => { const ws = Object.keys(vault.reviews || {}).map(Number).filter(x => vault.reviews[x].photoQuality !== 'Chụp lại').sort((a, b) => a - b);
       return ws.length >= 2 ? `<div class="mt">${chart(ws.map(x => vault.reviews[x].score), ws.map(x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })))}</div>` : ''; })()}
   </div>`;
 }
-async function bodyReviewUI(w) {
+async function bodyReviewUI(w, id) {
   const key = vault.key; if (!key) return;
   openSheet(`<div class="sheet-h"><h3>AI đang chấm body… <span class="ai-sec" data-t0="${Date.now()}"></span></h3></div><div class="empty">${ic('refresh')} Đang gửi ảnh và chờ AI soi từng vùng (10–40 giây)</div><div id="aiPart" class="ai-part"></div>`);
   try {
-    const r = await runBodyReview(w, txt => { const p = partialJSON(txt), box = $('#aiPart'); if (box && p?.summary) box.innerHTML = `${p.score != null ? `<div class="ai-part-i"><span class="grow">Điểm</span><b>${esc(p.score)}/100 · ${esc(p.verdict || '')}</b></div>` : ''}<p class="small">${esc(p.summary)}</p>`; }), t = Date.now();
+    const pid = revPhoto(w, id)?.id;
+    const r = await runBodyReview(w, txt => { const p = partialJSON(txt), box = $('#aiPart'); if (box && p?.summary) box.innerHTML = `${p.score != null ? `<div class="ai-part-i"><span class="grow">Điểm</span><b>${esc(p.score)}/100 · ${esc(p.verdict || '')}</b></div>` : ''}<p class="small">${esc(p.summary)}</p>`; }, pid), t = Date.now();
+    r.photoId = pid;
     r.score = Math.max(0, Math.min(100, Math.round(r.score || 0))); r.t = t;
     vault.reviews = vault.reviews || {}; vault.reviews[w] = r; await saveReviews(key);
     S.bodyRev = S.bodyRev || {}; S.bodyRev[w] = { t, score: r.score, verdict: r.verdict, bodyFat: r.bodyFat, retake: r.photoQuality === 'Chụp lại' }; save();
@@ -305,7 +322,7 @@ async function bodyReviewUI(w) {
     else toast('Đã chấm xong. Mở kho ảnh để xem kết quả.', 3500);
   } catch (e) {
     openSheet(`<div class="sheet-h"><h3>Chưa chấm được</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-      <div class="muted small">${esc(e.message)}</div><button class="btn primary big mt" data-act="bodyReview" data-w="${w}">${ic('refresh')} Thử lại</button>`);
+      <div class="muted small">${esc(e.message)}</div><button class="btn primary big mt" data-act="bodyReview" data-w="${w}" data-id="${id || ''}">${ic('refresh')} Thử lại</button>`);
   }
 }
 async function openVault() {
@@ -317,13 +334,12 @@ function vaultPreview() {
   const f = vault.pendingFile; if (!f) return;
   if (vault.pendingUrl) URL.revokeObjectURL(vault.pendingUrl);
   vault.pendingUrl = URL.createObjectURL(f);
-  const left = POSES.filter((p, i) => !posesOf(weekStart())[i] && p !== vault.pose), last = left.length === 0 && !posesOf(weekStart())[POSES.indexOf(vault.pose)];
   const prevRef = vault.items.find(i => i.pose === vault.pose && weekStart(i.t) < weekStart());
   openSheet(`<div class="sheet-h"><h3>Kiểm tra trước khi lưu</h3><button class="link" data-act="vaultCancel">Hủy</button></div>
     <div class="seg" style="margin-bottom:10px">${POSES.map(p => `<button class="${vault.pose === p ? 'on' : ''}" data-act="vaultPoseSheet" data-v="${p}">${p}</button>`).join('')}</div>
     <div class="ghost-box"><img src="${vault.pendingUrl}" alt="">${prevRef && vault.ghost ? `<img class="ghost-ov" src="${prevRef.thumb}" alt="">` : ''}</div>
     ${prevRef ? `<button class="btn mt" style="width:100%" data-act="vaultGhost">${vault.ghost ? 'Ẩn ảnh tuần trước' : 'Hiện ảnh tuần trước mờ (so góc)'}</button>` : ''}
-    ${last ? `<div class="small mt" style="color:var(--warn)">Đây là tư thế cuối của tuần: bấm Lưu là AI chấm ngay (ảnh được gửi đi).</div>` : ''}
+    <div class="small mt" style="color:var(--warn)">Bấm Lưu là AI chấm ngay: ảnh này, ảnh đầu tiên và ảnh gần nhất cùng tư thế được gửi đi để so sánh.</div>
     <button class="btn primary big mt" data-act="vaultSave">${ic('check')} Lưu ảnh ${vault.pose.toLowerCase()}</button>
     <button class="btn big mt" data-act="vaultRepick">${ic('camera')} Chọn ảnh khác</button>`, () => { if (vault.pendingUrl) URL.revokeObjectURL(vault.pendingUrl); vault.pendingUrl = null; vault.pendingFile = null; });
 }
@@ -333,6 +349,9 @@ async function vaultSavePending() {
   vault.busy = true; render();
   try { await vaultAdd(f); toast(`Đã lưu ảnh ${vault.pose.toLowerCase()} (đã mã hóa)`); } catch (err) { toast(err.message); }
   vault.busy = false; render();
-  if (vault.key && bodyPending() === 'review') bodyReviewUI(weekStart());
-  else if (vault.key) { const m = POSES.filter((p, i) => !posesOf(weekStart())[i]); if (m.length && m.length < 3) { vault.pose = m[0]; render(); } }
+  const la = S.vLastAdd, added = la && vault.items.find(i => i.id === la.id);
+  if (vault.key && added) {
+    const m = POSES.filter((p, i) => !posesOf(weekStart())[i]); if (m.length && m.length < 3) vault.pose = m[0];
+    bodyReviewUI(weekStart(added.t), added.id);
+  }
 }

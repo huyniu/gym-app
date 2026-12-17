@@ -258,6 +258,14 @@ const A = {
     slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(c.kcal)} kcal`);
   },
   quickAdd: () => openQuickAdd(),
+  wrapped: () => openWrapped(),
+  timelapse: () => openTimelapse(),
+  tlPose: d => { tl.pose = d.v; openTimelapse(); },
+  tlSpeed: d => { tl.speed = +d.v; openTimelapse(); },
+  tlMake: () => makeTimelapse(),
+  tlSave: () => saveTimelapse(),
+  tlRedo: () => { tlFree(); tl.blob = null; openTimelapse(); },
+  camOpen: d => { closeSheet(); openCam(+d.i); },
   cycleOpen: () => openCycle(),
   cycleStart: () => { const g = goalDeadline(); S.cycle = { start: weekStart(), end: g.date, label: g.label, created: Date.now() }; save(); closeSheet(); render(); toast(`Bắt đầu chu kỳ ${cycleWeeks().length} tuần đến ${g.label}`, 3000); },
   cycleStop: () => { if (!confirm('Dừng chu kỳ tập? Buổi tập sẽ về số hiệp bình thường.')) return; S.cycle = { ...S.cycle, stopped: Date.now() }; save(); closeSheet(); render(); },
@@ -375,7 +383,7 @@ const A = {
   },
   skipExtra: d => { S.active.exercises[+d.i].skipped = true; save(); closeSheet(); toast('Đã ghi: bỏ qua set bù'); },
   openVault: () => { closeSheet(); openVault(); },
-  bodyReview: d => bodyReviewUI(+d.w),
+  bodyReview: d => bodyReviewUI(+d.w, d.id || undefined),
   bodyRevView: d => { const r = vault.reviews?.[d.w]; if (r) openSheet(bodyRevHtml(r, +d.w)); },
   vaultSetup: async () => {
     const a = $('#vPw').value, b = $('#vPw2').value;
@@ -401,7 +409,7 @@ const A = {
   },
   vaultDel: async d => {
     const it = vault.items.find(i => i.id === d.id), w = it ? weekStart(it.t) : null, graded = w != null && (vault.reviews?.[w] || S.bodyRev?.[w]);
-    if (!confirm(graded ? 'Xóa vĩnh viễn ảnh này? Kết quả AI chấm tuần này cũng bị xóa; chụp lại đủ 3 tư thế thì AI chấm lại.' : 'Xóa vĩnh viễn ảnh này?')) return;
+    if (!confirm(graded ? 'Xóa vĩnh viễn ảnh này? Kết quả AI chấm tuần này cũng bị xóa; chụp ảnh mới là AI chấm lại.' : 'Xóa vĩnh viễn ảnh này?')) return;
     const key = vault.key; await vDel('photos', d.id);
     if (graded) { delete vault.reviews[w]; if (S.bodyRev) delete S.bodyRev[w]; save(); await saveReviews(key); }
     closeSheet(); await vaultLoad(); render(); toast(graded ? 'Đã xóa ảnh và kết quả chấm tuần này' : 'Đã xóa ảnh');

@@ -335,7 +335,8 @@ function recHeader() {
     <div class="rec-chip"><b><i style="background:${o.color}"></i><span style="color:${o.color}">${o.pct}%</span></b><small style="color:${o.color}">${o.label}</small></div></div>`;
 }
 function viewMore() {
-  return `<div class="card" style="padding:4px 14px">${[['profile', 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`], ['history', 'calendar', 'Lịch sử', `Lịch từng ngày · ${S.workouts.length} buổi tập`], ['body', 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'], ['progress', 'chart', 'Tiến độ', 'Biểu đồ từng bài'], ['settings', 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']]
+  const wy = wrapYear(), ws = wrapStats(wy);
+  return `${ws ? `<button class="yr-card" data-act="wrapped"><span class="grow"><small>${ws.n} buổi · ${tonnes(ws.vol)} đã nâng</small><b>Gym Log Wrapped ${wy}</b><em>Xem lại năm tập luyện của bạn</em></span><span class="yr-card-y">${String(wy).slice(2)}</span></button>` : ''}<div class="card" style="padding:4px 14px">${[['profile', 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`], ['history', 'calendar', 'Lịch sử', `Lịch từng ngày · ${S.workouts.length} buổi tập`], ['body', 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'], ['progress', 'chart', 'Tiến độ', 'Biểu đồ từng bài'], ['settings', 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']]
     .map(([k, i, l, d]) => `<button class="lib-item" data-act="tab" data-tab="${k}"><span class="ti-big">${ic(i)}</span><div class="grow"><div>${l}</div><div class="muted small">${d}</div></div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${weekSummary()}`;
 }
 

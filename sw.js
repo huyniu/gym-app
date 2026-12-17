@@ -1,7 +1,7 @@
 // Network-first for app code; cache-first for immutable media (images/fonts) so the app loads fast on weak gym Wi-Fi.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v48';
-const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'main'].map(f => `./js/${f}.js`);
+const CACHE = 'gymlog-v49';
+const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'main'].map(f => `./js/${f}.js`);
 const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/inter-latin.woff2', './fonts/inter-vi.woff2', './fonts/grotesk-latin.woff2', './fonts/grotesk-vi.woff2'];
 const MEDIA = [
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),
@@ -17,11 +17,21 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== POSE_CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
+// The pose model and its runtime (~20 MB, pinned version) are kept across app updates so they download only once.
+const POSE_CACHE = 'gymlog-pose-1';
+const isPose = u => u.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/') || u.startsWith('https://storage.googleapis.com/mediapipe-models/');
 self.addEventListener('fetch', e => {
+  if (e.request.method === 'GET' && isPose(e.request.url)) {
+    e.respondWith(caches.open(POSE_CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+      if (res.ok || res.type === 'opaque') c.put(e.request, res.clone());
+      return res;
+    }))));
+    return;
+  }
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
   const path = new URL(e.request.url).pathname;
   const isMedia = path.includes('/img/') || path.includes('/fonts/') || /\.(jpg|jpeg|png|woff2)$/i.test(path);

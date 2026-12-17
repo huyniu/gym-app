@@ -512,6 +512,59 @@ const T = {
     ev(`S.active = null; tab = 'workout'; render()`);
     ok(ev(`!!document.querySelector('.cyc-card')`), 'thẻ chu kỳ trên trang chủ');
   },
+  'Wrapped: thống kê năm, mở story, ảnh chia sẻ': async () => {
+    fresh(`const y = new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear();
+      S.workouts = [1, 2, 3].map(i => { const t = new Date(y, 2, i * 7, 18).getTime(); return { id: 'y' + i, name: 'B', startedAt: t, endedAt: t + 36e5, prs: i === 3 ? ['Squat'] : [],
+        exercises: [{ name: 'Squat', sets: [{ w: String(60 + i * 10), r: '5', done: true }, { w: '20', r: '10', done: true, type: 'w' }] }] }; }).reverse();`);
+    const st = ev(`wrapStats()`);
+    eq([st.n, st.vol, st.favs[0][0], st.prs, st.month, st.hour], [3, 1200, 'Squat', 1, 2, 4], '3 buổi, 1200 kg (bỏ hiệp khởi động), tháng 3, buổi tối');
+    eq(st.gains[0].n, 'Squat', 'tiến bộ Squat');
+    ev(`openWrapped()`);
+    ok(ev(`document.querySelectorAll('#wrap .yr-s').length >= 5`), 'có các trang story');
+    ok(ev(`!!S.wrapSeen[wrapYear()]`), 'đánh dấu đã xem');
+    const sz = await ev(`wrapImage(wrapStats()).then(b => b.size)`); ok(sz > 20000, 'ảnh story ' + sz + ' byte');
+    ev(`closeWrapped()`); ok(ev(`!document.getElementById('wrap')`), 'đóng story');
+  },
+  'Camera đếm rep: chọn chế độ, đếm theo biên độ, ghi vào hiệp': () => {
+    eq(ev(`['Squat', 'Push-up', 'Barbell Curl', 'Overhead Press', 'Leg Curl', 'Bench Press'].map(camModeOf)`), ['squat', 'push', 'curl', 'press', null, null], 'chọn chế độ theo bài');
+    const r = ev(`(() => { const m = CAM_MODES.squat, st = { reps: 0 }, ev = [];
+      const go = (a, b) => { for (let i = 0; i <= 8; i++) { const e = repStep(st, a + (b - a) * i / 8, m); if (e) ev.push(e); } };
+      go(150, 85); go(85, 150); go(150, 85); go(85, 150); go(150, 128); go(128, 150); go(150, 108); go(108, 150);
+      return { ev, reps: st.reps, shallow: st.shallow }; })()`);
+    eq(r.ev, ['rep', 'rep', 'short', 'rep'], '2 rep đủ, 1 lần chưa đủ biên độ, 1 rep nông');
+    eq([r.reps, r.shallow], [3, true], 'rep nông vẫn được đếm và có nhắc');
+    ok(ev(`Math.abs(jointAngle({ x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }) - 90) < .01`), 'đo góc 3D');
+    fresh(`S.active = null; startFrom('Chân', [{ name: 'Squat', sets: 3 }], {}); S.active.exercises[0].sets[0].w = '80';
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' }));`);
+    ev(`openCam(0); cam.st.reps = 7; camSave()`);
+    const s = ev(`S.active.exercises[0].sets[0]`);
+    eq([s.w, s.r, s.done], ['80', '7', true], 'ghi 80 kg × 7 và đánh dấu xong');
+    ok(ev(`!document.getElementById('cam')`), 'đóng camera');
+    ev(`S.active = null; restEnd = 0; save()`);
+  },
+  'Timelapse: dựng video từ ảnh các tuần': async () => {
+    const out = await ev(`(async () => { const mk = c => { const v = document.createElement('canvas'); v.width = 60; v.height = 80; const g = v.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 60, 80); return loadImg(v.toDataURL()); };
+      const cv = document.createElement('canvas'); cv.width = 180; cv.height = 240; document.body.appendChild(cv);
+      const fr = [{ img: await mk('#345'), t: Date.now() - 7 * 864e5, w: 72 }, { img: await mk('#543'), t: Date.now(), w: 71.4 }];
+      const r = await renderTimelapse(cv, fr, .15); cv.remove(); return r ? { kb: r.blob.size, ext: r.ext } : 'no-recorder'; })()`);
+    ok(out === 'no-recorder' || out.kb > 0, 'video ' + JSON.stringify(out));
+  },
+  'AI chấm body: mỗi ảnh mới, so với ảnh đầu tiên và ảnh gần nhất': () => {
+    fresh(`vault.items = [
+      { id: 'a', t: Date.now() - 60 * 864e5, pose: 'Trước' }, { id: 'b', t: Date.now() - 30 * 864e5, pose: 'Trước' }, { id: 'c', t: Date.now() - 14 * 864e5, pose: 'Trước' },
+      { id: 'n', t: Date.now() - 5 * 6e4, pose: 'Trước' }, { id: 's', t: Date.now() - 20 * 864e5, pose: 'Nghiêng' }, { id: 's2', t: Date.now() - 6e4, pose: 'Nghiêng' }];
+      vault.reviews = {}; S.bodyRev = {};`);
+    eq(ev(`(r => [r.first?.id, r.last?.id])(revRefs(vault.items.find(i => i.id === 'n')))`), ['a', 'c'], 'ảnh đầu tiên và gần nhất cùng tư thế');
+    eq(ev(`(r => [r.first?.id, r.last])(revRefs(vault.items.find(i => i.id === 's2')))`), ['s', null], 'chỉ có 1 ảnh trước thì đó là mốc');
+    eq(ev(`(r => [r.first, r.last])(revRefs(vault.items.find(i => i.id === 'a')))`), [null, null], 'ảnh đầu tiên chưa có gì để so');
+    ev(`S.vPoses = { [weekStart()]: { p: ['Trước'], last: Date.now() } }; S.vLastAdd = { id: 'n', at: Date.now(), w: weekStart() }`);
+    eq(ev(`bodyPending()`), 'review', 'ảnh mới chưa chấm');
+    ev(`S.bodyRev[weekStart()] = { t: Date.now() + 1, score: 60 }`);
+    eq(ev(`bodyPending()`), null, 'đã chấm ảnh mới nhất');
+    ev(`S.vLastAdd.at = Date.now() + 5`);
+    eq(ev(`bodyPending()`), 'review', 'thêm ảnh nữa thì chấm tiếp, không cần đủ 3 tư thế');
+    ev(`vault.items = []; vault.reviews = {}; S.vPoses = {}; S.vLastAdd = null; S.bodyRev = {}`);
+  },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);
     await sleep(300);
@@ -534,6 +587,7 @@ const T = {
     w.confirm = () => true; w.alert = () => {}; w.prompt = () => '1';
     const errors = []; w.addEventListener('error', e => errors.push(e.message));
     for (const [name, fn] of Object.entries(T)) {
+      document.title = 'Đang chạy: ' + name;
       try { await fn(); results.push([true, name]); } catch (e) { results.push([false, name, e.message]); }
     }
     if (errors.length) results.push([false, 'Lỗi JavaScript trong app', errors.join('\n')]);

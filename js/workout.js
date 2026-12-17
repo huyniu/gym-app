@@ -113,7 +113,7 @@ function viewWorkout() {
   if (!a) {
     const g = homeSuggestion(), st = schedState(), todayPlan = st && !st.trainedToday ? st.plan[st.dow] : null;
     const off = offDay(dayKey());
-    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${todayTasks()}${cycleCard()}${deloadCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${dayCard()}${weekStrip()}${sleepWarn()}
+    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${todayTasks()}${wrapCard()}${cycleCard()}${deloadCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${dayCard()}${weekStrip()}${sleepWarn()}
     <div class="hero">${ic('barbell', 'hero-wm')}
       <div class="hero-top"><span class="hero-tag"><i></i>${esc(g.k)}</span>${g.tag ? `<span class="hero-tag2">${esc(g.tag)}</span>` : ''}</div>
       <h3>${esc(g.title)}</h3>
@@ -261,6 +261,7 @@ function openExMenu(i) {
       ${next ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} ${sameSs ? 'Tách Superset với bài dưới' : 'Ghép Superset với bài dưới'}</button>` : ex.ss ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} Tách khỏi Superset</button>` : ''}
       ${i > 0 ? `<button data-act="exMove" data-i="${i}" data-d="-1">${ic('up')} Chuyển lên</button>` : ''}
       ${i < a.exercises.length - 1 ? `<button data-act="exMove" data-i="${i}" data-d="1"><span style="transform:rotate(180deg);display:inline-flex">${ic('up')}</span> Chuyển xuống</button>` : ''}
+      ${camModeOf(ex.name) ? `<button data-act="camOpen" data-i="${i}">${ic('camera')} Đếm rep bằng camera</button>` : ''}
       <button data-act="exSwap" data-i="${i}">${ic('refresh')} Đổi bài (máy đang bận)</button>
       <button data-act="exRest" data-i="${i}">${ic('clock')} Thời gian nghỉ: ${fmtRest(ex.rest || S.settings.rest)}</button>
       ${!isCardio(ex.name) && !isBodyEx(ex.name) ? `<button data-act="exUnit" data-name="${esc(ex.name)}">${ic('barbell')} Đơn vị tạ: ${isLb(ex.name) ? '<b>lb</b> · bấm để đổi sang kg' : '<b>kg</b> · bấm để đổi sang lb (máy nhập)'}</button>` : ''}

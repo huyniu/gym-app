@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2026.12.21';
+const APP_VERSION = '2026.12.22';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -251,7 +251,7 @@ const TIPS = {
   sleep: ['Giấc ngủ', 'Mỗi sáng trang chủ có nút ghi giờ ngủ, giờ dậy. Giấc ngủ chiếm 15/100 điểm ngày; ngủ dưới 6 tiếng thì màn hình tập cảnh báo giữ mức tạ.<br><br>Ngủ trưa: bấm Ngủ trưa ở mục Giấc ngủ (trang Cơ thể). Tối đa 90 phút mỗi ngày được cộng vào giờ ngủ; ngủ 20–30 phút trước 15 giờ là tốt nhất.<br><br>Muốn được nhắc đi ngủ: tạo một tự động hóa trong app Phím tắt (xem mục Nhắc ghi chép), đặt trước giờ ngủ 30 phút.'],
   backup: ['Sao lưu', 'Dữ liệu chỉ nằm trên iPhone này. <b style="color:var(--warn)">Xóa app khỏi màn hình chính là mất toàn bộ dữ liệu.</b> Sao lưu mỗi tuần: Xuất dữ liệu → Lưu vào Tệp → iCloud Drive.'],
   body: ['Cách đo', 'Cân buổi sáng sau khi đi vệ sinh, trước khi ăn.<br>Vòng bụng: ngang rốn, thở ra bình thường, 2 tuần một lần.<br>Vòng cổ: ngay dưới yết hầu. Có vòng cổ thì app tính được % mỡ (Thêm → Hồ sơ).'],
-  photo: ['Ảnh body', 'Chụp 3 tư thế (trước, nghiêng, sau) mỗi tuần, cùng chỗ, cùng ánh sáng, cùng giờ (sáng, trước khi ăn).<br><br>Chọn ảnh xong được xem lại trước khi lưu. Đủ 3 tư thế là AI chấm ngay, khắt khe; ảnh xấu thì bắt chụp lại.<br><br>Ảnh được mã hóa bằng mật khẩu kho. Kho ảnh không nằm trong file sao lưu thường: dùng nút Xuất kho ảnh.'],
+  photo: ['Ảnh body', 'Chụp 3 tư thế (trước, nghiêng, sau) mỗi tuần, cùng chỗ, cùng ánh sáng, cùng giờ (sáng, trước khi ăn).<br><br>Chọn ảnh xong được xem lại trước khi lưu. Mỗi ảnh lưu xong là AI chấm ngay, khắt khe, so với ảnh đầu tiên và ảnh gần nhất cùng tư thế; ảnh xấu thì bắt chụp lại.<br><br>Ảnh được mã hóa bằng mật khẩu kho. Kho ảnh không nằm trong file sao lưu thường: dùng nút Xuất kho ảnh.'],
   menu: ['Thực đơn mẫu', 'Định lượng tính theo đồ đã nấu chín, chỉ để tham khảo. Đổi món tương đương được: ức gà ↔ cá ↔ thịt bò nạc, cơm ↔ bún ↔ khoai. Có bệnh lý thì hỏi chuyên gia dinh dưỡng.'],
 };
 const tip = k => `<button class="tip" data-act="tip" data-k="${k}" aria-label="Giải thích">${ic('info')}</button>`;

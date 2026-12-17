@@ -475,6 +475,43 @@ const T = {
     ev(`aiPlanDraft.result = aiPlanClean(${JSON.stringify({ routines: [{ name: 'A', day: 1, exercises: [{ name: 'Squat', sets: 3, reps: '5', rest: 120 }] }] })}); aiPlanSave()`);
     eq(ev(`S.routines.map(r => r.name)`), ['A'], 'lưu routine');
   },
+  'Sao lưu luôn có ảnh bữa ăn (đọc lại từ IndexedDB trước khi xuất)': async () => {
+    fresh(`S.photos = { p1: { src: 'data:image/jpeg;base64,AAAA', t: Date.now() } }; S.food[dayKey()] = [{ id: 'f', t: Date.now(), name: 'Cơm', g: 200, kcal: 260, p: 5, c: 56, f: 1, ph: 'p1' }]; save();`);
+    await sleep(300);
+    ev(`delete S.photos; mediaLoaded = mediaLoad();`); // as right after start-up, photos not read back yet
+    const w = frame.contentWindow, got = [], share = w.navigator.share, can = w.navigator.canShare;
+    w.navigator.canShare = () => true; w.navigator.share = async o => { got.push(await o.files[0].text()); };
+    try { await ev(`A.exportData()`); } finally { w.navigator.share = share; w.navigator.canShare = can; }
+    ok(got.length === 1 && JSON.parse(got[0]).photos?.p1?.src, 'file sao lưu có ảnh bữa ăn');
+  },
+  'Nhập nhanh kcal + đạm, chạm lại số cũ': () => {
+    fresh(`S.quickRecent = []`);
+    ev(`A.quickAdd(); $('#qaK').value = '250'; $('#qaP').value = '9'; A.quickSave();`);
+    const f = ev(`S.food[dayKey()]`);
+    eq([f.length, f[0].name, f[0].kcal, f[0].p, f[0].src], [1, 'Ăn nhanh', 250, 9, 'quick'], 'ghi 250 kcal 9 g đạm');
+    ev(`A.quickAdd(); A.quickAgain({ i: '0' })`);
+    eq(ev(`S.food[dayKey()].length`), 2, 'chạm lại thêm 1 lần');
+    eq(ev(`S.quickRecent.length`), 1, 'không lặp trong danh sách gần đây');
+    ev(`A.quickAdd(); $('#qaK').value = ''; $('#qaP').value = '20'; A.quickSave();`);
+    eq(ev(`S.food[dayKey()].length`), 2, 'thiếu calo thì không ghi');
+    ev(`closeSheet()`);
+  },
+  'Chu kỳ đến Tết: tuần tăng thêm hiệp, tuần giảm tải bớt hiệp, tuần cuối về đích': () => {
+    fresh(`S.routines = [{ id: 'r1', name: 'Đẩy', exercises: [{ name: 'Bench Press', sets: 3 }, { name: 'Overhead Press', sets: 3 }, { name: 'Lateral Raise', sets: 3 }] }];
+      S.cycle = { start: weekStart() - 7 * 864e5, end: addDays(dayKey(), 50), label: 'Tết' }`);
+    const ph = ev(`cycleWeeks().map(w => w.ph)`);
+    eq(ph[0], 'acc', 'tuần 1 tích lũy'); eq(ph[3], 'dl', 'tuần 4 giảm tải'); eq(ph[ph.length - 1], 'fin', 'tuần cuối về đích');
+    ok(!ph.some((p, i) => p === 'dl' && ph[i + 1] === 'fin'), 'không 2 tuần nhẹ liền nhau');
+    eq(ev(`cycleNow().ph`), 'up', 'tuần này (tuần 2) là tăng tải');
+    ev(`startFrom('Đẩy', S.routines[0].exercises, {})`);
+    eq(ev(`S.active.exercises.map(e => e.sets.length)`), [4, 4, 3], 'thêm 1 hiệp cho 2 bài chính');
+    ok(ev(`document.querySelector('.deload-line').textContent.includes('Tăng tải')`), 'hiện tuần trong buổi tập');
+    ev(`S.active = null; S.cycle.start = weekStart() - 3 * 7 * 864e5; startFrom('Đẩy', S.routines[0].exercises, {})`);
+    eq(ev(`S.active.exercises.map(e => e.sets.length)`), [2, 2, 2], 'tuần giảm tải bớt hiệp');
+    eq(ev(`[S.active.deload, S.active.wF]`), [true, 0.9], 'tạ 90%');
+    ev(`S.active = null; tab = 'workout'; render()`);
+    ok(ev(`!!document.querySelector('.cyc-card')`), 'thẻ chu kỳ trên trang chủ');
+  },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);
     await sleep(300);

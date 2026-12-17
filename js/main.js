@@ -257,6 +257,18 @@ const A = {
     addFood([{ name: c.name, g: c.g || 0, kcal: c.kcal, p: c.p || 0, c: c.c || 0, f: c.f || 0, src: 'manual' }]);
     slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(c.kcal)} kcal`);
   },
+  quickAdd: () => openQuickAdd(),
+  cycleOpen: () => openCycle(),
+  cycleStart: () => { const g = goalDeadline(); S.cycle = { start: weekStart(), end: g.date, label: g.label, created: Date.now() }; save(); closeSheet(); render(); toast(`Bắt đầu chu kỳ ${cycleWeeks().length} tuần đến ${g.label}`, 3000); },
+  cycleStop: () => { if (!confirm('Dừng chu kỳ tập? Buổi tập sẽ về số hiệp bình thường.')) return; S.cycle = { ...S.cycle, stopped: Date.now() }; save(); closeSheet(); render(); },
+  quickSave: () => {
+    const kcal = Math.round(num($('#qaK').value)), p = num($('#qaP').value), c = num($('#qaC')?.value), f = num($('#qaF')?.value);
+    if (kcal <= 0 && p > 0) { toast('Nhập cả số calo nhé (xem trên bao bì)'); return; }
+    if (kcal <= 0) { toast('Nhập số calo'); return; }
+    if (kcal > 5000) { toast('Số calo quá lớn, kiểm tra lại'); return; }
+    quickLog({ name: $('#qaN')?.value.trim() || 'Ăn nhanh', kcal, p, c, f });
+  },
+  quickAgain: d => { const r = (S.quickRecent || [])[+d.i]; if (r) quickLog({ ...r }); },
   mfSave: () => {
     const name = $('#mfName').value.trim(), k = num($('#mfKcal').value), p = num($('#mfP').value);
     if (!name || k <= 0) { toast('Nhập tên món và số calo'); return; }
@@ -652,9 +664,11 @@ const A = {
   metric: d => { progMetric = d.k; render(); },
   setRest: d => { S.settings.rest = +d.v; save(); render(); },
   exportData: async () => {
+    await mediaLoaded; // meal photos live in IndexedDB and are read back in after start-up
     const name = `gym-backup-${new Date().toISOString().slice(0, 10)}.json`;
     const file = new File([JSON.stringify(S)], name, { type: 'application/json' });
-    const done = () => { S.lastBackup = Date.now(); save(); render(); toast('Đã sao lưu ✅'); };
+    const nPh = Object.keys(S.photos || {}).length, nQ = (S.mealQueue || []).length;
+    const done = () => { S.lastBackup = Date.now(); save(); render(); toast(`Đã sao lưu ${S.workouts.length} buổi tập${nPh ? `, ${nPh} ảnh bữa ăn` : ''}${nQ ? `, ${nQ} ảnh chờ AI` : ''} ✅`, 3500); };
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); done(); } catch (e) { /* user cancelled */ } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); done();
   },
@@ -688,6 +702,7 @@ const A = {
     S.exNotes = { ...(d.exNotes || {}), ...(S.exNotes || {}) };
     S.exUnit = { ...(d.exUnit || {}), ...(S.exUnit || {}) };
     S.offDays = { ...(d.offDays || {}), ...(S.offDays || {}) };
+    if (d.cycle && !S.cycle) S.cycle = d.cycle;
     if (!S.profile && d.profile) S.profile = d.profile;
     const bids = new Set((S.body || []).map(b => b.id)); S.body = [...(S.body || []), ...(d.body || []).filter(b => !bids.has(b.id))];
     if (d.photoAt && !(S.photoAt > d.photoAt)) S.photoAt = d.photoAt;
@@ -736,6 +751,7 @@ document.addEventListener('input', e => {
   if (d.dr != null && draft) { draft.exercises[+d.dr].reps = t.value; return; }
   if (d.rep != null && repeatDraft) { repeatDraft.items[+d.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); return; }
   if (/^pd[KPCFG]$/.test(t.id) && prodDraft) { prodTot(); return; }
+  if (t.id === 'qaK' || t.id === 'qaP') t.value = t.value.replace(/[^\d.,]/g, '');
   if (t.id === 'histQ') { histQ = t.value; if ($('#histList')) $('#histList').innerHTML = histListHtml(); return; }
   if (d.f && target()) { const ex = target().exercises[+d.i], s = ex.sets[+d.j]; s[d.f] = d.f === 'w' && t.value.trim() !== '' && isLb(ex.name) ? String(kgIn(ex.name, t.value)) : t.value; save(); }
   else if (d.bind === 'activeName' && S.active) { S.active.name = t.value; save(); }
@@ -832,7 +848,7 @@ $('#importFile').addEventListener('change', async e => {
   } catch (err) { toast('File không hợp lệ'); }
 });
 
-render(); tick(); requestWake(); mediaLoad();
+render(); tick(); requestWake(); mediaLoaded = mediaLoad();
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());

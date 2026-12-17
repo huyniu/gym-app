@@ -221,6 +221,7 @@ function foodLogCard(t) {
   ${waterCard(foodDay)}
   <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b><small>Còn ${fmtNum(Math.max(0, Math.round(left)))} kcal · ${fmtNum(Math.max(0, Math.round(t.protein - tot.p)))} g đạm</small></span>${ic('chev')}</button>
   <div class="row gap meal-btns"><button class="btn primary" data-act="snapMeal">${ic('camera')} Chụp bữa ăn</button><button class="btn" data-act="addFoodManual">${ic('edit')} Nhập tay</button></div>
+  <button class="btn quick-kcal" data-act="quickAdd">${ic('bolt')} Nhập nhanh kcal + đạm <small>không cần tên món</small></button>
   <div class="row gap" style="margin:-4px 0 12px"><button class="btn grow" data-act="famOpen">${ic('apple')} Mâm cơm</button><button class="btn" data-act="savedFoodsOpen">${ic('star')} Món đã lưu</button></div>
   ${queueCard()}${quickMealsRow()}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">
@@ -284,6 +285,25 @@ function renderMealSheet() {
       <div class="fam-tot"><span class="grow">Tổng</span><b id="mealTot">${fmtNum(Math.round(tot))} kcal · ${Math.round(m.items.reduce((a, i) => a + (i.protein || 0), 0))} g đạm</b></div>
       ${m.img || m.hint ? `<div class="mi-fix"><input id="mealFix" placeholder="AI nhìn sai? VD: đây là bún chả, không phải bún bò"><button class="btn" data-act="mealFix">${ic('bolt')} Tính lại</button></div>` : ''}
       <button class="btn primary big mt" data-act="mealSave" ${m.items.length ? '' : 'disabled'}>Thêm vào nhật ký</button>`}`, () => { mealDraft = null; slot = null; });
+}
+// Quick add: just the numbers (packaged snack, restaurant estimate). Recent values become 1-tap chips.
+function openQuickAdd() {
+  slot = newSlot(foodDay);
+  const rec = S.quickRecent || [];
+  openSheet(`<div class="sheet-h"><h3>Nhập nhanh</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${slotPicker()}
+    <div class="qa-big"><label>Calo<input id="qaK" inputmode="numeric" placeholder="0" autocomplete="off"><small>kcal</small></label>
+      <label>Đạm<input id="qaP" inputmode="decimal" placeholder="0" autocomplete="off"><small>gam</small></label></div>
+    <details class="small" style="margin:4px 0 10px"><summary class="muted">Thêm tinh bột, béo, tên món (không bắt buộc)</summary>
+      <div class="form3" style="margin-top:8px"><label>Tinh bột (g)<input id="qaC" inputmode="decimal" placeholder="0"></label><label>Béo (g)<input id="qaF" inputmode="decimal" placeholder="0"></label><label>Tên<input id="qaN" placeholder="Ăn vặt"></label></div></details>
+    ${rec.length ? `<div class="muted small" style="margin:2px 0 6px">Nhập lại:</div><div class="chips wrap" style="margin-bottom:6px">${rec.map((r, i) => `<button class="chip" data-act="quickAgain" data-i="${i}">${esc(r.name)} · ${fmtNum(r.kcal)} kcal${r.p ? ` · ${fmtNum(r.p)}g đạm` : ''}</button>`).join('')}</div>` : ''}
+    <button class="btn primary big mt" data-act="quickSave">Thêm vào nhật ký</button>`, () => { slot = null; });
+  setTimeout(() => $('#qaK')?.focus(), 250);
+}
+function quickLog(e) {
+  addFood([{ name: e.name, g: 0, kcal: e.kcal, p: e.p, c: e.c, f: e.f, src: 'quick' }]);
+  S.quickRecent = [e, ...(S.quickRecent || []).filter(r => !(r.name === e.name && r.kcal === e.kcal && r.p === e.p))].slice(0, 6);
+  save(); slot = null; closeSheet(); render(); toast(`Đã thêm ${fmtNum(Math.round(e.kcal))} kcal${e.p ? ` · ${fmtNum(e.p)}g đạm` : ''}`);
 }
 function openManualFood() {
   slot = newSlot(foodDay);

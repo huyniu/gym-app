@@ -107,7 +107,7 @@ function rirChips() {
 
 const deloadOn = () => S.deload && Date.now() < S.deload.until;
 function deloadCheck() {
-  if (deloadOn() || (S.deloadSnooze && Date.now() - S.deloadSnooze < 14 * 864e5) || S.workouts.length < 8) return null;
+  if (cycleNow() || deloadOn() || (S.deloadSnooze && Date.now() - S.deloadSnooze < 14 * 864e5) || S.workouts.length < 8) return null;
   const since = Math.max(S.deload?.until || 0, Math.min(...S.workouts.map(w => w.startedAt))), weeks = Math.floor((Date.now() - since) / (7 * 864e5));
   // stalled = best estimated 1RM of the last 3 sessions is not above the 3 before
   const by = {};
@@ -470,4 +470,52 @@ function aiPlanSave() {
   const r = aiPlanDraft.result; if (!r || r.done) return;
   r.routines.forEach(x => S.routines.push({ id: uid(), name: x.name, day: x.day, ai: true, exercises: x.exercises.map(e => ({ name: e.name, sets: e.sets, reps: e.reps, rest: e.rest })) }));
   r.done = true; save(); closeSheet(); render(); toast(`Đã lưu ${r.routines.length} routine, xem ở mục Routine của tôi`);
+}
+
+/* ===== Training cycle to the goal date (default Tết): 4-week blocks, last week eases off ===== */
+// phase: [name, short advice, extra sets on the first 2 strength exercises, sets factor, weight factor, target reps in reserve]
+const CYCLE_PH = {
+  acc: ['Tích lũy', 'Tạ vừa, mỗi hiệp còn dư 2–3 rep. Tập đúng kỹ thuật.', 0, 1, 1, '2–3'],
+  up: ['Tăng tải', 'Thêm 1 hiệp cho 2 bài chính, còn dư khoảng 2 rep.', 1, 1, 1, '2'],
+  peak: ['Đỉnh', 'Thêm 1 hiệp cho 2 bài chính, đẩy tới còn 0–1 rep, thử phá kỷ lục.', 1, 1, 1, '0–1'],
+  dl: ['Giảm tải', 'Bớt khoảng 40% số hiệp, tạ còn khoảng 90%. Cho cơ và khớp hồi phục.', 0, .6, .9, '3+'],
+  fin: ['Về đích', 'Tuần cuối nhẹ để giữ phong độ: bớt hiệp, giữ mức tạ, ngủ đủ.', 0, .7, 1, '2–3'],
+};
+const CYCLE_COL = { acc: 'var(--sky)', up: 'var(--accent)', peak: 'var(--warn)', dl: '#8b8f98', fin: 'var(--ok)' };
+// Week list from the cycle start to the week containing the goal date.
+function cycleWeeks(c = S.cycle) {
+  if (!c) return [];
+  const end = new Date(c.end + 'T23:59:59').getTime(), n = Math.max(1, Math.ceil((end - c.start + 1) / (7 * 864e5)));
+  const pat = ['acc', 'up', 'peak', 'dl'];
+  return Array.from({ length: n }, (_, i) => ({ i, from: c.start + i * 7 * 864e5, ph: n > 1 && i === n - 1 ? 'fin' : pat[i % 4] }))
+    // no back-to-back easy weeks: a deload right before the final week becomes a peak week
+    .map((w, i, a) => w.ph === 'dl' && a[i + 1]?.ph === 'fin' ? { ...w, ph: 'peak' } : w);
+}
+function cycleNow(t = Date.now()) {
+  const c = S.cycle; if (!c || c.stopped) return null;
+  const ws = cycleWeeks(c), w = ws.find(x => t >= x.from && t < x.from + 7 * 864e5);
+  return w ? { ...w, n: ws.length, p: CYCLE_PH[w.ph] } : null;
+}
+function cycleCard() {
+  const cw = cycleNow(), g = goalDeadline();
+  if (!cw) {
+    if (S.cycle && !S.cycle.stopped && Date.now() >= new Date(S.cycle.end + 'T23:59:59').getTime()) return `<button class="next-meal" data-act="cycleOpen">${ic('trophy')}<span class="grow"><b>Đã xong chu kỳ đến ${esc(S.cycle.label || g.label)}</b><small>Bấm để lên chu kỳ mới</small></span>${ic('chev')}</button>`;
+    if (!S.routines.length || new Date(g.date + 'T23:59:59') <= Date.now()) return '';
+    const n = Math.ceil((new Date(g.date + 'T23:59:59').getTime() - weekStart() + 1) / (7 * 864e5));
+    return `<button class="next-meal" data-act="cycleOpen">${ic('calendar')}<span class="grow"><b>Lên chu kỳ tập đến ${esc(g.label)}</b><small>${n} tuần: tăng dần, có tuần giảm tải, tuần cuối về đích</small></span>${ic('chev')}</button>`;
+  }
+  const ws = cycleWeeks();
+  return `<button class="card cyc-card" data-act="cycleOpen"><div class="row gap"><div class="grow"><small class="muted">Chu kỳ đến ${esc(S.cycle.label)} · tuần ${cw.i + 1}/${cw.n}</small>
+      <b style="color:${CYCLE_COL[cw.ph]}">${cw.p[0]}</b></div>${ic('chev')}</div>
+    <div class="cyc-bar">${ws.map(w => `<i class="${w.i === cw.i ? 'on' : w.i < cw.i ? 'past' : ''}" style="background:${CYCLE_COL[w.ph]}"></i>`).join('')}</div>
+    <small class="muted">${esc(cw.p[1])}</small></button>`;
+}
+function openCycle() {
+  const g = goalDeadline(), c = S.cycle && !S.cycle.stopped ? S.cycle : null, cw = cycleNow();
+  const prev = c || { start: weekStart(), end: g.date, label: g.label }, ws = cycleWeeks(prev);
+  const fmt = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
+  openSheet(`<div class="sheet-h"><h3>Chu kỳ đến ${esc(prev.label)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="muted small" style="margin-bottom:10px">${ws.length} tuần, từ ${fmt(prev.start)} đến ${new Date(prev.end + 'T12:00').toLocaleDateString('vi-VN')}. Khi bắt đầu buổi tập, app tự chỉnh số hiệp và mức tạ theo tuần. Đổi ngày đích ở Thêm → Cơ thể.</div>
+    ${ws.map(w => `<div class="cyc-w${cw && w.i === cw.i ? ' on' : ''}"><span class="cyc-dot" style="background:${CYCLE_COL[w.ph]}"></span><div class="grow"><b>Tuần ${w.i + 1} · ${CYCLE_PH[w.ph][0]}</b><small>${fmt(w.from)}–${fmt(w.from + 6 * 864e5)} · còn dư ${CYCLE_PH[w.ph][5]} rep</small></div>${cw && w.i === cw.i ? '<span class="tag-lime">Tuần này</span>' : ''}</div>`).join('')}
+    ${c ? `<button class="btn big mt" data-act="cycleStop">Dừng chu kỳ</button>` : `<button class="btn primary big mt" data-act="cycleStart">${ic('check')} Bắt đầu chu kỳ từ tuần này</button>`}`);
 }

@@ -174,6 +174,7 @@ function viewSettings() {
       <div class="title row" style="margin-bottom:6px"><span class="grow">${ic('download')} Sao lưu dữ liệu</span>${tip('backup')}</div>
       <div class="small" style="margin-bottom:10px">Lần sao lưu cuối: <b>${S.lastBackup ? fmtDate(S.lastBackup) + ' (' + agoText((Date.now() - S.lastBackup) / 36e5) + ')' : 'chưa có'}</b></div>
       <div class="row gap"><button class="btn grow" data-act="exportData">Xuất dữ liệu</button><button class="btn grow" data-act="importData">Nhập dữ liệu</button></div>
+      <div class="muted small" style="margin:8px 0 0">File gồm toàn bộ ghi chép và ảnh bữa ăn. Ảnh body nằm trong kho có mật khẩu, sao lưu riêng trong kho ảnh.</div>
       <button class="btn mt" style="width:100%" data-act="exportCsv">${ic('chart')} Xuất CSV để mở bằng Excel / Google Sheets</button>
       <div class="muted small mt" id="storeUse">Đang tính dung lượng…</div>
     </div>${(setTimeout(fillStorage, 0), '')}

@@ -630,3 +630,16 @@ button,input,select{touch-action:manipulation}
 
 /* history search */
 .hist-find{display:flex;gap:8px;align-items:center;margin-bottom:12px}.hist-find .search{flex:1;margin:0}.hist-find .chip{flex:none;white-space:nowrap}
+
+/* quick add kcal */
+.quick-kcal{width:100%;margin:-4px 0 12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px}.quick-kcal small{color:var(--muted);font-weight:500}
+.qa-big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px}
+.qa-big label{background:var(--card2);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;font-size:12px;color:var(--muted);font-weight:700}
+.qa-big input{background:transparent;padding:4px 0;font-size:30px;font-weight:800;border:0;color:var(--text)}.qa-big input:focus{border:0}
+.qa-big small{font-weight:500}
+
+/* training cycle */
+.cyc-card{display:block;width:100%;text-align:left;margin-bottom:12px}.cyc-card b{display:block;font-size:20px;margin:2px 0 8px}
+.cyc-bar{display:flex;gap:4px;margin-bottom:8px}.cyc-bar i{flex:1;height:8px;border-radius:4px;opacity:.35}.cyc-bar i.past{opacity:.7}.cyc-bar i.on{opacity:1;outline:2px solid var(--text);outline-offset:1px}
+.cyc-w{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.cyc-w.on{background:var(--card2);border-radius:12px;padding:10px}
+.cyc-w b{display:block;font-size:15px}.cyc-w small{color:var(--muted);font-size:12px}.cyc-dot{width:12px;height:12px;border-radius:50%;flex:none}

@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2026.12.20';
+const APP_VERSION = '2026.12.21';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -110,6 +110,7 @@ async function mediaPut(val) {
     await new Promise((ok, bad) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(val, 'media'); t.oncomplete = ok; t.onerror = () => bad(t.error); });
   } catch (e) {}
 }
+let mediaLoaded = Promise.resolve(); // set at startup; export waits for it so photos are never missing from a backup
 async function mediaLoad() {
   try {
     const db = await mediaOpen();

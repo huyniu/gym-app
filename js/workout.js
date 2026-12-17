@@ -113,7 +113,7 @@ function viewWorkout() {
   if (!a) {
     const g = homeSuggestion(), st = schedState(), todayPlan = st && !st.trainedToday ? st.plan[st.dow] : null;
     const off = offDay(dayKey());
-    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${todayTasks()}${deloadCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${dayCard()}${weekStrip()}${sleepWarn()}
+    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${todayTasks()}${cycleCard()}${deloadCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${dayCard()}${weekStrip()}${sleepWarn()}
     <div class="hero">${ic('barbell', 'hero-wm')}
       <div class="hero-top"><span class="hero-tag"><i></i>${esc(g.k)}</span>${g.tag ? `<span class="hero-tag2">${esc(g.tag)}</span>` : ''}</div>
       <h3>${esc(g.title)}</h3>
@@ -242,7 +242,8 @@ function abot() {
 }
 function viewActive() {
   const a = S.active, curI = activePos().i, n = a.exercises.filter(e => e.sets.every(s => s.done)).length;
-  return `<div class="act-l">${sleepWarn()}${a.deload ? `<div class="deload-line">${ic('drop')} Tuần giảm tải: ít hiệp hơn, tạ ~90%, đừng cố phá kỷ lục</div>` : a.wF ? `<div class="deload-line">${ic('drop')} Buổi nhẹ theo trạng thái hôm nay: ít hiệp hơn, tạ ~${Math.round(a.wF * 100)}%</div>` : ''}${a.quick ? `<div class="deload-line" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)">${ic('clock')} Buổi nhanh ~30 phút: chỉ giữ bài chính</div>` : ''}${heroCard()}${abot()}</div>
+  const cy = a.cyc && CYCLE_PH[a.cyc.ph] && !a.deload ? `<div class="deload-line" style="color:${CYCLE_COL[a.cyc.ph]};background:color-mix(in srgb,${CYCLE_COL[a.cyc.ph]} 12%,transparent)">${ic('calendar')} Tuần ${a.cyc.w}/${a.cyc.n} · ${CYCLE_PH[a.cyc.ph][0]}: mỗi hiệp còn dư ${CYCLE_PH[a.cyc.ph][5]} rep</div>` : '';
+  return `<div class="act-l">${sleepWarn()}${cy}${a.deload ? `<div class="deload-line">${ic('drop')} Tuần giảm tải: ít hiệp hơn, tạ ~90%, đừng cố phá kỷ lục</div>` : a.wF ? `<div class="deload-line">${ic('drop')} Buổi nhẹ theo trạng thái hôm nay: ít hiệp hơn, tạ ~${Math.round(a.wF * 100)}%</div>` : ''}${a.quick ? `<div class="deload-line" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)">${ic('clock')} Buổi nhanh ~30 phút: chỉ giữ bài chính</div>` : ''}${heroCard()}${abot()}</div>
     <div class="act-r"><div class="ec-head"><span>Bài tập <b>${n}/${a.exercises.length}</b></span><span class="grow"></span>
       <button class="icon" data-act="exAll" aria-label="${exAllOpen ? 'Thu gọn' : 'Mở tất cả'}">${ic(exAllOpen ? 'minus' : 'grid')}</button>
       <button class="icon add" data-act="addExercise" aria-label="Thêm bài">${ic('plus')}</button></div>
@@ -478,9 +479,13 @@ function newSets(n, name) { return Array.from({ length: Math.max(1, n) }, () => 
 function startFrom(name, exercises, extra = {}) {
   focusEx = null;
   const { mode, ...rest } = extra; extra = rest;
-  const dl = deloadOn(), sf = Math.min(dl ? .6 : 1, mode?.setsF || 1), wf = Math.min(dl ? .9 : 1, mode?.wF || 1), ns = n => Math.max(1, Math.round(n * sf));
+  const cw = cycleNow(), dl = deloadOn() || cw?.ph === 'dl';
+  const sf = Math.min(dl ? .6 : cw ? cw.p[3] : 1, mode?.setsF || 1), wf = Math.min(dl ? .9 : cw ? cw.p[4] : 1, mode?.wF || 1), ns = n => Math.max(1, Math.round(n * sf));
+  // build/peak weeks: one extra set on the first two strength exercises (not in a quick or low-energy session)
+  const main = exercises.filter(e => !isCardio(e.name) && !isTimed(e.name) && !isBodyEx(e.name)).slice(0, 2).map(e => e.name);
+  const add = e => cw && !mode?.quick && sf === 1 && main.includes(e.name) ? cw.p[2] : 0;
   if (mode?.quick) exercises = quickExs(exercises);
-  S.active = { name, startedAt: Date.now(), ...(dl ? { deload: true } : {}), ...(wf < 1 ? { wF: wf } : {}), ...(mode?.quick ? { quick: true } : {}), ...(mode?.ready ? { ready: mode.ready } : {}), exercises: exercises.map(e => ({ name: e.name, sets: newSets(ns(e.sets)), planSets: ns(e.sets), ...(e.reps ? { reps: e.reps } : {}), ...(e.rest ? { rest: e.rest } : {}) })), ...extra };
+  S.active = { name, startedAt: Date.now(), ...(dl ? { deload: true } : {}), ...(wf < 1 ? { wF: wf } : {}), ...(mode?.quick ? { quick: true } : {}), ...(mode?.ready ? { ready: mode.ready } : {}), ...(cw ? { cyc: { ph: cw.ph, w: cw.i + 1, n: cw.n } } : {}), exercises: exercises.map(e => ({ name: e.name, sets: newSets(ns(e.sets) + add(e)), planSets: ns(e.sets) + add(e), ...(e.reps ? { reps: e.reps } : {}), ...(e.rest ? { rest: e.rest } : {}) })), ...extra };
   restEnd = 0; save(); tab = 'workout'; requestWake(); render(); window.scrollTo(0, 0);
   const hurt = S.active.exercises.filter(e => painHit(e.name)?.level === 'p').length;
   if (hurt) toast(`${hurt} bài dồn lực vào chỗ đang đau, có nút đổi bài trong từng bài`, 4000);

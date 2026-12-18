@@ -203,6 +203,22 @@ function dayCard() {
   const tile = (d, lbl) => `<button class="dtile" data-act="openDay" data-k="${d.k}"><small>${lbl}</small><b style="color:${scoreCol(d.score)}">${d.score}<span>/100</span></b><em>${d.grade}${S.dayAI?.[d.k] ? ' · AI: ' + esc(S.dayAI[d.k].verdict) : ''}</em></button>`;
   return `<div class="dtiles">${tile(y, 'Tổng kết hôm qua')}${tile(t, 'Hôm nay đến giờ')}</div>`;
 }
+// Home summary: three rings (day score, calories, sessions this week), Apple-Fitness style
+function ringCard() {
+  if (!S.profile && !S.workouts.length) return '';
+  const t = dayScore(dayKey()), y = dayScore(addDays(dayKey(), -1));
+  const tg = S.profile ? targets(S.profile) : null, eat = dayTotals(dayKey());
+  const goal = S.routines.filter(r => r.day).length || 3, wk = S.workouts.filter(w => w.startedAt >= Date.now() - 7 * 864e5).length;
+  const rings = [['var(--accent)', t.score / 100, 'Điểm hôm nay', `${t.score}<small>/100</small>`],
+    ['var(--sky)', tg ? eat.kcal / tg.kcal : 0, 'Đã ăn', tg ? `${fmtNum(Math.round(eat.kcal))}<small>/${fmtNum(tg.kcal)}</small>` : '—'],
+    ['var(--orange)', wk / goal, 'Buổi tập 7 ngày', `${wk}<small>/${goal}</small>`]];
+  const svg = rings.map(([c, p], i) => { const r = 42 - i * 12, L = 2 * Math.PI * r, v = Math.max(0, Math.min(1, p));
+    return `<circle cx="50" cy="50" r="${r}" stroke="${c}" stroke-opacity=".2"/><circle cx="50" cy="50" r="${r}" stroke="${c}" stroke-dasharray="${(L * v).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"${v ? '' : ' stroke-opacity="0"'}/>`; }).join('');
+  return `<div class="rings card"><button class="rings-main" data-act="openDay" data-k="${t.k}">
+    <svg viewBox="0 0 100 100" aria-hidden="true">${svg}</svg>
+    <span class="rings-list">${rings.map(([c, , l, v]) => `<span><small>${l}</small><b style="color:${c}">${v}</b></span>`).join('')}</span></button>
+    <button class="rings-y" data-act="openDay" data-k="${y.k}">Hôm qua <b style="color:${scoreCol(y.score)}">${y.score}</b> · ${y.grade}${ic('chev')}</button></div>`;
+}
 function openDay(k) {
   const d = dayScore(k), a = S.dayAI?.[k];
   openSheet(`<div class="sheet-h"><h3>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>

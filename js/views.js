@@ -328,7 +328,7 @@ function renderMuscleChooser(editing) {
 
 function homeHeader() {
   const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="kicker">${ic('calendar')} ${esc(d)}</div><div class="row gap"><h1 class="grow">Hôm nay tập gì?</h1>${st >= 2 ? `<span class="streak">${ic('flame')} Chuỗi ${st} ngày</span>` : ''}</div>`;
+  return `<div class="kicker">${ic('calendar')} ${esc(d)}</div><div class="row gap"><h1 class="grow">Hôm nay tập gì?</h1>${st >= 2 ? `<span class="streak" aria-label="Chuỗi ${st} ngày">${ic('flame')}<span class="sk-w">Chuỗi </span>${st}<span class="sk-w"> ngày</span></span>` : ''}</div>`;
 }
 function recHeader() {
   const o = recOverall();

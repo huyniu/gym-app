@@ -113,7 +113,7 @@ function viewWorkout() {
   if (!a) {
     const g = homeSuggestion(), st = schedState(), todayPlan = st && !st.trainedToday ? st.plan[st.dow] : null;
     const off = offDay(dayKey());
-    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${todayTasks()}${wrapCard()}${cycleCard()}${deloadCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${dayCard()}${weekStrip()}${sleepWarn()}
+    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${ringCard()}${weekStrip()}
     <div class="hero">${ic('barbell', 'hero-wm')}
       <div class="hero-top"><span class="hero-tag"><i></i>${esc(g.k)}</span>${g.tag ? `<span class="hero-tag2">${esc(g.tag)}</span>` : ''}</div>
       <h3>${esc(g.title)}</h3>
@@ -123,6 +123,7 @@ function viewWorkout() {
       <button class="go" ${g.act}>${ic('play')} Bắt đầu</button>
       ${g.alt || g.skip ? `<div class="hero-alt">${g.alt ? `<button data-act="startRoutine" data-id="${g.alt.id}">Hoặc theo lịch: <b>${esc(g.alt.name)}</b></button>` : '<span></span>'}${g.skip ? `<button data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}
     </div>
+    ${todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${wrapCard()}
     <div class="quick">
       <button class="qtile" data-act="startEmpty"><span class="qt-top"><span class="qt-ic">${ic('plus')}</span>${ic('chev')}</span><b>Tự chọn bài</b><small>Thêm bài trong lúc tập</small></button>
       <button class="qtile" data-act="newRoutine"><span class="qt-top"><span class="qt-ic">${ic('edit')}</span>${ic('chev')}</span><b>Tạo routine</b><small>Soạn sẵn danh sách bài</small></button>
@@ -135,8 +136,8 @@ function viewWorkout() {
       <div class="rt${r === todayPlan ? ' on' : ''}">
         <button class="rt-main" data-act="startRoutine" data-id="${r.id}">
           <span class="rt-ic">${ic('barbell')}</span>
-          <span class="grow"><div class="rt-name">${esc(r.name)}${r === todayPlan ? '<span class="tag-lime">Hôm nay</span>' : ''}</div>
-          <div class="rt-sub">${r.exercises.length} bài · ${r.exercises.reduce((t, e) => t + e.sets, 0)} set</div></span>
+          <span class="grow"><div class="rt-name">${esc(r.name)}</div>
+          <div class="rt-sub">${r === todayPlan ? '<span class="tag-lime">Hôm nay</span> ' : ''}${r.exercises.length} bài · ${r.exercises.reduce((t, e) => t + e.sets, 0)} set</div></span>
         </button>
         <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa routine">${ic('edit')}</button>
       </div>`).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo routine đầu tiên (VD: Push / Pull / Legs)</button>`}

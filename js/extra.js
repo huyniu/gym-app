@@ -161,7 +161,7 @@ async function wrapImage(st) {
 function wrapCard() {
   const m = new Date().getMonth(), y = wrapYear();
   if ((m !== 11 && m !== 0) || S.wrapSeen?.[y] || !wrapStats(y)) return '';
-  return `<button class="yr-card" data-act="wrapped"><span class="grow"><small>Đã có tổng kết năm</small><b>Gym Log Wrapped ${y}</b><em>Một năm tập luyện của bạn trong 1 phút</em></span><span class="yr-card-y">${String(y).slice(2)}</span></button>`;
+  return `<button class="next-meal wrap-row" data-act="wrapped">${ic('star')}<span class="grow"><b>Gym Log Wrapped ${y}</b><small>Một năm tập luyện của bạn trong 1 phút</small></span>${ic('chev')}</button>`;
 }
 
 /* ===================== Body photo timelapse (stays on the phone; the video itself is not encrypted) ===================== */

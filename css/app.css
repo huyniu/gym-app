@@ -757,3 +757,98 @@ header .row h1.grow{font-size:clamp(22px,6.6vw,28px);white-space:nowrap;min-widt
 .meal-btns{margin-bottom:8px}.quick-kcal{margin:0 0 8px}.ai-food{margin:0 0 8px}.food-row2{margin:0 0 14px}
 .ai-food .btn,.food-row2 .btn,.quick-kcal{font-size:14px;padding:12px 8px}
 .ab-main{min-width:0}@media (max-width:360px){.ab-side{width:50px}.ab-main b{font-size:13px;letter-spacing:0}.ab-main small{font-size:11px}}
+
+/* ===== v3 design · "Tối tinh gọn" (Apple Fitness-like): black canvas, borderless grey cards, rounded numbers ===== */
+:root{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(255,255,255,.07);--muted:#8e8e93;--ok:#30d158;--danger:#ff453a;--warn:#ffd60a;--sky:#64d2ff;--orange:#ff9f0a;--accent-soft:rgba(198,244,50,.14);--r-card:22px;--num:ui-rounded,"SF Pro Rounded","Space Grotesk",Inter,sans-serif}
+html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;letter-spacing:-.005em}
+header h1,h2,.sheet-h h3,.title,.hero h3,.rt-name,.qtile b{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif}
+.stat b,.kcal,.eat b,#restTime,.set input,.ring b,.mc-pct,.mgrid b,.rec-chip b,.dtile b,.rings-list b,.yr-card-y,.fc-big{font-family:var(--num)}
+/* chrome */
+header{background:rgba(0,0,0,.78);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);padding:calc(env(safe-area-inset-top) + 10px) 18px 10px}
+header h1{font-size:30px;font-weight:800;letter-spacing:-.025em}
+.kicker{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+nav#tabs{background:rgba(18,18,20,.82);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:.5px solid rgba(255,255,255,.1)}
+nav#tabs button{font-weight:600;font-size:10.5px;color:#7c7c82}
+nav#tabs button.on .ic{filter:drop-shadow(0 0 10px rgba(198,244,50,.35))}
+main{padding:4px 16px 32px}
+/* surfaces */
+.card,.stat,.dtile,.rt,.next-meal,.qtile,.qmeal,.stats-card{border:0;background:var(--card)}
+.card{border-radius:var(--r-card);padding:16px 16px}
+.stats-card{padding:6px}.stats-card .stat{background:transparent;padding:10px 8px}
+.section-h{margin:28px 4px 10px}
+h2{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.hs .ic{color:var(--muted)}
+.title{font-weight:700;letter-spacing:-.015em}
+/* controls */
+.btn{border-radius:14px;background:var(--card2);font-weight:600}
+.btn.primary{border-radius:999px;font-weight:700}
+.btn.big{border-radius:16px}
+.btn.ghost{border:0;background:var(--card);color:var(--muted);font-weight:600}
+input,select,textarea{background:var(--card2);border-radius:12px;border:1.5px solid transparent}
+input::placeholder,textarea::placeholder{color:#636366}
+.chip,.seg button{font-weight:600}
+.seg{background:var(--card2);border-radius:12px}
+.count{background:var(--card2)}
+/* sheet */
+.sheet-panel{background:#1c1c1e;border:0;border-radius:28px 28px 0 0}.sheet-bg{background:rgba(0,0,0,.6);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}.sheet-panel::before{background:#48484a;width:36px}
+.sheet-h h3{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.sheet-panel .card,.sheet-panel .stat{background:var(--card2)}.sheet-panel .btn,.sheet-panel input,.sheet-panel select,.sheet-panel textarea,.sheet-panel .seg{background:#3a3a3c}.sheet-panel .btn.primary{background:var(--accent)}
+/* home: rings */
+.rings{padding:14px 14px 6px}
+.rings-main{display:flex;align-items:center;gap:16px;width:100%;text-align:left}
+.rings-main svg{width:118px;height:118px;flex:none;fill:none;stroke-width:10.5;stroke-linecap:round}
+.rings-main svg circle{transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)}
+.rings-list{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rings-list small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.rings-list b{display:block;font-size:22px;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.rings-list b small{display:inline;font-size:14px;color:var(--muted);font-weight:600}
+.rings-y{display:flex;align-items:center;gap:5px;width:100%;margin-top:8px;padding:10px 2px 6px;border-top:.5px solid var(--line);font-size:13px;color:var(--muted);font-weight:600}
+.rings-y b{font-family:var(--num)}.rings-y .ic{margin-left:auto}
+@media (max-width:350px){.rings-main svg{width:100px;height:100px}.rings-list b{font-size:19px}}
+/* home: week strip */
+.week{background:var(--card);border-radius:18px}
+.day.done{background:var(--card2)}
+/* home: today's session, a dark card with one lime action */
+.hero{background:var(--card);color:var(--text);border-radius:var(--r-card);padding:18px}
+.hero-wm{color:var(--accent);opacity:.07}
+.hero-tag{background:var(--accent-soft);color:var(--accent);font-weight:700}.hero-tag i{background:var(--accent)}
+.hero-tag2{background:var(--card2);color:var(--muted);font-weight:600}
+.hero h3{font-size:30px;font-weight:800;margin:12px 0 4px}
+.hero p{color:var(--muted);font-weight:500}
+.hero-note{background:var(--card2);color:var(--text);font-weight:500}
+.hero-alt{color:var(--muted)}
+.go{display:flex;width:100%;justify-content:center;background:var(--accent);color:var(--accent-ink);padding:15px 20px;font-size:16px;font-weight:700}
+/* home: shortcuts as four round icons */
+.quick{grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 0}
+.qtile{min-height:0;padding:12px 4px 10px;align-items:center;text-align:center;justify-content:flex-start;gap:7px;border-radius:18px}
+.qt-top{margin:0}.qt-top>.ic{display:none}
+.qt-ic{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:21px}
+.qtile b{font-size:12px;font-weight:600;line-height:1.2}
+.qtile small{display:none}
+/* home: nudges are quiet rows */
+.next-meal{border-radius:18px;padding:13px 14px}
+.next-meal>svg:first-child{color:var(--accent)}
+.wrap-row>svg:first-child{color:var(--warn)}
+.task{background:var(--card);border:0;font-weight:600}
+.deload,.cyc-card{border:0}
+/* routines */
+.rt{border-radius:18px;padding:10px 10px 10px 12px}
+.rt.on{background:color-mix(in srgb,var(--accent) 9%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent)}
+.rt-ic{width:42px;height:42px;border-radius:50%;background:var(--card2)}
+.rt-name{font-weight:700}
+/* lists inside cards */
+.lib-item{border-bottom:.5px solid var(--line)}
+.ti-big{border-radius:50%}
+.rt-sub .tag-lime{margin:0 4px 0 0;vertical-align:1px}
+#toast{background:rgba(44,44,46,.92);color:var(--text);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:999px;padding:11px 18px;font-weight:600;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:calc(100% - 40px);text-align:center}
+.quick5{grid-template-columns:repeat(5,1fr);margin:0 0 14px}.quick5 .qtile{padding:10px 2px 9px;border-radius:16px}.quick5 .qt-ic{width:40px;height:40px;font-size:19px}.quick5 .qtile b{font-size:11px}
+.quick5 .qtile b{white-space:nowrap}
+/* active workout: sentence case, softer focus ring */
+.ab-side,.ab-main b,.ec-head,.ec-cur-h b,.st,.rest-k,.rd-q,.hero-tag{text-transform:none;letter-spacing:0}
+.ab-side{font-size:11px;font-weight:600}.ab-main b{font-size:16px;font-weight:700}
+.ec-head{font-size:15px;font-weight:700;color:var(--text)}.ec-head b{color:var(--muted)}
+.ec-cur-h b{font-size:15px;font-weight:700}
+.ec.cur{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.ec-cols{letter-spacing:.02em}
+.ec-f button,.stp small,.eat span,.rec-chip small,.map-h span,.coach-k,.dtile small,.h2-tag,.mi-row label{text-transform:none;letter-spacing:0}.ec-f button{font-weight:600;font-size:14px}.stp small{font-size:12px;font-weight:600}.eat span,.map-h span,.coach-k{font-size:12px;font-weight:600}
+@media (max-width:360px){.streak .sk-w{display:none}}

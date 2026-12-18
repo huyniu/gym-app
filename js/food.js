@@ -122,7 +122,7 @@ function viewNutrition() {
   const tot = plan.flatMap(([, it]) => it).reduce((a, [, , m]) => a.map((v, i) => v + m[i]), [0, 0, 0, 0]);
   return `${foodLogCard(t)}${adviceCard(false)}
     <div class="card">
-      <div class="row gap"><div class="grow"><div class="title" style="font-family:'Space Grotesk',sans-serif">Mục tiêu & thực đơn mẫu</div><div class="muted small">${GOALS[p.goal][0]} · ${fmtNum(p.weight)} kg</div></div><span class="chip-lime">${fmtNum(t.kcal)} kcal/ngày</span></div>
+      <div class="title" style="font-family:'Space Grotesk',sans-serif">Mục tiêu & thực đơn mẫu</div><div class="row gap" style="margin-top:4px"><span class="muted small grow">${GOALS[p.goal][0]} · ${fmtNum(p.weight)} kg</span><span class="chip-lime">${fmtNum(t.kcal)} kcal/ngày</span></div>
       <div class="mgrid">
         <div><span>Đạm ${ic('bolt')}</span><b style="color:#7cc4ff">${t.protein}g</b><small>${Math.round(t.protein * 400 / t.kcal)}% năng lượng</small></div>
         <div><span>Tinh bột ${ic('sun')}</span><b class="lime">${t.carbs}g</b><small>${Math.round(t.carbs * 400 / t.kcal)}% năng lượng</small></div>
@@ -222,7 +222,8 @@ function foodLogCard(t) {
   <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b><small>Còn ${fmtNum(Math.max(0, Math.round(left)))} kcal · ${fmtNum(Math.max(0, Math.round(t.protein - tot.p)))} g đạm</small></span>${ic('chev')}</button>
   <div class="row gap meal-btns"><button class="btn primary" data-act="snapMeal">${ic('camera')} Chụp bữa ăn</button><button class="btn" data-act="addFoodManual">${ic('edit')} Nhập tay</button></div>
   <button class="btn quick-kcal" data-act="quickAdd">${ic('bolt')} Nhập nhanh kcal + đạm <small>không cần tên món</small></button>
-  <div class="row gap" style="margin:-4px 0 12px"><button class="btn grow" data-act="famOpen">${ic('apple')} Mâm cơm</button><button class="btn" data-act="savedFoodsOpen">${ic('star')} Món đã lưu</button></div>
+  <div class="row gap ai-food"><button class="btn grow" data-act="ideas">${ic('bulb')} Nấu gì từ đồ có sẵn?</button><button class="btn grow" data-act="mealPlan">${ic('calendar')} Thực đơn tuần AI</button></div>
+  <div class="row gap food-row2"><button class="btn grow" data-act="famOpen">${ic('apple')} Mâm cơm</button><button class="btn grow" data-act="savedFoodsOpen">${ic('star')} Món đã lưu</button></div>
   ${queueCard()}${quickMealsRow()}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">
     <div class="mh"><span>${ic(MEAL_IC[m])} Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>

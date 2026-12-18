@@ -1,5 +1,6 @@
 // Body: weigh-ins and measurements, calorie advice, sleep, body composition, Big 3, badges, profile, goals, weekly report.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
+let bodyAll = false; // body history: show the latest 7 unless expanded
 
 // kg per week from a least-squares line through the last 28 days of weigh-ins
 function weightSlope(until = Date.now()) {
@@ -301,6 +302,7 @@ function viewBody() {
 
     </div>
     ${adviceCard(true)}
+    ${forecastCard()}
     <button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>${(pj => pj ? `Dự đoán ${pj.label}: ${fmtNum(Math.round(pj.at * 10) / 10)} kg (${fmtSigned(Math.round(pj.perWeek * 100) / 100)} kg/tuần)` : `Tổng kết tuần + dự đoán cân nặng tới ${gd.label}`)(tetProjection())}</small></span>${ic('chev')}</button>
     <div class="card">
       <div class="row gap"><span class="qt-ic">${ic('camera')}</span><div class="grow"><div class="title row" style="font-size:15px"><span class="grow">Ảnh body mỗi tuần</span>${tip('photo')}</div>
@@ -315,10 +317,10 @@ function viewBody() {
     ${bfs.length >= 2 ? `<div class="section-h"><h2>Tỷ lệ mỡ (% Navy)</h2></div><div class="card">${chart(bfs.map(b => b.bf), bfs.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { unit: '%' })}</div>` : ''}
     ${sleepSection()}
     ${scoreChart()}
-    ${log.length ? `<div class="section-h"><h2>Lịch sử</h2></div><div class="card" style="padding:4px 14px">${[...log].reverse().slice(0, 30).map(b => `<div class="food" style="align-items:center">
+    ${log.length ? `<div class="section-h"><h2>Lịch sử</h2><span class="muted small">${log.length} lần ghi</span></div><div class="card" style="padding:4px 14px">${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
       <button class="grow" style="text-align:left" data-act="editBody" data-id="${b.id}">${new Date(b.t).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })}</button>
       <span>${b.w ? fmtNum(b.w) + ' kg' : ''}${b.w && b.waist ? ' · ' : ''}${b.waist ? fmtNum(b.waist) + ' cm' : ''}</span>
-      <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}</div>` : ''}`;
+      <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}</div>` : ''}`;
 }
 
 const sleepGoal = () => ({ bed: S.settings.sleepBed || '23:30', h: S.settings.sleepH || 7.5 });

@@ -1146,6 +1146,12 @@ const DISH_SRC = {
   "Trà đào": ["A peach ice tea.jpg","Geoffreyrabbit","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","https://commons.wikimedia.org/wiki/File:A_peach_ice_tea.jpg"],
   "Nước cam ép": ["Orange juice 1 edit1.jpg","Agency of the United States Department of Agriculture Edited Version by: Arad","Public domain","","https://commons.wikimedia.org/wiki/File:Orange_juice_1_edit1.jpg"],
   "Matcha latte": ["Matcha tea latte with rosetta latte art.jpg","Irvan Ary Maulana","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","https://commons.wikimedia.org/wiki/File:Matcha_tea_latte_with_rosetta_latte_art.jpg"],
+  "Cá viên chiên": ["Fishballs (Philippines).jpg","Obsidian Soul","CC0","http://creativecommons.org/publicdomain/zero/1.0/deed.en","https://commons.wikimedia.org/wiki/File:Fishballs_(Philippines).jpg"],
+  "Ngô chiên bơ": ["A cup of Sweet Corn.jpg","Thamizhpparithi Maari","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","https://commons.wikimedia.org/wiki/File:A_cup_of_Sweet_Corn.jpg"],
+  "Kem chuối": ["Homemade raw vegan banana ice cream (7440234274).jpg","Lablascovegmenu from London","CC BY 2.0","https://creativecommons.org/licenses/by/2.0","https://commons.wikimedia.org/wiki/File:Homemade_raw_vegan_banana_ice_cream_(7440234274).jpg"],
+  "Chân gà sả tắc": ["Chicken feet.jpg","Anna Frodesiak","Public domain","","https://commons.wikimedia.org/wiki/File:Chicken_feet.jpg"],
+  "Mực nướng": ["Muc kho size vua.jpg","Blemo25","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","https://commons.wikimedia.org/wiki/File:Muc_kho_size_vua.jpg"],
+  "Trái cây chấm muối": ["Tangy Raw Green Mango Street Snack.jpg","Compassfoodie","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0","https://commons.wikimedia.org/wiki/File:Tangy_Raw_Green_Mango_Street_Snack.jpg"],
 };
 // Image files: img/ex/<slug>-0.jpg (start position) and -1.jpg (end position), from free-exercise-db (Unlicense).
 const exSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');

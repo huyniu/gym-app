@@ -565,6 +565,106 @@ const T = {
     eq(ev(`bodyPending()`), 'review', 'thêm ảnh nữa thì chấm tiếp, không cần đủ 3 tư thế');
     ev(`vault.items = []; vault.reviews = {}; S.vPoses = {}; S.vLastAdd = null; S.bodyRev = {}`);
   },
+  'Giọng nói: đọc số ký và số cái': async () => {
+    const p = t => JSON.stringify(ev(`parseVoiceSet(${JSON.stringify(t)})`));
+    eq(p('tám mươi ký tám cái'), '{"w":80,"r":8,"lb":false}', 'chữ số tiếng Việt');
+    eq(p('80 x 8'), '{"w":80,"r":8,"lb":false}', 'dạng 80 x 8');
+    eq(p('một trăm hai mươi lăm ký năm cái'), '{"w":125,"r":5,"lb":false}', 'trăm, mươi, lăm');
+    eq(p('hai mươi hai ký rưỡi tám cái'), '{"w":22.5,"r":8,"lb":false}', 'ký rưỡi');
+    eq(p('một trăm linh năm ký ba cái'), '{"w":105,"r":3,"lb":false}', 'linh');
+    eq(p('tám cái tám mươi ký'), '{"w":80,"r":8,"lb":false}', 'nói số cái trước');
+    eq(p('mười hai cái'), '{"w":null,"r":12,"lb":false}', 'chỉ số cái');
+    eq(p('xin chào'), 'null', 'không có số');
+    fresh(`S.active = { id: 'v', name: 'T', startedAt: Date.now(), exercises: [{ name: 'Squat', sets: [{ w: '', r: '', done: false }] }] }; tab = 'workout'; render();`);
+    ev(`window.SpeechRecognition = class { start() { setTimeout(() => this.onresult({ results: [[{ transcript: 'sáu mươi ký năm cái' }]] }), 10); } abort() {} }`);
+    ev(`voiceSet(0)`); await sleep(80);
+    eq(ev(`JSON.stringify(S.active.exercises[0].sets.map(s => [s.w, s.r, s.done]))`), '[["60","5",true]]', 'điền và đánh dấu hiệp');
+    ev(`delete window.SpeechRecognition; S.active = null; restEnd = 0`);
+  },
+  'Dự báo đến mốc mục tiêu': async () => {
+    fresh(`S.profile = { sex: 'm', age: 25, height: 175, weight: 75, act: 1.55, goal: 'cut' };
+      S.body = Array.from({ length: 10 }, (_, i) => ({ id: 'b' + i, t: Date.now() - (27 - i * 3) * 864e5, w: 76 - i * .1 }));
+      S.workouts = Array.from({ length: 6 }, (_, i) => (${workout('x', 1, [{ name: 'Squat', sets: [{ w: 100, r: 5 }] }])}));
+      S.workouts.forEach((w, i) => { w.id = 'f' + i; w.startedAt = w.endedAt = Date.now() - (40 - i * 7) * 864e5; w.exercises[0].sets[0].w = 90 + i * 2; });`);
+    const f = ev(`forecast()`);
+    ok(f && f.weight, 'có dự báo cân nặng');
+    ok(Math.abs(f.weight.perWeek + .23) < .05, 'độ dốc ~ -0,23 kg/tuần: ' + f.weight.perWeek);
+    ok(f.weight.pm >= .3, 'có khoảng sai số');
+    eq(f.lifts[0].n, 'Squat', 'có dự báo squat');
+    ok(f.lifts[0].at > f.lifts[0].now, 'squat tăng');
+    ok(/Dự báo đến/.test(ev(`forecastCard()`)), 'thẻ dự báo');
+  },
+  'HIIT: đếm hiệp và ghi vào buổi tập': async () => {
+    fresh(`S.settings.sound = false; S.settings.hiit = { work: 20, rest: 10, rounds: 2 }; S.active = { id: 'h', name: 'T', startedAt: Date.now(), exercises: [] }; render(); hiitStart()`);
+    eq(ev(`hiit.phases.map(p => p[0]).join()`), 'prep,work,rest,work', 'chuẩn bị, tập, nghỉ, tập');
+    ev(`hiit.end = Date.now() - 1; hiitTick()`);
+    eq(ev(`hiit.phases[hiit.i][0]`), 'work', 'sang hiệp tập');
+    ev(`hiit.workDone = 120; hiit.i = 3; hiit.end = Date.now() - 1; hiitTick()`);
+    ok(ev(`!hiit && !document.getElementById('hiit')`), 'đóng khi xong');
+    eq(ev(`S.active.exercises.map(e => e.name).join()`), 'HIIT', 'ghi HIIT vào buổi tập');
+    ev(`S.active = null; restEnd = 0`);
+  },
+  'Giãn cơ: chọn bài theo cơ đã tập': async () => {
+    fresh(`S.settings.sound = false`);
+    const names = ev(`stretchesFor(['quads', 'hamstrings']).map(s => s[0]).join('|')`);
+    ok(/Kéo gót chạm mông/.test(names) && /Gập người/.test(names), 'có bài đùi trước, đùi sau');
+    ok(ev(`stretchesFor(Object.keys(MUSCLES)).reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0)`) <= 360, 'không quá 6 phút');
+    ok(ev(`Object.values(STRETCHES).every(s => s[1].every(m => MUSCLES[m]))`), 'tên cơ hợp lệ');
+    ev(`openStretch(['chest']); stretchGo()`);
+    eq(ev(`st.seq.length`), ev(`stretchesFor(['chest']).reduce((a, s) => a + (s[3] ? 2 : 1), 0)`), 'tách trái/phải');
+    ev(`stAct('next')`); eq(ev(`st.i`), 1, 'bỏ qua');
+    ev(`stClose()`); ok(ev(`!document.getElementById('stretch')`), 'đóng');
+  },
+  'HLV AI và món ăn: dữ liệu và ghi món': async () => {
+    fresh(`S.profile = { sex: 'm', age: 25, height: 175, weight: 75, act: 1.55, goal: 'cut' }; S.workouts = [${workout('c', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]`);
+    const c = ev(`coachContext()`);
+    ok(c.profile.kcalTarget > 1000 && c.lifts['Bench Press'], 'ngữ cảnh có mục tiêu và mức tạ');
+    ok(ev(`JSON.stringify(coachContext()).length`) < 20000, 'ngữ cảnh gọn');
+    ev(`ideas.res = { dishes: [{ name: 'Trứng chiên', why: '', minutes: 5, ingredients: [{ name: 'Trứng', g: 100 }], steps: [], kcal: 200, p: 13, c: 1, f: 15 }] }; ideaEat(0)`);
+    eq(ev(`(S.food[dayKey()] || []).map(f => f.name + f.kcal).join()`), 'Trứng chiên200', 'ghi món gợi ý');
+    ev(`S.mealPlan = { days: [{ day: 'Thứ 2', meals: [{ meal: 'Sáng', name: 'Phở', items: [], kcal: 450, p: 30, c: 60, f: 10 }] }], grocery: [{ name: 'Ức gà', qty: '1 kg' }] }; mpDraft.day = 0; openMealPlan(); mpEat(0)`);
+    ok(ev(`S.food[dayKey()].some(f => f.name === 'Phở')`), 'ghi món trong thực đơn tuần');
+    ok(ev(`!!document.querySelector('[data-mpg="Ức gà"]')`), 'có danh sách đi chợ');
+    ev(`closeSheet()`);
+  },
+  'Tốc độ thanh đòn từ camera': async () => {
+    const v = ev(`(() => { const tr = []; for (let i = 0; i <= 40; i++) tr.push({ x: .5, y: i < 16 ? .4 + i / 16 * .15 : .55 - Math.min(1, (i - 16) / 16) * .15, t: i * 50 }); return repSpeed(tr, 1.72 * .93 / .6); })()`);
+    ok(Math.abs(v - .5) < .02, 'tốc độ ~0,5 m/s: ' + v);
+    eq(ev(`repSpeed([{ y: .5, t: 0 }, { y: .5, t: 50 }, { y: .5, t: 100 }, { y: .5, t: 150 }], 2)`), null, 'đứng yên thì không tính');
+  },
+  'Đồng bộ: gom bản ghi, giữ riêng tư, gộp từ máy khác': async () => {
+    ok(ev(`!cloudOn() && CLOUD_TEST`), 'bộ test không dùng tài khoản thật');
+    fresh(`S.workouts = [${workout('w1', 1, [{ name: 'Squat', sets: [{ w: 100, r: 5 }] }])}];
+      S.food = { '2026-12-01': [{ id: 'f1', t: 1, name: 'Phở', kcal: 450, p: 30, c: 60, f: 10 }, { t: 2, name: 'Cũ không id', kcal: 100, p: 1, c: 1, f: 1 }] };
+      S.body = [{ id: 'b1', t: 1, w: 72 }]; S.sleep = { '2026-12-01': { a: '23:00', b: '07:00' } }; S.water = { '2026-12-01': 1500 };
+      S.active = { id: 'a', exercises: [] }; S.chat = [{ r: 'u', x: 'riêng' }]; S.bodyRev = { x: 1 }; S.vPoses = { x: 1 }; S.mealPlan = null;`);
+    ev(`syncIds()`);
+    const keys = ev(`[...syncItems().keys()]`);
+    ok(keys.includes('workout/w1') && keys.includes('food/f1') && keys.includes('body/b1') && keys.includes('sleep/2026-12-01') && keys.includes('water/2026-12-01'), 'có đủ loại bản ghi');
+    ok(keys.includes('kv/profile') && keys.includes('kv/settings'), 'có hồ sơ và cài đặt');
+    eq(keys.filter(k => /active|chat|bodyRev|vPoses|photos|mealQueue|mealPlan/.test(k)), [], 'không gửi buổi đang tập, chat, dữ liệu ảnh body, giá trị rỗng');
+    eq(ev(`S.food['2026-12-01'].every(f => f.id)`), true, 'món cũ được cấp id');
+    eq(ev(`syncItems().get('food/f1').data.day`), '2026-12-01', 'món ăn mang theo ngày');
+    // what arrives from another device
+    ev(`cloud.snap = Object.fromEntries([...syncItems()].map(([k, it]) => [k, hashOf(it.data)]));
+      S.water['2026-12-01'] = 2000;
+      applyRemote([
+        { kind: 'food', id: 'f9', data: { id: 'f9', t: 3, day: '2026-12-02', name: 'Bún bò', kcal: 550, p: 30, c: 60, f: 18 } },
+        { kind: 'body', id: 'b1', deleted: true },
+        { kind: 'water', id: '2026-12-01', data: 900 },
+        { kind: 'kv', id: 'profile', data: { ...S.profile, weight: 70 } },
+        { kind: 'kv', id: 'active', data: { id: 'x' } },
+      ], new Map(), false)`);
+    eq(ev(`S.food['2026-12-02'].map(f => f.name)`), ['Bún bò'], 'nhận món từ máy khác');
+    eq(ev(`S.body.length`), 0, 'nhận lệnh xóa');
+    eq(ev(`S.water['2026-12-01']`), 2000, 'giữ thay đổi chưa gửi của máy này');
+    eq(ev(`S.profile.weight`), 70, 'nhận hồ sơ mới');
+    eq(ev(`S.active.id`), 'a', 'không bao giờ ghi đè buổi đang tập');
+    // moving a meal to another day keeps one copy
+    ev(`applyRemote([{ kind: 'food', id: 'f9', data: { id: 'f9', t: 3, day: '2026-12-03', name: 'Bún bò', kcal: 550, p: 30, c: 60, f: 18 } }], new Map(), false)`);
+    eq(ev(`[!S.food['2026-12-02'], S.food['2026-12-03'].length]`), [true, 1], 'đổi ngày không nhân đôi');
+    ev(`S.active = null; cloud = {}`);
+  },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);
     await sleep(300);

@@ -126,6 +126,8 @@ function viewWorkout() {
     <div class="quick">
       <button class="qtile" data-act="startEmpty"><span class="qt-top"><span class="qt-ic">${ic('plus')}</span>${ic('chev')}</span><b>Tự chọn bài</b><small>Thêm bài trong lúc tập</small></button>
       <button class="qtile" data-act="newRoutine"><span class="qt-top"><span class="qt-ic">${ic('edit')}</span>${ic('chev')}</span><b>Tạo routine</b><small>Soạn sẵn danh sách bài</small></button>
+      <button class="qtile" data-act="hiit"><span class="qt-top"><span class="qt-ic">${ic('clock')}</span>${ic('chev')}</span><b>Hẹn giờ HIIT</b><small>Tabata, 30/30, 40/20</small></button>
+      <button class="qtile" data-act="coachChat"><span class="qt-top"><span class="qt-ic">${ic('chat')}</span>${ic('chev')}</span><b>HLV AI</b><small>Hỏi bằng số liệu của bạn</small></button>
     </div>
     ${weekSummary()}
     <div class="section-h"><h2 class="hs">Routine của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
@@ -222,7 +224,7 @@ function exCard2(ex, i, curI) {
           <span>${body ? '' : `<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="w" value="${esc(wField(ex.name, s.w))}" placeholder="${esc(fmtNum(sw(j)))}">`}</span>
           <span><input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(fmtNum(setVal(ex, j, 'r')))}"></span>
           ${(g => `<button class="ring-btn${s.done ? ' on' : ''}"${g ? ` style="background:${g.col};border-color:${g.col}"` : ''} data-act="toggleSet" data-i="${i}" data-j="${j}" aria-label="Hoàn thành hiệp">${g ? `<b>${g.score}</b>` : s.done ? ic('check') : ''}</button>`)(setGrade(ex, j))}</div>`).join('')}
-      <div class="ec-f"><button data-act="addSet" data-i="${i}">${ic('plus')} Thêm hiệp</button>${ex.sets.length > 1 ? `<button class="muted" data-act="delSet" data-i="${i}">${ic('minus')} Bớt</button>` : ''}</div>
+      <div class="ec-f">${!timed ? `<button data-act="voiceSet" data-i="${i}">${ic('mic')} Nói</button>` : ''}<button data-act="addSet" data-i="${i}">${ic('plus')} Thêm hiệp</button>${ex.sets.length > 1 ? `<button class="muted" data-act="delSet" data-i="${i}">${ic('minus')} Bớt</button>` : ''}</div>
     </div>` : ''}
   </div>`;
 }
@@ -261,6 +263,7 @@ function openExMenu(i) {
       ${next ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} ${sameSs ? 'Tách Superset với bài dưới' : 'Ghép Superset với bài dưới'}</button>` : ex.ss ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} Tách khỏi Superset</button>` : ''}
       ${i > 0 ? `<button data-act="exMove" data-i="${i}" data-d="-1">${ic('up')} Chuyển lên</button>` : ''}
       ${i < a.exercises.length - 1 ? `<button data-act="exMove" data-i="${i}" data-d="1"><span style="transform:rotate(180deg);display:inline-flex">${ic('up')}</span> Chuyển xuống</button>` : ''}
+      ${isCardio(ex.name) ? `<button data-act="hiit">${ic('clock')} Hẹn giờ HIIT</button>` : ''}
       ${camModeOf(ex.name) ? `<button data-act="camOpen" data-i="${i}">${ic('camera')} Đếm rep bằng camera</button>` : ''}
       <button data-act="exSwap" data-i="${i}">${ic('refresh')} Đổi bài (máy đang bận)</button>
       <button data-act="exRest" data-i="${i}">${ic('clock')} Thời gian nghỉ: ${fmtRest(ex.rest || S.settings.rest)}</button>

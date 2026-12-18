@@ -232,7 +232,7 @@ function viewRecovery() {
   };
   return `
     <div class="card">
-      <div class="map-h"><span>${ic('pulse')} Bản đồ cơ ${tip('rec')}</span>
+      <div class="map-h"><span>${ic('pulse')} Bản đồ cơ ${tip('rec')}</span><button class="btn m3-btn" data-act="open3D">${ic('cube')} 3D</button>
         <div class="seg mini">${[['front', 'Trước'], ['back', 'Sau']].map(([k, l]) => `<button class="${recSide === k ? 'on' : ''}" data-act="recSide" data-v="${k}">${l}</button>`).join('')}</div></div>
       <div class="bodymap">
         <div class="mcol">${L.map(label).join('')}</div>
@@ -241,6 +241,7 @@ function viewRecovery() {
       </div>
       <div class="legend"><span><i style="background:#22c55e"></i>Sẵn sàng (≥85%)</span><span><i style="background:#eab308"></i>Đang hồi (50–85%)</span><span><i style="background:#ef4444"></i>Cần nghỉ (&lt;50%)</span></div>
     </div>
+    <div class="row gap" style="margin:0 0 12px"><button class="btn grow" data-act="stretch">${ic('pulse')} Giãn cơ đang mỏi</button><button class="btn grow" data-act="coachChat">${ic('chat')} Hỏi HLV AI</button></div>
     <div class="coach">${ic('bulb')}<div class="grow"><div class="coach-k">Khuyến nghị tập luyện<span>Hôm nay</span></div>${advice}</div></div>
     ${painCard()}
     ${weekSetsCard()}
@@ -336,7 +337,7 @@ function recHeader() {
 }
 function viewMore() {
   const wy = wrapYear(), ws = wrapStats(wy);
-  return `${ws ? `<button class="yr-card" data-act="wrapped"><span class="grow"><small>${ws.n} buổi · ${tonnes(ws.vol)} đã nâng</small><b>Gym Log Wrapped ${wy}</b><em>Xem lại năm tập luyện của bạn</em></span><span class="yr-card-y">${String(wy).slice(2)}</span></button>` : ''}<div class="card" style="padding:4px 14px">${[['profile', 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`], ['history', 'calendar', 'Lịch sử', `Lịch từng ngày · ${S.workouts.length} buổi tập`], ['body', 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'], ['progress', 'chart', 'Tiến độ', 'Biểu đồ từng bài'], ['settings', 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']]
+  return `<div class="card more-top" style="padding:4px 14px">${cloudCard()}<button class="lib-item" data-act="coachChat"><span class="ti-big">${ic('chat')}</span><span class="grow"><b>HLV AI</b><small>Hỏi về tập, ăn, ngủ · trả lời bằng số liệu của bạn</small></span><span class="chev">${ic('chev')}</span></button></div>${ws ? `<button class="yr-card" data-act="wrapped"><span class="grow"><small>${ws.n} buổi · ${tonnes(ws.vol)} đã nâng</small><b>Gym Log Wrapped ${wy}</b><em>Xem lại năm tập luyện của bạn</em></span><span class="yr-card-y">${String(wy).slice(2)}</span></button>` : ''}<div class="card" style="padding:4px 14px">${[['profile', 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`], ['history', 'calendar', 'Lịch sử', `Lịch từng ngày · ${S.workouts.length} buổi tập`], ['body', 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'], ['progress', 'chart', 'Tiến độ', 'Biểu đồ từng bài'], ['settings', 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']]
     .map(([k, i, l, d]) => `<button class="lib-item" data-act="tab" data-tab="${k}"><span class="ti-big">${ic(i)}</span><div class="grow"><div>${l}</div><div class="muted small">${d}</div></div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${weekSummary()}`;
 }
 

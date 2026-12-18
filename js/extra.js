@@ -337,7 +337,7 @@ function openCam(i) {
     <div class="cam-top"><button class="cam-b" data-cam="close" aria-label="Đóng">${ic('x')}</button><div class="cam-t"><b>${esc(exTitle(ex.name))}</b><small>Đặt máy cách 2–3 m, thấy cả người</small></div>
       <button class="cam-b" data-cam="snd" aria-label="Đọc số">${ic('bulb')}</button><button class="cam-b" data-cam="flip" aria-label="Đổi camera">${ic('refresh')}</button></div>
     <div class="cam-modes">${Object.entries(CAM_MODES).map(([k, v]) => `<button class="${k === mode ? 'on' : ''}" data-cam="mode" data-v="${k}">${v.n}</button>`).join('')}</div>
-    <div class="cam-mid"><div class="cam-n">0</div><div class="cam-l">rep</div><div class="cam-cue"></div></div>
+    <div class="cam-mid"><div class="cam-n">0</div><div class="cam-l">rep</div><div class="cam-cue"></div></div><div class="cam-vbt"></div>
     <div class="cam-load">${ic('refresh')} Đang tải bộ nhận dạng tư thế…<small>Lần đầu tải khoảng 20 MB, sau đó dùng được khi không có mạng. Video chỉ xử lý trên máy, không gửi đi đâu.</small></div>
     <div class="cam-bot"><button class="btn" data-cam="reset">Đếm lại</button><button class="btn primary grow" data-cam="save">Ghi 0 rep vào hiệp</button></div>`;
   document.body.appendChild(el);
@@ -380,6 +380,7 @@ function camFrame(lms, ar, wl) {
   const r = poseRead(lms, c.mode, ar, wl);
   if (!r || r.lost) { c.ready = 0; if (Date.now() - c.lastCue > 1500) camCueSet('Lùi ra một chút để thấy cả người'); return; }
   c.ema = c.ema == null ? r.ang : c.ema * .5 + r.ang * .5;
+  barTrack(c, lms);
   const m = CAM_MODES[c.mode];
   if (c.ready < 10) { // wait until the body is in view and holding still before counting
     c.ready = c.prev != null && Math.abs(c.ema - c.prev) < 3 ? c.ready + 1 : 0; c.prev = c.ema;
@@ -387,6 +388,7 @@ function camFrame(lms, ar, wl) {
     return;
   }
   const ev = repStep(c.st, c.ema, m);
+  if (ev === 'rep') barRep(c);
   if (ev === 'rep') {
     c.lastRep = Date.now(); camCount(); camSay(String(c.st.reps)); camCancelAuto();
     if (c.st.shallow) camCueSet(m.short, 'warn'); else camCueSet('Tốt!', 'ok');
@@ -400,6 +402,8 @@ function camDraw(cv, lms) {
   g.lineWidth = Math.max(3, W / 160); g.lineCap = 'round';
   for (const [a, b] of SKEL) { const on = hot.includes(a) && hot.includes(b); g.strokeStyle = on ? '#c6f432' : 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(lms[a].x * W, lms[a].y * H); g.lineTo(lms[b].x * W, lms[b].y * H); g.stroke(); }
   for (const x of hot) { g.fillStyle = '#c6f432'; g.beginPath(); g.arc(lms[x].x * W, lms[x].y * H, W / 90, 0, 7); g.fill(); }
+  if (cam.trail?.length > 1) { g.strokeStyle = 'rgba(198,244,50,.85)'; g.lineWidth = Math.max(3, W / 140); g.beginPath();
+    cam.trail.forEach((p, i) => i ? g.lineTo(p.x * W, p.y * H) : g.moveTo(p.x * W, p.y * H)); g.stroke(); }
   if (cam.ema != null) { const b = lms[hot[1]]; g.save(); g.translate(b.x * W, b.y * H); if (cam.el?.classList.contains('mirror')) g.scale(-1, 1);
     g.fillStyle = '#fff'; g.font = `800 ${Math.round(W / 22)}px Inter, system-ui, sans-serif`; g.fillText(`${Math.round(cam.ema)}°`, 14, -14); g.restore(); }
 }
@@ -440,4 +444,32 @@ function closeCam() {
   camCancelAuto(); cam.run = false; cancelAnimationFrame(cam.raf); cam.stream?.getTracks().forEach(t => t.stop());
   try { speechSynthesis.cancel(); } catch (e) {}
   cam.el.remove(); cam = null;
+}
+
+/* ----- bar path and rep speed (velocity-based training) -----
+   The bar is followed through the hands (shoulders for push-ups). Image units are turned into metres using the
+   person's height: nose to ankles ≈ 93% of height, measured while they stand still before the set. */
+function barPoint(mode, l) { const [a, b] = mode === 'push' ? [11, 12] : [15, 16]; return { x: (l[a].x + l[b].x) / 2, y: (l[a].y + l[b].y) / 2 }; }
+function barTrack(c, lms, t = performance.now()) {
+  if (!lms) return;
+  const p = barPoint(c.mode, lms); p.t = t;
+  c.trail = [...(c.trail || []), p].slice(-90); c.track = [...(c.track || []), p].filter(q => t - q.t < 15000);
+  if (c.ready < 10 && c.mode !== 'push') { const span = (lms[27].y + lms[28].y) / 2 - lms[0].y; if (span > .3) c.mpu = ((S.profile?.height || 170) / 100 * .93) / span; }
+}
+// Lifting part of the last rep: from its lowest point to the highest point after it. Returns m/s or null.
+function repSpeed(track, mpu) {
+  if (!mpu || track.length < 4) return null;
+  let lo = 0; track.forEach((p, i) => { if (p.y > track[lo].y) lo = i; });
+  let hi = lo; for (let i = lo; i < track.length; i++) if (track[i].y < track[hi].y) hi = i;
+  const dt = (track[hi].t - track[lo].t) / 1000, dy = (track[lo].y - track[hi].y) * mpu;
+  return dt > .15 && dy > .08 ? dy / dt : null;
+}
+function barRep(c) {
+  if (c.mode === 'push') { c.track = []; return; }
+  const v = repSpeed(c.track || [], c.mpu); c.track = [];
+  if (v == null) return;
+  c.vels = [...(c.vels || []), v]; const best = Math.max(...c.vels.slice(0, 2)), loss = Math.round((1 - v / best) * 100);
+  const el = c.el.querySelector('.cam-vbt');
+  if (el) el.innerHTML = `Rep ${c.st.reps}: <b>${fmtNum(Math.round(v * 100) / 100)} m/s</b>${c.vels.length > 1 ? ` · ${loss > 0 ? 'chậm hơn ' + loss + '%' : 'nhanh như đầu hiệp'}` : ''}`;
+  if (c.vels.length > 2 && loss >= 25) camCueSet(`Tốc độ giảm ${loss}%: còn khoảng 1–2 rep là hết sức`, 'warn');
 }

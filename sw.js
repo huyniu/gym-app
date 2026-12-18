@@ -1,7 +1,7 @@
 // Network-first for app code; cache-first for immutable media (images/fonts) so the app loads fast on weak gym Wi-Fi.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v49';
-const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'main'].map(f => `./js/${f}.js`);
+const CACHE = 'gymlog-v52';
+const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'cloud', 'main'].map(f => `./js/${f}.js`);
 const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/inter-latin.woff2', './fonts/inter-vi.woff2', './fonts/grotesk-latin.woff2', './fonts/grotesk-vi.woff2'];
 const MEDIA = [
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),
@@ -21,9 +21,9 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// The pose model and its runtime (~20 MB, pinned version) are kept across app updates so they download only once.
+// The pose model and its runtime (~20 MB) and three.js for the 3D map (pinned versions) are kept across app updates so they download only once.
 const POSE_CACHE = 'gymlog-pose-1';
-const isPose = u => u.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/') || u.startsWith('https://storage.googleapis.com/mediapipe-models/');
+const isPose = u => u.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/') || u.startsWith('https://cdn.jsdelivr.net/npm/three@') || u.startsWith('https://storage.googleapis.com/mediapipe-models/');
 self.addEventListener('fetch', e => {
   if (e.request.method === 'GET' && isPose(e.request.url)) {
     e.respondWith(caches.open(POSE_CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => {
@@ -51,4 +51,22 @@ self.addEventListener('fetch', e => {
       .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
   );
+});
+
+// Web Push from the Gym Log server: reminders, rest timer while locked, friends' workouts and cheers.
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Gym Log', {
+    body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: './icon-192.png', badge: './icon-192.png', data: { url: m.url || './' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const w = list.find(c => c.url.startsWith(self.registration.scope));
+    if (w) return w.focus().then(c => (url.includes('#') && c.navigate ? c.navigate(url) : c));
+    return self.clients.openWindow(url);
+  }));
 });

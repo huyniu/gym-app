@@ -234,11 +234,13 @@ function abot() {
   const { i, j } = openPos(), ex = a.exercises[i], resting = restEnd > Date.now() && !a.pausedAt;
   let main;
   if (a.pausedAt) main = `<button class="ab-main off" data-act="pauseWorkout"><b>Đang tạm dừng</b><small>Bấm để tiếp tục</small></button>`;
-  else if (resting) main = `<button class="ab-main rest" data-act="restSkip"><b>Nghỉ <span id="abRest">${fmtDur(restEnd - Date.now() + 999)}</span></b><small>Bấm để bỏ qua</small></button>`;
+  else if (resting) main = `<button class="ab-main rest" data-act="restSkip"><b>${ic('play')} Bỏ qua nghỉ</b><small>Vào hiệp tiếp theo ngay</small></button>`;
   else if (ex && j >= 0) { const c = isCardio(ex.name), tm = isTimed(ex.name), w = kgShow(ex.name, setVal(ex, j, 'w')), r = setVal(ex, j, 'r'), u = wUnit(ex.name);
     main = `<button class="ab-main" data-act="completeSet"><b>${ic('check')} Hoàn thành hiệp</b><small>Hiệp ${j + 1} · ${c ? `${fmtNum(r)} phút` : tm ? `${fmtNum(r)} giây${w && !isBodyEx(ex.name) ? ` · ${fmtNum(w)} ${u}` : ''}` : isBodyEx(ex.name) ? `${fmtNum(r)} reps` : `${fmtNum(w)} ${u} × ${fmtNum(r)}`}</small></button>`; }
   else main = `<button class="ab-main" data-act="finishWorkout"><b>${ic('check')} Kết thúc buổi tập</b><small>Đã xong mọi hiệp</small></button>`;
-  return `<div class="abot" data-state="${a.pausedAt ? 'pause' : resting ? 'rest' : 'set'}">${resting ? setFeedback() + rirChips() : ''}<div class="ab-row">
+  const restRing = resting ? `${setFeedback() + rirChips()}<div class="ab-rest"><div class="ab-ring" id="abRing" style="--p:${restPct()}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" stroke-opacity=".18"/><circle class="ab-ring-v" cx="50" cy="50" r="44" pathLength="100" transform="rotate(-90 50 50)"/></svg><b id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b><small>Nghỉ</small></div>
+    <div class="ab-rest-r"><small>Tiếp theo</small><b>${ex && j >= 0 ? esc(exTitle(ex.name)) : 'Kết thúc buổi'}</b>${ex && j >= 0 ? `<em>Hiệp ${j + 1} / ${ex.sets.length}</em>` : ''}<div class="ab-adj"><button data-act="restAdj" data-d="-15">−15s</button><button data-act="restAdj" data-d="15">+15s</button></div></div></div>` : '';
+  return `<div class="abot" data-state="${a.pausedAt ? 'pause' : resting ? 'rest' : 'set'}">${restRing}<div class="ab-row">
     <button class="ab-side" data-act="pauseWorkout">${ic(a.pausedAt ? 'play' : 'pause')}<span>${a.pausedAt ? 'Tiếp tục' : 'Tạm dừng'}</span></button>
     ${main}
     <button class="ab-side end" data-act="finishWorkout"><i class="sq"></i><span>Kết thúc</span></button></div></div>`;
@@ -449,13 +451,14 @@ function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offse
 function persistRest() { if (S.active) { S.active.restEnd = restEnd; S.active.restTotal = restTotal; save(); } }
 function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; persistRest(); tick(); }
 function stopRest() { restEnd = 0; lastPip = 0; persistRest(); tick(); }
+const restPct = () => restTotal ? Math.max(0, Math.min(100, (restEnd - Date.now()) / (restTotal * 1000) * 100)).toFixed(1) : 0;
 function tick() {
   document.querySelectorAll('.ai-sec').forEach(s => { s.textContent = Math.floor((Date.now() - +s.dataset.t0) / 1000) + ' giây'; });
   const el = $('#elapsed'); if (el && S.active) el.textContent = fmtDur(activeMs(S.active));
   const hv = $('#holdVal'); if (hv && holdRun) hv.textContent = fmtDur(holdSec() * 1000);
   const ab = $('.abot');
   if (ab && S.active) { const want = S.active.pausedAt ? 'pause' : restEnd > Date.now() ? 'rest' : 'set';
-    if (ab.dataset.state !== want) ab.outerHTML = abot(); else if (want === 'rest') $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); }
+    if (ab.dataset.state !== want) ab.outerHTML = abot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); $('#abRing')?.style.setProperty('--p', restPct()); } }
   updateMediaSession();
   const bar = $('#rest');
   if (!restEnd || !S.active) { bar.hidden = true; document.body.classList.remove('has-rest'); return; }

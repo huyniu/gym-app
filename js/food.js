@@ -208,14 +208,12 @@ function foodLogCard(t) {
     <div class="daynav"><button class="round" data-act="foodDay" data-d="-1" aria-label="Ngày trước">${ic('back')}</button>
       <div class="grow"><b>${isToday ? 'Hôm nay' : esc(wd.charAt(0).toUpperCase() + wd.slice(1))}</b><small>${d.getDate()} tháng ${d.getMonth() + 1}</small></div>
       <button class="round" data-act="foodDay" data-d="1" ${isToday ? 'disabled' : ''} aria-label="Ngày sau">${ic('chev')}</button></div>
-    <div class="eat">
-      <div><span>Đã ăn</span><b class="lime">${fmtNum(Math.round(tot.kcal))}</b><small>kcal</small></div>
-      <div><span>${left >= 0 ? 'Còn lại' : 'Vượt'}</span><b style="color:${left >= 0 ? 'var(--sky)' : 'var(--danger)'}">${fmtNum(Math.abs(Math.round(left)))}</b><small>kcal</small></div>
-      <div><span>Mục tiêu</span><b>${fmtNum(t.kcal)}</b><small>kcal</small></div></div>
-    <div class="barlbl"><span>Năng lượng nạp vào</span><b class="lime">${fmtNum(Math.round(tot.kcal))} / ${fmtNum(t.kcal)} kcal (${pct}%)</b></div>
-    <div class="bar"><i style="width:${Math.min(100, pct)}%;background:${left >= 0 ? 'var(--accent)' : 'var(--danger)'}"></i></div>
-    <div class="barlbl"><span>Đạm (Protein)</span><b class="sky">${Math.round(tot.p)} / ${t.protein} g (${ppct}%)</b></div>
-    <div class="bar"><i style="width:${Math.min(100, ppct)}%;background:var(--sky)"></i></div>
+    <div class="nring">
+      <div class="nring-c"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="54" stroke="var(--accent)" stroke-opacity=".16"/><circle cx="64" cy="64" r="54" stroke="${left >= 0 ? 'var(--accent)' : 'var(--danger)'}" stroke-dasharray="${(339.3 * Math.min(1, pct / 100)).toFixed(1)} 339.3" transform="rotate(-90 64 64)"${pct ? '' : ' stroke-opacity="0"'}/></svg>
+        <div class="nring-k"><b>${fmtNum(Math.abs(Math.round(left)))}</b><small>${left >= 0 ? 'kcal còn lại' : 'kcal vượt'}</small></div></div>
+      <div class="nmac">${[['Đạm', tot.p, t.protein, 'var(--sky)'], ['Tinh bột', tot.c, t.carbs, 'var(--orange)'], ['Béo', tot.f, t.fat, '#bf5af2']].map(([n, v, g, c]) => `<div><span>${n}<b>${Math.round(v)}<small>/${g} g</small></b></span><i class="nbar"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:${c}"></i></i></div>`).join('')}
+        <div class="nsum">Đã ăn <b>${fmtNum(Math.round(tot.kcal))}</b> / ${fmtNum(t.kcal)} kcal</div></div>
+    </div>
     <div class="deficit">${ic('flame')}<span>${deficit >= 0 ? `Thâm hụt <b>${fmtNum(Math.round(deficit))} kcal</b>` : `Dư <b>${fmtNum(Math.round(-deficit))} kcal</b>`} · tiêu hao ${fmtNum(t.tdee)}</span></div>
   </div>
   ${waterCard(foodDay)}

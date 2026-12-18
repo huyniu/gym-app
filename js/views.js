@@ -333,7 +333,7 @@ function homeHeader() {
 function recHeader() {
   const o = recOverall();
   return `<div class="row gap"><div class="grow"><div class="kicker">Chỉ số thể trạng hôm nay</div><h1>Phục hồi cơ bắp</h1></div>
-    <div class="rec-chip"><b><i style="background:${o.color}"></i><span style="color:${o.color}">${o.pct}%</span></b><small style="color:${o.color}">${o.label}</small></div></div>`;
+    <div class="rec-ring" style="--c:${o.color}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" stroke-opacity=".2"/><circle cx="24" cy="24" r="20" stroke-dasharray="${(125.7 * o.pct / 100).toFixed(1)} 125.7" transform="rotate(-90 24 24)"/></svg><b>${o.pct}</b><small>${o.label}</small></div></div>`;
 }
 function viewMore() {
   const wy = wrapYear(), ws = wrapStats(wy);

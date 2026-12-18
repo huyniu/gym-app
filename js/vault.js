@@ -103,6 +103,7 @@ function openVaultPw() {
     <button class="btn primary big mt" data-act="vaultPwSave">Đổi mật khẩu</button>`);
 }
 async function openSlider(wa, wb, pose) {
+  if (+wa > +wb) [wa, wb] = [wb, wa]; // older week always on the left
   const A = vault.items.filter(i => weekStart(i.t) === +wa && i.pose === pose).sort((a, b) => b.t - a.t)[0];
   const B = vault.items.filter(i => weekStart(i.t) === +wb && i.pose === pose).sort((a, b) => b.t - a.t)[0];
   if (!A || !B) { toast('Thiếu ảnh ở một trong hai tuần'); return; }
@@ -110,13 +111,17 @@ async function openSlider(wa, wb, pose) {
   const [srcA, srcB] = await Promise.all([vaultFull(A.id), vaultFull(B.id)]);
   openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="slider-box" id="sliderBox" style="--pos:50%">
-      <img src="${srcA}" alt="Trước">
-      <img class="sl-top" src="${srcB}" alt="Sau">
+      <img src="${srcB}" alt="Sau">
+      <img class="sl-top" src="${srcA}" alt="Trước">
       <i class="sl-line"></i>
       <span class="sl-lbl l">${new Date(A.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span>
       <span class="sl-lbl r">${new Date(B.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span>
     </div>
     <input type="range" id="slRange" min="0" max="100" value="50" class="sl-range">`);
+  // drag straight on the photo as well as on the range
+  const box = $('#sliderBox'), set = e => { const r = box.getBoundingClientRect(), p = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)); box.style.setProperty('--pos', p + '%'); $('#slRange').value = Math.round(p); };
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); set(e); });
+  box.addEventListener('pointermove', e => { if (box.hasPointerCapture(e.pointerId)) set(e); });
 }
 async function vaultLoad() {
   vaultUrls();

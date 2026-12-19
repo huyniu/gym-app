@@ -373,6 +373,12 @@ const T = {
     eq(ev(`setGrade(S.active.exercises[0], 0)`), null, 'không chấm điểm warmup');
     eq(ev(`exGrade(S.active.exercises[0]).verdict`), 'Xuất sắc', 'chấm bài chỉ xét set chính');
   },
+  'Cơ thể 3D: file model đủ 32 cơ, dữ liệu hợp lệ': async () => {
+    const g = await ev(`loadBody3D().then(g => { const c = {}; for (const i of g.idx) { const k = g.subs[g.part[i]]; if (k) c[k] = (c[k] || 0) + 1; }
+      let bad = 0; for (const i of g.idx) if (!(i < g.part.length)) bad++; for (const p of g.pos) if (!(Math.abs(p) < 1.02)) bad++;
+      return { keys: Object.keys(c).sort().join(), min: Math.min(...Object.values(c)), bad, deep: g.base > 0 && g.base < g.idx.length }; })`);
+    eq(g.keys, ev(`[...SUB_KEYS].sort().join()`), 'đủ 32 cơ'); ok(g.min > 300, 'cơ quá ít mặt'); eq(g.bad, 0, 'đỉnh hỏng'); ok(g.deep, 'có lớp sâu');
+  },
   'Routine: gắn thứ, rep mục tiêu, nghỉ riêng, đổi thứ tự, nhân bản': () => {
     fresh();
     ev(`A.newRoutine(); draft.name = 'Ngực'; A.draftDay({ v: '1' }); draft.exercises.push({ name: 'Bench Press', sets: 3 }, { name: 'Pec Deck', sets: 2 });

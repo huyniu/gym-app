@@ -2,8 +2,8 @@
 // a new version downloads in the background and takes over when the app is next closed or left (see main.js).
 // Bump CACHE on every release, otherwise phones keep the old files.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v68';
-const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'ring', 'stage', 'profile', 'main', 'motion', 'wow'].map(f => `./js/${f}.js`);
+const CACHE = 'gymlog-v69';
+const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'body3d', 'ring', 'stage', 'profile', 'main', 'motion', 'wow'].map(f => `./js/${f}.js`);
 const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/geist-latin.woff2', './fonts/geist-vi.woff2'];
 const MEDIA = [
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),
@@ -42,9 +42,9 @@ self.addEventListener('message', e => {
   if (e.data === 'media') e.waitUntil(warming = warming || warmMedia().catch(() => {}).finally(() => { warming = null; }));
 });
 
-// The pose model and its runtime (~20 MB) and three.js for the 3D map (pinned versions) are kept across app updates so they download only once.
+// The pose model and its runtime (~20 MB) and three.js with the body model for the 3D map (pinned versions) are kept across app updates so they download only once.
 const POSE_CACHE = 'gymlog-pose-1';
-const isPose = u => u.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/') || u.startsWith('https://cdn.jsdelivr.net/npm/three@') || u.startsWith('https://storage.googleapis.com/mediapipe-models/');
+const isPose = u => u.startsWith('https://cdn.jsdelivr.net/npm/@mediapipe/') || u.startsWith('https://cdn.jsdelivr.net/npm/three@') || u.startsWith('https://storage.googleapis.com/mediapipe-models/') || u.startsWith(self.location.origin) && u.includes('/lib/body3d.bin');
 self.addEventListener('fetch', e => {
   if (e.request.method === 'GET' && isPose(e.request.url)) {
     e.respondWith(caches.open(POSE_CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => {

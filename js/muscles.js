@@ -146,7 +146,7 @@ function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
 function recFrame(title, tipKey, fig, legend, sel, info, num) {
   return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
     <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}${recSeg('recSide', recSide, [['front', 'Trước'], ['back', 'Sau']])}</div>
-    <div class="rc-fig">${fig}</div>${legend}
+    <div class="rc-fig">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button></div>${legend}
     <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
 const viewRecovery = () => (recMode === 'set' ? viewRecSets() : viewRecReady()) + painCard();
@@ -173,7 +173,7 @@ function viewRecReady() {
       subBody(k => subRecCol(rec[k].pct), sel), recLegend(['Cần nghỉ', 'Đang hồi', 'Sẵn sàng'], k => subRecLv(rec[k].pct)), sel,
       r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : '', `<b style="color:${subRecCol(r.pct)}">${r.pct}</b><small>%</small>`)}
     <div class="kv"><div><span>Nên tập</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
-      ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}<button data-act="open3D"><span>Bản đồ 3D</span>${ic('chev')}</button></div>
+      ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}</div>
     <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
     ${recGroups(k => [rec[k].pct, subRecCol(rec[k].pct), rec[k].pct + '%'])}`;
 }

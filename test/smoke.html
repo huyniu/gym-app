@@ -657,39 +657,6 @@ const T = {
     ok(Math.abs(v - .5) < .02, 'tốc độ ~0,5 m/s: ' + v);
     eq(ev(`repSpeed([{ y: .5, t: 0 }, { y: .5, t: 50 }, { y: .5, t: 100 }, { y: .5, t: 150 }], 2)`), null, 'đứng yên thì không tính');
   },
-  'Đồng bộ: gom bản ghi, giữ riêng tư, gộp từ máy khác': async () => {
-    ok(ev(`!cloudOn() && CLOUD_TEST`), 'bộ test không dùng tài khoản thật');
-    fresh(`S.workouts = [${workout('w1', 1, [{ name: 'Squat', sets: [{ w: 100, r: 5 }] }])}];
-      S.food = { '2026-12-01': [{ id: 'f1', t: 1, name: 'Phở', kcal: 450, p: 30, c: 60, f: 10 }, { t: 2, name: 'Cũ không id', kcal: 100, p: 1, c: 1, f: 1 }] };
-      S.body = [{ id: 'b1', t: 1, w: 72 }]; S.sleep = { '2026-12-01': { a: '23:00', b: '07:00' } }; S.water = { '2026-12-01': 1500 };
-      S.active = { id: 'a', exercises: [] }; S.chat = [{ r: 'u', x: 'riêng' }]; S.bodyRev = { x: 1 }; S.vPoses = { x: 1 }; S.mealPlan = null;`);
-    ev(`syncIds()`);
-    const keys = ev(`[...syncItems().keys()]`);
-    ok(keys.includes('workout/w1') && keys.includes('food/f1') && keys.includes('body/b1') && keys.includes('sleep/2026-12-01') && keys.includes('water/2026-12-01'), 'có đủ loại bản ghi');
-    ok(keys.includes('kv/profile') && keys.includes('kv/settings'), 'có hồ sơ và cài đặt');
-    eq(keys.filter(k => /active|chat|bodyRev|vPoses|photos|mealQueue|mealPlan/.test(k)), [], 'không gửi buổi đang tập, chat, dữ liệu ảnh body, giá trị rỗng');
-    eq(ev(`S.food['2026-12-01'].every(f => f.id)`), true, 'món cũ được cấp id');
-    eq(ev(`syncItems().get('food/f1').data.day`), '2026-12-01', 'món ăn mang theo ngày');
-    // what arrives from another device
-    ev(`cloud.snap = Object.fromEntries([...syncItems()].map(([k, it]) => [k, hashOf(it.data)]));
-      S.water['2026-12-01'] = 2000;
-      applyRemote([
-        { kind: 'food', id: 'f9', data: { id: 'f9', t: 3, day: '2026-12-02', name: 'Bún bò', kcal: 550, p: 30, c: 60, f: 18 } },
-        { kind: 'body', id: 'b1', deleted: true },
-        { kind: 'water', id: '2026-12-01', data: 900 },
-        { kind: 'kv', id: 'profile', data: { ...S.profile, weight: 70 } },
-        { kind: 'kv', id: 'active', data: { id: 'x' } },
-      ], new Map(), false)`);
-    eq(ev(`S.food['2026-12-02'].map(f => f.name)`), ['Bún bò'], 'nhận món từ máy khác');
-    eq(ev(`S.body.length`), 0, 'nhận lệnh xóa');
-    eq(ev(`S.water['2026-12-01']`), 2000, 'giữ thay đổi chưa gửi của máy này');
-    eq(ev(`S.profile.weight`), 70, 'nhận hồ sơ mới');
-    eq(ev(`S.active.id`), 'a', 'không bao giờ ghi đè buổi đang tập');
-    // moving a meal to another day keeps one copy
-    ev(`applyRemote([{ kind: 'food', id: 'f9', data: { id: 'f9', t: 3, day: '2026-12-03', name: 'Bún bò', kcal: 550, p: 30, c: 60, f: 18 } }], new Map(), false)`);
-    eq(ev(`[!S.food['2026-12-02'], S.food['2026-12-03'].length]`), [true, 1], 'đổi ngày không nhân đôi');
-    ev(`S.active = null; cloud = {}`);
-  },
   '32 cơ nhỏ: chia bài, đếm hiệp, thêm bài còn thiếu': () => {
     fresh(`S.workouts = [${workout('a', 0, [{ name: 'Incline Dumbbell Press', sets: [{ w: 20, r: 10, type: 'w' }, { w: 30, r: 8 }, { w: 30, r: 8 }] }])}]; S.routines = [{ id: 'r1', name: 'Kéo', exercises: [{ name: 'Lat Pulldown', sets: 3 }] }]; tab = 'recovery'; render();`);
     ok(ev(`SUB_KEYS.length === 32 && SUB_KEYS.every(k => (k in SUB_FRONT || k in SUB_BACK) && MUSCLES[SUBS[k][2]] && EX_MAP[SUBS[k][4]] && exSubs(SUBS[k][4])[k] === 1)`), 'cơ nào cũng có hình và bài trúng');

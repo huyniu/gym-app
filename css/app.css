@@ -710,17 +710,8 @@ button,input,select{touch-action:manipulation}
 .hiit .cam-bot{display:flex;gap:8px;padding:0 16px calc(env(safe-area-inset-bottom) + 16px)}.hiit .cam-bot .btn{height:54px;padding:0 16px;justify-content:center;font-size:15px;border-radius:16px}
 .hiit{align-items:stretch}.hiit .cam-bot .grow{flex:1}.hiit .hi-top .grow{flex:1}
 
-/* account, sync, friends */
-.cl-form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.cl-sync{margin-bottom:10px}.cl-sync small,.card .grow small{display:block;font-size:12px;margin-top:2px}
-.cl-rem{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 10px}.cl-rem input[type=time]{width:auto;padding:8px 10px}.cl-rem .chips{width:100%;display:flex;gap:6px;flex-wrap:wrap}
-.cl-code{display:flex;align-items:center;gap:10px}.cl-code b{display:block;font:800 28px Geist,sans-serif;letter-spacing:.18em;color:var(--accent)}
-.cl-board{padding:6px 12px}.cl-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.cl-row:last-child{border-bottom:0}
-.cl-row>b:first-child{width:18px;color:var(--muted)}.cl-row.me .grow{color:var(--accent);font-weight:700}
-.cl-ev{margin:8px 0 0;padding:12px}.cl-ev small{display:block}.cl-cheer{padding:8px 12px;min-width:56px;justify-content:center}.cl-cheer.on{background:var(--accent);color:var(--accent-ink)}
-.cl-rem .chip{padding:7px 0;flex:1;min-width:0;justify-content:center;text-align:center}.cl-rem .chips{flex-wrap:nowrap}
-.cl-code~.row .btn,.row .btn{white-space:nowrap}
 /* UI polish pass */
+.card .grow small{display:block;font-size:12px;margin-top:2px}.row .btn{white-space:nowrap}
 .more-top .lib-item b{display:block;font-weight:600;font-size:15px}.more-top .lib-item small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
 .more-top .lib-item:last-child,.card>.lib-item:last-child{border-bottom:0}
 header .row h1.grow{font-size:clamp(22px,6.6vw,28px);white-space:nowrap;min-width:0}header .row .streak{flex:none}

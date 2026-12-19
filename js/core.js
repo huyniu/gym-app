@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.2.0';
+const APP_VERSION = '2027.2.1';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -37,7 +37,6 @@ const ICONS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
-  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   sunrise: '<path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 4v5M4.9 11.9l1.4 1.4M19.1 11.9l-1.4 1.4M9.5 6.5 12 4l2.5 2.5"/>',
@@ -144,8 +143,8 @@ function save() {
     catch (e2) { toast('⚠️ Không lưu được dữ liệu'); }
   }
   if (typeof queueBadges === 'function') queueBadges();
-  if (typeof syncSoon === 'function') syncSoon();
 }
+try { localStorage.removeItem('gymlog.cloud'); } catch (e) { /* left over from the removed account feature */ }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 let tab = 'workout', openId = null, progEx = null, draft = null, sheetOnClose = null, pickCb = null;

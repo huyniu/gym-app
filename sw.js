@@ -2,8 +2,8 @@
 // a new version downloads in the background and takes over when the app is next closed or left (see main.js).
 // Bump CACHE on every release, otherwise phones keep the old files.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v64';
-const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'ring', 'stage', 'profile', 'cloud', 'main', 'motion', 'wow'].map(f => `./js/${f}.js`);
+const CACHE = 'gymlog-v65';
+const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'ring', 'stage', 'profile', 'main', 'motion', 'wow'].map(f => `./js/${f}.js`);
 const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/geist-latin.woff2', './fonts/geist-vi.woff2'];
 const MEDIA = [
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),
@@ -70,22 +70,4 @@ self.addEventListener('fetch', e => {
   const hit = () => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }));
   e.respondWith(DEV ? net().catch(() => hit().then(r => r || Response.error()))
     : hit().then(r => r || net().catch(err => { if (e.request.mode === 'navigate') return caches.open(CACHE).then(c => c.match('./index.html')); throw err; })));
-});
-
-// Web Push from the Gym Log server: reminders, rest timer while locked, friends' workouts and cheers.
-self.addEventListener('push', e => {
-  let m = {};
-  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'Gym Log', {
-    body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, icon: './icon-192.png', badge: './icon-192.png', data: { url: m.url || './' },
-  }));
-});
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    const w = list.find(c => c.url.startsWith(self.registration.scope));
-    if (w) return w.focus().then(c => (url.includes('#') && c.navigate ? c.navigate(url) : c));
-    return self.clients.openWindow(url);
-  }));
 });

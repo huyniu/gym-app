@@ -221,7 +221,7 @@ const FIND = [
   ['Cơ còn thiếu', 'co nho thieu phuc hoi', go('recovery'), 'pulse'], ['Bản đồ cơ 3D', '3d co the', 'data-act="open3D"', 'cube'], ['HLV AI', 'hoi chat huan luyen vien', 'data-act="coachChat"', 'chat'],
   ['Hồ sơ', 'ho so ca nhan ten anh cap huy hieu ky luc', go('profile'), 'trophy'], ['Số đo cơ thể', 'bap tay nguc dui vai', 'data-act="tapeOpen"', 'sliders'], ['Thêm mục tiêu', 'muc tieu', 'data-act="goalAdd"', 'trophy'], ['Ảnh body', 'kho anh mat khau', 'data-act="openVault"', 'camera'], ['Cơ thể', 'bieu do can nang mo', go('body'), 'scale'],
   ['Lịch sử tập', 'buoi da tap lich', go('history'), 'calendar'], ['Tiến độ từng bài', 'bieu do 1rm', go('progress'), 'chart'], ['Thư viện bài tập', 'bai tap ky thuat', go('library'), 'book'], ['Báo cáo tuần', 'tong ket tuan', 'data-act="weekReport"', 'chart'], ['Wrapped', 'tong ket nam', 'data-act="wrapped"', 'star'],
-  ['Xuất dữ liệu', 'sao luu backup', 'data-act="exportData"', 'download'], ['Nhập dữ liệu', 'khoi phuc import', 'data-act="importData"', 'download'], ['Tài khoản và bạn bè', 'dang nhap dong bo ban be', 'data-act="cloud"', 'users'], ['Cài đặt', 'key ai thoi gian nghi am thanh', go('settings'), 'sliders'],
+  ['Xuất dữ liệu', 'sao luu backup', 'data-act="exportData"', 'download'], ['Nhập dữ liệu', 'khoi phuc import', 'data-act="importData"', 'download'], ['Cài đặt', 'key ai thoi gian nghi am thanh', go('settings'), 'sliders'],
 ];
 function findHtml(q) {
   const f = fold(q.trim()); if (!f) return '';

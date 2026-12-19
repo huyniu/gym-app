@@ -252,7 +252,7 @@ function viewMore() {
     [go('body'), 'scale', 'Cơ thể'],
     [go('progress'), 'chart', 'Tiến độ'],
     ...(ws ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
-    [go('settings'), 'sliders', 'Cài đặt']].map(row).join('')}${cloudCard()}</div>${weekSummary()}</div>`;
+    [go('settings'), 'sliders', 'Cài đặt']].map(row).join('')}</div>${weekSummary()}</div>`;
 }
 
 const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];

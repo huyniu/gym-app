@@ -272,8 +272,6 @@ const A = {
   wrapped: () => openWrapped(),
   coachChat: () => openCoach(),
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  cloud: () => openCloud(),
-  ...cloudAct,
   ...meAct,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),

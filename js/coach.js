@@ -31,10 +31,20 @@ function plateLoads(bar) { // every total weight the plates allow, the same on b
   return loadCache[key];
 }
 const dbStep = () => S.settings.dbStep || 2.5, machineStep = () => S.settings.machineStep || 5;
+const hasStep = name => !isCardio(name) && !isTimed(name) && !isBodyEx(name) && !['bb', 'smith'].includes(exLoad(name)); // bars follow the plates instead
+// step of one exercise, in the unit it is shown in: its own if the user set it, else the one of the gym
+const stepOf = name => S.exStep?.[name] || (isLb(name) ? 5 : exLoad(name) === 'db' ? dbStep() : machineStep());
+function openExStep(name) {
+  const u = wUnit(name), cur = stepOf(name), opts = isLb(name) ? [2.5, 5, 10, 15, 20] : [1, 2, 2.5, 5, 7, 10];
+  openSheet(`<div class="sheet-h"><h3>Mỗi nấc tạ</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="muted" style="margin-bottom:12px">${esc(exTitle(name))}. Xem hai số liền nhau trên máy cách nhau bao nhiêu ${u}.</div>
+    <div class="chips" style="flex-wrap:wrap">${[...new Set([...opts, cur])].sort((a, b) => a - b).map(v => `<button class="chip ${v === cur ? 'on' : ''}" data-act="exStepSet" data-name="${esc(name)}" data-v="${v}">${fmtNum(v)} ${u}</button>`).join('')}</div>`);
+}
 // the next weight up (d = 1) or down (d = -1) from w, in kg
 function nextLoad(name, w, d = 1) {
   const grid = (v, s) => Math.max(0, d > 0 ? (Math.floor(v / s + 1e-3) + 1) * s : (Math.ceil(v / s - 1e-3) - 1) * s);
-  if (isLb(name)) return kgIn(name, grid(kgShow(name, w), 5));
+  if (isLb(name)) return kgIn(name, grid(kgShow(name, w), hasStep(name) ? stepOf(name) : 5));
+  if (S.exStep?.[name] && hasStep(name)) return grid(w, S.exStep[name]);
   const kind = exLoad(name), load = kind !== 'mix' ? kind : w >= 40 ? 'bb' : 'db'; // mix: done with a bar or with dumbbells, told apart by the weight
   if (load !== 'bb' && load !== 'smith') return grid(w, load === 'db' ? dbStep() : machineStep());
   const all = plateLoads(load === 'bb' ? barKg() : 0);

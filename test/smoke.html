@@ -426,6 +426,13 @@ const T = {
     eq(ev(`platesText(65, 'bb')`), 'Mỗi bên: 20 + 2,5');
     last('Machine Chest Press', 40, 10); eq(ev(`[weightHint('Machine Chest Press', '8–10').next, nextLoad('Lat Pulldown', 40), nextLoad('Lat Pulldown', 40, -1)]`), [45, 45, 35], 'máy nhảy 5 kg');
   },
+  'Mỗi máy một nấc tạ riêng': () => {
+    fresh(`delete S.settings.machineStep; S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Lat Pulldown', reps: '8–10', planSets: 1, sets: [{ w: '40', r: '', done: false }] }] }; A.exStepSet({ name: 'Lat Pulldown', v: '7' })`);
+    eq(ev(`[nextLoad('Lat Pulldown', 35), nextLoad('Lat Pulldown', 35, -1), nextLoad('Leg Press', 40)]`), [42, 28, 45], 'chỉ máy này đổi nấc');
+    eq(ev(`stepSet(0, 0, 'w', 1)`), 42); eq(ev(`[hasStep('Bench Press'), hasStep('Lat Pulldown')]`), [false, true]);
+    ev(`openExStep('Lat Pulldown')`); ok(ev(`[...document.querySelectorAll('#sheetPanel .chip')].every(b => b.getBoundingClientRect().right <= innerWidth)`), 'không nút nào tràn mép');
+    ev(`openExMenu(0)`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Mỗi nấc tạ: 7 kg')); ev(`A.exUnit({ name: 'Lat Pulldown' })`); eq(ev(`stepOf('Lat Pulldown')`), 5, 'đổi sang lb thì bỏ nấc cũ'); ev(`closeSheet(); S.active = null; render()`);
+  },
   'Đánh giá buổi tập: tên tiếng Việt, mỗi bài một dòng và mức tạ buổi sau': () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; openReview('a')`);
     const t = ev(`document.querySelector('#sheetPanel').textContent`);

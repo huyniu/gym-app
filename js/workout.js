@@ -223,6 +223,7 @@ function openExMenu(i) {
       <button data-act="exSwap" data-i="${i}">${ic('refresh')} Đổi bài (máy đang bận)</button>
       <button data-act="exRest" data-i="${i}">${ic('clock')} Thời gian nghỉ: ${fmtRest(ex.rest || S.settings.rest)}</button>
       ${!isCardio(ex.name) && !isBodyEx(ex.name) ? `<button data-act="exUnit" data-name="${esc(ex.name)}">${ic('barbell')} Đổi sang ${isLb(ex.name) ? 'kg' : 'lb'}</button>` : ''}
+      ${hasStep(ex.name) ? `<button data-act="exStep" data-name="${esc(ex.name)}">${ic('plus')} Mỗi nấc tạ: ${fmtNum(stepOf(ex.name))} ${wUnit(ex.name)}</button>` : ''}
       <button class="danger" data-act="exRemove" data-i="${i}">${ic('x')} Xóa bài khỏi buổi</button>
     </div>`);
 }

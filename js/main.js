@@ -515,8 +515,11 @@ const A = {
   exSwap: d => openSwap(+d.i),
   swapTo: d => swapTo(+d.i, d.name),
   offDay: d => { S.offDays = S.offDays || {}; if (d.v) S.offDays[d.k] = d.v; else delete S.offDays[d.k]; save(); render(); if ($('#sheet') && !$('#sheet').hidden && $('.sheet-panel .dd-sec')) openDay(d.k); toast(d.v ? `Đã đánh dấu: ${OFF_KIND[d.v][0]}` : 'Đã bỏ đánh dấu ngày nghỉ'); },
-  exUnit: d => { S.exUnit = S.exUnit || {}; if (isLb(d.name)) delete S.exUnit[d.name]; else S.exUnit[d.name] = 'lb'; save(); closeSheet(); render(); toast(`${exTitle(d.name)}: ghi tạ bằng ${wUnit(d.name)}`); },
+  exUnit: d => { S.exUnit = S.exUnit || {}; if (S.exStep) delete S.exStep[d.name]; // the step was in the other unit
+    if (isLb(d.name)) delete S.exUnit[d.name]; else S.exUnit[d.name] = 'lb'; save(); closeSheet(); render(); toast(`${exTitle(d.name)}: ghi tạ bằng ${wUnit(d.name)}`); },
   plateCfg: () => openPlateCfg(),
+  exStep: d => openExStep(d.name),
+  exStepSet: d => { (S.exStep ||= {})[d.name] = +d.v; save(); closeSheet(); render(); toast(`${exTitle(d.name)}: mỗi nấc ${fmtNum(+d.v)} ${wUnit(d.name)}`); },
   gymStep: d => { S.settings[d.k] = +d.v; save(); openPlateCfg(); render(); },
   setBarKg: d => { S.settings.barKg = +d.v; save(); openPlateCfg(); render(); },
   plateToggle: d => {
@@ -746,6 +749,7 @@ const A = {
     S.customEx = [...new Set([...S.customEx, ...(d.customEx || [])])];
     S.exMeta = { ...(d.exMeta || {}), ...S.exMeta };
     S.exNotes = { ...(d.exNotes || {}), ...(S.exNotes || {}) };
+    S.exStep = { ...(d.exStep || {}), ...(S.exStep || {}) };
     S.exUnit = { ...(d.exUnit || {}), ...(S.exUnit || {}) };
     S.offDays = { ...(d.offDays || {}), ...(S.offDays || {}) };
     if (d.cycle && !S.cycle) S.cycle = d.cycle;

@@ -46,7 +46,7 @@ function stepSet(i, j, f, n) {
   const ex = S.active.exercises[i], cardio = isCardio(ex.name);
   const lb = f === 'w' && isLb(ex.name), sz = f === 'r' ? 1 : cardio ? .5 : lb ? 5 : exLoad(ex.name) === 'db' ? 1 : 2.5;
   const shown = lb ? kgShow(ex.name, setVal(ex, j, f)) : setVal(ex, j, f);
-  if (f === 'w' && !cardio && (exLoad(ex.name) !== 'db' || S.settings.dbStep)) { // straight to the next weight the gym has
+  if (f === 'w' && !cardio && (exLoad(ex.name) !== 'db' || S.settings.dbStep || S.exStep?.[ex.name])) { // straight to the next weight the gym has
     let w = num(setVal(ex, j, 'w')); for (let k = Math.abs(n); k > 0; k--) w = nextLoad(ex.name, w, Math.sign(n));
     return putWeight(ex, j, w);
   }

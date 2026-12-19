@@ -406,7 +406,7 @@ const T = {
     ok(ev(`!document.querySelector('.sg-go.r') && !!document.querySelector('.sg-go.l')`), 'bài cuối không còn mũi tên phải'); ev(`S.active = null; focusEx = null; render()`);
   },
   'Phòng không có bánh 2,5 kg: chỉ gợi ý mức tạ lắp được': () => {
-    const gym = `delete S.settings.plates; delete S.settings.machineStep;`, last = (name, w, r) => fresh(`${gym} S.workouts = [${workout('a', 2, [{ name, sets: [{ w, r }, { w, r }] }])}]`);
+    const gym = `S.settings.plates = [25, 20, 15, 10, 5]; delete S.settings.machineStep;`, last = (name, w, r) => fresh(`${gym} S.workouts = [${workout('a', 2, [{ name, sets: [{ w, r }, { w, r }] }])}]`);
     last('Bench Press', 60, 10); eq(ev(`weightHint('Bench Press', '8–10')`), { w: 60, up: false, reps: 15, next: 70 }, 'bước 10 kg: tăng rep trước');
     last('Bench Press', 60, 15); eq(ev(`weightHint('Bench Press', '8–10')`), { w: 70, up: true }, 'đủ rep thì lên 70');
     last('Bench Press', 60, 9); eq(ev(`weightHint('Bench Press', '8–10')`), { w: 60, up: false }, 'chưa đủ thì giữ');
@@ -415,10 +415,21 @@ const T = {
     eq(ev(`[nextLoad('Romanian Deadlift', 60), nextLoad('Romanian Deadlift', 20)]`), [70, 22.5], 'bài dùng được cả tạ đòn và tạ đơn');
     last('Bench Press', 62.5, 10); eq(ev(`weightHint('Bench Press', '8–10').next`), 70, 'mức cũ lẻ vẫn lên mức lắp được');
     const bad = ev(`(() => { const out = []; for (const n of ['Bench Press', 'Squat']) for (let w = 20; w <= 150; w += 2.5) for (const d of [1, -1]) { const x = nextLoad(n, w, d); if (x >= 20 && platesCalc(x, 'bb').rem) out.push([n, w, x]); } return out; })()`); eq(bad, [], 'không có mức nào bị lẻ');
-    ev(`S.settings.plates = [20, 15]`); eq(ev(`platesText(80, 'bb')`), 'Mỗi bên: 15 + 15', 'ghép đủ dù bánh lớn nhất không hợp'); ev(`delete S.settings.plates`);
+    ev(`S.settings.plates = [20, 15]`); eq(ev(`platesText(80, 'bb')`), 'Mỗi bên: 15 + 15', 'ghép đủ dù bánh lớn nhất không hợp'); ev(`S.settings.plates = [25, 20, 15, 10, 5]`);
     ev(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Bench Press', reps: '8–10', planSets: 2, sets: [{ w: '60', r: '10', done: true }, { w: '', r: '', done: false }] }] }; render()`);
     const g = ev(`setGrade(S.active.exercises[0], 0)`); eq(g.next, null, 'không bắt nhảy 10 kg giữa buổi'); ok(g.notes.join().includes('rồi lên 70 kg'), 'nói rõ khi nào lên');
     eq(ev(`stepSet(0, 1, 'w', 1)`), ev(`nextLoad('Bench Press', 62.5)`), 'nút cộng nhảy tới 70'); ev(`S.active = null; render()`);
+  },
+  'Mặc định của phòng: có bánh 2,5 kg, máy không có nấc 2,5 kg': () => {
+    const last = (name, w, r) => fresh(`delete S.settings.plates; delete S.settings.machineStep; S.workouts = [${workout('a', 2, [{ name, sets: [{ w, r }, { w, r }] }])}]`);
+    last('Bench Press', 60, 10); eq(ev(`weightHint('Bench Press', '8–10')`), { w: 60, up: false, reps: 12, next: 65 }, 'tạ đòn: mỗi bên thêm 2,5 kg');
+    eq(ev(`platesText(65, 'bb')`), 'Mỗi bên: 20 + 2,5');
+    last('Machine Chest Press', 40, 10); eq(ev(`[weightHint('Machine Chest Press', '8–10').next, nextLoad('Lat Pulldown', 40), nextLoad('Lat Pulldown', 40, -1)]`), [45, 45, 35], 'máy nhảy 5 kg');
+  },
+  'Đánh giá buổi tập: tên tiếng Việt, mỗi bài một dòng và mức tạ buổi sau': () => {
+    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; openReview('a')`);
+    const t = ev(`document.querySelector('#sheetPanel').textContent`);
+    ok(t.includes('60×10, 60×10') && t.includes('Lên 62,5 kg'), t); ok(!/Bench Press|Squat/.test(t), 'không còn tên tiếng Anh'); ev(`closeSheet()`);
   },
   'Cơ thể 3D: file model đủ 32 cơ, dữ liệu hợp lệ': async () => {
     const g = await ev(`loadBody3D().then(g => { const c = {}; for (const i of g.idx) { const k = g.subs[g.part[i]]; if (k) c[k] = (c[k] || 0) + 1; }

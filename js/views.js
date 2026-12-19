@@ -202,13 +202,13 @@ function openExercise(name) {
     ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(name)}</div>` : ''}
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
-    ${x?.p.length ? exMuscles(name) : ''}
+    ${x?.p.length ? exWhere(name, 'tabindex="-1" aria-hidden="true"') || exMuscles(name) : ''}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu</a>
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}
     ${x?.steps?.length ? `<h4>Cách thực hiện</h4><ol class="steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-    ${n ? `<h4>Thành tích của bạn</h4><div class="kv"><div><span>Đã tập</span><b>${n} buổi</b></div>${b.maxW ? `<div><span>Tạ cao nhất</span><b>${fmtNum(b.maxW)} kg</b></div><div><span>1RM ước tính</span><b>${fmtNum(Math.round(b.best * 10) / 10)} kg</b></div>` : ''}</div>` : ''}
+    ${n ? `<h4>Thành tích của bạn</h4><div class="kv"><div><span>Đã tập</span><b>${n} buổi</b></div>${b.maxW ? `<div><span>Tạ cao nhất</span><b>${fmtNum(kgShow(name, b.maxW))} ${wUnit(name)}</b></div><div><span>1RM ước tính</span><b>${fmtNum(Math.round(kgShow(name, b.best) * 10) / 10)} ${wUnit(name)}</b></div>` : ''}</div>` : ''}
     ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
 }
 let muscleDraft = null;

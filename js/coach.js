@@ -4,7 +4,7 @@
 const barKg = () => S.settings.barKg || 20;
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 const PLATE_COL = { 25: '#ef4444', 20: '#3b82f6', 15: '#eab308', 10: '#22c55e', 5: '#e5e7eb', 2.5: '#9ca3af', 1.25: '#6b7280' };
-const GYM_PLATES = [25, 20, 15, 10, 5]; // the user's gym has no 2,5 kg plates; changed in "Tạ của phòng"
+const GYM_PLATES = [25, 20, 15, 10, 5, 2.5]; // the user's gym has 2,5 kg plates, but its machines have no 2,5 kg step (machineStep); changed in "Tạ của phòng"
 const availPlates = () => (S.settings.plates?.length ? S.settings.plates : GYM_PLATES).slice().sort((a, b) => b - a);
 function platesCalc(w, load) {
   if (load !== 'bb' && load !== 'smith') return null;
@@ -278,23 +278,23 @@ function reviewWorkout(w) {
   for (const p of plan) {
     planned += p.sets;
     const e = w.exercises.find(x => x.name === p.name);
-    if (!e) { items.push(['warn', `Bỏ bài ${p.name}`]); continue; }
+    if (!e) { items.push(['warn', `Bỏ bài ${exTitle(p.name)}`]); continue; }
     const wn = workSets(e.sets).length;
     done += Math.min(p.sets, wn);
-    if (wn < p.sets && !isCardio(p.name)) items.push(['warn', `${p.name}: ${wn}/${p.sets} set`]);
+    if (wn < p.sets && !isCardio(p.name)) items.push(['warn', `${exTitle(p.name)}: ${wn}/${p.sets} hiệp`]);
   }
   for (const e of w.exercises) {
     const ws = workSets(e.sets);
-    if (isCardio(e.name)) { items.push(['ok', `${e.name}: ${e.sets.reduce((a, s) => a + s.r, 0)} phút cardio`]); continue; }
-    if (isTimed(e.name)) { items.push(['ok', `${e.name}: giữ tổng ${ws.reduce((a, s) => a + s.r, 0)} giây`]); continue; }
+    if (isCardio(e.name)) { items.push(['ok', `${exTitle(e.name)}: ${e.sets.reduce((a, s) => a + s.r, 0)} phút cardio`, 'row']); continue; }
+    if (isTimed(e.name)) { items.push(['ok', `${exTitle(e.name)}: giữ tổng ${ws.reduce((a, s) => a + s.r, 0)} giây`, 'row']); continue; }
     if (!ws.length) continue;
     const pl = plan.find(p => p.name === e.name), r = parseReps(pl?.reps), top = Math.max(...ws.map(s => s.w));
     if (r) {
       withTarget++;
       const allTop = ws.length >= (pl?.sets || 0) && ws.every(s => s.r >= r[1]), under = ws.filter(s => s.r < r[0]).length;
-      if (allTop && top > 0) { hit++; items.push(['up', `${e.name}: đạt ${r[1]} rep mọi set → ${nextSay(e.name, ws, top, r)}`]); }
-      else if (under) items.push(['warn', `${e.name}: ${under} set dưới ${r[0]} rep → giữ ${fmtNum(top)} kg hoặc giảm nhẹ`]);
-      else { hit += .6; items.push(['ok', `${e.name}: trong khoảng ${r[0]}–${r[1]} rep, giữ ${fmtNum(top)} kg và cố thêm rep`]); }
+      if (allTop && top > 0) { hit++; items.push(['up', `${exTitle(e.name)}: đạt ${r[1]} rep mọi hiệp → ${nextSay(e.name, ws, top, r)}`, 'row']); }
+      else if (under) items.push(['warn', `${exTitle(e.name)}: ${under} hiệp dưới ${r[0]} rep → giữ ${fmtNum(top)} kg hoặc giảm nhẹ`, 'row']);
+      else { hit += .6; items.push(['ok', `${exTitle(e.name)}: trong khoảng ${r[0]}–${r[1]} rep, giữ ${fmtNum(top)} kg và cố thêm rep`, 'row']); }
     }
     const prev = prevSession(e.name, w.startedAt);
     if (prev) {
@@ -308,7 +308,7 @@ function reviewWorkout(w) {
       }
     }
   }
-  w.exercises.filter(e => e.skipped).forEach(e => items.push(['warn', `${e.name}: bỏ qua set bù được yêu cầu`]));
+  w.exercises.filter(e => e.skipped).forEach(e => items.push(['warn', `${exTitle(e.name)}: bỏ qua hiệp bù`]));
   if (w.prs?.length) items.unshift(['pr', `Kỷ lục mới: ${w.prs.map(exTitle).join(', ')}`]);
   // Weekly volume per muscle — only once there is more than a week of history.
   if (S.workouts.some(x => x.startedAt < w.startedAt - 6 * 864e5)) {
@@ -324,13 +324,21 @@ function reviewWorkout(w) {
   return { score, grade, items, completion };
 }
 const REV_IC = { pr: ['trophy', 'var(--warn)'], up: ['up', 'var(--accent)'], ok: ['check', 'var(--ok)'], warn: ['info', 'var(--danger)'], info: ['pulse', 'var(--muted)'] };
+// one row per exercise: what was done, and the weight for next time (the same one the next workout will suggest)
+function reviewRow(w, e) {
+  const cardio = isCardio(e.name), timed = isTimed(e.name), reps = w.plan?.find(p => p.name === e.name)?.reps;
+  const latest = S.workouts.find(x => x.exercises.some(y => y.name === e.name)) === w; // an old workout says nothing about next time
+  const done = e.sets.map(s => cardio ? `${s.r} phút` : timed ? `${s.r} giây` : s.w ? `${fmtNum(kgShow(e.name, s.w))}×${s.r}` : `${s.r} rep`).join(', ');
+  return `<button class="rw" data-act="showEx" data-name="${esc(e.name)}"><b>${esc(exTitle(e.name))}</b><small>${done}</small>${latest && reps && !cardio && !timed ? hintPill(e.name, weightHint(e.name, reps)) : ''}</button>`;
+}
 function openReview(id, offerRoutine) {
   const w = S.workouts.find(x => x.id === id); if (!w) return;
-  const r = reviewWorkout(w), a = w.ai;
-  openSheet(`<div class="sheet-h"><h3>Đánh giá buổi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="score"><div class="ring" style="--p:${r.score}"><b>${r.score}</b></div>
-      <div><div class="title">${r.grade}</div><div class="muted small">${esc(w.name)} · ${fmtDur(w.endedAt - w.startedAt)}${w.plan?.length ? ` · xong ${Math.round(r.completion * 100)}% kế hoạch` : ''}</div></div></div>
-    ${r.items.length ? revList(r.items, 'rv') : '<div class="muted small">Chưa đủ dữ liệu để so sánh. Tập thêm vài buổi nhé.</div>'}
+  const r = reviewWorkout(w), a = w.ai, notes = r.items.filter(i => i[2] !== 'row'), lit = heroSpec(w.exercises).main.length, [vol, unit] = tonsTxt(volume(w));
+  openSheet(`<div class="sheet-h"><h3>${esc(w.name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="rv${lit ? '' : ' flat'}">${lit ? heroHtml(w.exercises, 'tabindex="-1" aria-hidden="true"') : ''}<div class="rv-s"><b>${r.score}</b><span>${r.grade}</span></div></div>
+    <div class="stats"><div class="stat"><b>${Math.round((w.endedAt - w.startedAt) / 6e4)}</b><span>Phút</span></div><div class="stat"><b>${w.exercises.reduce((n, e) => n + workSets(e.sets).length, 0)}</b><span>Hiệp</span></div><div class="stat"><b>${vol}<small>${unit}</small></b><span>Đã nâng</span></div></div>
+    ${notes.length ? revList(notes, 'rv') : ''}
+    <div class="rws">${w.exercises.map(e => reviewRow(w, e)).join('')}</div>
     <button class="btn big mt" data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ 5 phút</button>
     <div id="aiBox">${a ? aiReviewHtml(a) + `<button class="text-btn" data-act="aiReview" data-id="${w.id}">${ic('refresh')} Nhận xét lại</button>` : `<button class="btn big mt" data-act="aiReview" data-id="${w.id}">${ic('bolt')} AI nhận xét chi tiết</button>
       <div class="muted small" style="margin-top:6px;text-align:center">${!hasKey() ? 'Cần nhập API key trong Cài đặt' : aiProv() === 'gemini' ? '' : 'Khoảng 750đ/lần'}</div>`}</div>

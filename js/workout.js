@@ -154,9 +154,9 @@ function abar2() {
 let holdRun = null; // { i, j, start }
 const holdSec = () => holdRun ? Math.max(0, Math.floor((Date.now() - holdRun.start) / 1000)) : 0;
 // where the exercise lands: the same 3D picture as at the top of the screen, next to the names of the muscles
-function exWhere(name) {
+function exWhere(name, act = `data-act="showEx" data-name="${esc(name)}" aria-label="Xem cách tập"`) {
   const on = exSubs(name) || {}, names = t => musNames(SUB_KEYS.filter(k => t(on[k])).map(k => SUBS[k][1].replace(',', ''))), main = names(v => v === 1), help = names(v => v && v < 1);
-  return main ? `<div class="ec-w">${heroHtml([{ name }], `data-act="showEx" data-name="${esc(name)}" aria-label="Xem cách tập"`)}<div><span>Cơ chính</span><b>${main}</b>${help ? `<span>Cơ phụ</span><p>${help}</p>` : ''}</div></div>` : '';
+  return main ? `<div class="ec-w">${heroHtml([{ name }], act)}<div><span>Cơ chính</span><b>${main}</b>${help ? `<span>Cơ phụ</span><p>${help}</p>` : ''}</div></div>` : '';
 }
 function exCard2(ex, i, curI) {
   const cardio = isCardio(ex.name), timed = isTimed(ex.name), body = isBodyEx(ex.name), n = ex.sets.filter(s => s.done).length, all = n === ex.sets.length;

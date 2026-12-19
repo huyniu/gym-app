@@ -716,6 +716,30 @@ const T = {
       await ev(`vaultImportFile(_vt)`); ok(await ev(`vaultUnlock('1111')`), 'mở bằng mật khẩu của file'); eq(ev(`vault.items.length`), 1);
     } finally { await clear(); w.vdb = real; w.navigator.share = share; w.navigator.canShare = can; delete w._vt; ev(`vault.needsSetup = false; tab = 'workout'; render()`); }
   },
+  'Bộ nhớ đầy: dữ liệu chuyển sang kho lớn và đọc lại được': async () => {
+    fresh(); await ev(`mediaLoaded`); const P = frame.contentWindow.Storage.prototype, real = P.setItem;
+    const until = async f => { for (let i = 0; i < 100 && !f(); i++) await sleep(20); ok(f(), 'chờ quá lâu'); };
+    try {
+      P.setItem = function (k, v) { if (k === KEY) throw new Error('QuotaExceededError'); return real.call(this, k, v); };
+      ev(`S.menuIdx = 41; save(); S.menuIdx = 42; save()`); await until(() => localStorage.getItem('gymlog.big-test') === '1' && !ev(`stateBusy`));
+      ok(JSON.parse(localStorage.getItem(KEY)).menuIdx !== 42, 'bản cũ còn trong bộ nhớ thường');
+      // next start: the old copy is on screen first, and saving it must not replace the full one
+      ev(`S = load(); bigState = true; stateReady = false; save()`); await ev(`stateLoad()`); eq(ev(`S.menuIdx`), 42, 'đọc lại bản đầy đủ');
+    } finally { P.setItem = real; }
+    ev(`save()`); eq([localStorage.getItem('gymlog.big-test'), JSON.parse(localStorage.getItem(KEY)).menuIdx], [null, 42], 'vừa lại thì quay về bộ nhớ thường');
+  },
+  'Ảnh bữa ăn không bị xóa khi lưu lúc app chưa nạp xong': async () => {
+    fresh(`S.photos = { a: { t: Date.now(), src: 'x' } }`); await sleep(150);
+    ev(`delete S.photos; mediaReady = false; save()`); await sleep(150);
+    await ev(`mediaLoad()`); eq(ev(`Object.keys(S.photos || {})`), ['a'], 'ảnh còn nguyên'); ev(`S.photos = {}; save()`);
+  },
+  'Huy hiệu ngày hoàn hảo: cách tính nhanh giống cách tính đủ': () => {
+    fresh(`const t = targets(S.profile); for (let i = 1; i <= 24; i++) { const k = addDays(dayKey(), -i), q = i % 3 ? 1 : .6; S.body.push({ id: 'b' + i, t: dayStart(k) + 3e7, w: 72 });
+      S.food[k] = [7, 12, 19].map((h, j) => ({ id: i + '_' + j, t: dayStart(k) + h * 36e5, name: 'x', kcal: t.kcal * q / 3, p: t.protein * q / 3, c: 0, f: 0 })); }
+      A.applyTemplate({ k: 'ppl5' }); S.schedAt = Date.now() - 60 * 864e5; S.workouts = Array.from({ length: 24 }, (_, i) => ({ id: 'w' + i, name: 'x', startedAt: Date.now() - (i + 1) * 864e5, endedAt: Date.now() - (i + 1) * 864e5 + 36e5, prs: [], exercises: ['Bench Press', 'Squat', 'Lat Pulldown', 'Leg Curl'].map(name => ({ name, sets: Array.from({ length: 4 }, () => ({ w: 60, r: 8 })) })) }))`);
+    const full = ev(`(() => { let n = 0; for (let k = firstDataDay(); k < dayKey(); k = addDays(k, 1)) if (dayScore(k).score >= 85) n++; return n; })()`);
+    ok(full > 0 && full < 24, 'dữ liệu thử có cả ngày đạt và không đạt: ' + full); eq(ev(`badgeStats().perfect`), full);
+  },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);
     await sleep(300);

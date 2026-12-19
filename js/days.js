@@ -138,6 +138,11 @@ function histListHtml() {
   }).join('');
 }
 
+// 0-35 points: calories near the goal (22) and enough protein (13)
+function foodPts(tot, t) {
+  const dev = Math.abs(tot.kcal - t.kcal) / t.kcal, pr = tot.p / t.protein;
+  return Math.round((dev <= .1 ? 22 : dev >= .4 ? 0 : 22 * (1 - (dev - .1) / .3)) + (pr >= .9 ? 13 : 13 * Math.max(0, pr) / .9));
+}
 function dayScore(k) {
   const t0 = dayStart(k), t1 = t0 + 864e5, isToday = k === dayKey(), items = [], todo = [];
   const ws = S.workouts.filter(w => w.startedAt >= t0 && w.startedAt < t1);
@@ -162,8 +167,7 @@ function dayScore(k) {
   if (!list.length) { items.push(['warn', isToday ? 'Chưa ghi bữa nào' : 'Không ghi bữa nào']); todo.push({ act: 'gotoFood', k, label: 'Ghi bữa ăn' }); }
   else if (p) {
     const t = targets(p), dev = Math.abs(tot.kcal - t.kcal) / t.kcal, pr = tot.p / t.protein;
-    const kp = dev <= .1 ? 22 : dev >= .4 ? 0 : 22 * (1 - (dev - .1) / .3), pp = pr >= .9 ? 13 : 13 * Math.max(0, pr) / .9;
-    food = Math.round(kp + pp);
+    food = foodPts(tot, t);
     const diff = Math.round(tot.kcal - t.kcal);
     items.push([dev <= .1 ? 'ok' : 'warn', `Calo ${fmtNum(Math.round(tot.kcal))}/${fmtNum(t.kcal)} (${diff > 0 ? '+' : ''}${fmtNum(diff)})${isToday && tot.kcal < t.kcal * .9 ? ' · ngày chưa hết' : ''}`]);
     items.push([pr >= .9 ? 'ok' : 'warn', `Đạm ${Math.round(tot.p)}/${t.protein} g (${Math.round(pr * 100)}%)`]);

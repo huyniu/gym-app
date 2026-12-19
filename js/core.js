@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.3.4';
+const APP_VERSION = '2027.3.5';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -83,12 +83,16 @@ function exMatch(n, q) {
 const sortedRoutines = () => [...S.routines].sort((a, b) => (a.day || 99) - (b.day || 99));
 
 function defaults() { return { routines: [], workouts: [], active: null, customEx: [], exMeta: {}, exNotes: {}, customFoods: [], food: {}, body: [], profile: null, menuIdx: 0, settings: { rest: 90, ai: 'gemini', sound: true, countdownBeep: true } }; }
+function hydrate(d) {
+  const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings);
+  for (const m of Object.values(s.exMeta || {})) for (const k of ['p', 's']) if ((m[k] || []).includes('shoulders')) m[k] = [...new Set(m[k].flatMap(x => x === 'shoulders' ? ['frontDelt', 'sideDelt'] : [x]))];
+  return s;
+}
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings); return s; } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return hydrate(d); } catch (e) {}
   return defaults();
 }
 let S = load();
-for (const m of Object.values(S.exMeta || {})) for (const k of ['p', 's']) if ((m[k] || []).includes('shoulders')) m[k] = [...new Set(m[k].flatMap(x => x === 'shoulders' ? ['frontDelt', 'sideDelt'] : [x]))];
 function prunePhotos(photos) {
   if (!photos) return photos;
   const cut = Date.now() - 60 * 864e5;
@@ -98,7 +102,8 @@ function prunePhotos(photos) {
 prunePhotos(S.photos);
 
 // Offload heavy base64 meal thumbnails and offline queue images into IndexedDB so localStorage (~5 MB on iOS) never overflows.
-const MEDIA_DB = 'gymlog-media';
+const TEST = location.search === '?test' ? '-test' : ''; // the smoke tests must not touch the real photos
+const MEDIA_DB = 'gymlog-media' + TEST;
 function mediaOpen() {
   return new Promise((ok, bad) => {
     if (!window.indexedDB) return bad(new Error('no idb'));
@@ -108,18 +113,24 @@ function mediaOpen() {
     r.onerror = () => bad(r.error);
   });
 }
-async function mediaPut(val) {
+async function kvPut(key, val) {
   try {
     const db = await mediaOpen();
-    await new Promise((ok, bad) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(val, 'media'); t.oncomplete = ok; t.onerror = () => bad(t.error); });
-  } catch (e) {}
+    await new Promise((ok, bad) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(val, key); t.oncomplete = ok; t.onerror = t.onabort = () => bad(t.error); });
+    db.close(); return true;
+  } catch (e) { return false; }
+}
+async function kvGet(key) {
+  const db = await mediaOpen();
+  const v = await new Promise((ok, bad) => { const t = db.transaction('kv', 'readonly'), r = t.objectStore('kv').get(key); t.oncomplete = () => ok(r.result); t.onerror = () => bad(t.error); });
+  db.close(); return v;
 }
 let mediaLoaded = Promise.resolve(); // set at startup; export waits for it so photos are never missing from a backup
+let mediaReady = !window.indexedDB;  // until the stored photos are read, saving must not write the (still empty) list over them
 async function mediaLoad() {
   try {
-    const db = await mediaOpen();
-    const d = await new Promise((ok, bad) => { const t = db.transaction('kv', 'readonly'), r = t.objectStore('kv').get('media'); t.oncomplete = () => ok(r.result); t.onerror = () => bad(t.error); });
-    if (!d) return;
+    const d = await kvGet('media'); mediaReady = true;
+    if (!d) { mediaSave(); return; }
     let changed = false;
     if (d.photos && Object.keys(d.photos).length) { S.photos = prunePhotos({ ...d.photos, ...(S.photos || {}) }); changed = true; }
     if (d.mealQueue?.length) {
@@ -127,21 +138,44 @@ async function mediaLoad() {
       S.mealQueue = [...(S.mealQueue || []), ...d.mealQueue.filter(q => !have.has(q.id))].slice(-8);
       changed = true;
     }
-    if (changed && typeof render === 'function') render();
+    mediaSave(); if (changed && typeof render === 'function') render();
   } catch (e) {}
 }
-function save() {
-  prunePhotos(S.photos);
-  const { photos, mealQueue, ...slim } = S;
-  const hasMedia = (photos && Object.keys(photos).length) || (mealQueue && mealQueue.length);
-  if (window.indexedDB && hasMedia) mediaPut({ photos: photos || {}, mealQueue: mealQueue || [] });
-  else if (window.indexedDB && !hasMedia) mediaPut({ photos: {}, mealQueue: [] });
-  const writeSlim = window.indexedDB ? slim : S;
-  try { localStorage.setItem(KEY, JSON.stringify(writeSlim)); }
-  catch (e) {
-    try { localStorage.setItem(KEY, JSON.stringify(slim)); }
-    catch (e2) { toast('⚠️ Không lưu được dữ liệu'); }
+function mediaSave() { if (window.indexedDB && mediaReady) kvPut('media', { photos: S.photos || {}, mealQueue: S.mealQueue || [] }); }
+
+// The log itself lives in localStorage. Once it no longer fits there (a few years of data on iOS) it moves to IndexedDB;
+// BIG_KEY marks that, so the next start reads the full copy instead of the old one left in localStorage.
+const BIG_KEY = 'gymlog.big' + TEST;
+let bigState = localStorage.getItem(BIG_KEY) === '1', stateReady = !bigState, stateTxt = null, stateBusy = false;
+async function stateFlush() {
+  if (stateBusy) return; stateBusy = true;
+  while (stateTxt != null) {
+    const txt = stateTxt; stateTxt = null;
+    if (!await kvPut('state', txt)) { toast('⚠️ Không lưu được dữ liệu'); continue; }
+    if (bigState) try { localStorage.setItem(BIG_KEY, '1'); } catch (e) { localStorage.removeItem(KEY); localStorage.setItem(BIG_KEY, '1'); }
   }
+  stateBusy = false;
+}
+async function stateLoad() {
+  if (stateReady) return;
+  try {
+    const txt = await kvGet('state');
+    if (txt) { S = hydrate(JSON.parse(txt)); restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; }
+    stateReady = true; render();
+  } catch (e) { toast('⚠️ Chưa đọc được dữ liệu. Đóng app rồi mở lại.', 8000); } // keep stateReady off: nothing may overwrite the full copy
+}
+function writeState() {
+  if (!stateReady) return;
+  const { photos, mealQueue, ...slim } = S, txt = JSON.stringify(window.indexedDB ? slim : S);
+  try {
+    localStorage.setItem(KEY, txt); stateTxt = null;
+    if (bigState) { bigState = false; localStorage.removeItem(BIG_KEY); kvPut('state', null); } // fits again, e.g. after deleting everything
+  } catch (e) {
+    if (window.indexedDB) { bigState = true; stateTxt = txt; stateFlush(); } else toast('⚠️ Không lưu được dữ liệu');
+  }
+}
+function save() {
+  prunePhotos(S.photos); mediaSave(); writeState();
   if (typeof queueBadges === 'function') queueBadges();
 }
 try { localStorage.removeItem('gymlog.cloud'); } catch (e) { /* left over from the removed account feature */ }

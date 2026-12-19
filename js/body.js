@@ -161,8 +161,12 @@ function calcOut() {
 
 function badgeStats() {
   const ws = S.workouts, today = dayKey(), p = S.profile, t = p ? targets(p) : null;
-  const first = firstDataDay(), days = []; for (let k = first; k < today; k = addDays(k, 1)) days.push(k);
-  const perfect = days.filter(k => dayScore(k).score >= 85).length;
+  const first = firstDataDay();
+  // Days with 85+ points, newest first; 30 is the highest goal. Training and sleep give at most 50, so a day
+  // with under 35 points for food and tracking (see dayScore) cannot get there and needs no full score.
+  const weighed = new Set((S.body || []).filter(b => b.w).map(b => dayKey(b.t)));
+  const canBe = k => { const l = S.food[k]; if (!l?.length) return false; const m = new Set(l.map(f => mealOf(f.t))).size; return foodPts(dayTotals(k), t) + (weighed.has(k) ? 8 : 0) + (m >= 3 ? 7 : m === 2 ? 4 : 2) >= 35; };
+  let perfect = 0; if (p) for (let k = addDays(today, -1); k >= first && perfect < 30; k = addDays(k, -1)) if (canBe(k) && dayScore(k).score >= 85) perfect++;
   const streak = test => { let n = 0, k = test(today) ? today : addDays(today, -1); while (k >= first && test(k)) { n++; k = addDays(k, -1); } return n; };
   const protein = t ? streak(k => dayTotals(k).p >= t.protein * .9) : 0;
   const sleep = streak(k => S.sleep?.[k] && sleepMin(S.sleep[k]) / 60 >= sleepGoal().h);
@@ -174,7 +178,7 @@ function badgeStats() {
   const b3 = big3(), lift = n => b3.lifts.find(l => l.n === n);
   return { nW: ws.length, prs: ws.reduce((a, w) => a + (w.prs || []).length, 0), perfect, protein, sleep, wkStreak, fullWeek, photoStreak,
     bodyBest: Math.max(0, ...Object.values(S.bodyRev || {}).map(r => r.retake ? 0 : r.score || 0)),
-    weighDays: new Set((S.body || []).filter(b => b.w).map(b => dayKey(b.t))).size,
+    weighDays: weighed.size,
     benchR: lift('Bench Press').r, squatR: lift('Squat').r, deadR: lift('Deadlift').r, total: b3.total };
 }
 const BADGES = [
@@ -199,7 +203,7 @@ function checkBadges(quiet) {
   S.badges = { ...had };
   for (const [id, name, , k, goal] of BADGES) if (st[k] >= goal && !had[id]) { S.badges[id] = Date.now(); fresh.push(name); }
   if (!fresh.length && !first) return;
-  localStorage.setItem(KEY, JSON.stringify(S));
+  writeState();
   if (quiet) return;
   if (first) { if (fresh.length) toast(`Đã mở ${fresh.length} huy hiệu từ dữ liệu cũ. Xem ở Thêm → Hồ sơ`, 4000); }
   else toast(`Huy hiệu mới: ${fresh.join(', ')}`, 4000);

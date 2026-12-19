@@ -892,7 +892,7 @@ $('#importFile').addEventListener('change', async e => {
   } catch (err) { toast('File không hợp lệ'); }
 });
 
-render(); tick(); requestWake(); mediaLoaded = mediaLoad();
+render(); tick(); requestWake(); mediaLoaded = stateLoad().then(mediaLoad);
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());

@@ -102,7 +102,7 @@ function setFeedback() {
 function rirChips() {
   const a = S.active, ls = a?.lastSet; if (!ls) return '';
   const ex = a.exercises[ls.i], s = ex?.sets[ls.j]; if (!s || !s.done || isCardio(ex.name)) return '';
-  return `<div class="rir"><span>Hiệp vừa rồi còn sức mấy rep?</span><div>${RIR.map(([v, l]) => `<button class="${s.rir === v ? 'on' : ''}" data-act="setRir" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+  return `<div class="rir"><span>Còn sức mấy rep?</span><div>${RIR.map(([v, l]) => `<button class="${s.rir === v ? 'on' : ''}" data-act="setRir" data-v="${v}">${l}</button>`).join('')}</div></div>`;
 }
 
 const deloadOn = () => S.deload && Date.now() < S.deload.until;
@@ -124,7 +124,7 @@ function deloadCheck() {
 }
 function deloadCard() {
   if (deloadOn()) { const d = Math.ceil((S.deload.until - Date.now()) / 864e5);
-    return `<div class="card deload on"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Tuần giảm tải</b><small>Còn ${d} ngày · bớt ~40% số hiệp, tạ ~90%</small></div>
+    return `<div class="card deload on"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Tuần giảm tải</b><small>Còn ${d} ngày</small></div>
       <button class="link" data-act="deloadEnd">Kết thúc</button></div></div>`; }
   const why = deloadCheck(); if (!why) return '';
   return `<div class="card deload"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Nên có 1 tuần giảm tải</b><small>${why.map(esc).join('; ')}</small></div></div>
@@ -147,9 +147,8 @@ function painHit(name) {
 }
 function painCard() {
   const on = painNow();
-  return `<div class="card pain"><div class="row gap"><b class="grow">${ic('info')} Đang đau ở đâu?</b>${on.length ? `<span class="muted small">${on.length} vùng</span>` : ''}</div>
-    <div class="chips wrap mt">${Object.keys(PAIN).map(a => `<button class="chip${on.includes(a) ? ' on danger' : ''}" data-act="painToggle" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>
-    ${on.length ? `<div class="muted small mt">Bài dồn lực vào ${on.map(esc).join(', ').toLowerCase()} sẽ bị đánh dấu khi tập và được gợi ý đổi. Đau nhói, sưng hoặc kéo dài hơn 1 tuần thì đi khám.</div>` : ''}</div>`;
+  return foldCard('pain', 'Chỗ đang đau', on.length ? esc(on.join(', ')) : 'Không', `<div class="chips wrap">${Object.keys(PAIN).map(a => `<button class="chip${on.includes(a) ? ' on danger' : ''}" data-act="painToggle" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+    ${on.length ? '<div class="muted small mt">Đau nhói, sưng hoặc quá 1 tuần thì đi khám.</div>' : ''}`);
 }
 let readyDraft = null;
 const READY_E = [['Mệt', -2], ['Bình thường', 0], ['Sung', 1]], READY_S = [['Không', 0], ['Hơi mỏi', -1], ['Đau nhiều', -2]];
@@ -173,7 +172,7 @@ function renderReady() {
     <div class="rd-q"><span>Đêm qua ngủ</span>${sl ? `<b>${fmtHM(sleepMin(sl))}</b>` : `<div class="seg">${[['Dưới 6 tiếng', 5], ['Khoảng 6–7', 6.5], ['Đủ 7+', 8]].map(([l, v]) => `<button class="${r.sleepAns === v ? 'on' : ''}" data-act="readySleep" data-v="${v}">${l}</button>`).join('')}</div>`}</div>
     <div class="rd-q"><span>Năng lượng</span>${seg('energy', READY_E)}</div>
     <div class="rd-q"><span>Đau mỏi cơ</span>${seg('sore', READY_S)}</div>
-    <button class="rd-quick${r.quick ? ' on' : ''}" data-act="readyQuick">${ic('clock')}<span class="grow"><b>Chỉ có khoảng 30 phút</b><small>Giữ 3 bài đầu (bài chính), tối đa 3 hiệp, nghỉ 75 giây</small></span><i>${r.quick ? ic('check') : ''}</i></button>
+    <button class="rd-quick${r.quick ? ' on' : ''}" data-act="readyQuick">${ic('clock')}<span class="grow"><b>Chỉ có khoảng 30 phút</b><small>Chỉ 3 bài chính</small></span><i>${r.quick ? ic('check') : ''}</i></button>
     <div class="rd-res lv${p.level}"><b>${msg[0]}</b><span>${msg[1]}</span><small>${exs.length} bài · ~${estMinutes(exs.map(e => ({ ...e, sets: Math.max(1, Math.round(e.sets * p.setsF)) })))} phút</small></div>
     <button class="btn primary big mt" data-act="readyGo">${ic('play')} Bắt đầu</button>
     <button class="text-btn" data-act="readySkip">Bỏ qua, tập theo kế hoạch</button>`, () => { readyDraft = null; });
@@ -385,7 +384,7 @@ function openAiPlan() {
   const d = aiPlanDraft, r = d.result;
   const seg = (k, opts) => `<div class="seg" style="margin-bottom:10px;flex-wrap:wrap">${opts.map(([v, l]) => `<button class="${d[k] === v ? 'on' : ''}" data-act="aiPlanOpt" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   openSheet(`<div class="sheet-h"><h3>AI tạo giáo án</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:10px">AI chỉ chọn bài có trong thư viện, theo mục tiêu ${S.profile ? '<b>' + esc(GOALS[S.profile.goal][0].toLowerCase()) + '</b>' : 'của bạn'}${painNow().length ? ` và tránh vùng đang đau (<b>${esc(painNow().join(', ').toLowerCase())}</b>)` : ''}.</div>
+    <div class="muted small" style="margin-bottom:10px">Mục tiêu ${S.profile ? '<b>' + esc(GOALS[S.profile.goal][0].toLowerCase()) + '</b>' : 'của bạn'}${painNow().length ? `, tránh chỗ đau (<b>${esc(painNow().join(', ').toLowerCase())}</b>)` : ''}.</div>
     <h4>Số buổi mỗi tuần</h4>${seg('days', [2, 3, 4, 5, 6].map(n => [n, n + ' buổi']))}
     <h4>Mỗi buổi</h4>${seg('min', [[30, '30 phút'], [45, '45 phút'], [60, '60 phút'], [90, '90 phút']])}
     <h4>Dụng cụ</h4>${seg('eq', Object.entries(AI_EQ).map(([k, v]) => [k, v[0]]))}
@@ -415,13 +414,13 @@ async function aiPlanRun() {
   if (box()) box().innerHTML = `<div class="empty">${ic('refresh')} AI đang soạn giáo án… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
   const recent = [...new Set(S.workouts.slice(0, 10).flatMap(w => w.exercises.map(e => e.name)))];
   const data = { daysPerWeek: d.days, allowedDays: AI_DAYS[d.days], minutesPerSession: d.min, equipment: AI_EQ[d.eq][0], focus: AI_FOCUS[d.focus],
-    goal: p ? GOALS[p.goal][0] : 'chưa rõ', sex: p?.sex, age: p?.age, weightKg: p?.weight, painAreas: painNow(), recentlyUsed: recent,
+    goal: p ? GOALS[p.goal][0] : 'chưa rõ', sex: p?.sex, age: p?.age, weightKg: p?.weight, painAreas: painNow(), experience: ME_EXP[me().exp], healthNotes: me().note || undefined, recentlyUsed: recent,
     exerciseList: pool.map(n => `${n} (${GROUPS[getEx(n)?.g] || ''})`) };
   try {
     const r = await askAI({ system: 'Bạn là huấn luyện viên thể hình, viết tiếng Việt. Soạn lịch tập 1 tuần theo JSON đầu vào. ' +
       'Luật: đúng daysPerWeek buổi, day là một số trong allowedDays (1 = Thứ 2 … 7 = Chủ nhật), mỗi số dùng 1 lần; name dạng "Thứ 2 · Đẩy" ngắn gọn; ' +
       'exercises.name PHẢI chép y nguyên một tên trong exerciseList (phần trước dấu ngoặc), không bịa bài; số bài vừa minutesPerSession (khoảng 1 bài / 10 phút, tính cả nghỉ); ' +
-      'bài ghép nhiều khớp trước, bài cô lập sau; mỗi nhóm cơ lớn ít nhất 2 lần/tuần nếu đủ buổi; tránh bài dồn lực vào painAreas; ' +
+      'bài ghép nhiều khớp trước, bài cô lập sau; mỗi nhóm cơ lớn ít nhất 2 lần/tuần nếu đủ buổi; tránh bài dồn lực vào painAreas và bài không hợp healthNotes; người mới (experience) thì bài dễ, ít hiệp; ' +
       'reps dạng "6–8" hoặc "10–12" (cardio: "20 phút"); rest tính bằng giây (60–180). summary: 1–2 câu giải thích vì sao chia như vậy, dưới 35 từ.',
       content: [{ text: JSON.stringify(data) }], schema: AI_PLAN_SCHEMA, think: 'LOW', maxTokens: 4000 });
     const c = aiPlanClean(r);
@@ -432,7 +431,7 @@ async function aiPlanRun() {
 function aiPlanSave() {
   const r = aiPlanDraft.result; if (!r || r.done) return;
   r.routines.forEach(x => S.routines.push({ id: uid(), name: x.name, day: x.day, ai: true, exercises: x.exercises.map(e => ({ name: e.name, sets: e.sets, reps: e.reps, rest: e.rest })) }));
-  r.done = true; save(); closeSheet(); render(); toast(`Đã lưu ${r.routines.length} routine, xem ở mục Routine của tôi`);
+  r.done = true; S.schedAt = Date.now(); save(); closeSheet(); render(); toast(`Đã lưu ${r.routines.length} buổi`);
 }
 
 /* ===== Training cycle to the goal date (default Tết): 4-week blocks, last week eases off ===== */
@@ -462,23 +461,22 @@ function cycleNow(t = Date.now()) {
 function cycleCard() {
   const cw = cycleNow(), g = goalDeadline();
   if (!cw) {
-    if (S.cycle && !S.cycle.stopped && Date.now() >= new Date(S.cycle.end + 'T23:59:59').getTime()) return `<button class="next-meal" data-act="cycleOpen">${ic('trophy')}<span class="grow"><b>Đã xong chu kỳ đến ${esc(S.cycle.label || g.label)}</b><small>Bấm để lên chu kỳ mới</small></span>${ic('chev')}</button>`;
+    if (S.cycle && !S.cycle.stopped && Date.now() >= new Date(S.cycle.end + 'T23:59:59').getTime()) return `<button class="next-meal" data-act="cycleOpen">${ic('trophy')}<span class="grow"><b>Đã xong chu kỳ đến ${esc(S.cycle.label || g.label)}</b></span>${ic('chev')}</button>`;
     if (!S.routines.length || new Date(g.date + 'T23:59:59') <= Date.now()) return '';
     const n = Math.ceil((new Date(g.date + 'T23:59:59').getTime() - weekStart() + 1) / (7 * 864e5));
-    return `<button class="next-meal" data-act="cycleOpen">${ic('calendar')}<span class="grow"><b>Lên chu kỳ tập đến ${esc(g.label)}</b><small>${n} tuần: tăng dần, có tuần giảm tải, tuần cuối về đích</small></span>${ic('chev')}</button>`;
+    return `<button class="next-meal" data-act="cycleOpen">${ic('calendar')}<span class="grow"><b>Lên chu kỳ tập đến ${esc(g.label)}</b><small>${n} tuần</small></span>${ic('chev')}</button>`;
   }
   const ws = cycleWeeks();
   return `<button class="card cyc-card" data-act="cycleOpen"><div class="row gap"><div class="grow"><small class="muted">Chu kỳ đến ${esc(S.cycle.label)} · tuần ${cw.i + 1}/${cw.n}</small>
       <b style="color:${CYCLE_COL[cw.ph]}">${cw.p[0]}</b></div>${ic('chev')}</div>
-    <div class="cyc-bar">${ws.map(w => `<i class="${w.i === cw.i ? 'on' : w.i < cw.i ? 'past' : ''}" style="background:${CYCLE_COL[w.ph]}"></i>`).join('')}</div>
-    <small class="muted">${esc(cw.p[1])}</small></button>`;
+    <div class="cyc-bar">${ws.map(w => `<i class="${w.i === cw.i ? 'on' : w.i < cw.i ? 'past' : ''}" style="background:${CYCLE_COL[w.ph]}"></i>`).join('')}</div></button>`;
 }
 function openCycle() {
   const g = goalDeadline(), c = S.cycle && !S.cycle.stopped ? S.cycle : null, cw = cycleNow();
   const prev = c || { start: weekStart(), end: g.date, label: g.label }, ws = cycleWeeks(prev);
   const fmt = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   openSheet(`<div class="sheet-h"><h3>Chu kỳ đến ${esc(prev.label)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:10px">${ws.length} tuần, từ ${fmt(prev.start)} đến ${new Date(prev.end + 'T12:00').toLocaleDateString('vi-VN')}. Khi bắt đầu buổi tập, app tự chỉnh số hiệp và mức tạ theo tuần. Đổi ngày đích ở Thêm → Cơ thể.</div>
+    <div class="muted small" style="margin-bottom:10px">${ws.length} tuần, từ ${fmt(prev.start)} đến ${new Date(prev.end + 'T12:00').toLocaleDateString('vi-VN')}. App tự chỉnh số hiệp và mức tạ.</div>
     ${ws.map(w => `<div class="cyc-w${cw && w.i === cw.i ? ' on' : ''}"><span class="cyc-dot" style="background:${CYCLE_COL[w.ph]}"></span><div class="grow"><b>Tuần ${w.i + 1} · ${CYCLE_PH[w.ph][0]}</b><small>${fmt(w.from)}–${fmt(w.from + 6 * 864e5)} · còn dư ${CYCLE_PH[w.ph][5]} rep</small></div>${cw && w.i === cw.i ? '<span class="tag-lime">Tuần này</span>' : ''}</div>`).join('')}
     ${c ? `<button class="btn big mt" data-act="cycleStop">Dừng chu kỳ</button>` : `<button class="btn primary big mt" data-act="cycleStart">${ic('check')} Bắt đầu chu kỳ từ tuần này</button>`}`);
 }

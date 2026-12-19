@@ -101,7 +101,7 @@ function dayDetail(k) {
   ];
   out += sec(`${ic('moon')} Ngủ và cơ thể`, bodyBits.map(t => `<div class="small" style="margin:4px 0">${t}</div>`).join('') +
     `<div class="row gap"><button class="text-btn" data-act="sleepLog" data-k="${k}">${sl ? 'Sửa giấc ngủ' : 'Ghi bù giấc ngủ'}</button><button class="text-btn" data-act="napLog" data-k="${k}">${napMin(k) ? 'Sửa ngủ trưa' : 'Ghi ngủ trưa'}</button></div>`);
-  if (k <= dayKey()) out += sec(`${ic('calendar')} Ngày nghỉ đặc biệt`, `<div class="muted small" style="margin-bottom:8px">Ốm hoặc đi công tác: không đứt chuỗi ngày tập, không tính là bỏ buổi.</div>
+  if (k <= dayKey()) out += sec(`${ic('calendar')} Ngày nghỉ đặc biệt`, `<div class="muted small" style="margin-bottom:8px">Không đứt chuỗi ngày tập</div>
     <div class="seg">${[['', 'Bình thường'], ['sick', 'Ốm'], ['trip', 'Công tác / bận']].map(([v, l]) => `<button class="${(offDay(k) || '') === v ? 'on' : ''}" data-act="offDay" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`);
   return out;
 }

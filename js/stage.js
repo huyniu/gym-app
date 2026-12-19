@@ -14,7 +14,7 @@ function homeInfo() {
 }
 function homeHeader() {
   const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long' });
-  return dialHead(esc(d), st >= 2 ? `<span>${st} ngày liền</span>` : '');
+  return dialHead(esc(d), `<div class="dh-me">${st >= 2 ? `<span>${st} ngày liền</span>` : ''}<button data-act="tab" data-tab="profile" aria-label="Hồ sơ">${meAva('')}</button></div>`);
 }
 function weekRow() {
   const st = schedState(), seq = schedSeq(), now = new Date(), dow = (now.getDay() + 6) % 7 + 1;
@@ -28,11 +28,11 @@ function weekRow() {
 }
 function homeTop() {
   const { g, exs, other, title, act, min } = homeInfo(), o = recOverall();
-  const names = mainMuscles(exs).slice(0, 4).map(m => MUSCLES[m].toLowerCase()).join(', '), say = other || g.k === 'Lịch hôm nay' ? '' : g.k;
+  const say = other || g.k === 'Lịch hôm nay' ? '' : g.k;
   return `<section class="hm">${dial(o.pct / 100, `<b class="dial-n">${o.pct}</b><span>${o.label}</span>`, { act: 'data-act="tab" data-tab="recovery" aria-label="Xem phục hồi"' })}
     <div class="hm-t">${say ? `<p class="hm-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h1>
-      <p>${names ? capFirst(names) + '<br>' : ''}${exs.length} bài, khoảng ${min} phút</p></div>
-    ${weekRow()}<button class="cta" ${act}>Bắt đầu</button></section>
+      <p>${exs.length} bài, ${min} phút</p></div>
+    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>
     ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip ? `<div>${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}`;
 }
 
@@ -62,7 +62,7 @@ function stage() {
   if (!ex) return `<section class="sg">${dial(0, '<b class="dial-n">0</b><span>bài tập</span>')}<button class="btn big" data-act="addExercise">${ic('plus')} Thêm bài tập</button></section>`;
   if (j < 0) {
     const n = a.exercises.reduce((t, e) => t + e.sets.length, 0);
-    return `<section class="sg">${dial(1, `<b class="dial-n">${n}</b><span>hiệp, xong hết</span>`)}<p class="sg-l">${a.exercises.length} bài đã tập. Bấm Kết thúc để lưu.</p><button class="btn big" data-act="addExercise">${ic('plus')} Tập thêm một bài</button></section>`;
+    return `<section class="sg">${dial(1, `<b class="dial-n">${n}</b><span>hiệp, xong hết</span>`)}<p class="sg-l">Bấm Kết thúc để lưu</p><button class="btn big" data-act="addExercise">${ic('plus')} Tập thêm một bài</button></section>`;
   }
   const s = ex.sets[j], cardio = isCardio(ex.name), timed = isTimed(ex.name), byRep = byRepEx(ex.name), f = byRep ? 'r' : 'w', step = timed ? 5 : 1;
   const r = setVal(ex, j, 'r'), v = byRep ? r : kgShow(ex.name, setVal(ex, j, 'w')), last = lastSets(ex.name), p = last && last[j];
@@ -73,7 +73,7 @@ function stage() {
     ${pain ? `<button class="sg-warn" data-act="exMenu" data-i="${i}">${esc(pain.area)} đang đau. ${pain.level === 'p' ? 'Nên đổi hoặc bỏ bài này.' : 'Tập nhẹ, đau thì dừng.'}</button>` : note ? `<button class="sg-warn soft" data-act="exNote" data-i="${i}">${esc(note)}</button>` : ''}
     ${!byRep ? `<div class="sg-r">${stepBtn(i, j, 'r', -1)}<label>${numIn(i, j, 'r', r, 'Số rep', 'rep')}<span>rep</span></label>${stepBtn(i, j, 'r', 1)}</div>`
       : timed ? `<button class="sg-hold${run ? ' on' : ''}" data-act="holdToggle" data-i="${i}" data-j="${j}">${run ? `Dừng ở <span id="holdVal">${fmtDur(holdSec() * 1000)}</span>` : 'Bấm giờ giữ'}</button>` : ''}
-    <div class="sg-l">${p ? `<span>Lần trước ${esc(fmtSet(p, ex.name))}</span>` : ''}${wu?.length ? `<span>Khởi động ${wu.map(([x, y]) => `${fmtNum(kgShow(ex.name, x))}×${y}`).join(', ')}</span>` : plates ? `<button data-act="plateCfg">${plates}</button>` : ''}${!cardio ? `<button data-act="cycleSetType" data-i="${i}" data-j="${j}">Hiệp ${type.toLowerCase()}</button>` : ''}</div>
+    <div class="sg-l">${p ? `<span>Lần trước ${esc(fmtSet(p, ex.name))}</span>` : ''}${wu?.length ? `<span>Khởi động ${wu.map(([x, y]) => `${fmtNum(kgShow(ex.name, x))}×${y}`).join(', ')}</span>` : plates ? `<button data-act="plateCfg">${plates}</button>` : ''}${!cardio && s.type ? `<button data-act="cycleSetType" data-i="${i}" data-j="${j}">Hiệp ${type.toLowerCase()}</button>` : ''}</div>
     ${setBars(ex, j)}</section>`;
 }
 
@@ -83,8 +83,8 @@ function restFull(ex, j) {
   const r = ex && j >= 0 ? setVal(ex, j, 'r') : 0, w = ex && j >= 0 ? kgShow(ex.name, setVal(ex, j, 'w')) : 0;
   const next = !ex || j < 0 ? '' : isCardio(ex.name) ? `${fmtNum(r)} phút` : isTimed(ex.name) ? `${fmtNum(r)} giây` : isBodyEx(ex.name) ? `${fmtNum(r)} rep` : `${fmtNum(w)} ${wUnit(ex.name)} × ${fmtNum(r)}`;
   return `<div class="abot full" data-state="rest">${dialHead('Nghỉ', '<button data-act="restMin" data-v="1">Xem bài tập</button>')}
-    ${dial(restPct() / 100, `<b class="dial-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b><span>còn lại</span>`, { id: 'abRing' })}
-    <div class="rs-nx">${next ? `<b>${next}</b><p>${esc(exTitle(ex.name))}, hiệp ${j + 1} trên ${ex.sets.length}</p>` : '<b>Hết hiệp rồi</b>'}</div>
+    ${dial(restPct() / 100, `<b class="dial-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b>`, { id: 'abRing' })}
+    <div class="rs-nx">${next ? `<b>${next}</b><p>${esc(exTitle(ex.name))}, ${j + 1}/${ex.sets.length}</p>` : '<b>Hết hiệp rồi</b>'}</div>
     <div class="rs-fb">${setFeedback() + rirChips()}</div>
     <div class="rs-b"><button data-act="restAdj" data-d="-15" aria-label="Bớt 15 giây">−15</button><button data-act="restAdj" data-d="15" aria-label="Thêm 15 giây">+15</button><button class="cta" data-act="restSkip">Tập tiếp</button></div></div>`;
 }

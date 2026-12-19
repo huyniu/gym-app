@@ -9,7 +9,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const A = {
   tab: d => {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
-    homePick = null; tab = d.tab; render(); window.scrollTo(0, 0);
+    homePick = null; if (SUB.includes(d.tab) && !d.back && tab !== 'edit' && tab !== d.tab) backFrom[d.tab] = tab;
+    document.body.classList.remove('finding'); tab = d.tab; render(); window.scrollTo(0, 0);
   },
   editWorkout: d => {
     const w = S.workouts.find(x => x.id === d.id); if (!w) return;
@@ -37,7 +38,8 @@ const A = {
   startRoutine: d => { const r = S.routines.find(x => x.id === d.id); if (r) openReady(r.name, r.exercises, { routineId: r.id }); },
   startSplit: d => { const sp = SPLITS[d.k]; if (sp) openReady(sp.name, sp.ex.map(name => ({ name, sets: 3 })), {}); },
   addExercise: () => openPicker(name => { target().exercises.push({ name, sets: newSets(lastSets(name)?.length || 3) }); save(); render(); window.scrollTo(0, document.body.scrollHeight); }),
-  removeEx: d => { const ex = target().exercises[+d.i]; if (confirm(`Xóa "${ex.name}" khỏi buổi tập?`)) { target().exercises.splice(+d.i, 1); focusEx = null; save(); render(); } },
+  undo: () => { const f = toastUndo; toastUndo = null; $('#toast').classList.remove('show', 'act'); if (f) f(); },
+  removeEx: d => { const w = target(), ex = w.exercises[+d.i]; dropUndo(() => w.exercises, +d.i, `Đã xóa ${exTitle(ex.name)}`, () => { focusEx = null; }); },
   moveEx: d => { const i = +d.i, a = target().exercises; [a[i - 1], a[i]] = [a[i], a[i - 1]]; focusEx = null; save(); render(); },
   addSet: d => { const ex = target().exercises[+d.i], p = ex.sets[ex.sets.length - 1]; ex.sets.push({ w: p ? p.w : '', r: p ? p.r : '', done: tab === 'edit' }); save(); render(); },
   delSet: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.pop(); save(); render(); } },
@@ -85,7 +87,8 @@ const A = {
     const a = S.active;
     const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}) })), ...(e.skipped ? { skipped: true } : {}), ...(e.ss ? { ss: e.ss } : {}) })).filter(e => e.sets.length);
     if (!exs.length) { if (confirm('Chưa có set nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } return; }
-    if (!confirm('Kết thúc và lưu buổi tập?')) return;
+    const left = a.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sets.filter(s => !s.done).length), 0);
+    if (left && !confirm(`Còn ${left} hiệp chưa tập. Kết thúc luôn?`)) return;
     const prs = exs.filter(e => { const b = bestOf(e.name), ws = workSets(e.sets); return !isCardio(e.name) && !isTimed(e.name) && ws.length && b.maxW > 0 && Math.max(...ws.map(s => s.w)) > b.maxW; }).map(e => e.name);
     const note = (a.note || '').trim();
     const w = { id: uid(), name: a.name.trim() || 'Buổi tập', startedAt: a.startedAt, endedAt: a.startedAt + activeMs(a), exercises: exs, prs,
@@ -104,7 +107,7 @@ const A = {
   histPR: () => { histPR = !histPR; render(); },
   menuEat: d => menuEat(+d.m),
   copyMeal: d => copyMeal(d.m),
-  aiPlanOpen: () => { aiWarm(); openAiPlan(); },
+  aiPlanOpen: () => { aiWarm(); if (!aiPlanDraft.mine) Object.assign(aiPlanDraft, { mine: true, ...(me().equip ? { eq: me().equip } : {}), ...(me().min ? { min: me().min } : {}) }); openAiPlan(); },
   aiPlanOpt: d => { aiPlanDraft[d.k] = d.k === 'days' || d.k === 'min' ? +d.v : d.v; aiPlanDraft.result = null; openAiPlan(); },
   aiPlanRun: () => aiPlanRun(),
   aiPlanSave: () => aiPlanSave(),
@@ -122,7 +125,7 @@ const A = {
   subAddTo: d => subAddTo(d.id, d.name, +d.n),
   subStart: d => { closeSheet(); startFrom(exTitle(d.name), [{ name: d.name, sets: +d.n, reps: '10–15' }]); },
   toggleHist: d => { openId = openId === d.id ? null : d.id; render(); },
-  deleteWorkout: d => { if (confirm('Xóa buổi tập này vĩnh viễn?')) { S.workouts = S.workouts.filter(w => w.id !== d.id); recomputePRs(); save(); render(); } },
+  deleteWorkout: d => dropUndo(() => S.workouts, S.workouts.findIndex(w => w.id === d.id), 'Đã xóa buổi tập', recomputePRs),
   repeatWorkout: d => {
     if (S.active) { toast('Đang có buổi tập dở — kết thúc trước đã'); return; }
     const w = S.workouts.find(x => x.id === d.id); startFrom(w.name, w.exercises.map(e => ({ name: e.name, sets: e.sets.length })));
@@ -159,8 +162,8 @@ const A = {
     }
     save(); sheetOnClose = null; closeSheet(); foodEditing = null; render(); toast('Đã sửa');
   },
-  foodEditDel: () => { const x = findFood(foodEditing?.id); if (!x || !confirm('Xóa món này?')) return; S.food[x.k] = S.food[x.k].filter(f => f.id !== x.f.id); if (!S.food[x.k].length) delete S.food[x.k]; save(); sheetOnClose = null; closeSheet(); foodEditing = null; render(); },
-  delFood: d => { S.food[foodDay] = (S.food[foodDay] || []).filter(f => f.id !== d.id); if (!S.food[foodDay].length) delete S.food[foodDay]; save(); render(); },
+  foodEditDel: () => { const x = findFood(foodEditing?.id); if (!x) return; sheetOnClose = null; closeSheet(); foodEditing = null; foodDrop(x.k, x.f.id); },
+  delFood: d => foodDrop(foodDay, d.id),
   snapMeal: () => { if (!hasKey()) { toast('Nhập API key trong Thêm → Cài đặt trước', 3500); return; } aiWarm(); $('#mealFile').click(); },
   mealAddItem: () => { mealDraft.items.push({ name: '', grams: 100, kcal: 0, protein: 0, carbs: 0, fat: 0, per: { kcal: 0, protein: 0, carbs: 0, fat: 0 } }); renderMealSheet(); setTimeout(() => { const ins = document.querySelectorAll('.mi-name'); ins[ins.length - 1]?.focus(); }, 50); },
   mealFix: async () => {
@@ -271,6 +274,7 @@ const A = {
   bodyAll: () => { bodyAll = !bodyAll; render(); },
   cloud: () => openCloud(),
   ...cloudAct,
+  ...meAct,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -400,7 +404,7 @@ const A = {
     const latest = bodyLog().filter(x => x.w).pop(); if (S.profile && latest) S.profile.weight = latest.w;
     save(); closeSheet(); render(); toast('Đã cập nhật');
   },
-  delBody: d => { if (confirm('Xóa lần ghi này?')) { S.body = S.body.filter(b => b.id !== d.id); save(); render(); } },
+  delBody: d => dropUndo(() => S.body, S.body.findIndex(b => b.id === d.id), 'Đã xóa lần ghi'),
   applyAdj: d => { S.profile.adj = (S.profile.adj || 0) + +d.d; S.adjAt = Date.now(); save(); render(); toast(`Mục tiêu mới: ${fmtNum(targets(S.profile).kcal)} kcal/ngày`); },
   skipAdj: () => { S.adjAt = Date.now(); save(); render(); },
   resetAdj: () => { if (confirm('Bỏ phần điều chỉnh calo, quay về mức tính theo công thức?')) { delete S.profile.adj; S.adjAt = Date.now(); save(); render(); } },
@@ -489,7 +493,7 @@ const A = {
     toast(bad === 'long' ? `Đã ghi. Tổng ${napMin(k)} phút, chỉ tính ${NAP_CAP}; ngủ trưa dài dễ khó ngủ tối` : bad === 'late' ? 'Đã ghi. Ngủ sau 16 giờ dễ làm tối khó ngủ' : `Đã ghi ngủ trưa ${m} phút`, 3000);
   },
   delNap: d => { const l = napsOf(d.k).filter((_, i) => i !== +d.i); if (l.length) S.naps[d.k] = l; else delete S.naps[d.k]; save(); openNap(d.k); render(); },
-  delSleep: d => { if (!confirm('Xóa lần ghi giấc ngủ này?')) return; delete S.sleep[d.k]; save(); closeSheet(); render(); },
+  delSleep: d => { const old = S.sleep[d.k]; delete S.sleep[d.k]; save(); closeSheet(); render(); toast('Đã xóa giấc ngủ', 6000, () => { S.sleep[d.k] = old; save(); render(); }); },
   setSleepH: d => { S.settings.sleepH = +d.v; save(); render(); },
   step: d => { stepSet(+d.i, +d.j, d.f, +d.v); save(); render(); },
   completeSet: () => {
@@ -587,7 +591,7 @@ const A = {
     S.goals = [...(S.goals || []), { id: uid(), kind: g.kind, ...(g.kind === 'lift' ? { ex: g.ex } : {}), target: t, start: cur != null ? Math.round(cur * 10) / 10 : t, t: Date.now() }];
     goalDraft = null; save(); closeSheet(); render(); toast('Đã thêm mục tiêu');
   },
-  goalDel: d => { if (confirm('Xóa mục tiêu này?')) { S.goals = S.goals.filter(g => g.id !== d.id); save(); render(); } },
+  goalDel: d => dropUndo(() => S.goals, S.goals.findIndex(g => g.id === d.id), 'Đã xóa mục tiêu'),
   setAdj: d => {
     const ls = S.active?.lastSet; if (!ls) return; const ex = S.active.exercises[ls.i];
     for (let k = 0; k < ex.sets.length; k++) if (!ex.sets[k].done) ex.sets[k].w = String(d.w);
@@ -642,7 +646,7 @@ const A = {
     if (draft.id) S.routines = S.routines.map(r => r.id === draft.id ? draft : r); else S.routines.push({ ...draft, id: uid() });
     save(); sheetOnClose = null; closeSheet(); draft = null; tab = 'workout'; render(); toast('Đã lưu routine');
   },
-  deleteRoutine: () => { if (confirm(`Xóa routine "${draft.name}"?`)) { S.routines = S.routines.filter(r => r.id !== draft.id); save(); closeSheet(); render(); } },
+  deleteRoutine: () => { closeSheet(); dropUndo(() => S.routines, S.routines.findIndex(r => r.id === draft.id), `Đã xóa ${draft.name}`); },
   pick: d => {
     const name = d.name, cb = pickCb || (() => {}); pickCb = null;
     const isNew = !DEFAULT_EX.includes(name) && !S.customEx.includes(name) && !getEx(name);
@@ -692,6 +696,7 @@ const A = {
       if (pr >= 1 && pr <= 3.5) p.protPerKg = pr;
       if (ft >= 15 && ft <= 50) p.fatPct = ft;
     }
+    if (p.birth && ageOf(p.birth) !== p.age) delete p.birth;
     S.profile = p; save(); nutEdit = false; pDraft = null; render(); window.scrollTo(0, 0);
   },
   editProfile: () => { nutEdit = true; pDraft = null; render(); },

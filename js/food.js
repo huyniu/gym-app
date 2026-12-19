@@ -12,17 +12,18 @@ function nextMealIdeas() {
   const Km = K / meals, Pm = Math.max(0, P) / meals;
   const veg = foodItem('Rau xanh luộc', 200), oil = { ...foodItem('Dầu ăn', 5), name: 'Dầu nấu 1 thìa' }, fixed = veg.kcal + oil.kcal;
   // home-cooked: a protein sized to the protein gap, then rice/potato/noodles for what is left
-  PROT.forEach((pn, k) => {
+  const carbs = CARB.filter(x => !noEatHit(x));
+  PROT.filter(x => !noEatHit(x)).forEach((pn, k) => {
     const pf = FOODS[pn], need = Math.max(Pm, 20);
     let gp = Math.min(250, Math.max(80, Math.round(need / (pf[1] / 100) / 10) * 10));
     if (gp * pf[0] / 100 + fixed > Km) gp = Math.max(60, Math.floor((Km - fixed) * .9 / (pf[0] / 100) / 10) * 10);
-    const cn = CARB[k % CARB.length], rest = Km - gp * pf[0] / 100 - fixed;
+    const cn = (carbs.length ? carbs : CARB)[k % (carbs.length || CARB.length)], rest = Km - gp * pf[0] / 100 - fixed;
     const gc = Math.min(late ? 100 : 300, Math.max(0, Math.floor(rest / (FOODS[cn][0] / 100) / 10) * 10));
     const items = [foodItem(pn, gp), ...(gc >= 50 ? [foodItem(cn, gc)] : []), veg, oil];
     ideas.push({ kind: 'Tự nấu / cơm bình dân', items });
   });
   // eating out: a dish that fits, protein first
-  DISHES.filter(d => d[3] <= Km * 1.1 && d[3] >= Km * .4 && d[4] >= 15).sort((a, b) => (b[4] - Math.abs(Km - b[3]) / 25) - (a[4] - Math.abs(Km - a[3]) / 25)).slice(0, 2)
+  DISHES.filter(d => !noEatHit(d[0]) && d[3] <= Km * 1.1 && d[3] >= Km * .4 && d[4] >= 15).sort((a, b) => (b[4] - Math.abs(Km - b[3]) / 25) - (a[4] - Math.abs(Km - a[3]) / 25)).slice(0, 2)
     .forEach(d => ideas.push({ kind: 'Ăn ngoài', dish: d[0], items: [{ name: `${d[0]} (${d[1]})`, dish: d[0], g: d[2], kcal: d[3], p: d[4], c: d[5], f: d[6] }] }));
   const sum = it => it.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p }), { kcal: 0, p: 0 });
   const homes = ideas.filter(x => !x.dish).sort((a, b) => sum(b.items).p - sum(a.items).p).slice(0, 2), outs = ideas.filter(x => x.dish);
@@ -33,7 +34,7 @@ function openNextMeal() {
   const r = nextIdeas = nextMealIdeas(); if (!r) { toast('Nhập thông tin cơ thể ở Thực đơn trước'); return; }
   openSheet(`<div class="sheet-h"><h3>Bữa tiếp ăn gì?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="nm-left"><div><b>${fmtNum(Math.max(0, r.K))}</b><small>kcal còn lại</small></div><div><b class="sky">${fmtNum(Math.max(0, r.P))}</b><small>g đạm còn thiếu</small></div></div>
-    ${!r.full && r.meals > 1 ? `<div class="muted small" style="margin:-4px 0 10px;text-align:center">Còn khoảng ${r.meals} bữa → bữa này nên ~${fmtNum(Math.round(r.Km / 10) * 10)} kcal</div>` : ''}
+    ${!r.full && r.meals > 1 ? `<div class="muted small" style="margin:-4px 0 10px;text-align:center">Bữa này nên khoảng ${fmtNum(Math.round(r.Km / 10) * 10)} kcal</div>` : ''}
     ${r.full ? `<div class="empty">Đã gần đủ calo hôm nay.${r.P > 10 ? ' Còn thiếu đạm: 3 lòng trắng trứng hoặc 1 hũ sữa chua không đường.' : ' Đói thì ăn rau, dưa chuột, uống nước.'}</div>`
     : r.ideas.map((x, i) => `<div class="nm">
       <div class="nm-h">${x.dish ? foodThumb({ dish: x.dish }) : `<span class="fthumb ph">${ic('apple')}</span>`}<div class="grow"><small>${x.kind}</small><b>${esc(x.dish || x.items[0].base + (x.items[1]?.base && x.items[1].base !== 'Rau xanh luộc' ? ' + ' + x.items[1].base.toLowerCase() : ''))}</b></div>
@@ -48,7 +49,7 @@ const suppsOf = k => S.suppLog?.[k] || [];
 function waterCard(k) {
   const ml = waterOf(k), goal = waterGoal(), cups = Math.round(goal / 250), have = Math.round(ml / 250), supps = S.settings.supps || [];
   return `<div class="card water"><div class="row gap"><span class="qt-ic" style="color:var(--sky)">${ic('drop')}</span>
-      <div class="grow"><b>Nước ${fmtNum(ml / 1000)} / ${fmtNum(goal / 1000)} lít</b><div class="cups">${Array.from({ length: Math.max(cups, have) }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="grow"><b>${fmtNum(ml / 1000)} / ${fmtNum(goal / 1000)} lít</b><div class="cups">${Array.from({ length: Math.max(cups, have) }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</div></div>
       <button class="icon" data-act="water" data-v="-250" aria-label="Bớt 1 ly">${ic('minus')}</button><button class="icon add" data-act="water" data-v="250" aria-label="Thêm 1 ly">${ic('plus')}</button></div>
     ${supps.length ? `<div class="chips wrap mt">${supps.map(s => `<button class="chip${suppsOf(k).includes(s) ? ' on' : ''}" data-act="supp" data-s="${esc(s)}">${suppsOf(k).includes(s) ? ic('check') + ' ' : ''}${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
 }
@@ -67,10 +68,20 @@ function targets(p) {
 }
 const macro = (f, g) => { const d = FOODS[f]; return [d[0] * g / 100, d[1] * g / 100, d[2] * g / 100, d[3] * g / 100]; };
 const LEAN_SWAP = { 'Cá hồi': 'Cá basa', 'Trứng gà': 'Lòng trắng trứng', 'Thịt heo nạc': 'Ức gà' };
+// Foods this person cannot eat: another protein or carb of the same size takes the place, the rest is left out
+function menuSafe(menu) {
+  if (!me().noEat?.length) return menu;
+  return { ...menu, meals: menu.meals.map(([n, it]) => [n, it.flatMap(([x, g, r]) => {
+    if (!noEatHit(x)) return [[x, g, r]];
+    const s = (r === 'P' ? PROT : r === 'C' ? CARB : []).find(y => !noEatHit(y) && !it.some(z => z[0] === y)), k = r === 'P' ? 1 : 2;
+    return s ? [[s, g * FOODS[x][k] / FOODS[s][k], r]] : [];
+  })]) };
+}
 function planMenu(menu, t, goal) {
+  menu = menuSafe(menu);
   // When cutting, swap fatty proteins for lean ones (same protein amount).
   if (goal === 'cut') menu = { ...menu, meals: menu.meals.map(([n, it]) => [n, it.map(([f, g, r]) => {
-    const s = r === 'P' && LEAN_SWAP[f]; return s ? [s, g * FOODS[f][1] / FOODS[s][1], r] : [f, g, r]; })]) };
+    const s = r === 'P' && LEAN_SWAP[f]; return s && !noEatHit(s) ? [s, g * FOODS[f][1] / FOODS[s][1], r] : [f, g, r]; })]) };
   // Solve scale factors: sp (protein foods) & sc (carb foods) hit protein/carb targets, so (oil, nuts) fills the fat target.
   const items = menu.meals.flatMap(([, it]) => it);
   const sum = (role, k) => items.filter(i => i[2] === role).reduce((a, [f, g]) => a + macro(f, g)[k], 0);
@@ -121,24 +132,12 @@ function viewNutrition() {
   const t = targets(p), menu = MENUS[S.menuIdx % MENUS.length], plan = planMenu(menu, t, p.goal);
   const tot = plan.flatMap(([, it]) => it).reduce((a, [, , m]) => a.map((v, i) => v + m[i]), [0, 0, 0, 0]);
   return `${foodLogCard(t)}${adviceCard(false)}
-    <div class="card">
-      <div class="title">Mục tiêu & thực đơn mẫu</div><div class="row gap" style="margin-top:4px"><span class="muted small grow">${GOALS[p.goal][0]} · ${fmtNum(p.weight)} kg</span><span class="chip-lime">${fmtNum(t.kcal)} kcal/ngày</span></div>
-      <div class="mgrid">
-        <div><span>Đạm ${ic('bolt')}</span><b style="color:#7cc4ff">${t.protein}g</b><small>${Math.round(t.protein * 400 / t.kcal)}% năng lượng</small></div>
-        <div><span>Tinh bột ${ic('sun')}</span><b class="lime">${t.carbs}g</b><small>${Math.round(t.carbs * 400 / t.kcal)}% năng lượng</small></div>
-        <div><span>Chất béo ${ic('drop')}</span><b style="color:#ff9b9b">${t.fat}g</b><small>${Math.round(t.fat * 900 / t.kcal)}% năng lượng</small></div>
-        <div><span>Nước ${ic('drop')}</span><b>${fmtNum(t.water)}L</b><small>Khuyến nghị mỗi ngày</small></div>
-      </div>
-      ${p.adj ? `<div class="row small mt"><span class="grow">Đã chỉnh theo xu hướng cân: <b>${fmtSigned(p.adj)} kcal/ngày</b></span><button class="link" data-act="resetAdj">Đặt lại</button></div>` : ''}
-      <div class="row mt"><span class="grow muted small">BMR ${fmtNum(t.bmr)} · Tiêu hao/ngày (TDEE) ${fmtNum(t.tdee)} kcal</span><button class="link" data-act="editProfile">Sửa</button></div>
-    </div>
-    <div class="section-h"><h2>${menu.name}</h2><div class="row gap"><button class="link" data-act="groceryOpen">${ic('check')} Đi chợ</button><button class="link" data-act="nextMenu">${ic('refresh')} Đổi thực đơn</button></div></div>
-    ${plan.map(([meal, items], mi) => { const k = items.reduce((a, [, , m]) => a + m[0], 0); return `<div class="card">
-      <div class="row"><div class="title grow">${meal}</div><span class="muted small">${fmtNum(Math.round(k))} kcal</span></div>
-      ${items.map(([f, g, m]) => `<div class="food"><span class="grow">${esc(f)}</span><span>${portion(f, g)}</span></div>`).join('')}
-      <button class="btn mt" style="width:100%" data-act="menuEat" data-m="${mi}">${ic('plus')} Đã ăn bữa này (ghi vào hôm nay)</button></div>`; }).join('')}
-    <div class="card"><div class="muted small">Tổng thực đơn: <b style="color:var(--text)">${fmtNum(Math.round(tot[0]))} kcal</b> · Đạm ${Math.round(tot[1])}g · Tinh bột ${Math.round(tot[2])}g · Béo ${Math.round(tot[3])}g</div></div>
-    <div style="text-align:center">${tip('menu')}</div>`;
+    ${foldCard('goal', 'Mục tiêu', fmtNum(t.kcal) + ' kcal', `<div class="kv">${[['Kiểu', GOALS[p.goal][0]], ['Đạm', t.protein + ' g'], ['Tinh bột', t.carbs + ' g'], ['Béo', t.fat + ' g'], ['Nước', fmtNum(t.water) + ' lít'], ['Tiêu hao mỗi ngày', fmtNum(t.tdee) + ' kcal']].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}
+      ${p.adj ? `<button data-act="resetAdj"><span>Chỉnh theo cân, chạm để bỏ</span><b>${fmtSigned(p.adj)} kcal</b></button>` : ''}</div>
+      <button class="btn big mt" data-act="editProfile">Sửa</button>`)}
+    ${foldCard('menu', 'Thực đơn mẫu', fmtNum(Math.round(tot[0])) + ' kcal', `<div class="row gap"><button class="btn grow" data-act="groceryOpen">${ic('check')} Đi chợ</button><button class="btn grow" data-act="nextMenu">${ic('refresh')} Đổi</button>${tip('menu')}</div>
+      ${plan.map(([meal, items], mi) => `<div class="mn"><div class="row"><b class="grow">${meal}</b><button class="btn" data-act="menuEat" data-m="${mi}" aria-label="Ghi ${esc(meal)} vào hôm nay">Đã ăn</button></div>
+        ${items.map(([f, g]) => `<div class="food"><span class="grow">${esc(f)}</span><span>${portion(f, g)}</span></div>`).join('')}</div>`).join('')}`)}`;
 }
 let nutEdit = false, pDraft = null;
 
@@ -167,7 +166,7 @@ function slotPicker() {
 const mealOf = t => { const h = new Date(t).getHours(); return h < 10 ? 'Sáng' : h < 14 ? 'Trưa' : h < 17 ? 'Chiều' : 'Tối'; };
 function dayTotals(k) { return (S.food[k] || []).reduce((a, f) => ({ kcal: a.kcal + f.kcal, p: a.p + f.p, c: a.c + f.c, f: a.f + f.f }), { kcal: 0, p: 0, c: 0, f: 0 }); }
 function foodRow(f, thumb) {
-  return `<div class="fitem">${thumb ? foodThumb(f) : ''}<div class="grow fedit" data-act="foodEdit" data-id="${f.id}">${esc(f.name)}<small>${hhmm(f.t)} · ${f.g ? fmtNum(f.g) + ' g · ' : ''}${fmtNum(Math.round(f.kcal))} kcal${f.p ? ' · ' + Math.round(f.p) + ' g đạm' : ''}</small></div>
+  return `<div class="fitem">${thumb ? foodThumb(f) : ''}<div class="grow fedit" data-act="foodEdit" data-id="${f.id}">${esc(f.name)}<small>${fmtNum(Math.round(f.kcal))} kcal${f.p ? ', ' + Math.round(f.p) + ' g đạm' : ''}</small></div>
       <button class="del" data-act="delFood" data-id="${f.id}" aria-label="Xóa">${ic('x')}</button></div>`;
 }
 function foodGroups(items) {
@@ -182,6 +181,11 @@ function foodGroups(items) {
   return out.join('');
 }
 let foodEditing = null;
+function foodDrop(k, id) {
+  const f = (S.food[k] || []).find(x => x.id === id); if (!f) return;
+  S.food[k] = S.food[k].filter(x => x !== f); if (!S.food[k].length) delete S.food[k]; save(); render();
+  toast(`Đã xóa ${f.name}`, 6000, () => { (S.food[k] = S.food[k] || []).push(f); save(); render(); });
+}
 function findFood(id) { for (const [k, l] of Object.entries(S.food)) { const f = l.find(x => x.id === id); if (f) return { k, f }; } return null; }
 function openFoodEdit(id) {
   const x = findFood(id); if (!x) return; const f = x.f;
@@ -195,7 +199,6 @@ function openFoodEdit(id) {
       <label class="slot-time">${ic('clock')}<input type="time" id="feTime" value="${hhmm(f.t)}"></label></div>
     <div class="mi-row mt"><label>Gram<input id="feG" inputmode="decimal" value="${v(f.g)}"></label><label>Kcal<input id="feK" inputmode="decimal" value="${v(f.kcal)}"></label><label>Đạm g<input id="feP" inputmode="decimal" value="${v(f.p)}"></label></div>
     <div class="mi-row mt"><label>Tinh bột g<input id="feC" inputmode="decimal" value="${v(f.c)}"></label><label>Béo g<input id="feF" inputmode="decimal" value="${v(f.f)}"></label></div>
-    <div class="muted small mt">Đổi số gram thì calo và đạm tự tính lại theo tỉ lệ.</div>
     <button class="btn primary big mt" data-act="foodEditSave">Lưu</button>
     <button class="text-btn" data-act="foodEditDel" style="color:var(--danger)">Xóa món này</button>`, () => { foodEditing = null; });
 }
@@ -205,13 +208,13 @@ function foodHeader() {
 }
 function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
-  const left = t.kcal - tot.kcal, deficit = t.tdee - tot.kcal;
+  const left = t.kcal - tot.kcal;
   const MEAL_IC = { 'Sáng': 'sunrise', 'Trưa': 'sun', 'Chiều': 'sun', 'Tối': 'moon' };
   return `${dial(tot.kcal / t.kcal, `<b class="dial-n">${fmtNum(Math.abs(Math.round(left)))}</b><span>${left >= 0 ? 'kcal còn lại' : 'kcal vượt'}</span>`)}
-  <div class="kv">${[['Đạm', tot.p, t.protein], ['Tinh bột', tot.c, t.carbs], ['Béo', tot.f, t.fat]].map(([n, v, g]) => `<div><span>${n}</span><b>${Math.round(v)} / ${g} g</b></div>`).join('')}<div><span>${deficit >= 0 ? 'Thâm hụt' : 'Dư'}</span><b>${fmtNum(Math.round(Math.abs(deficit)))} kcal</b></div></div>
-  <div class="two"><button class="cta" data-act="snapMeal">Chụp bữa ăn</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
+  <div class="mac">${[['Đạm', tot.p, t.protein], ['Tinh bột', tot.c, t.carbs], ['Béo', tot.f, t.fat]].map(([n, v, g]) => `<div><b>${Math.round(v)}<small>/${g} g</small></b><i><u style="width:${Math.min(100, v / g * 100)}%"></u></i><span>${n}</span></div>`).join('')}</div>
+  <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
   ${waterCard(foodDay)}
-  <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b><small>Còn ${fmtNum(Math.max(0, Math.round(left)))} kcal · ${fmtNum(Math.max(0, Math.round(t.protein - tot.p)))} g đạm</small></span>${ic('chev')}</button>
+  <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b></span>${ic('chev')}</button>
   <div class="quick quick5"><button class="qtile" data-act="quickAdd"><span class="qt-top"><span class="qt-ic">${ic('bolt')}</span></span><b>Nhanh</b></button><button class="qtile" data-act="ideas"><span class="qt-top"><span class="qt-ic">${ic('bulb')}</span></span><b>Nấu gì</b></button><button class="qtile" data-act="mealPlan"><span class="qt-top"><span class="qt-ic">${ic('calendar')}</span></span><b>Tuần AI</b></button><button class="qtile" data-act="famOpen"><span class="qt-top"><span class="qt-ic">${ic('apple')}</span></span><b>Mâm cơm</b></button><button class="qtile" data-act="savedFoodsOpen"><span class="qt-top"><span class="qt-ic">${ic('star')}</span></span><b>Đã lưu</b></button></div>
   ${queueCard()}${quickMealsRow()}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">

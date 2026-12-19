@@ -25,7 +25,7 @@ function quickMealsRow() {
   const card = (act, id, title, items, star) => `<button class="qmeal" data-act="${act}" data-id="${esc(id)}">
     <b>${star ? `<span class="star">${ic('star')}</span>` : ''}${esc(title)}</b><small>${esc(items.map(i => i.name).join(', '))}</small><em>${fmtNum(Math.round(sumOf(items, 'kcal')))} kcal</em></button>`;
   return `<div class="qmeals">
-    <button class="qmeal scan" data-act="scanOpen"><b>${ic('barcode')} Quét mã vạch</b><small>Sữa, whey, bánh kẹo, mì gói…</small></button>
+    <button class="qmeal scan" data-act="scanOpen"><b>${ic('barcode')} Quét mã vạch</b></button>
     ${fav.map(m => card('repeatOpen', 'fav:' + m.id, m.name, m.items, true)).join('')}
     ${rec.map(m => card('repeatOpen', 'rec:' + m.id, 'Ăn lại ' + m.name, m.items, false)).join('')}</div>`;
 }
@@ -140,7 +140,7 @@ function renderProduct() {
   const sizes = [...new Set([d.serving, 100, ...(u === 'ml' ? [180, 250, 330] : [30, 50])].filter(x => x > 0))];
   openSheet(`<div class="sheet-h"><h3>${d.manual ? 'Sản phẩm chưa có dữ liệu' : 'Sản phẩm'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small">Mã ${esc(d.code)}${d.known ? ' · đã lưu trên máy' : d.src === 'off' ? ' · dữ liệu Open Food Facts' : ''}</div>
-    ${d.manual ? `<div class="small mt" style="color:var(--warn)">Chưa tìm thấy sản phẩm này. Nhập theo bảng dinh dưỡng trên bao bì (cột 100 ${u}); lần sau quét là có ngay.</div>` : ''}
+    ${d.manual ? `<div class="small mt" style="color:var(--warn)">Chưa có sản phẩm này. Nhập theo cột 100 ${u} trên bao bì.</div>` : ''}
     <input id="pdName" class="mt" value="${esc(d.name)}" placeholder="Tên sản phẩm">
     <div class="muted small mt">Trong 100 ${u}:</div>
     <div class="mi-row mi4"><label>Kcal<input id="pdK" inputmode="decimal" value="${v(d.per.kcal)}"></label><label>Đạm g<input id="pdP" inputmode="decimal" value="${v(d.per.p)}"></label>

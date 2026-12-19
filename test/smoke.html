@@ -34,6 +34,30 @@ const daysAgo = n => `Date.now() - ${n} * 864e5`;
 const workout = (id, ago, exs) => `{ id: '${id}', name: 'Buổi ${id}', startedAt: ${daysAgo(ago)}, endedAt: ${daysAgo(ago)} + 36e5, prs: [], exercises: ${JSON.stringify(exs)} }`;
 
 const T = {
+  'Người mới: thiết lập 3 bước tạo hồ sơ và lịch': () => {
+    ev(`S = defaults(); closeSheet(); tab = 'workout'; save(); render()`);
+    ok(ev(`!!document.querySelector('[data-act="setupOpen"]')`), 'có nút thiết lập');
+    for (const days of [2, 3, 4, 5, 6]) for (const equip of ['gym', 'db', 'home']) {
+      ev(`S = defaults(); A.setupOpen(); $('#meName').value = 'Minh'; $('#meBirth').value = '2000-05-10'; $('#meH').value = '172'; $('#meW').value = '72,5'; A.setupStep({ v: '1' }); A.meOpt({ k: 'goal', v: 'bulk' }); A.setupStep({ v: '1' }); A.meOpt({ k: 'days', v: '${days}' }); A.meOpt({ k: 'equip', v: '${equip}' }); A.setupStep({ v: '1' })`);
+      eq(ev(`S.routines.length`), days, `${days} buổi`); eq(ev(`new Set(S.routines.map(r => r.day)).size`), days, 'mỗi buổi một ngày');
+      ok(ev(`S.routines.every(r => r.exercises.length >= 3)`), `${days} buổi, ${equip}: buổi quá ít bài`);
+      if (equip !== 'gym') ok(ev(`S.routines.every(r => r.exercises.every(e => AI_EQ['${equip}'][1].includes(EX_LOAD[e.name]) && !NEEDS_GEAR.has(e.name)))`), 'chỉ bài làm được với dụng cụ có');
+      eq(ev(`schedState().lag`), 0, 'lịch mới không bị tính lỡ buổi');
+    }
+    eq(ev(`[S.profile.weight, S.profile.goal, S.me.name, S.body.length]`), [72.5, 'bulk', 'Minh', 1], 'lưu hồ sơ');
+  },
+  'Hồ sơ: sửa, kiểm tra số, món không ăn được, hoàn tác xóa': () => {
+    fresh(); ev(`A.meEdit(); $('#meName').value = 'An'; $('#meBirth').value = '2000-01-02'; $('#meW').value = '500'; A.meSave()`);
+    ok(ev(`S.me?.name !== 'An'`), 'cân nặng sai thì không lưu');
+    ev(`$('#meW').value = '70'; A.meSave()`); eq(ev(`[S.me.name, S.profile.weight, S.profile.birth]`), ['An', 70, '2000-01-02'], 'đã lưu');
+    ev(`setMe({ noEat: ['sữa', 'Cá'] })`); ok(ev(`!!noEatHit('Sữa tươi không đường') && !!noEatHit('Cá hồi') && !noEatHit('Cà chua') && !noEatHit('Cam')`), 'nhận đúng món');
+    ok(ev(`MENUS.every(m => planMenu(m, targets(S.profile), S.profile.goal).every(([, it]) => it.length && it.every(([f]) => !noEatHit(f))))`), 'thực đơn không còn món phải tránh');
+    ev(`S.workouts = [${workout('u', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]; save(); A.deleteWorkout({ id: 'u' })`); eq(ev(`S.workouts.length`), 0, 'đã xóa');
+    ev(`A.undo()`); eq(ev(`S.workouts.length`), 1, 'hoàn tác');
+    ev(`A.weighOpen({}); A.weighStep({ v: '1' }); A.weighSave()`); eq(ev(`S.profile.weight`), 70.1, 'cân nhanh');
+    ok(ev(`findHtml('ma vach')`).includes('scanOpen') && ev(`findHtml('day nguc')`).includes('showEx'), 'tìm chức năng và bài tập');
+    ok(ev(`FIND.every(([, , a]) => A[/data-act="(\\w+)"/.exec(a)[1]])`), 'mọi kết quả tìm đều bấm được');
+  },
   'App khởi động, mọi trang render không lỗi': () => {
     fresh();
     for (const t of ['workout', 'recovery', 'nutrition', 'library', 'more', 'body', 'history', 'progress', 'settings', 'profile'])

@@ -48,4 +48,21 @@
   }
   document.addEventListener('pointerdown', e => { const svg = e.target.closest?.('svg.chart'); if (svg?.dataset.pts) { try { svg.setPointerCapture(e.pointerId); } catch (er) { /* pointer already gone */ } scrub(e); } });
   document.addEventListener('pointermove', e => { const svg = e.target.closest?.('svg.chart'); if (svg?.dataset.pts && (e.pointerType === 'mouse' || svg.hasPointerCapture?.(e.pointerId))) scrub(e); });
+
+  // Pull a sheet down to close it; swipe from the left edge to go back
+  const panel = document.getElementById('sheetPanel'), keep = 'canvas,svg,input,select,textarea,.slider-box,[data-nodrag]';
+  let y0 = null, x0 = 0, dy = 0, on = false;
+  panel.addEventListener('touchstart', e => { y0 = e.touches.length === 1 && panel.scrollTop <= 0 && !e.target.closest(keep) ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; dy = 0; on = false; }, { passive: true });
+  panel.addEventListener('touchmove', e => {
+    if (y0 == null) return; dy = e.touches[0].clientY - y0;
+    if (!on) { if (dy < -4 || Math.abs(e.touches[0].clientX - x0) > Math.abs(dy)) { y0 = null; return; } if (dy < 8) return; on = true; panel.style.animation = 'none'; panel.style.transition = 'none'; }
+    if (e.cancelable) e.preventDefault(); panel.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  }, { passive: false });
+  const drop = () => { if (!on) return; on = false; y0 = null; const shut = dy > 110;
+    panel.style.transition = 'transform .2s ease'; panel.style.transform = shut ? 'translateY(100%)' : '';
+    setTimeout(() => { if (shut) closeSheet(); panel.style.transition = panel.style.transform = panel.style.animation = ''; }, 200); };
+  panel.addEventListener('touchend', drop); panel.addEventListener('touchcancel', () => { dy = 0; drop(); });
+  let edge = null;
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; edge = e.touches.length === 1 && t.clientX < 26 && document.getElementById('sheet').hidden ? [t.clientX, t.clientY] : null; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!edge) return; const t = e.changedTouches[0], b = document.querySelector('#hdr .back'); if (b && t.clientX - edge[0] > 70 && Math.abs(t.clientY - edge[1]) < 60) b.click(); edge = null; }, { passive: true });
 })();

@@ -59,7 +59,7 @@ const cnt = (v, dec = 0) => `<b class="yr-n" data-to="${v}" data-dec="${dec}">0<
 function wrapSlides(st) {
   const fav = st.favs[0], img = fav && exImg(fav[0], 1), mo = `tháng ${st.month + 1}`, hr = HOUR_VI[st.hour];
   const maxM = Math.max(1, ...st.byMonth), sl = [];
-  sl.push(['#3d82ff', `<small>Gym Log Wrapped</small><div class="yr-year">${st.y}</div><p>Một năm ở phòng tập, nhìn lại bằng số liệu của chính bạn.</p><em>Chạm bên phải để xem tiếp</em>`]);
+  sl.push(['#3d82ff', `<small>Gym Log Wrapped</small><div class="yr-year">${st.y}</div><em>Chạm bên phải để xem tiếp</em>`]);
   sl.push(['#38bdf8', `<small>Năm nay bạn đã tập</small>${cnt(st.n)}<h3>buổi</h3><p>Tổng cộng <b>${fmtNum(st.hours)} giờ</b> trong <b>${st.days} ngày</b> khác nhau.</p>
     <div class="yr-months">${st.byMonth.map((v, i) => `<i style="--h:${Math.round(v / maxM * 100)}%" class="${i === st.month ? 'on' : ''}"><span>${i + 1}</span></i>`).join('')}</div>
     <p class="yr-sm">Chăm nhất vào <b>${mo}</b> với ${st.monthN} buổi.</p>`]);

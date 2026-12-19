@@ -117,8 +117,10 @@ const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)
 /* ---------- screen ---------- */
 let recMode = 'set', recSide = 'front', recSel = null, recAll = false;
 const subNum = n => fmtNum(Math.round(n * 10) / 10);
-const subSetCol = (n, min) => n >= min ? '#3d82ff' : n > 0 ? '#8a6a2c' : '#f2b544';
-const subRecCol = p => p >= 85 ? '#3d82ff' : p >= 50 ? '#294f94' : '#ff5c5c';
+// One rule for both views: red = bad, yellow = halfway, blue = good
+const REC_COL = ['#ff4d4f', '#ffc53d', '#3d82ff'];
+const subSetLv = (n, min) => n >= min ? 2 : n > 0 ? 1 : 0, subRecLv = p => p >= 85 ? 2 : p >= 50 ? 1 : 0;
+const subSetCol = (n, min) => REC_COL[subSetLv(n, min)], subRecCol = p => REC_COL[subRecLv(p)];
 const subMir = d => `<path d="${d}"/><path d="${d}" transform="matrix(-1 0 0 1 200 0)"/>`;
 function subBody(col, sel) {
   return `<svg viewBox="10 0 180 396" class="rc-svg"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#08090b" stroke-width=".9" stroke-linejoin="round">${Object.entries(recSide === 'front' ? SUB_FRONT : SUB_BACK)
@@ -130,22 +132,22 @@ function recHeader() {
   return dialHead('Phục hồi', `<div class="dh-nav"><button data-act="setsNav" data-v="-1" ${ws > first ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button><span>${now ? 'Tuần này' : 'Tuần ' + new Date(ws).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span><button data-act="setsNav" data-v="1" ${now ? 'disabled' : ''} aria-label="Tuần sau">${ic('chev')}</button></div>`);
 }
 const recSeg = (act, v, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
-const recLegend = items => `<div class="rc-lg">${items.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`;
-function recNeedRow(k, gap) {
+// the colour key doubles as the count of muscles in each state
+const recLegend = (names, lv) => `<div class="rc-lg">${names.map((l, i) => `<span><b style="color:${REC_COL[i]}">${SUB_KEYS.filter(k => lv(k) === i).length}</b><i style="background:${REC_COL[i]}"></i>${l}</span>`).join('')}</div>`;
+function recNeedRow(k, gap, col) {
   const n = subExs(k)[0];
-  return `<div class="rc-r"><button class="grow" data-act="subPick" data-k="${k}" data-up="1">${SUBS[k][1]}<small>${n ? esc(exTitle(n)) : 'Nghỉ vì đang đau'}</small></button><span>thiếu ${subNum(gap)} hiệp</span>
-    ${n ? `<button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button>` : ''}</div>`;
+  return `<div class="rc-r"><button class="grow" data-act="subPick" data-k="${k}" data-up="1">${SUBS[k][1]}<small>${n ? esc(exTitle(n)) : 'Đang đau'}</small></button><span style="color:${col}">${subNum(gap)} hiệp</span>
+    ${n ? `<button class="rc-add ico" data-act="subAdd" data-k="${k}" data-name="${esc(n)}" aria-label="Thêm ${esc(exTitle(n))}">${ic('plus')}</button>` : ''}</div>`;
 }
 function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
-  return `<h2 class="rc-t">Tất cả theo nhóm</h2>${SUB_GROUPS.map(([g, ks]) => `<div class="rc-g"><b>${g}</b><div>${ks.map(k => { const [p, c, t] = cell(k);
-    return `<button data-act="subPick" data-k="${k}" data-up="1"><i><u style="width:${p}%;background:${c}"></u></i><span>${SUBS[k][0]}</span><em>${t}</em></button>`; }).join('')}</div></div>`).join('')}
-    <p class="rc-note">Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác của bài. Bài tập trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.</p>`;
+  return foldCard('subs', 'Cả 32 cơ', '', SUB_GROUPS.map(([g, ks]) => `<div class="rc-g"><b>${g}</b><div>${ks.map(k => { const [p, c, t] = cell(k);
+    return `<button data-act="subPick" data-k="${k}" data-up="1"><i><u style="width:${p}%;background:${c}"></u></i><span>${SUBS[k][0]}</span><em>${t}</em></button>`; }).join('')}</div></div>`).join(''), 'bare');
 }
-function recFrame(title, sub, tipKey, fig, legend, sel, info, num) {
-  return `<section class="rc"><h1>${title}</h1><p>${sub} ${tip(tipKey)}</p>
+function recFrame(title, tipKey, fig, legend, sel, info, num) {
+  return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
     <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}${recSeg('recSide', recSide, [['front', 'Trước'], ['back', 'Sau']])}</div>
-    <div class="rc-fig">${fig}</div>${recLegend(legend)}
-    <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b><small>${info}</small></span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
+    <div class="rc-fig">${fig}</div>${legend}
+    <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
 const viewRecovery = () => (recMode === 'set' ? viewRecSets() : viewRecReady()) + painCard();
 function viewRecSets() {
@@ -153,14 +155,13 @@ function viewRecSets() {
   const share = k => (cur[k].n + ahead[k]) / min(k), gap = k => min(k) - cur[k].n - ahead[k];
   const short = SUB_KEYS.filter(k => cur[k].n < min(k)), need = short.filter(k => gap(k) > 0).sort((a, b) => share(a) - share(b)); // need: still short once the whole week is done
   const sel = recSel || recFirst(need, short), from = Object.keys(cur[sel].from), big = weekSets(ws), over = Object.keys(SET_TARGET).filter(m => big[m].n > SET_TARGET[m][1]);
-  const plan = short.length && Object.values(ahead).some(Boolean) ? (need.length ? `, hết lịch còn thiếu ${need.length}` : ', hết lịch là đủ') : '';
-  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? `${isNow ? 'Tuần này' : 'Tuần đó'} chưa tập` : short.length ? `${isNow ? 'Tuần này' : 'Tuần đó'} thiếu <em>${short.length} cơ</em>` : 'Đủ cả 32 cơ', `Đủ ${32 - short.length} trên 32 cơ nhỏ${plan}`, 'sets',
-      subBody(k => subSetCol(cur[k].n, min(k)), sel), [['#f2b544', 'Chưa tập'], ['#8a6a2c', 'Còn thiếu'], ['#3d82ff', 'Đủ']], sel,
-      from.length ? 'Từ ' + esc(from.slice(0, 3).map(exTitle).join(', ')) : 'Chưa có bài nào trong tuần', `${subNum(cur[sel].n)}<small> / ${min(sel)} hiệp</small>`)}
-    ${isNow && need.length ? `<h2 class="rc-t">Nên bổ sung</h2>${(recAll ? need : need.slice(0, 6)).map(k => recNeedRow(k, gap(k))).join('')}
-      ${need.length > 6 ? `<button class="btn ghost big mt" data-act="recMore">${recAll ? 'Thu gọn' : `Xem cả ${need.length} cơ`}</button>` : ''}` : ''}
+  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? `${isNow ? 'Tuần này' : 'Tuần đó'} chưa tập` : short.length ? `${isNow ? 'Tuần này' : 'Tuần đó'} thiếu <em>${short.length} cơ</em>` : 'Đủ cả 32 cơ', 'sets',
+      subBody(k => subSetCol(cur[k].n, min(k)), sel), recLegend(['Chưa tập', 'Còn thiếu', 'Đủ'], k => subSetLv(cur[k].n, min(k))), sel,
+      esc(from.slice(0, 2).map(exTitle).join(', ')), `<b style="color:${subSetCol(cur[sel].n, min(sel))}">${subNum(cur[sel].n)}</b><small> / ${min(sel)} hiệp</small>`)}
+    ${isNow && need.length ? `<h2 class="rc-t">Còn thiếu</h2>${(recAll ? need : need.slice(0, 3)).map(k => recNeedRow(k, gap(k), subSetCol(cur[k].n, min(k)))).join('')}
+      ${need.length > 3 ? `<button class="btn ghost big mt" data-act="recMore">${recAll ? 'Thu gọn' : `Xem cả ${need.length}`}</button>` : ''}` : ''}
     ${over.length ? `<div class="kv"><div><span>Tập quá nhiều</span><b>${over.slice(0, 3).map(m => `${MUSCLES[m]} ${subNum(big[m].n)}/${SET_TARGET[m][1]}`).join(', ')}</b></div></div>` : ''}
-    ${recGroups(k => [Math.min(100, cur[k].n / min(k) * 100), cur[k].n >= min(k) ? '#3d82ff' : '#f2b544', `${subNum(cur[k].n)}/${min(k)}`])}`;
+    ${recGroups(k => [Math.min(100, cur[k].n / min(k) * 100), subSetCol(cur[k].n, min(k)), `${subNum(cur[k].n)}/${min(k)}`])}`;
 }
 // what to show before a muscle is tapped: the first listed one that is visible on this side of the body
 const recFirst = (...lists) => { const side = recSide === 'front' ? SUB_FRONT : SUB_BACK; return lists.flat().find(k => k in side) || Object.keys(side)[1]; };
@@ -168,11 +169,11 @@ const REC_SPLIT = [['ngực, vai', ['chest', 'frontDelt', 'triceps']], ['lưng',
 function viewRecReady() {
   const rec = subRecovery(), big = recovery(), sl = lastNight(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
   const sel = recSel || recFirst(tired), r = rec[sel], go = REC_SPLIT.filter(([, ms]) => ms.every(m => big[m].pct >= 85)).map(([n]) => n);
-  return `${recFrame(tired.length ? `<em>${tired.length} cơ</em> cần nghỉ thêm` : 'Sẵn sàng tập', `${SUB_KEYS.filter(k => rec[k].pct >= 85).length} trên 32 cơ nhỏ đã hồi phục`, 'rec',
-      subBody(k => subRecCol(rec[k].pct), sel), [['#ff5c5c', 'Cần nghỉ'], ['#294f94', 'Đang hồi'], ['#3d82ff', 'Sẵn sàng']], sel,
-      r.lastH == null ? 'Chưa tập lần nào' : `${r.hoursLeft ? `Còn khoảng ${r.hoursLeft} giờ` : 'Sẵn sàng tập'}, ${r.lastH < 1 ? 'vừa tập' : 'tập ' + agoText(r.lastH)}`, `${r.pct}<small>%</small>`)}
+  return `${recFrame(tired.length ? `<em>${tired.length} cơ</em> cần nghỉ` : 'Sẵn sàng tập', 'rec',
+      subBody(k => subRecCol(rec[k].pct), sel), recLegend(['Cần nghỉ', 'Đang hồi', 'Sẵn sàng'], k => subRecLv(rec[k].pct)), sel,
+      r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : '', `<b style="color:${subRecCol(r.pct)}">${r.pct}</b><small>%</small>`)}
     <div class="kv"><div><span>Nên tập</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
-      ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}<button data-act="open3D"><span>Xem bản đồ 3D</span>${ic('chev')}</button></div>
+      ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}<button data-act="open3D"><span>Bản đồ 3D</span>${ic('chev')}</button></div>
     <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
     ${recGroups(k => [rec[k].pct, subRecCol(rec[k].pct), rec[k].pct + '%'])}`;
 }
@@ -210,7 +211,7 @@ function subAdd(k, name) {
   const left = Object.values(schedState()?.plan || {}).map(r => r.id), rs = [...S.routines].sort((a, b) => left.includes(b.id) - left.includes(a.id) || (a.day || 9) - (b.day || 9));
   const info = r => [r.day && !/^(Thứ|Chủ)/.test(r.name) ? (r.day === 7 ? 'Chủ nhật' : 'Thứ ' + (r.day + 1)) : '', (ex => ex ? `đang có ${ex.sets} hiệp` : `${r.exercises.length} bài`)(r.exercises.find(e => e.name === name)), r.day && !left.includes(r.id) ? 'tính từ tuần sau' : ''].filter(Boolean).join(', ');
   openSheet(`<div class="sheet-h"><h3>Thêm vào buổi nào?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <p class="muted">${n} hiệp ${esc(exTitle(name))}. ${rs.length ? 'Bài được lưu vào buổi bạn chọn, các tuần sau cũng có.' : ''}</p>
+    <p class="muted">${n} hiệp ${esc(exTitle(name))}</p>
     ${rs.map(r => `<div class="rc-r"><button class="grow" data-act="subAddTo" data-id="${r.id}" data-name="${esc(name)}" data-n="${n}">${esc(r.name)}<small>${info(r)}</small></button>${ic('plus')}</div>`).join('')}
     <button class="btn big mt" data-act="subStart" data-name="${esc(name)}" data-n="${n}">Tập riêng bài này ngay</button>`);
 }

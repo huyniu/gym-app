@@ -21,7 +21,7 @@ function coachContext() {
   const rec = recovery(), pj = tetProjection(), cw = cycleNow();
   return {
     today: dayKey(), goalDate: goalDeadline().date, goalLabel: goalDeadline().label,
-    profile: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0], kcalTarget: t.kcal, proteinTarget: t.protein } : null,
+    profile: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0], kcalTarget: t.kcal, proteinTarget: t.protein } : null, about: { name: meName() || undefined, ...meFacts() },
     workoutsPerWeekLast8: perWeek, plannedPerWeek: schedSeq().length,
     lifts: Object.fromEntries(Object.entries(lifts).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([n, v]) => [n, v.slice(-8)])),
     lastWorkouts: S.workouts.slice(0, 5).map(w => ({ day: dayKey(w.startedAt), name: w.name, minutes: Math.round((w.endedAt - w.startedAt) / 6e4),
@@ -39,7 +39,7 @@ function openCoach() {
   const msgs = S.chat || [];
   openSheet(`<div class="sheet-h"><h3>HLV AI</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="chat" id="chatBox">${msgs.length ? msgs.map(m => `<div class="msg ${m.r}">${nl2br(m.x)}</div>`).join('')
-      : '<div class="muted small" style="margin-bottom:8px">Hỏi bất cứ điều gì về tập luyện, ăn uống, ngủ. HLV đọc nhật ký của bạn (8 tuần tập, 7 ngày ăn và ngủ, cân nặng) để trả lời bằng số liệu thật.</div>'}</div>
+      : '<div class="muted small" style="margin-bottom:8px">Hỏi về tập, ăn, ngủ. HLV đọc nhật ký của bạn để trả lời.</div>'}</div>
     <div class="chips wrap" style="margin:8px 0">${COACH_Q.map((q, i) => `<button class="chip" data-act="coachAsk" data-i="${i}">${esc(q)}</button>`).join('')}</div>
     <div class="chat-in"><textarea id="chatQ" rows="2" placeholder="Hỏi HLV…"></textarea><button class="btn primary" data-act="coachSend" aria-label="Gửi">${ic('up')}</button></div>
     ${msgs.length ? '<button class="text-btn" data-act="coachClear">Xóa cuộc trò chuyện</button>' : ''}`);
@@ -98,8 +98,8 @@ async function ideaRun() {
     const r = await askAI({
       system: 'Bạn là đầu bếp kiêm chuyên gia dinh dưỡng cho người tập gym, viết tiếng Việt. Gợi ý đúng 3 món nấu được từ nguyên liệu người dùng có (ảnh tủ lạnh và/hoặc danh sách), ưu tiên món Việt quen thuộc, ' +
         'được thêm gia vị cơ bản (muối, nước mắm, dầu, hành tỏi). Mỗi món là 1 phần ăn cho 1 người, gần với phần calo và đạm còn lại trong ngày (remaining) nếu có, ưu tiên nhiều đạm. ' +
-        'ingredients: gam sống từng thứ; kcal, p, c, f là của cả phần ăn, tính thực tế. steps: 3–5 bước ngắn. why: 1 câu vì sao hợp mục tiêu. Không dùng nguyên liệu người dùng không có, trừ gia vị cơ bản.',
-      content: [...(ideas.img ? [{ image: ideas.img }] : []), { text: JSON.stringify({ have: ideas.q || '(xem ảnh)', remaining: l, goal: p ? GOALS[p.goal][0] : null }) }],
+        'ingredients: gam sống từng thứ; kcal, p, c, f là của cả phần ăn, tính thực tế. steps: 3–5 bước ngắn. why: 1 câu vì sao hợp mục tiêu. Không dùng nguyên liệu người dùng không có, trừ gia vị cơ bản. Tuyệt đối không dùng thứ trong mustNotEat.',
+      content: [...(ideas.img ? [{ image: ideas.img }] : []), { text: JSON.stringify({ have: ideas.q || '(xem ảnh)', remaining: l, goal: p ? GOALS[p.goal][0] : null, mustNotEat: me().noEat }) }],
       schema: IDEA_SCHEMA, think: 'LOW', maxTokens: 4000, media: 'MEDIA_RESOLUTION_MEDIUM',
     });
     ideas.res = r; if ($('#ideaBox')) $('#ideaBox').innerHTML = ideasHtml(r);
@@ -127,7 +127,7 @@ function openMealPlan() {
   if (!p) { toast('Nhập thông tin ở tab Thực đơn trước'); return; }
   const t = targets(p);
   const head = `<div class="sheet-h"><h3>Thực đơn tuần AI</h3><button class="link" data-act="closeSheet">Đóng</button></div>`;
-  const form = `<div class="muted small" style="margin-bottom:8px">Theo mục tiêu ${fmtNum(t.kcal)} kcal, ${t.protein} g đạm mỗi ngày.</div>
+  const form = `<div class="muted small" style="margin-bottom:8px">${fmtNum(t.kcal)} kcal, ${t.protein} g đạm mỗi ngày</div>
     <div class="seg">${PLAN_STYLES.map(([k, l]) => `<button class="${mpDraft.style === k ? 'on' : ''}" data-act="mpStyle" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="seg mt">${[3, 4, 5].map(n => `<button class="${mpDraft.meals === n ? 'on' : ''}" data-act="mpMeals" data-v="${n}">${n} bữa/ngày</button>`).join('')}</div>
     <button class="btn primary big mt" data-act="mpRun" ${mpDraft.busy ? 'disabled' : ''}>${ic('bolt')} ${mp ? 'Soạn lại thực đơn tuần' : 'Soạn thực đơn tuần'}</button>`;
@@ -154,8 +154,8 @@ async function mpRun() {
       system: 'Bạn là chuyên gia dinh dưỡng cho người tập gym ở Việt Nam, viết tiếng Việt. Soạn thực đơn 7 ngày (day: "Thứ 2" … "Chủ nhật"), mỗi ngày đúng số bữa mealsPerDay (meal: Sáng, Trưa, Chiều, Tối, Phụ). ' +
         'Tổng mỗi ngày sát kcal (±5%) và đủ protein mục tiêu. Dùng món Việt dễ mua, ưu tiên món người này hay ăn (likedFoods), đa dạng, không lặp một món chính quá 2 lần/tuần. ' +
         'items: gam từng thực phẩm (sống hoặc đã nấu, ghi rõ trong tên nếu cần). grocery: gộp cả tuần theo nguyên liệu, qty dạng "1,2 kg", "14 quả", "2 bó". note: 1 câu mẹo chuẩn bị (nấu sẵn, chia hộp). ' +
-        'style: viet = cơm nhà; quick = ít nấu, món nhanh; cheap = rẻ, nguyên liệu bình dân.',
-      content: [{ text: JSON.stringify({ kcal: t.kcal, protein: t.protein, goal: GOALS[p.goal][0], mealsPerDay: mpDraft.meals, style: mpDraft.style, likedFoods: liked }) }],
+        'Tuyệt đối không dùng thứ trong mustNotEat. style: viet = cơm nhà; quick = ít nấu, món nhanh; cheap = rẻ, nguyên liệu bình dân.',
+      content: [{ text: JSON.stringify({ kcal: t.kcal, protein: t.protein, goal: GOALS[p.goal][0], mealsPerDay: mpDraft.meals, style: mpDraft.style, likedFoods: liked, mustNotEat: me().noEat }) }],
       schema: MEALPLAN_SCHEMA, think: 'LOW', maxTokens: 12000,
     });
     if (!r.days?.length) throw new Error('AI chưa trả về thực đơn, thử lại nhé');
@@ -210,9 +210,9 @@ function forecastSvg(w) {
 }
 function forecastCard() {
   const f = forecast(); if (!f || (!f.weight && !f.lifts.length)) return '';
-  return `<div class="card fc"><div class="row gap"><div class="grow"><div class="title">Dự báo đến ${esc(f.label)}</div><div class="muted small">Còn ${f.days} ngày · nếu giữ nhịp hiện tại</div></div>${ic('chart')}</div>
+  return `<div class="card fc"><div class="row gap"><div class="grow"><div class="title">Dự báo đến ${esc(f.label)}</div><div class="muted small">Còn ${f.days} ngày</div></div>${ic('chart')}</div>
     ${f.weight ? `<div class="fc-big"><b>${fmtNum(f.weight.at)}</b><span>± ${fmtNum(f.weight.pm)} kg</span></div>
-      <div class="muted small">Hiện ~${fmtNum(f.weight.now)} kg, ${f.weight.perWeek > 0 ? '+' : ''}${fmtNum(f.weight.perWeek)} kg/tuần. Vùng mờ là khoảng 80% khả năng.</div>${forecastSvg(f.weight)}`
+      <div class="muted small">Hiện ~${fmtNum(f.weight.now)} kg, ${f.weight.perWeek > 0 ? '+' : ''}${fmtNum(f.weight.perWeek)} kg/tuần</div>${forecastSvg(f.weight)}`
       : '<div class="muted small mt">Cân ít nhất 4 lần trong 10 ngày để có dự báo cân nặng.</div>'}
     ${f.lifts.length ? `<h4 style="margin:12px 0 4px">Sức mạnh (1RM ước tính)</h4>${f.lifts.map(l => `<div class="fc-l"><span class="grow">${esc(exTitle(l.n))}</span><span class="muted">${l.now}</span><b>→ ${l.at} kg</b><em>± ${l.pm}</em></div>`).join('')}` : ''}
   </div>`;
@@ -228,7 +228,7 @@ function openHiit() {
     <div class="chips wrap" style="margin-bottom:10px">${HIIT_PRESETS.map(([n, w, r, k], i) => `<button class="chip${c.work === w && c.rest === r && c.rounds === k ? ' on' : ''}" data-act="hiitPreset" data-i="${i}">${n} · ${k} hiệp</button>`).join('')}</div>
     ${[['work', 'Tập', 's', 5], ['rest', 'Nghỉ', 's', 5], ['rounds', 'Số hiệp', '', 1]].map(([k, l, u, st]) => `<div class="hi-row"><span class="grow">${l}</span>
       <button class="btn" data-act="hiitStep" data-k="${k}" data-d="-${st}">${ic('minus')}</button><b>${c[k]}${u}</b><button class="btn" data-act="hiitStep" data-k="${k}" data-d="${st}">${ic('plus')}</button></div>`).join('')}
-    <div class="muted small mt">Tổng ${Math.floor(tot / 60)} phút ${tot % 60} giây, có 10 giây chuẩn bị. Có tiếng bíp và giọng đọc; màn hình luôn sáng.</div>
+    <div class="muted small mt">Tổng ${Math.floor(tot / 60)} phút ${tot % 60} giây</div>
     <button class="btn primary big mt" data-act="hiitStart">${ic('play')} Bắt đầu</button>`);
 }
 function hiitStep(k, d) { const c = { ...hiitCfg() }, lim = { work: [5, 300], rest: [0, 300], rounds: [1, 50] }[k]; c[k] = Math.max(lim[0], Math.min(lim[1], c[k] + d)); S.settings.hiit = c; save(); openHiit(); }
@@ -316,7 +316,7 @@ function openStretch(ms) {
   const list = stretchesFor(ms), tot = list.reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0);
   stDraft = list;
   openSheet(`<div class="sheet-h"><h3>Giãn cơ ${Math.round(tot / 60)} phút</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:8px">${ms.length ? `Cho các cơ vừa tập: ${ms.slice(0, 6).map(m => MUSCLES[m].toLowerCase()).join(', ')}.` : 'Bài giãn toàn thân.'} Giãn nhẹ đến khi thấy căng, không đau, thở đều.</div>
+    <div class="muted small" style="margin-bottom:8px">Giãn đến khi thấy căng, không đau</div>
     ${list.map((s, i) => `<div class="st-i"><b>${i + 1}</b><div class="grow"><div>${s[0]}</div><div class="muted small">${s[2]} giây${s[3] ? ' mỗi bên' : ''} · ${s[1].map(m => MUSCLES[m]).join(', ')}</div></div></div>`).join('')}
     <button class="btn primary big mt" data-act="stretchGo">${ic('play')} Bắt đầu</button>`);
 }

@@ -88,12 +88,12 @@ function goalStatus(g) {
 }
 function goalsCard() {
   const gs = S.goals || [], gd = goalDeadline();
-  return `<div class="section-h"><h2>Mục tiêu tới ${esc(gd.label)}</h2><button class="link" data-act="goalAdd">${ic('plus')} Thêm</button></div>
+  return `<div class="section-h"><h2>Mục tiêu tới ${esc(gd.label)}</h2>${gs.length ? `<button class="link" data-act="goalAdd">${ic('plus')} Thêm</button>` : ''}</div>
     ${gs.length ? `<div class="card">${gs.map(g => { const s = goalStatus(g), [lbl, u] = GOAL_KIND[g.kind];
       return `<div class="goal"><div class="row"><b class="grow">${g.kind === 'lift' ? esc(exTitle(g.ex)) : lbl}: ${fmtNum(g.target)} ${u}</b><button class="del" data-act="goalDel" data-id="${g.id}" aria-label="Xóa">${ic('x')}</button></div>
         <div class="bar thin"><i style="width:${s.pct}%;background:${s.done || s.ok ? 'var(--ok)' : 'var(--warn)'}"></i></div>
         <div class="small muted">Hiện tại ${s.cur != null ? fmtNum(Math.round(s.cur * 10) / 10) + ' ' + u : '—'} · bắt đầu ${fmtNum(g.start)} ${u}</div><div class="small" style="color:${s.done || s.ok ? 'var(--ok)' : 'var(--warn)'};margin-top:2px">${s.txt}</div></div>`; }).join('')}</div>`
-    : `<button class="next-meal" data-act="goalAdd">${ic('trophy')}<span class="grow"><b>Đặt mục tiêu</b><small>VD: Bench 80 kg, vòng bụng 78 cm, cân 66 kg</small></span>${ic('chev')}</button>`}`;
+    : `<button class="next-meal" data-act="goalAdd">${ic('trophy')}<span class="grow"><b>Đặt mục tiêu</b></span>${ic('chev')}</button>`}`;
 }
 let goalDraft = null;
 function openGoalAdd() {
@@ -207,30 +207,6 @@ function checkBadges(quiet) {
 let badgeTimer = null;
 const queueBadges = () => { clearTimeout(badgeTimer); badgeTimer = setTimeout(() => { try { checkBadges(); } catch (e) {} }, 1500); };
 
-function viewProfile() {
-  const c = bodyComp(), b3 = big3(), st = badgeStats(), got = S.badges || {}, n = BADGES.filter(b => got[b[0]]).length;
-  const delta = (v, unit, goodDown) => v == null || Math.abs(v) < .05 ? '' : `<em class="${(v < 0) === goodDown ? 'lime' : 'bad'}">${v > 0 ? '+' : ''}${fmtNum(Math.round(v * 10) / 10)}${unit} / 3 tuần</em>`;
-  return `${goalsCard()}<div class="card stats-card"><div class="stats" style="grid-template-columns:repeat(3,1fr)">
-      <div class="stat"><b>${c.w ? fmtNum(c.w) : '—'}<small>kg</small></b><span>Cân nặng</span>${delta(c.dW, ' kg', S.profile?.goal !== 'bulk')}</div>
-      <div class="stat"><b>${c.lean ? fmtNum(c.lean) : '—'}<small>kg</small></b><span>Khối nạc</span>${delta(c.dLean, ' kg', false)}</div>
-      <div class="stat"><b>${c.bf != null ? fmtNum(c.bf) : '—'}<small>%</small></b><span>Tỷ lệ mỡ</span>${delta(c.dBF, '%', true)}</div></div>
-    <div class="muted small mt row"><span class="grow">${c.nav ? `Thước dây <b>${fmtNum(c.nav.bf)}%</b>` : 'Chưa có vòng cổ'}${c.ai ? ` · AI từ ảnh <b>${esc(c.ai.txt)}</b>` : ''}</span>${tip('comp')}</div>
-</div>
-    <div class="section-h"><h2>Big 3 ${tip('big3')}</h2><span class="muted small">Tổng ${fmtNum(b3.total)} kg</span></div>
-    <div class="card">${b3.lifts.map(l => `<div class="b3"><div class="grow"><b>${l.n}</b><div class="muted small">${l.best ? `1RM ~${fmtNum(l.best)} kg · ${fmtNum(Math.round(l.r * 100) / 100)}× cân nặng` : 'Chưa tập bài này'}</div>
-        ${l.best && l.next != null ? `<div class="small" style="margin-top:2px">Thêm ${fmtNum(l.next)} kg để lên <b>${LEVELS[l.lv + 1]}</b></div>` : ''}</div>
-        <span class="lv lv${l.lv}">${l.best ? LEVELS[l.lv] : '—'}</span></div>`).join('')}
-</div>
-    <div class="section-h"><h2>Máy tính 1RM</h2></div>
-    <div class="card"><div class="form3" style="grid-template-columns:1fr 1fr">
-      <label>Mức tạ (kg)<input id="calcW" inputmode="decimal" placeholder="60"></label><label>Số rep<input id="calcR" inputmode="numeric" placeholder="8"></label></div>
-      <div id="calcOut" class="mt"><div class="muted small">Nhập mức tạ và số rep bạn làm được (1–30 rep).</div></div></div>
-    <div class="section-h"><h2>Huy hiệu</h2><span class="muted small">${n}/${BADGES.length}</span></div>
-    <div class="badges">${BADGES.map(([id, name, desc, k, goal]) => { const on = !!got[id], v = Math.min(goal, st[k] || 0);
-      return `<div class="badge-c${on ? ' on' : ''}"><span class="b-ic">${ic('trophy')}</span><b>${name}</b><small>${desc}</small>
-        ${on ? `<em>${new Date(got[id]).toLocaleDateString('vi-VN')}</em>` : `<div class="bar thin"><i style="width:${v / goal * 100}%"></i></div><em>${fmtNum(Math.round(v * 100) / 100)}/${fmtNum(goal)}</em>`}</div>`; }).join('')}</div>`;
-}
-
 function avgWeight(from, to) {
   const xs = bodyLog().filter(b => b.w && b.t >= from && b.t < to);
   return xs.length >= 3 ? xs.reduce((a, b) => a + b.w, 0) / xs.length : null;
@@ -277,47 +253,44 @@ function viewBody() {
   const log = bodyLog(), ws = log.filter(b => b.w), wa = log.filter(b => b.waist), bfs = bfSeries(), lastW = ws[ws.length - 1], lastWa = wa[wa.length - 1];
   const gd = goalDeadline(), tet = new Date(gd.date + 'T00:00'), left = Math.ceil((tet - new Date().setHours(0, 0, 0, 0)) / 864e5);
   const change = (xs, k, unit) => xs.length >= 2 ? `<em class="${xs[xs.length - 1][k] <= xs[0][k] ? 'lime' : ''}">${fmtSigned(xs[xs.length - 1][k] - xs[0][k])} ${unit} từ ${new Date(xs[0].t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</em>` : '';
-  const tr = weightTrend(), photoD = daysAgo(S.photoAt);
+  const photoD = daysAgo(S.photoAt);
   const wSlice = ws.slice(-60);
   const wAvg = wSlice.map((_, idx) => { const sub = wSlice.slice(Math.max(0, idx - 6), idx + 1); return sub.reduce((a, b) => a + b.w, 0) / sub.length; });
   return `
-    <div class="hero" style="padding:16px 18px">${ic('flame', 'hero-wm')}
-      <div class="hero-top"><span class="hero-tag"><i></i>Mục tiêu đến ${esc(gd.label)}</span><span class="hero-tag2">${tet.toLocaleDateString('vi-VN')}</span></div>
-      <h3 style="margin:10px 0 4px">${left > 0 ? `Còn ${left} ngày` : `Đã đến ${esc(gd.label)}!`}</h3>
-      <p style="margin:0">${S.profile ? GOALS[S.profile.goal][0] : 'Tái cấu trúc cơ thể'} · ${Math.max(0, Math.ceil(left / 7))} tuần nữa</p></div>
+    <div class="bd-h"><h2>${left > 0 ? `Còn ${left} ngày` : `Đã đến ${esc(gd.label)}`}</h2><span>${left > 0 ? 'đến ' + esc(gd.label) : ''}</span></div>
     <div class="card stats-card"><div class="stats" style="grid-template-columns:1fr 1fr">
       <div class="stat"><b>${lastW ? fmtNum(lastW.w) : '—'}<small>kg</small></b><span>Cân nặng</span>${change(ws, 'w', 'kg')}</div>
       <div class="stat"><b>${lastWa ? fmtNum(lastWa.waist) : '—'}<small>cm</small></b><span>Vòng bụng</span>${change(wa, 'waist', 'cm')}</div>
-    </div>${tr ? `<div class="muted small" style="text-align:center;margin-top:8px">Trung bình 7 ngày: ${fmtNum(Math.round(tr.now * 10) / 10)} kg (${fmtSigned(tr.rate)} kg so với tuần trước)</div>` : ''}</div>
+    </div></div>
     <div class="card">
-      <div class="title row" style="margin-bottom:10px"><span class="grow">Ghi số đo</span>${tip('body')}</div>
-      <label style="margin:0 0 10px">Ngày ghi<input type="date" id="bDate" value="${dayKey()}" max="${dayKey()}"></label>
       <div class="form3" style="grid-template-columns:1fr 1fr">
         <label>Cân nặng (kg)<input id="bW" inputmode="decimal" placeholder="${lastW ? esc(fmtNum(lastW.w)) : '72'}"></label>
-        <label>Vòng bụng (cm)<input id="bWaist" inputmode="decimal" placeholder="${lastWa ? esc(fmtNum(lastWa.waist)) : 'không bắt buộc'}"></label>
-        <label>Vòng cổ (cm)<input id="bNeck" inputmode="decimal" placeholder="${(log.filter(b => b.neck).pop() || {}).neck ? esc(fmtNum(log.filter(b => b.neck).pop().neck)) : 'để tính % mỡ'}"></label>
+        <label>Vòng bụng (cm)<input id="bWaist" inputmode="decimal" placeholder="${lastWa ? esc(fmtNum(lastWa.waist)) : '80'}"></label></div>
+      ${foldCard('bmore', 'Thêm', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
+        <label>Ngày ghi<input type="date" id="bDate" value="${dayKey()}" max="${dayKey()}"></label>
+        <label>Vòng cổ (cm)<input id="bNeck" inputmode="decimal" placeholder="${(n => n ? esc(fmtNum(n)) : '38')((log.filter(b => b.neck).pop() || {}).neck)}"></label>
         ${S.profile?.sex === 'f' ? `<label>Vòng hông (cm)<input id="bHip" inputmode="decimal" placeholder="${(log.filter(b => b.hip).pop() || {}).hip ? esc(fmtNum(log.filter(b => b.hip).pop().hip)) : 'chỗ to nhất'}"></label>` : ''}
-      </div>
+      </div>${tip('body')}`, 'in')}
       <button class="btn primary big mt" data-act="saveBody">Lưu</button>
 
     </div>
-    ${adviceCard(true)}
+    ${adviceCard(false)}
     ${forecastCard()}
-    <button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>${(pj => pj ? `Dự đoán ${pj.label}: ${fmtNum(Math.round(pj.at * 10) / 10)} kg (${fmtSigned(Math.round(pj.perWeek * 100) / 100)} kg/tuần)` : `Tổng kết tuần + dự đoán cân nặng tới ${gd.label}`)(tetProjection())}</small></span>${ic('chev')}</button>
+    <button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>${(pj => pj ? `Dự đoán ${pj.label}: ${fmtNum(Math.round(pj.at * 10) / 10)} kg` : '')(tetProjection())}</small></span>${ic('chev')}</button>
     <div class="card">
-      <div class="row gap"><span class="qt-ic">${ic('camera')}</span><div class="grow"><div class="title row" style="font-size:15px"><span class="grow">Ảnh body mỗi tuần</span>${tip('photo')}</div>
+      <div class="row gap"><span class="qt-ic">${ic('camera')}</span><div class="grow"><div class="title row" style="font-size:15px"><span class="grow">Ảnh body</span>${tip('photo')}</div>
         ${(() => { const ks = Object.keys(S.bodyRev || {}).map(Number).sort((a, b) => b - a), r = ks.length ? S.bodyRev[ks[0]] : null, bp = bodyPending();
           return bp ? `<div class="small" style="color:var(--danger)">${bp === 'retake' ? 'AI yêu cầu chụp lại' : 'Chưa được AI chấm (bắt buộc)'}</div>` : r && !r.retake ? `<div class="small">AI chấm tuần ${new Date(ks[0]).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}: <b style="color:${VC[r.verdict]}">${r.score}/100 · ${esc(r.verdict)}</b></div>` : ''; })()}
-        <div class="muted small">${S.photoAt ? `Lần cuối ${photoD === 0 ? 'hôm nay' : photoD + ' ngày trước'}` : 'Chưa chụp lần nào'}${photoD == null || photoD >= 7 ? ' · <b style="color:var(--warn)">đến lúc chụp</b>' : ''}</div></div></div>
-      <button class="btn primary big mt" data-act="openVault">${ic('camera')} Mở kho ảnh body (có mật khẩu)</button>
+        <div class="muted small">${photoD == null || photoD >= 7 ? '<b style="color:var(--warn)">Đến lúc chụp</b>' : photoD === 0 ? 'Hôm nay' : photoD + ' ngày trước'}</div></div></div>
+      <button class="btn primary big mt" data-act="openVault">${ic('camera')} Mở kho ảnh</button>
 
     </div>
-    ${ws.length >= 2 ? `<div class="section-h"><h2>Cân nặng</h2><span class="muted small">${ws.length} lần cân</span></div><div class="card">${chart(wSlice.map(b => b.w), wSlice.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { avg: wAvg, unit: ' kg' })}</div>` : ''}
+    ${ws.length >= 2 ? `<div class="section-h"><h2>Cân nặng</h2></div><div class="card">${chart(wSlice.map(b => b.w), wSlice.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { avg: wAvg, unit: ' kg' })}</div>` : ''}
     ${wa.length >= 2 ? `<div class="section-h"><h2>Vòng bụng</h2></div><div class="card">${chart(wa.map(b => b.waist), wa.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { unit: ' cm' })}</div>` : ''}
     ${bfs.length >= 2 ? `<div class="section-h"><h2>Tỷ lệ mỡ (% Navy)</h2></div><div class="card">${chart(bfs.map(b => b.bf), bfs.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { unit: '%' })}</div>` : ''}
     ${sleepSection()}
     ${scoreChart()}
-    ${log.length ? `<div class="section-h"><h2>Lịch sử</h2><span class="muted small">${log.length} lần ghi</span></div><div class="card" style="padding:4px 14px">${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
+    ${log.length ? `<div class="section-h"><h2>Lịch sử</h2></div><div class="card" style="padding:4px 14px">${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
       <button class="grow" style="text-align:left" data-act="editBody" data-id="${b.id}">${new Date(b.t).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })}</button>
       <span>${b.w ? fmtNum(b.w) + ' kg' : ''}${b.w && b.waist ? ' · ' : ''}${b.waist ? fmtNum(b.waist) + ' cm' : ''}</span>
       <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}</div>` : ''}`;
@@ -358,14 +331,14 @@ const sleepInputs = (k, p) => { const v = sleepPrefill(k); return `<div class="s
 function openSleep(k) {
   const e = S.sleep?.[k];
   openSheet(`<div class="sheet-h"><h3>Giấc ngủ đêm trước</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:4px">Giờ lên giường và giờ thức dậy sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}.</div>
+    <div class="muted small" style="margin-bottom:4px">Sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}.</div>
     ${sleepInputs(k, 'sh')}
     ${e ? `<button class="text-btn" data-act="delSleep" data-k="${k}">Xóa lần ghi này</button>` : ''}`);
 }
 function openNap(k) {
   const today = k === dayKey(), list = napsOf(k), m = napMin(k), bad = napBad(k);
   openSheet(`<div class="sheet-h"><h3>Ngủ trưa</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:8px">${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))} · tối đa ${NAP_CAP} phút được cộng vào giờ ngủ. Tốt nhất 20–30 phút, trước 15 giờ.</div>
+    <div class="muted small" style="margin-bottom:8px">${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}, tốt nhất 20–30 phút</div>
     ${today ? `<div class="small" style="margin-bottom:6px">Vừa ngủ dậy:</div><div class="chips wrap">${[20, 30, 60, 90].map(v => `<button class="chip" data-act="napQuick" data-k="${k}" data-v="${v}">${v} phút</button>`).join('')}</div>
       <div class="small" style="margin:14px 0 0">Hoặc nhập giờ:</div>` : ''}
     <div class="sleep-in">
@@ -378,8 +351,8 @@ function openNap(k) {
 }
 function sleepWarn() {
   const e = shortSleep(); if (!e) return '';
-  return `<div class="card remind sleep-warn"><span class="qt-ic">${ic('moon')}</span><span class="grow"><b>Đêm qua chỉ ngủ ${fmtHM(sleepMin(e))}</b>
-    <small>Giữ mức tạ như buổi trước, đừng cố lên tạ hay ép PR. Thấy chóng mặt, tim đập bất thường thì dừng.${napMin(dayKey()) ? '' : ' Chiều nay chợp mắt 20–30 phút sẽ đỡ hơn.'}</small></span>
+  return `<div class="card remind sleep-warn"><span class="qt-ic">${ic('moon')}</span><span class="grow"><b>Đêm qua ngủ ${fmtHM(sleepMin(e))}</b>
+    <small>Giữ mức tạ cũ. Chóng mặt thì dừng.</small></span>
     ${napMin(dayKey()) ? '' : `<button class="btn" data-act="napLog" data-k="${dayKey()}">Ngủ trưa</button>`}</div>`;
 }
 function sleepSection() {
@@ -387,9 +360,9 @@ function sleepSection() {
   const g = sleepGoal(), days = []; for (let i = 13; i >= 0; i--) days.push(addDays(dayKey(), -i));
   const have = days.filter(k => S.sleep?.[k]), last7 = days.slice(-7).filter(k => S.sleep?.[k]);
   const avg = last7.length ? last7.reduce((a, k) => a + sleepMin(S.sleep[k]) + Math.min(napMin(k), NAP_CAP), 0) / last7.length : 0;
-  return `<div class="section-h"><h2>Giấc ngủ</h2><span class="muted small">${last7.length ? `TB 7 ngày ${fmtHM(avg)} · mục tiêu ${fmtNum(g.h)}h` : `Mục tiêu ${fmtNum(g.h)}h`}</span></div>
-    <div class="card">${have.length >= 2 ? sleepBars(days) : '<div class="muted small">Ghi giấc ngủ 2 đêm trở lên để xem biểu đồ.</div>'}
-      ${avg && avg < g.h * 60 - 30 ? `<div class="small mt" style="color:var(--warn)">Thiếu trung bình ${fmtHM(g.h * 60 - avg)} mỗi đêm. Ngủ thiếu làm phục hồi chậm và dễ đói hơn.</div>` : ''}
+  return `<div class="section-h"><h2>Giấc ngủ</h2><span class="muted small">${last7.length ? `${fmtHM(avg)} / ${fmtNum(g.h)}h` : `Mục tiêu ${fmtNum(g.h)}h`}</span></div>
+    <div class="card">${have.length >= 2 ? sleepBars(days) : '<div class="muted small">Cần 2 đêm để có biểu đồ</div>'}
+      ${avg && avg < g.h * 60 - 30 ? `<div class="small mt" style="color:var(--warn)">Thiếu trung bình ${fmtHM(g.h * 60 - avg)} mỗi đêm</div>` : ''}
       <div class="row gap mt"><button class="btn grow" data-act="sleepLog" data-k="${dayKey()}">${ic('moon')} ${lastNight() ? 'Sửa đêm qua' : 'Ghi đêm qua'}</button>
       <button class="btn grow" data-act="napLog" data-k="${dayKey()}">${ic('clock')} ${napMin(dayKey()) ? `Trưa ${napMin(dayKey())}p` : 'Ngủ trưa'}</button></div></div>`;
 }

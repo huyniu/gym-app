@@ -234,7 +234,7 @@ async function loadSocial() {
 }
 const agoVi = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 60 ? `${Math.max(1, m)} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`; };
 function socialHtml(s) {
-  if (!s.friends.length) return `<div class="muted small mt">Chưa có bạn nào. Gửi mã của bạn cho bạn tập, hoặc nhập mã của họ ở trên.</div>`;
+  if (!s.friends.length) return `<div class="muted small mt">Gửi mã của bạn, hoặc nhập mã của bạn tập</div>`;
   const tn = v => v >= 1000 ? fmtNum(Math.round(v / 100) / 10) + ' tấn' : fmtNum(v) + ' kg';
   return `<h4 style="margin:16px 0 6px">Bảng xếp hạng tuần này</h4>
     <div class="card cl-board">${s.board.map((r, i) => `<div class="cl-row${r.me ? ' me' : ''}"><b>${i + 1}</b><span class="grow">${esc(r.name)}${r.me ? ' (bạn)' : ''}</span><span class="muted small">${r.workouts} buổi</span><b>${r.sets} hiệp</b><span class="muted small">${tn(r.volume)}</span></div>`).join('')}</div>
@@ -283,7 +283,7 @@ const cloudAct = {
   },
 };
 function cloudCard() {
-  return `<button class="lib-item" data-act="cloud"><span class="ti-big">${ic('users')}</span><span class="grow"><b>${cloudOn() ? esc(cloud.user?.name || 'Tài khoản') : 'Tài khoản & bạn bè'}</b><small>${cloudOn() ? (cloud.err ? 'Lỗi đồng bộ, chạm để xem' : 'Đồng bộ, bạn bè, thông báo') : 'Đồng bộ nhiều máy · tập cùng bạn · thông báo'}</small></span><span class="chev">${ic('chev')}</span></button>`;
+  return `<button class="lib-item" data-act="cloud"><span class="ti-big">${ic('users')}</span><span class="grow">${cloudOn() ? esc(cloud.user?.name || 'Tài khoản') : 'Tài khoản và bạn bè'}${cloudOn() && cloud.err ? '<small class="muted" style="display:block">Lỗi đồng bộ</small>' : ''}</span><span class="chev">${ic('chev')}</span></button>`;
 }
 // Opened from a notification ("./#friends") or after signing in on load
 window.addEventListener('load', () => {

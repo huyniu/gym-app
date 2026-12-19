@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.1.3';
+const APP_VERSION = '2027.2.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -36,6 +36,7 @@ const ICONS = {
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
   cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
@@ -239,10 +240,19 @@ const recovery = now => recoveryOf(Object.keys(MUSCLES), bigParts, m => RECOVERY
 const recColor = p => p >= 85 ? '#22c55e' : p >= 50 ? '#eab308' : '#ef4444';
 
 let toastT;
-function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+let toastUndo = null;
+// undo: function that puts back what was just deleted; shows a button in the toast
+function toast(msg, ms = 2400, undo = null) { const t = $('#toast'); t.textContent = msg; toastUndo = undo; t.classList.toggle('act', !!undo);
+  if (undo) t.insertAdjacentHTML('beforeend', '<button data-act="undo">Hoàn tác</button>'); t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show', 'act'); toastUndo = null; }, undo ? 6000 : ms); }
+// take one record out of a list in S, with a way back. list() is read again on undo because a sync may replace it.
+function dropUndo(list, i, msg, after = () => {}) {
+  if (i < 0) return; const [x] = list().splice(i, 1), done = () => { after(); save(); render(); };
+  done(); toast(msg, 6000, () => { const l = list(); l.splice(Math.min(i, l.length), 0, x); done(); });
+}
 
 const TIPS = {
-  sets: ['Số set mỗi tuần', 'Mỗi set tính cho <b>cơ chính</b> 1 set, cho <b>cơ phụ</b> ½ set (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.'],
+  level: ['Cấp', 'Mỗi buổi tập được 100 điểm, mỗi kỷ lục 50 điểm, mỗi huy hiệu 100 điểm.'],
+  sets: ['Số set mỗi tuần', 'Mỗi set tính cho <b>cơ chính</b> 1 set, cho <b>cơ phụ</b> ½ set (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.<br><br>Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác: bài trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.'],
   rec: ['Bản đồ cơ', '% hồi phục là ước tính từ số set đã tập: cơ lớn hồi khoảng 72 giờ, cơ nhỏ khoảng 48 giờ. Không phải số đo thật, hãy nghe thêm cảm giác cơ thể.'],
   comp: ['Khối nạc và % mỡ', '% mỡ tính bằng thước dây theo công thức Hải quân Mỹ (chiều cao, vòng cổ, vòng bụng; nữ thêm vòng hông). AI cũng ước lượng % mỡ từ ảnh body hằng tuần để đối chiếu.<br><br>Khối nạc = cân nặng × (1 − % mỡ). Giảm cân mà khối nạc giữ nguyên là đang mất mỡ, không mất cơ.'],
   big3: ['Big 3', 'Mức sức mạnh = 1RM ước tính (từ các set đã tập) chia cho cân nặng, so với bảng chuẩn phổ biến: Mới tập → Cơ bản → Trung bình → Khá → Giỏi.'],
@@ -303,7 +313,7 @@ function chart(vals, labels, opts = {}) {
     <g class="ch-scrub" display="none"><line y1="${P - 6}" y2="${H - PB + 6}" stroke="rgba(255,255,255,.35)" stroke-width="1"/><circle r="6" fill="#fff" stroke="#3d82ff" stroke-width="3"/></g>
     <text x="${P}" y="${H - 4}" fill="#8e8e93" font-size="11">${esc(labels[0])}</text>
     ${vals.length > 1 ? `<text x="${W - P}" y="${H - 4}" fill="#8e8e93" font-size="11" text-anchor="end">${esc(labels[labels.length - 1])}</text>` : ''}
-  </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#64d2ff">--- TB 7 ngày</span> · ' : ''}Kéo ngón tay trên biểu đồ để xem từng ngày</div></div>`;
+  </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#64d2ff">--- TB 7 ngày</span>' : ''}</div></div>`;
 }
 
 const parseReps = s => { const m = String(s || '').match(/(\d+)\s*[–-]\s*(\d+)/) || String(s || '').match(/(\d+)/); return m ? [+m[1], +(m[2] || m[1])] : null; };

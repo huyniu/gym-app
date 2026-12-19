@@ -117,83 +117,41 @@ async function fillStorage() {
   try { const e = await navigator.storage?.estimate?.(); if (e?.usage) txt += ` · Tổng app (cả ảnh và bộ nhớ đệm): <b>${mb(e.usage)}</b>`; } catch (e) { /* not supported */ }
   if ($('#storeUse')) $('#storeUse').innerHTML = txt;
 }
+// A card folded down to one line: title and current value. It stays open across render().
+const foldOpen = new Set();
+document.addEventListener('toggle', e => { const k = e.target.dataset?.fold; if (k) foldOpen[e.target.open ? 'add' : 'delete'](k); }, true);
+const foldCard = (key, title, val, body, cls = '') => `<details class="fc2 ${cls}" data-fold="${key}"${foldOpen.has(key) ? ' open' : ''}><summary><span class="grow">${title}</span>${val ? `<em>${val}</em>` : ''}${ic('chev')}</summary><div class="fc2-b">${body}</div></details>`;
 function viewSettings() {
-  const opts = [60, 90, 120, 180];
-  return `
-    <div class="card">
-      <div class="title" style="margin-bottom:10px">Thời gian nghỉ & Thiết bị</div>
-      <div class="seg">${opts.map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>
-      <div class="muted small mt">Đồng hồ nghỉ tự chạy khi bạn tick ✓ một set.</div>
-      <div class="row gap mt">
-        <button class="btn grow" data-act="toggleSetting" data-k="sound">${S.settings.sound !== false ? '🔊 Bật tiếng bíp' : '🔇 Đã tắt tiếng'}</button>
-        <button class="btn" data-act="testBeep">Thử tiếng</button>
-      </div>
-      <div class="row gap mt">
-        <button class="btn grow" data-act="toggleSetting" data-k="countdownBeep">${S.settings.countdownBeep !== false ? '⏱️ Đếm 3-2-1: Bật' : '⏱️ Đếm 3-2-1: Tắt'}</button>
-        <button class="btn" data-act="plateCfg">${ic('barbell')} Bánh tạ</button>
-      </div>
-      <button class="btn big mt" data-act="toggleSetting" data-k="mediaSession">${S.settings.mediaSession ? '📱 Hiện bài trên màn khóa: Bật' : '📱 Hiện bài trên màn khóa: Tắt'}</button>
-    </div>
-    <div class="card">
-      <div class="title" style="margin-bottom:8px">${ic('flame')} Mục tiêu sự kiện</div>
-      <div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
-        <label>Tên sự kiện<input id="setGoalLabel" value="${esc(goalDeadline().label)}" placeholder="Tết"></label>
-        <label>Ngày đích<input type="date" id="setGoalDate" value="${esc(goalDeadline().date)}"></label>
-      </div>
-    </div>
-    <div class="card">
-      <div class="title row" style="margin-bottom:10px"><span class="grow">${ic('bolt')} AI</span>${tip('ai')}</div>
-      <div class="seg" style="margin-bottom:10px">${[['gemini', 'Gemini (miễn phí)'], ['claude', 'Claude']].map(([k, l]) => `<button class="${aiProv() === k ? 'on' : ''}" data-act="setAi" data-v="${k}">${l}</button>`).join('')}</div>
-      ${hasKey() ? `<div class="small" style="margin-bottom:8px">Đã lưu key ${AI[aiProv()].name} <b>…${esc(getKey().slice(-4))}</b></div>` : ''}
-      <input id="apiKey" type="password" placeholder="${hasKey() ? 'Dán key mới để thay' : AI[aiProv()].hint}" autocomplete="off" autocorrect="off" spellcheck="false">
-      <div class="row gap mt"><button class="btn grow" data-act="saveKey">Lưu key</button><button class="btn grow" data-act="testKey" ${hasKey() ? '' : 'disabled'}>Thử kết nối</button></div>
-      ${aiProv() === 'gemini' && hasKey() ? `<div class="small mt">Model: <b>${esc(gemModel())}</b>${lastAI ? ` · lần gần nhất ${(lastAI.ms / 1000).toFixed(1).replace('.', ',')} giây` : ''}</div>
-        <button class="btn big mt" data-act="aiSpeed">${ic('bolt')} Đo tốc độ và chọn model nhanh nhất</button>` : ''}
-      ${hasKey() ? '<button class="text-btn" data-act="clearKey">Xóa key</button>' : ''}
-    </div>
-    <div class="card">
-      <div class="title row" style="margin-bottom:10px"><span class="grow">${ic('moon')} Mục tiêu giấc ngủ</span>${tip('sleep')}</div>
-      <div class="row gap" style="margin-bottom:10px"><span class="grow small">Lên giường trước</span><label class="slot-time"><input type="time" id="setBed" value="${esc(sleepGoal().bed)}" aria-label="Giờ đi ngủ mục tiêu"></label></div>
-      <div class="seg">${[7, 7.5, 8, 8.5, 9].map(v => `<button class="${sleepGoal().h === v ? 'on' : ''}" data-act="setSleepH" data-v="${v}">${fmtNum(v)}h</button>`).join('')}</div>
-    </div>
-    <div class="card"><div class="title" style="margin-bottom:8px">${ic('drop')} Nước và bổ sung</div>
-      <div class="small" style="margin-bottom:8px">Mục tiêu nước: <b>${fmtNum(waterGoal() / 1000)} lít/ngày</b> (35 ml × cân nặng)</div>
-      <input id="setSupps" placeholder="Thực phẩm bổ sung, cách nhau dấu phẩy (VD: Creatine, Whey)" value="${esc((S.settings.supps || []).join(', '))}"></div>
-    <details class="card fold">
-      <summary class="title">${ic('clock')} Nhắc ghi chép lúc 23:55</summary>
-      <div class="muted small" style="margin:8px 0">Web app không tự hẹn giờ được, nên dùng app <b>Phím tắt</b> của iPhone:</div>
-      <ol class="steps small" style="font-size:14px">
-        <li>Mở app <b>Phím tắt</b> → tab <b>Tự động hóa</b> → nút <b>+</b>.</li>
-        <li>Chọn <b>Thời gian trong ngày</b> → đặt <b>23:55</b>, <b>Hằng ngày</b> → chọn <b>Chạy ngay lập tức</b> → Tiếp.</li>
-        <li>Thêm tác vụ <b>Hiển thị thông báo</b>, nội dung: <i>Đã ghi ăn và tập hôm nay chưa? Mở Gym Log.</i> → Xong.</li>
-        <li>(Tùy chọn) Thêm tác vụ <b>Mở ứng dụng</b> và chọn <b>Gym Log</b> nếu có trong danh sách.</li>
-      </ol>
-      <div class="muted small mt">Mở app sau 21:00 mà còn thiếu, app tự hiện bảng để ghi bù.</div>
-    </details>
-    <div class="card">
-      <div class="title row" style="margin-bottom:6px"><span class="grow">${ic('download')} Sao lưu dữ liệu</span>${tip('backup')}</div>
-      <div class="small" style="margin-bottom:10px">Lần sao lưu cuối: <b>${S.lastBackup ? fmtDate(S.lastBackup) + ' (' + agoText((Date.now() - S.lastBackup) / 36e5) + ')' : 'chưa có'}</b></div>
-      <div class="row gap"><button class="btn grow" data-act="exportData">Xuất dữ liệu</button><button class="btn grow" data-act="importData">Nhập dữ liệu</button></div>
-      <div class="muted small" style="margin:8px 0 0">File gồm toàn bộ ghi chép và ảnh bữa ăn. Ảnh body nằm trong kho có mật khẩu, sao lưu riêng trong kho ảnh.</div>
-      <button class="btn mt" style="width:100%" data-act="exportCsv">${ic('chart')} Xuất CSV để mở bằng Excel / Google Sheets</button>
-      <div class="muted small mt" id="storeUse">Đang tính dung lượng…</div>
-    </div>${(setTimeout(fillStorage, 0), '')}
-    <div class="card">
-      <div class="title" style="margin-bottom:4px">Nguồn ảnh</div>
-      <div class="muted small">Ảnh bài tập: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:var(--accent)">free-exercise-db</a> (Unlicense).</div>
-      <details class="small" style="margin-top:6px"><summary class="muted">Ảnh món ăn từ Wikimedia Commons và Openverse, giấy phép CC hoặc public domain (${new Set(Object.values(DISH_SRC).map(x => x[0])).size} ảnh)</summary>
+  const on = k => S.settings[k] !== false, sw = (k, l, v) => `<button class="swr" role="switch" aria-checked="${!!v}" data-act="toggleSetting" data-k="${k}"><span class="grow">${l}</span><i class="${v ? 'on' : ''}"></i></button>`;
+  const g = goalDeadline(), key = hasKey();
+  return `<div class="fcs">
+    ${foldCard('rest', 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
+    ${foldCard('sound', 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
+    <button class="fc2-l" data-act="plateCfg"><span class="grow">Bánh tạ</span>${ic('chev')}</button>
+    ${foldCard('event', 'Mục tiêu', esc(g.label), `<div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
+        <label>Tên<input id="setGoalLabel" value="${esc(g.label)}" placeholder="Tết"></label>
+        <label>Ngày<input type="date" id="setGoalDate" value="${esc(g.date)}"></label></div>`)}
+    ${foldCard('sleep', 'Giấc ngủ', `${fmtNum(sleepGoal().h)} giờ`, `<div class="row gap" style="margin-bottom:10px"><span class="grow">Lên giường trước</span>${tip('sleep')}<label class="slot-time"><input type="time" id="setBed" value="${esc(sleepGoal().bed)}" aria-label="Giờ đi ngủ mục tiêu"></label></div>
+      <div class="seg">${[7, 7.5, 8, 8.5, 9].map(v => `<button class="${sleepGoal().h === v ? 'on' : ''}" data-act="setSleepH" data-v="${v}">${fmtNum(v)}h</button>`).join('')}</div>`)}
+    ${foldCard('supps', 'Bổ sung', (S.settings.supps || []).length || '', `<input id="setSupps" placeholder="Creatine, Whey" aria-label="Thực phẩm bổ sung, cách nhau dấu phẩy" value="${esc((S.settings.supps || []).join(', '))}">`)}
+    ${foldCard('ai', 'AI', key ? AI[aiProv()].name : 'Chưa có key', `<div class="row gap" style="margin-bottom:10px"><div class="seg grow">${[['gemini', 'Gemini'], ['claude', 'Claude']].map(([k, l]) => `<button class="${aiProv() === k ? 'on' : ''}" data-act="setAi" data-v="${k}">${l}</button>`).join('')}</div>${tip('ai')}</div>
+      <input id="apiKey" type="password" placeholder="${key ? 'Đã lưu …' + esc(getKey().slice(-4)) + ', dán key mới để thay' : AI[aiProv()].hint}" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="row gap mt"><button class="btn grow" data-act="saveKey">Lưu key</button><button class="btn grow" data-act="testKey" ${key ? '' : 'disabled'}>Thử kết nối</button></div>
+      ${aiProv() === 'gemini' && key ? `<button class="btn big mt" data-act="aiSpeed">${ic('bolt')} Chọn model nhanh nhất</button><div class="small muted mt">${esc(gemModel())}${lastAI ? `, ${(lastAI.ms / 1000).toFixed(1).replace('.', ',')} giây` : ''}</div>` : ''}
+      ${key ? '<button class="text-btn" data-act="clearKey">Xóa key</button>' : ''}`)}
+    ${foldCard('remind', 'Nhắc ghi chép', '23:55', `<ol class="steps small">
+        <li>Mở app <b>Phím tắt</b>, tab <b>Tự động hóa</b>, bấm <b>+</b>.</li>
+        <li><b>Thời gian trong ngày</b>: 23:55, hằng ngày, <b>Chạy ngay lập tức</b>.</li>
+        <li>Thêm tác vụ <b>Hiển thị thông báo</b> rồi bấm Xong.</li></ol>`)}
+    ${foldCard('backup', 'Sao lưu', S.lastBackup ? agoText((Date.now() - S.lastBackup) / 36e5) : 'Chưa có', `<div class="row gap"><button class="btn grow" data-act="exportData">Xuất</button><button class="btn grow" data-act="importData">Nhập</button>${tip('backup')}</div>
+      <button class="btn big mt" data-act="exportCsv">Xuất CSV</button><div class="muted small mt">Ảnh body sao lưu riêng trong kho ảnh.</div><div class="muted small" id="storeUse">Đang tính dung lượng…</div>`)}${(setTimeout(fillStorage, 0), '')}
+    ${foldCard('install', 'Cài lên iPhone', '', '<div class="muted">Mở bằng Safari, bấm <b>Chia sẻ</b>, chọn <b>Thêm vào MH chính</b>.</div>')}
+    ${foldCard('credit', 'Nguồn ảnh', '', `<div class="muted small">Ảnh bài tập: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:var(--accent)">free-exercise-db</a> (Unlicense). Ảnh món ăn đã thu nhỏ và cắt vuông:</div>
         ${[...new Map(Object.entries(DISH_SRC).map(([n, x]) => [x[0], [n, x]])).values()].map(([n, [file, who, lic, licUrl, page]]) =>
-          `<div class="muted" style="margin-top:6px">${esc(n)}: <a href="${esc(page)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(file)}</a> · ${esc(who || 'không rõ tác giả')} · ${licUrl ? `<a href="${esc(licUrl)}" target="_blank" rel="noopener" style="color:var(--muted)">${esc(lic)}</a>` : esc(lic)}</div>`).join('')}
-        <div class="muted" style="margin-top:6px">Ảnh đã được thu nhỏ và cắt vuông.</div></details>
+          `<div class="muted" style="margin-top:6px">${esc(n)}: <a href="${esc(page)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(file)}</a> · ${esc(who || 'không rõ tác giả')} · ${licUrl ? `<a href="${esc(licUrl)}" target="_blank" rel="noopener" style="color:var(--muted)">${esc(lic)}</a>` : esc(lic)}</div>`).join('')}`)}
     </div>
-    <div class="card">
-      <div class="title" style="margin-bottom:4px">Cài lên iPhone</div>
-      <div class="muted small">Mở trang này bằng <b>Safari</b> → nút <b>Chia sẻ</b> (ô vuông có mũi tên) → <b>Thêm vào MH chính</b>. App sẽ chạy toàn màn hình và dùng được khi không có mạng.</div>
-    </div>
-    <div class="card">
-      <div class="muted small" style="margin-bottom:10px">${S.workouts.length} buổi tập · ${S.routines.length} routine · Phiên bản ${APP_VERSION}</div>
-      <button class="btn danger big" data-act="clearAll">Xóa toàn bộ dữ liệu</button>
-    </div>`;
+    <button class="text-btn danger" data-act="clearAll">Xóa toàn bộ dữ liệu</button>
+    <div class="muted small" style="text-align:center">${APP_VERSION}</div>`;
 }
 
 function recOverall(r = recovery()) {
@@ -245,7 +203,7 @@ function openExercise(name) {
     ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(EX_VI[name])}</div>` : ''}
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}
       <span class="demo-tag">Demo</span></div><div class="muted small" style="text-align:right;margin-top:4px">Ảnh: free-exercise-db</div>` : ''}
-    ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Bài cardio: tốt cho tim mạch và đốt calo, không tính vào phục hồi cơ. Ghi số phút (và km nếu có).</div>' : ''}
+    ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
     ${x?.p.length ? `${bodySvg(m => x.p.includes(m) ? '#3d82ff' : (x.s || []).includes(m) ? 'rgba(61,130,255,.38)' : null)}
       <div class="legend"><span><i style="background:#3d82ff"></i>Cơ chính: ${x.p.map(m => MUSCLES[m]).join(', ')}</span>
       ${x.s?.length ? `<span><i style="background:rgba(61,130,255,.38)"></i>Cơ phụ: ${x.s.map(m => MUSCLES[m]).join(', ')}</span>` : ''}</div>` : ''}
@@ -254,7 +212,7 @@ function openExercise(name) {
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}
     ${x?.steps?.length ? `<h4>Cách thực hiện</h4><ol class="steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-    ${n ? `<h4>Thành tích của bạn</h4><div class="muted">Đã tập ${n} buổi · Tạ cao nhất ${fmtNum(b.maxW)} kg · 1RM ước tính ${fmtNum(Math.round(b.best * 10) / 10)} kg</div>` : ''}
+    ${n ? `<h4>Thành tích của bạn</h4><div class="kv"><div><span>Đã tập</span><b>${n} buổi</b></div>${b.maxW ? `<div><span>Tạ cao nhất</span><b>${fmtNum(b.maxW)} kg</b></div><div><span>1RM ước tính</span><b>${fmtNum(Math.round(b.best * 10) / 10)} kg</b></div>` : ''}</div>` : ''}
     ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
 }
 let muscleDraft = null;
@@ -281,27 +239,25 @@ function renderMuscleChooser(editing) {
 function moreTop() {
   if (!S.profile && !S.workouts.length) return '';
   const t = dayScore(dayKey()), y = dayScore(addDays(dayKey(), -1)), tg = S.profile ? targets(S.profile) : null, eat = dayTotals(dayKey());
-  const goal = S.routines.filter(r => r.day).length || 3, wk = S.workouts.filter(w => w.startedAt >= Date.now() - 7 * 864e5).length;
   return dial(t.score / 100, `<b class="dial-n">${t.score}</b><span>Điểm hôm nay</span>`, { act: `data-act="openDay" data-k="${t.k}"` })
-    + `<div class="kv">${tg ? `<div><span>Đã ăn</span><b>${fmtNum(Math.round(eat.kcal))} / ${fmtNum(tg.kcal)} kcal</b></div>` : ''}<div><span>Buổi tập 7 ngày</span><b>${wk} / ${goal}</b></div><button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}, ${y.grade.toLowerCase()}</b></button></div>`;
+    + `<div class="kv">${tg ? `<div><span>Đã ăn</span><b>${fmtNum(Math.round(eat.kcal))} / ${fmtNum(tg.kcal)} kcal</b></div>` : ''}<button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}</b></button></div>`;
 }
 function viewMore() {
   const wy = wrapYear(), ws = wrapStats(wy);
-  const row = ([attr, i, l, d]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow"><div>${l}</div><div class="muted small">${d}</div></div><span class="chev">${ic('chev')}</span></button>`;
-  const go = k => `data-act="tab" data-tab="${k}"`;
-  return `${moreTop()}<div class="lst">${[[go('library'), 'book', 'Thư viện bài tập', 'Cách tập, ảnh và cơ của từng bài'],
-    ...([0, 1].includes(new Date().getDay()) && S.workouts.length ? [['data-act="weekReport"', 'chart', 'Báo cáo tuần', 'Tổng kết tuần và dự đoán cân nặng tới Tết']] : []),
-    ['data-act="coachChat"', 'chat', 'HLV AI', 'Hỏi về tập, ăn, ngủ, trả lời bằng số liệu của bạn'],
-    [go('profile'), 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`],
-    [go('history'), 'calendar', 'Lịch sử', `${S.workouts.length} buổi tập`],
-    [go('body'), 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'],
-    [go('progress'), 'chart', 'Tiến độ', 'Biểu đồ từng bài'],
-    ...(ws ? [['data-act="wrapped"', 'star', `Gym Log Wrapped ${wy}`, `${ws.n} buổi, ${tonnes(ws.vol)} đã nâng`]] : []),
-    [go('settings'), 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']].map(row).join('')}${cloudCard()}</div>${weekSummary()}`;
+  const row = ([attr, i, l]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`;
+  return `<input id="findQ" type="search" class="search find" placeholder="Tìm chức năng, bài tập" aria-label="Tìm chức năng, bài tập" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}<div class="lst"><button class="lib-item me-row" ${go('profile')}>${meAva('')}<div class="grow">${esc(meName() || 'Hồ sơ')}<small>Cấp ${meLevel().lv}</small></div><span class="chev">${ic('chev')}</span></button>${[[go('library'), 'book', 'Thư viện bài tập'],
+    ...([0, 1].includes(new Date().getDay()) && S.workouts.length ? [['data-act="weekReport"', 'chart', 'Báo cáo tuần']] : []),
+    ['data-act="coachChat"', 'chat', 'HLV AI'],
+    [go('history'), 'calendar', 'Lịch sử'],
+    [go('body'), 'scale', 'Cơ thể'],
+    [go('progress'), 'chart', 'Tiến độ'],
+    ...(ws ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
+    [go('settings'), 'sliders', 'Cài đặt']].map(row).join('')}${cloudCard()}</div>${weekSummary()}</div>`;
 }
 
 const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];
 const TITLES = { profile: 'Hồ sơ', vault: 'Kho ảnh body', workout: 'Tập luyện', recovery: 'Phục hồi cơ', nutrition: 'Thực đơn', library: 'Thư viện bài tập', more: 'Thêm', body: 'Cơ thể', history: 'Lịch sử', progress: 'Tiến độ', settings: 'Cài đặt', edit: 'Sửa buổi tập' };
+const backFrom = {}; // page -> the page it was opened from
 const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'profile'];
 function render() {
   document.body.classList.toggle('on-active', tab === 'workout' && !!S.active);
@@ -310,7 +266,7 @@ function render() {
   $('#hdr').innerHTML = tab === 'workout' && S.active ? abar2()
     : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
     : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
-    : `<h1>${SUB.includes(tab) ? `<button class="back" data-act="tab" data-tab="more" aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
+    : `<h1>${SUB.includes(tab) ? `<button class="back" data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}" aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');

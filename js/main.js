@@ -893,4 +893,17 @@ window.visualViewport?.addEventListener('resize', kbNudge);
 setTimeout(runMealQueue, 2000);
 setTimeout(() => { try { checkBadges(); } catch (e) {} }, 2500);
 if (/[?&]check/.test(location.search)) { history.replaceState(null, '', location.pathname); eveningCheck(true); } else eveningCheck(false);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// The app always opens from the phone's cache. A new version downloads in the background and is switched on
+// only while the app is out of sight with nothing open, so it never reloads under the user's fingers.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const sw = navigator.serviceWorker;
+  let reg = null, switching = false;
+  const idle = () => document.visibilityState === 'hidden' && !S.active && $('#sheet').hidden && !document.getElementById('wow');
+  window.addEventListener('load', () => sw.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; return sw.ready; })
+    .then(r => setTimeout(() => r.active?.postMessage('media'), 4000)).catch(() => {}));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reg?.update().catch(() => {});
+    else if (reg?.waiting && idle()) { switching = true; reg.waiting.postMessage('update'); }
+  });
+  sw.addEventListener('controllerchange', () => { if (switching && idle()) location.reload(); switching = false; });
+}

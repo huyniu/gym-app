@@ -281,7 +281,7 @@ function openReview(id, offerRoutine) {
       <div class="muted small" style="margin-top:6px;text-align:center">${!hasKey() ? 'Cần nhập API key trong Cài đặt' : aiProv() === 'gemini' ? 'Cần mạng · dùng Gemini' : 'Cần mạng · khoảng 750đ/lần'}</div>`}</div>
     <div class="row gap mt backup-row"><div class="grow muted small">${S.lastBackup ? 'Sao lưu lần cuối: ' + (daysAgo(S.lastBackup) ? daysAgo(S.lastBackup) + ' ngày trước' : 'hôm nay') : 'Chưa sao lưu lần nào'}</div>
       <button class="btn" data-act="exportData">${ic('download')} Sao lưu</button></div>
-    ${offerRoutine ? `<button class="btn big mt" data-act="saveOffer">${ic('edit')} Lưu buổi này thành routine</button>` : ''}`,
+    ${offerRoutine ? `<button class="btn big mt" data-act="saveOffer">${ic('edit')} Lưu vào lịch tập</button>` : ''}`,
     () => { routineOffer = null; });
 }
 function aiReviewHtml(a) {
@@ -396,7 +396,7 @@ function aiPlanHtml(r) {
   return `${r.summary ? `<div class="small" style="margin:8px 0 10px">${esc(r.summary)}</div>` : ''}
     ${(r.routines || []).map(x => `<div class="card" style="margin-bottom:8px"><div class="title">${esc(x.name)} <span class="muted small">${DOW[x.day] || ''}</span></div>
       ${(x.exercises || []).map(e => `<div class="food"><span class="grow">${esc(exTitle(e.name))}</span><span class="muted small">${e.sets} × ${esc(e.reps)}${e.rest ? ' · nghỉ ' + fmtRest(e.rest) : ''}</span></div>`).join('')}</div>`).join('')}
-    ${r.done ? '' : `<button class="btn primary big mt" data-act="aiPlanSave">${ic('check')} Lưu ${(r.routines || []).length} routine vào lịch</button><button class="text-btn" data-act="aiPlanRun">${ic('refresh')} Tạo lại</button>`}`;
+    ${r.done ? '' : `<button class="btn primary big mt" data-act="aiPlanSave">${ic('check')} Lưu ${(r.routines || []).length} buổi vào lịch</button><button class="text-btn" data-act="aiPlanRun">${ic('refresh')} Tạo lại</button>`}`;
 }
 // Keep only exercises the app knows (exact name, else a case/diacritic-insensitive match), clamp numbers.
 function aiPlanClean(r) {

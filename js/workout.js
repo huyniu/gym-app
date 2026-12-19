@@ -103,7 +103,7 @@ function viewWorkout() {
     return `${homeTop()}
     ${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} ${OFF_KIND[off][0]}<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}
     ${todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}
-    <div class="pt-more"><button data-act="startEmpty">${ic('plus')}<b>Tự chọn bài</b></button><button data-act="hiit">${ic('clock')}<b>HIIT</b></button><button data-act="newRoutine">${ic('edit')}<b>Tạo lịch</b></button></div>
+    <div class="pills hm-p"><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('edit')}Tạo buổi</button></div>
     <div class="section-h"><h2 class="hs">Các buổi của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
     ${S.routines.length ? sortedRoutines().map(r => `
       <div class="rt${r === todayPlan ? ' on' : ''}">
@@ -111,7 +111,7 @@ function viewWorkout() {
           <span class="grow"><div class="rt-name">${esc(r.name)}</div>
           <div class="rt-sub">${r === todayPlan ? '<span class="tag-lime">Hôm nay</span> ' : ''}${r.exercises.length} bài</div></span>
         </button>
-        <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa routine">${ic('edit')}</button>
+        <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi">${ic('edit')}</button>
       </div>`).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}
     <button class="btn ghost big mt" data-act="aiPlanOpen">${ic('bolt')} AI tạo lịch tập</button>`;
@@ -160,7 +160,7 @@ function exCard2(ex, i, curI) {
   const prevTxt = j => { const p = last && last[j]; return p ? fmtSet(p, ex.name) : '—'; };
   const unitW = wUnit(ex.name), unitR = cardio ? 'phút' : timed ? 'giây' : 'reps', lb = isLb(ex.name), sw = j => kgShow(ex.name, setVal(ex, j, 'w'));
   const note = S.exNotes?.[ex.name];
-  const ssTag = ex.ss ? `<em class="st ss">Superset</em>` : '';
+  const ssTag = ex.ss ? `<em class="st ss">Siêu hiệp</em>` : '';
   const typeTag = s => { const tp = SET_TYPES[s.type || ''] || SET_TYPES['']; return tp[0] ? `<b class="stype ${s.type}">${tp[0]}</b>` : ''; };
   return `<div class="ec ${st[0]}${open ? ' open' : ''}${ex.ss ? ' in-ss' : ''}" id="ex${i}">
     <div class="ec-h"><button class="ec-hb" data-act="focusEx" data-i="${i}">${exPic(ex.name)}
@@ -209,14 +209,14 @@ function openExMenu(i) {
     <div class="menu-list">
       <button data-act="showEx" data-name="${esc(ex.name)}">${ic('info')} Cách tập</button>
       <button data-act="exNote" data-i="${i}">${ic('edit')} ${S.exNotes?.[ex.name] ? 'Sửa ghi chú máy/kỹ thuật' : 'Thêm ghi chú máy/kỹ thuật'}</button>
-      ${next ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} ${sameSs ? 'Tách Superset với bài dưới' : 'Ghép Superset với bài dưới'}</button>` : ex.ss ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} Tách khỏi Superset</button>` : ''}
+      ${next ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} ${sameSs ? 'Tách siêu hiệp' : 'Ghép siêu hiệp với bài dưới'}</button>` : ex.ss ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} Tách siêu hiệp</button>` : ''}
       ${i > 0 ? `<button data-act="exMove" data-i="${i}" data-d="-1">${ic('up')} Chuyển lên</button>` : ''}
       ${i < a.exercises.length - 1 ? `<button data-act="exMove" data-i="${i}" data-d="1"><span style="transform:rotate(180deg);display:inline-flex">${ic('up')}</span> Chuyển xuống</button>` : ''}
       ${isCardio(ex.name) ? `<button data-act="hiit">${ic('clock')} Hẹn giờ HIIT</button>` : ''}
       ${camModeOf(ex.name) ? `<button data-act="camOpen" data-i="${i}">${ic('camera')} Đếm rep bằng camera</button>` : ''}
       <button data-act="exSwap" data-i="${i}">${ic('refresh')} Đổi bài (máy đang bận)</button>
       <button data-act="exRest" data-i="${i}">${ic('clock')} Thời gian nghỉ: ${fmtRest(ex.rest || S.settings.rest)}</button>
-      ${!isCardio(ex.name) && !isBodyEx(ex.name) ? `<button data-act="exUnit" data-name="${esc(ex.name)}">${ic('barbell')} Đơn vị tạ: ${isLb(ex.name) ? '<b>lb</b> · bấm để đổi sang kg' : '<b>kg</b> · bấm để đổi sang lb (máy nhập)'}</button>` : ''}
+      ${!isCardio(ex.name) && !isBodyEx(ex.name) ? `<button data-act="exUnit" data-name="${esc(ex.name)}">${ic('barbell')} Đổi sang ${isLb(ex.name) ? 'kg' : 'lb'}</button>` : ''}
       <button class="danger" data-act="exRemove" data-i="${i}">${ic('x')} Xóa bài khỏi buổi</button>
     </div>`);
 }
@@ -224,7 +224,7 @@ function viewEdit() {
   const w = editW, d = new Date(w.startedAt);
   const local = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   return `
-    <div class="card">
+    <div class="card ed-top">
       <input class="name-input" data-bind="editName" value="${esc(w.name)}" aria-label="Tên buổi tập">
       <div class="edit-meta">
         <label>Bắt đầu<input type="datetime-local" id="editStart" value="${local}"></label>
@@ -243,15 +243,15 @@ function exCard(ex, i) {
   const tag = s => (SET_TYPES[s.type || ''] || SET_TYPES[''])[0];
   return `<div class="card${editing ? '' : ' ex-focus'}" id="ex${i}">
     <div class="row gap">${editing || !img ? `<span class="exm">${exPic(ex.name)}</span>` : ''}<button class="grow ex-name" data-act="showEx" data-name="${esc(ex.name)}" style="flex-direction:column;align-items:flex-start;gap:0">
-        <span class="title">${esc(ex.name)}${getEx(ex.name)?.steps?.length ? ` <span class="info">${ic('info')}</span>` : ''}</span>${exVi(ex.name) ? `<span class="ex-sub">${esc(exVi(ex.name))}</span>` : ''}</button>
+        <span class="title">${esc(exTitle(ex.name))}${getEx(ex.name)?.steps?.length ? ` <span class="info">${ic('info')}</span>` : ''}</span>${exVi(ex.name) ? `<span class="ex-sub">${esc(ex.name)}</span>` : ''}</button>
       ${i > 0 ? `<button class="icon" data-act="moveEx" data-i="${i}" aria-label="Chuyển lên">${ic('up')}</button>` : ''}
       <button class="icon" data-act="removeEx" data-i="${i}" aria-label="Xóa bài tập">${ic('x')}</button></div>
     ${img && !editing ? `<button class="demo ex-photo" data-act="showEx" data-name="${esc(ex.name)}"><img src="${img}" alt=""><img class="f2" src="${exImg(ex.name, 1)}" alt=""></button>` : ''}
     ${ex.reps ? `<div class="target"><span>Mục tiêu: ${cardio ? '' : ex.sets.length + ' × '}${esc(ex.reps)}</span>${ex.rest ? `<span class="muted">Nghỉ ${fmtRest(ex.rest)}</span>` : ''}${hint ? `<span class="up-pill${hint.up ? '' : ' hold'}">${ic(hint.up ? 'up' : 'minus')} ${hint.up ? 'Lên' : hint.down ? 'Giảm' : 'Giữ'} ${fmtNum(kgShow(ex.name, hint.w))} ${wUnit(ex.name)}</span>` : ''}</div>` : ''}
-    ${EX_LOAD[ex.name] ? `<div class="load-note">${ic('info')} ${LOAD_NOTE[EX_LOAD[ex.name]]}</div>` : ''}
-    ${b.best && !cardio && !timed ? `<div class="pr-line">${ic('trophy')} Kỷ lục: ${fmtNum(kgShow(ex.name, b.maxW))} ${u} · 1RM ước tính ~${fmtNum(Math.round(kgShow(ex.name, b.best)))} ${u}</div>` : ''}
+    ${EX_LOAD[ex.name] && !editing ? `<div class="load-note">${ic('info')} ${LOAD_NOTE[EX_LOAD[ex.name]]}</div>` : ''}
+    ${b.best && !cardio && !timed && !editing ? `<div class="pr-line">${ic('trophy')} Kỷ lục: ${fmtNum(kgShow(ex.name, b.maxW))} ${u} · 1RM ước tính ~${fmtNum(Math.round(kgShow(ex.name, b.best)))} ${u}</div>` : ''}
     <div class="sets">
-      <div class="set head"><span>Set</span><span style="text-align:left">Trước</span><span>${u}</span><span>${cardio ? 'Phút' : timed ? 'Giây' : 'Reps'}</span><span>${editing ? '' : '✓'}</span></div>
+      <div class="set head"><span>Hiệp</span><span style="text-align:left">Trước</span><span>${u}</span><span>${cardio ? 'Phút' : timed ? 'Giây' : 'Reps'}</span><span>${editing ? '' : '✓'}</span></div>
       ${ex.sets.map((s, j) => { const p = last && (last[j] || last[last.length - 1]), pj = last && last[j];
         const st = editing ? '' : s.done ? 'done' : j === cur ? 'cur' : 'later'; return `
       <div class="set ${st}">
@@ -264,7 +264,7 @@ function exCard(ex, i) {
       </div>`; }).join('')}
     </div>
     ${!editing && !cardio && cur >= 0 ? `<div class="qchips"><span>Chỉnh tạ nhanh:</span>${[-2.5, 1.25, 2.5, 5, 10].map(v => `<button data-act="bump" data-i="${i}" data-v="${v}">${v > 0 ? '+' : '−'}${fmtNum(Math.abs(v))} kg</button>`).join('')}</div>` : ''}
-    <div class="set-actions"><button class="btn" data-act="delSet" data-i="${i}">${ic('minus')} Bớt set</button><button class="btn" data-act="addSet" data-i="${i}">${ic('plus')} Thêm set</button></div>
+    <div class="set-actions"><button class="btn" data-act="delSet" data-i="${i}">${ic('minus')} Bớt hiệp</button><button class="btn" data-act="addSet" data-i="${i}">${ic('plus')} Thêm hiệp</button></div>
   </div>`;
 }
 
@@ -317,24 +317,22 @@ function exRow(n, h, act) {
 }
 const REST_OPTS = [0, 60, 75, 90, 120, 150, 180];
 function renderRoutineSheet() {
-  const days = [[0, 'Không gắn'], [1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], [7, 'CN']];
-  openSheet(`<div class="sheet-h"><h3>${draft.id ? 'Sửa' : 'Tạo'} routine</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <input class="search" data-bind="draftName" placeholder="Tên routine (VD: Push Day)" value="${esc(draft.name)}">
-    <div class="small muted" style="margin-bottom:6px">Ngày tập trong tuần (tự xếp lịch):</div>
+  const days = [[0, 'Tự do'], [1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], [7, 'CN']];
+  openSheet(`<div class="sheet-h"><h3>${draft.id ? 'Sửa' : 'Tạo'} buổi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <input class="search" data-bind="draftName" placeholder="Tên buổi, ví dụ: Ngực và vai" value="${esc(draft.name)}">
     <div class="chips wrap" style="margin-bottom:10px">${days.map(([v, l]) => `<button class="chip ${(draft.day || 0) === v ? 'on' : ''}" data-act="draftDay" data-v="${v}">${l}</button>`).join('')}</div>
     ${draft.exercises.map((e, i) => `<div class="r-ex-box">
       <div class="row r-ex"><span class="grow">${exTag(e.name)}</span>
         ${i > 0 ? `<button class="icon" data-act="draftMove" data-i="${i}" data-d="-1" aria-label="Lên">${ic('up')}</button>` : ''}
-        <button class="icon" data-act="draftSets" data-i="${i}" data-d="-1" aria-label="Bớt set">${ic('minus')}</button><span class="pill">${e.sets} set</span>
-        <button class="icon" data-act="draftSets" data-i="${i}" data-d="1" aria-label="Thêm set">${ic('plus')}</button>
         <button class="icon" data-act="draftRemove" data-i="${i}" aria-label="Xóa">${ic('x')}</button></div>
       <div class="r-ex-meta">
-        <label>Rep mục tiêu<input class="r-reps" data-dr="${i}" value="${esc(e.reps || '')}" placeholder="VD: 8–12"></label>
-        <button class="chip" data-act="draftRest" data-i="${i}">${ic('clock')} ${e.rest ? fmtRest(e.rest) : 'Nghỉ mặc định'}</button>
+        <div class="r-st"><button class="icon" data-act="draftSets" data-i="${i}" data-d="-1" aria-label="Bớt hiệp">${ic('minus')}</button><span>${e.sets} hiệp</span><button class="icon" data-act="draftSets" data-i="${i}" data-d="1" aria-label="Thêm hiệp">${ic('plus')}</button></div>
+        <input class="r-reps" data-dr="${i}" value="${esc(e.reps || '')}" placeholder="Số rep" aria-label="Số rep mục tiêu">
+        <button class="chip" data-act="draftRest" data-i="${i}" aria-label="Thời gian nghỉ">${ic('clock')} ${fmtRest(e.rest || S.settings.rest)}</button>
       </div></div>`).join('') || '<div class="empty">Chưa có bài tập</div>'}
     <button class="btn big mt" data-act="draftAdd">${ic('plus')} Thêm bài tập</button>
-    ${draft.id ? `<button class="btn big mt" data-act="dupRoutine">${ic('edit')} Nhân bản routine này</button>` : ''}
-    <div class="row gap mt">${draft.id ? '<button class="btn danger" data-act="deleteRoutine">Xóa</button>' : ''}<button class="btn primary grow" data-act="saveRoutine">Lưu routine</button></div>`,
+    ${draft.id ? `<button class="btn big mt" data-act="dupRoutine">${ic('edit')} Nhân bản buổi này</button>` : ''}
+    <div class="row gap mt">${draft.id ? '<button class="btn danger" data-act="deleteRoutine">Xóa</button>' : ''}<button class="btn primary grow" data-act="saveRoutine">Lưu</button></div>`,
     () => { draft = null; });
 }
 const EXTRA_TPLS = {

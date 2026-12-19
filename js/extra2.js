@@ -114,7 +114,7 @@ function ideaEat(i) {
 }
 
 /* ===================== AI weekly meal plan with its own shopping list ===================== */
-const PLAN_STYLES = [['viet', 'Cơm nhà kiểu Việt'], ['quick', 'Ít nấu, nhanh gọn'], ['cheap', 'Tiết kiệm']];
+const PLAN_STYLES = [['viet', 'Cơm nhà'], ['quick', 'Nhanh gọn'], ['cheap', 'Tiết kiệm']];
 const MP_MEAL = obj({ meal: { type: 'string' }, name: { type: 'string' }, items: { type: 'array', items: obj({ name: { type: 'string' }, g: { type: 'integer' } }) },
   kcal: { type: 'integer' }, p: { type: 'integer' }, c: { type: 'integer' }, f: { type: 'integer' } });
 const MEALPLAN_SCHEMA = obj({

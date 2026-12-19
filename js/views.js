@@ -258,6 +258,7 @@ const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'pro
 function render() {
   document.body.classList.toggle('on-active', tab === 'workout' && !!S.active);
   document.body.classList.toggle('on-home', tab === 'workout' && !S.active);
+  document.body.classList.toggle('on-vault', tab === 'vault');
   if (tab !== 'vault' && vault.key) vaultLock();
   $('#hdr').innerHTML = tab === 'workout' && S.active ? abar2()
     : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()

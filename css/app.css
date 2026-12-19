@@ -677,7 +677,7 @@ button,input,select{touch-action:manipulation}
 .fc-l{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.fc-l em{font-style:normal;color:var(--muted);font-size:12px;min-width:34px;text-align:right}
 /* HIIT, stretches, 3D: full-screen players */
 .hiit{position:fixed;inset:0;z-index:210;background:#0a0a0b;color:#fff;display:flex;flex-direction:column;transition:background .3s}
-.hiit.work{background:#14532d}.hiit.rest{background:#1e3a5f}.hiit.prep{background:#3f3a12}
+.hiit{background:var(--bg)}.hiit.work{background:#1f55d6}.hiit.work .btn.primary{background:#fff;color:#0b1d4d}.hiit.work .cam-bot .btn:not(.primary){background:rgba(255,255,255,.16)}
 .hi-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}.hi-tot{font-weight:700;font-variant-numeric:tabular-nums}
 .hi-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px}
 .hi-ph{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.9}
@@ -967,7 +967,6 @@ body.dialed header{height:calc(env(safe-area-inset-top) + var(--hd));padding:env
 .wkb{display:flex;justify-content:space-between;margin:18px -10px}.wkb button{width:46px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--muted);padding:0}
 .wkb i{width:3px;height:8px;border-radius:2px;background:var(--off);transition:height .25s}.wkb .plan i{height:18px;background:#565b65}.wkb .done i{height:18px;background:var(--text)}.wkb .on i{height:30px}.wkb .now i{background:var(--accent)}.wkb .on,.wkb .now{color:var(--text)}.wkb button:disabled{cursor:default}
 .hm-notes{border-left:2px solid var(--warn);padding:2px 0 2px 16px;margin:0 4px 22px;font-size:15px}.hm-notes p{margin:0 0 8px}.hm-notes>div{display:flex;flex-wrap:wrap;gap:8px}
-.pt-more{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.pt-more button{background:var(--card);border-radius:18px;padding:16px 4px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px}.pt-more b{font-weight:400}.pt-more .ic{font-size:20px;stroke-width:1.5;color:var(--muted)}
 .rt{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px;margin:0;box-shadow:none}.rt.on{background:none;box-shadow:none;border-color:var(--line)}.rt-sub{font-size:14px}
 /* the set on screen */
 .sg{display:flex;flex-direction:column;gap:0;min-height:calc(100svh - var(--hd) - var(--nav) - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin-bottom:28px;padding:0 4px;transition:opacity .25s}.sg.off{opacity:.4}
@@ -1118,3 +1117,26 @@ main *,.sheet-panel *{text-transform:none!important}
 .sheet-panel>input+datalist+.slot,.sheet-panel .slot.mt{margin-top:10px}.mi-row label{font-size:14px;font-weight:400}.slot select,.slot-time input{font-weight:500}
 .rev-i,.small{font-weight:400}.dd-sec h4{font-size:18px;letter-spacing:-.015em}.dd-sec h4 .ic{display:none}
 .ec-h{width:100%}.rd-q>span{letter-spacing:0}
+/* home: plain rows; plan editor, session editor, summary and players in the same style */
+main .deload{background:none;border-radius:0;border-block:1px solid var(--line);padding:16px 4px;margin:8px 0 0}main .deload small{font-size:14px}main .deload+.next-meal{border-top:0}
+main .next-meal{background:none;border-radius:0;border-block:1px solid var(--line);padding:16px 4px;margin:0}main .next-meal small{font-size:14px}main .cyc-card{background:none;border-radius:0;border-block:1px solid var(--line);padding:16px 4px;margin:0}
+.hm-p{margin-top:18px}
+.r-ex-box{padding:10px 0 14px}.r-ex-box .r-ex{padding:0 0 8px}.r-ex-meta{align-items:center;gap:8px}.r-st{display:flex;align-items:center;flex:none;font-size:15px}.r-st span{min-width:50px;text-align:center;white-space:nowrap}.r-st .icon{width:44px;height:44px}
+.sheet-panel .r-ex-meta input{flex:1;min-width:0;width:0;height:44px;text-align:center;font-size:16px}.r-ex-meta .chip{flex:none;height:44px;padding:0 12px;font-size:14px}
+.ed-top,main .card:has(>.sets){background:none;border-radius:0;padding:0 4px 18px;margin:0 0 18px;border-bottom:1px solid var(--line)}.ed-top .name-input{font-size:26px;font-weight:500;letter-spacing:-.03em}
+.set .del{background:none;color:var(--muted)}
+.wow{background:var(--bg)}.wow::before{opacity:.16}.wow-k{font-weight:400}.wow-big{font-weight:400;letter-spacing:-.05em}.wow-sub{font-weight:500}.wow-title{font-weight:500;letter-spacing:-.035em;margin-bottom:34px}
+.wow-trophy,.wow-flame{background:none;width:88px;height:88px;margin-bottom:10px}
+.wow-grid{gap:26px 16px}.wow-card{background:none;border-radius:0;padding:0}.wow-card>small{font-weight:400;font-size:14px}.wow-card b{font-weight:400;font-size:38px;letter-spacing:-.04em;margin-top:2px}.wow-card b small{font-weight:400;font-size:15px;letter-spacing:0}
+.wow-prs{background:none;border-top:1px solid var(--line);border-radius:0;padding:18px 0 0;margin-top:26px;text-align:left;font-weight:500}.wow-mus{justify-content:flex-start;gap:4px 14px;margin-top:12px}.wow-mus span{background:none;padding:0;font-weight:400;color:var(--muted)}
+.hiit,.hiit b{font-weight:500}.yr::before{background:radial-gradient(closest-side,var(--c),transparent);opacity:.28}
+.yr-year{font-size:min(33vw,170px);font-weight:500}.yr-n{font-weight:500}.yr-s h2{font-weight:500;letter-spacing:-.03em}.yr-s h3{font-weight:500}.yr-s small{font-weight:400}.yr-sum div{background:none;padding:0}.yr-sum b{font-weight:400;font-size:30px}
+.sheet-panel .qa-big label{background:none;padding:0;font-weight:400;font-size:14px}.sheet-panel .qa-big input{font-weight:400;font-size:34px;padding:10px 14px;margin:6px 0;border-radius:16px}
+.fam-tot{background:none;border-radius:0;border-top:1px solid var(--line);padding:14px 0}.fam-row b{font-size:16px}.fam-row small{font-size:13px}.fam-row small .link{display:block;font-size:13px;color:var(--accent);min-height:30px}
+.scan-line{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+@media (max-width:350px){.r-st .icon{width:36px}.r-st span{min-width:44px;font-size:14px}.r-ex-meta{gap:4px}.wow-card b{font-size:30px}.r-ex-meta .chip{padding:0 8px;font-size:13px}}
+body.on-vault main>.card,.vault-lock{background:none;border-radius:0;padding:0 4px 20px;margin:0 0 18px;border-bottom:1px solid var(--line)}.vault-lock{text-align:left;border:0;padding-top:12px}.vault-lock .title{font-size:24px;letter-spacing:-.03em;margin:0 0 6px}.vault-lock .small{font-size:15px}
+.hi-ph{font-size:20px;letter-spacing:0;font-weight:500}.hi-n{font-weight:400;letter-spacing:-.05em}.hi-r,.hi-tot,.st-side{font-weight:400}.st-name{font-weight:500;letter-spacing:-.03em}.hi-bar{height:4px}.hi-row .grow{font-weight:400}.hi-row b{font-weight:500}
+main .card:has(>.sets) .set{background:none;border-radius:0}.hi-ph,.yr-s small{text-transform:none}.wow-prs{color:var(--text);font-weight:400;line-height:1.5}.wow-prs .ic{color:var(--warn);margin-right:4px}
+.on-vault .fc2{margin-top:18px}.vcmp .link{font-size:14px;color:var(--accent);min-height:36px}
+.edit-meta{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.edit-meta input{font-size:15px;padding-inline:12px}

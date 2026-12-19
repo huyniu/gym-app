@@ -285,7 +285,7 @@ function openQuickAdd() {
     ${slotPicker()}
     <div class="qa-big"><label>Calo<input id="qaK" inputmode="numeric" placeholder="0" autocomplete="off"><small>kcal</small></label>
       <label>Đạm<input id="qaP" inputmode="decimal" placeholder="0" autocomplete="off"><small>gam</small></label></div>
-    <details class="small" style="margin:4px 0 10px"><summary class="muted">Thêm tinh bột, béo, tên món (không bắt buộc)</summary>
+    <details class="small" style="margin:4px 0 10px"><summary class="muted">Thêm chi tiết</summary>
       <div class="form3" style="margin-top:8px"><label>Tinh bột (g)<input id="qaC" inputmode="decimal" placeholder="0"></label><label>Béo (g)<input id="qaF" inputmode="decimal" placeholder="0"></label><label>Tên<input id="qaN" placeholder="Ăn vặt"></label></div></details>
     ${rec.length ? `<div class="muted small" style="margin:2px 0 6px">Nhập lại:</div><div class="chips wrap" style="margin-bottom:6px">${rec.map((r, i) => `<button class="chip" data-act="quickAgain" data-i="${i}">${esc(r.name)} · ${fmtNum(r.kcal)} kcal${r.p ? ` · ${fmtNum(r.p)}g đạm` : ''}</button>`).join('')}</div>` : ''}
     <button class="btn primary big mt" data-act="quickSave">Thêm vào nhật ký</button>`, () => { slot = null; });
@@ -382,7 +382,7 @@ function renderFamily() {
   const extra = [...(S.famRecent || []), ...FAM.map(famPreset)].filter((x, i, a) => !have.has(fold(x.name)) && a.findIndex(y => fold(y.name) === fold(x.name)) === i);
   const row = (it, i) => `<div class="fam-row">
       ${it.rice ? `<span class="fthumb ph">${ic('apple')}</span>` : foodThumb({ dish: DISH_SRC[it.name] ? it.name : null })}
-      <div class="grow"><b>${esc(it.name)}</b><small>${it.rice ? `bát của bạn ${bowlG()} g ≈ ${fmtNum(Math.round(bowlG() * RICE.kcal))} kcal · <button class="link" data-act="famBowl">đổi cỡ bát</button>`
+      <div class="grow"><b>${esc(it.name)}</b><small>${it.rice ? `bát ${bowlG()} g ≈ ${fmtNum(Math.round(bowlG() * RICE.kcal))} kcal <button class="link" data-act="famBowl">Đổi cỡ bát</button>`
         : `1 ${esc(it.unit)} ≈ ${fmtNum(Math.round(it.kcal))} kcal · ${fmtNum(Math.round(it.p * 10) / 10)} g đạm`}${it.ai ? ' · AI' : ''}</small></div>
       <div class="stepper"><button data-act="famStep" data-i="${i}" data-d="-1" aria-label="Bớt">${ic('minus')}</button><b id="famN${i}">${fmtNum(it.n)}</b><button data-act="famStep" data-i="${i}" data-d="1" aria-label="Thêm">${ic('plus')}</button></div>
       <span class="fam-k" id="famK${i}">${it.n ? fmtNum(Math.round(famRowK(it))) : ''}</span></div>`;
@@ -390,11 +390,10 @@ function renderFamily() {
     ${m.img ? `<img class="meal-img" src="${m.img}" alt="Ảnh mâm cơm">` : ''}
     ${slotPicker()}
     ${m.stage === 'busy' ? `<div class="empty">${ic('refresh')} AI đang nhận các món trên mâm… <span class="ai-sec" data-t0="${Date.now()}"></span></div><div id="aiPart" class="ai-part"></div>` : `
-      ${m.img ? (m.note ? `<div class="muted small" style="margin:8px 0">${esc(m.note)}</div>` : '') : `<button class="btn big mt" data-act="famSnap">${ic('camera')} Chụp mâm để AI nhận món</button>
-        <div class="muted small" style="margin-top:6px;text-align:center">Hoặc chọn món bên dưới, không cần ảnh.</div>`}
-      <div class="muted small" style="margin:12px 0 2px">Đếm phần <b>bạn</b> đã ăn:</div>
+      ${m.img ? (m.note ? `<div class="muted small" style="margin:8px 0">${esc(m.note)}</div>` : '') : `<button class="btn big mt" data-act="famSnap">${ic('camera')} Chụp mâm để AI nhận món</button>`}
+      <div class="muted small" style="margin:12px 0 2px">Phần bạn đã ăn:</div>
       ${m.items.map(row).join('')}
-      <div class="muted small" style="margin:14px 0 6px">Trên mâm còn món khác? Bấm để thêm:</div>
+      <div class="muted small" style="margin:14px 0 6px">Thêm món:</div>
       <div class="chips wrap">${extra.slice(0, 40).map((x, i) => `<button class="chip" data-act="famAdd" data-i="${i}">${esc(x.name)}</button>`).join('')}</div>
       <div class="fam-tot"><span class="grow">Phần của bạn</span><b id="famTot">${fmtNum(Math.round(t.kcal))} kcal · ${Math.round(t.p)} g đạm</b></div>
       <button class="btn primary big mt" data-act="famSave">Thêm vào nhật ký</button>`}`, () => { famDraft = null; slot = null; });

@@ -204,9 +204,9 @@ function viewVault() {
   if (vault.busy) return `<div class="empty">${ic('refresh')} Đang xử lý…</div>`;
   if (!vault.key) {
     const setup = vault.needsSetup;
-    return `<div class="card vault-lock">${ic('info', 'vault-ic')}
-      <div class="title" style="margin:8px 0 4px">${setup ? 'Đặt mật khẩu cho kho ảnh' : 'Kho ảnh body đang khóa'}</div>
-      <div class="muted small" style="margin-bottom:12px">${setup ? 'Ảnh được mã hóa bằng mật khẩu này. <b style="color:var(--warn)">Quên mật khẩu là mất ảnh</b>, không khôi phục được. Mật khẩu không được lưu ở đâu cả.' : 'Nhập mật khẩu để mở.'}</div>
+    return `<div class="card vault-lock">
+      <div class="title">${setup ? 'Đặt mật khẩu cho kho ảnh' : 'Kho ảnh body đang khóa'}</div>
+      <div class="muted small" style="margin-bottom:12px">${setup ? '<b style="color:var(--warn)">Quên mật khẩu là mất ảnh</b>, không lấy lại được.' : 'Nhập mật khẩu để mở.'}</div>
       <input id="vPw" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu">
       ${setup ? '<input id="vPw2" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập lại mật khẩu" style="margin-top:8px">' : ''}
       <button class="btn primary big mt" data-act="${setup ? 'vaultSetup' : 'vaultOpen'}">${setup ? 'Tạo kho ảnh' : 'Mở khóa'}</button>
@@ -230,10 +230,9 @@ function viewVault() {
       ${tlPoses().length ? `<button class="btn big mt" data-act="timelapse">${ic('play')} Video timelapse</button>` : ''}</div>` : ''}
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>
       <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || '<div class="empty">Chưa có ảnh nào</div>'}
-    <div class="card mt"><div class="title" style="margin-bottom:4px">Bảo mật & Sao lưu kho ảnh</div>
-      <div class="muted small" style="margin-bottom:10px">Không nằm trong sao lưu thường, nhớ xuất riêng.</div>
-      <div class="row gap"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất kho ảnh</button><button class="btn grow" data-act="vaultImportBtn">Nhập kho ảnh</button></div>
-      <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu kho ảnh</button></div>`;
+    ${foldCard('vbk', 'Sao lưu và mật khẩu', '', `<p class="muted small">Kho ảnh không nằm trong sao lưu thường, nhớ xuất riêng.</p>
+      <div class="row gap mt"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất</button><button class="btn grow" data-act="vaultImportBtn">Nhập</button></div>
+      <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu</button>`)}`;
 }
 /* ---------- AI body review: mandatory once a week's 3 poses are in. Full results stay encrypted in the vault;
    S.bodyRev only keeps score/verdict per week so reminders and the day score work while the vault is locked. ---------- */
@@ -332,7 +331,7 @@ function bodyRevCard() {
       <div class="muted small">${bp === 'review' ? '<b style="color:var(--warn)">Chưa chấm, bắt buộc trước khi xong tuần</b>'
         : bp === 'retake' ? `<b style="color:var(--danger)">AI yêu cầu chụp lại:</b> ${esc(r?.photoIssue || '')}`
         : r ? `<b style="color:${VC[r.verdict]}">${r.score}/100 · ${esc(r.verdict)}</b> · mỡ ~${esc(r.bodyFat)}` : ''}
-        <div style="margin-top:2px">Mỗi ảnh mới được chấm ngay, so với ảnh đầu tiên và ảnh gần nhất cùng tư thế.</div></div></div></div>
+        <div style="margin-top:2px">So với ảnh đầu tiên và ảnh gần nhất.</div></div></div></div>
     ${bp === 'review' ? `<button class="btn primary big mt" data-act="bodyReview" data-w="${w}" data-id="${S.vLastAdd?.w === w ? S.vLastAdd.id : ''}">${ic('bolt')} Chấm ngay</button>`
       : r && !bp ? `<button class="btn mt" data-act="bodyRevView" data-w="${w}">Xem chi tiết</button>` : ''}
     ${(() => { const ws = Object.keys(vault.reviews || {}).map(Number).filter(x => vault.reviews[x].photoQuality !== 'Chụp lại').sort((a, b) => a - b);

@@ -36,7 +36,7 @@ function openRepeat(id) {
 function repeatTotText() { const on = repeatDraft.items.filter(i => i.on); return `${fmtNum(Math.round(sumOf(on, 'kcal')))} kcal · ${Math.round(sumOf(on, 'p'))} g đạm`; }
 function renderRepeat() {
   const r = repeatDraft;
-  openSheet(`<div class="sheet-h"><h3>${r.kind === 'fav' ? esc(r.name) : 'Ăn lại ' + esc(r.name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  openSheet(`<div class="sheet-h"><h3>${r.kind === 'fav' ? esc(r.name) : 'Ăn lại ' + esc(r.name[0].toLowerCase() + r.name.slice(1))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     ${slotPicker()}
     <div class="mt">${r.items.map((i, n) => `<label class="rep-i"><input type="checkbox" data-rep="${n}" ${i.on ? 'checked' : ''}>${foodThumb(i)}<span class="grow">${esc(i.name)}<small>${i.g ? fmtNum(i.g) + ' g · ' : ''}${fmtNum(Math.round(i.kcal))} kcal · ${Math.round(i.p)} g đạm</small></span></label>`).join('')}</div>
     <div class="fam-tot"><span class="grow">Tổng</span><b id="repTot">${repeatTotText()}</b></div>

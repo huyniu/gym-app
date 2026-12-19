@@ -58,7 +58,7 @@ const A = {
       let jumped = false;
       if (ex.ss) {
         const partnerIdx = S.active.exercises.findIndex((o, k) => k !== i && o.ss === ex.ss && o.sets.some(x => !x.done) && (k > i ? o.sets.filter(x => x.done).length < ex.sets.filter(x => x.done).length : o.sets.filter(x => x.done).length < ex.sets.filter(x => x.done).length - 1));
-        if (partnerIdx >= 0) { focusEx = partnerIdx; jumped = true; toast(`Superset → ${exTitle(S.active.exercises[partnerIdx].name)}`); }
+        if (partnerIdx >= 0) { focusEx = partnerIdx; jumped = true; toast(`Tiếp: ${exTitle(S.active.exercises[partnerIdx].name)}`); }
       }
       if (!jumped && !isCardio(ex.name)) startRest(s.type === 'w' ? Math.min(60, ex.rest || S.settings.rest) : (ex.rest || S.settings.rest));
       if (!jumped && ex.sets.every(x => x.done) && focusEx === i) focusEx = null;
@@ -546,10 +546,10 @@ const A = {
     if (cur.ss && (!nxt || nxt.ss === cur.ss)) {
       const id = cur.ss;
       a.forEach(e => { if (e.ss === id) delete e.ss; });
-      toast('Đã tách Superset');
+      toast('Đã tách siêu hiệp');
     } else if (nxt) {
       const id = cur.ss || uid(); cur.ss = id; nxt.ss = id;
-      toast(`Đã ghép Superset: ${exTitle(cur.name)} + ${exTitle(nxt.name)}`);
+      toast(`Đã ghép siêu hiệp: ${exTitle(cur.name)} + ${exTitle(nxt.name)}`);
     }
     save(); closeSheet(); render();
   },
@@ -630,19 +630,19 @@ const A = {
   draftRest: d => { const e = draft.exercises[+d.i]; e.rest = REST_OPTS[(REST_OPTS.indexOf(e.rest || 0) + 1) % REST_OPTS.length]; if (!e.rest) delete e.rest; renderRoutineSheet(); },
   dupRoutine: () => {
     if (!draft) return;
-    const copy = { ...JSON.parse(JSON.stringify(draft)), id: uid(), name: (draft.name.trim() || 'Routine') + ' (bản sao)' };
+    const copy = { ...JSON.parse(JSON.stringify(draft)), id: uid(), name: (draft.name.trim() || 'Buổi tập') + ' (bản sao)' };
     delete copy.tpl; delete copy.day;
-    S.routines.push(copy); save(); sheetOnClose = null; closeSheet(); draft = null; render(); toast('Đã nhân bản routine');
+    S.routines.push(copy); save(); sheetOnClose = null; closeSheet(); draft = null; render(); toast('Đã nhân bản');
   },
   draftSets: d => { const e = draft.exercises[+d.i]; e.sets = Math.min(10, Math.max(1, e.sets + +d.d)); renderRoutineSheet(); },
   draftRemove: d => { draft.exercises.splice(+d.i, 1); renderRoutineSheet(); },
   saveRoutine: () => {
-    if (!draft.name.trim()) { toast('Đặt tên cho routine nhé'); return; }
+    if (!draft.name.trim()) { toast('Đặt tên cho buổi nhé'); return; }
     if (!draft.exercises.length) { toast('Thêm ít nhất 1 bài tập'); return; }
     draft.name = draft.name.trim();
     draft.exercises.forEach(e => { if (e.reps) e.reps = e.reps.trim(); if (!e.reps) delete e.reps; });
     if (draft.id) S.routines = S.routines.map(r => r.id === draft.id ? draft : r); else S.routines.push({ ...draft, id: uid() });
-    save(); sheetOnClose = null; closeSheet(); draft = null; tab = 'workout'; render(); toast('Đã lưu routine');
+    save(); sheetOnClose = null; closeSheet(); draft = null; tab = 'workout'; render(); toast('Đã lưu buổi tập');
   },
   deleteRoutine: () => { closeSheet(); dropUndo(() => S.routines, S.routines.findIndex(r => r.id === draft.id), `Đã xóa ${draft.name}`); },
   pick: d => {
@@ -880,7 +880,7 @@ $('#importFile').addEventListener('change', async e => {
     pendingImport = d;
     const ids = new Set(S.workouts.map(w => w.id)), fresh = d.workouts.filter(w => !ids.has(w.id)).length;
     openSheet(`<div class="sheet-h"><h3>Nhập dữ liệu</h3><button class="link" data-act="closeSheet">Hủy</button></div>
-      <div class="muted" style="margin-bottom:14px">File có <b style="color:var(--text)">${d.workouts.length} buổi tập</b> và ${d.routines.length} routine${d.lastBackup ? `, sao lưu ngày ${fmtDate(d.lastBackup)}` : ''}.</div>
+      <div class="muted" style="margin-bottom:14px">File có <b style="color:var(--text)">${d.workouts.length} buổi tập</b> và ${d.routines.length} buổi trong lịch${d.lastBackup ? `, sao lưu ngày ${fmtDate(d.lastBackup)}` : ''}.</div>
       <button class="btn primary big" data-act="importMerge">Gộp: thêm ${fresh} buổi chưa có</button>
       <div class="muted small" style="margin:6px 0 14px">Giữ nguyên dữ liệu hiện tại, chỉ thêm những gì chưa có.</div>
       <button class="btn danger big" data-act="importReplace">Thay thế toàn bộ</button>

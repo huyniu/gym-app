@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.2.2';
+const APP_VERSION = '2027.2.3';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -260,7 +260,7 @@ const exVi = name => EX_VI[name] || (getEx(name)?.p || []).map(m => MUSCLES[m]).
 const exPic = name => { const src = exImg(name, 0); return src ? `<img src="${src}" alt="" loading="lazy">` : `<span class="exm-ph">${esc((exVi(name).split(',')[0] || name).slice(0, 14))}</span>`; };
 function exTag(name, extra = '') {
   return `<span class="exm">${exPic(name)}
-    <span class="exm-t"><b>${esc(name)}</b>${exVi(name) ? `<small>${esc(exVi(name))}</small>` : ''}${extra}</span></span>`;
+    <span class="exm-t"><b>${esc(exTitle(name))}</b>${exVi(name) ? `<small>${esc(name)}</small>` : ''}${extra}</span></span>`;
 }
 const exLoad = n => EX_LOAD[n] || S.exMeta?.[n]?.load;
 const isBodyEx = n => exLoad(n) === 'body';

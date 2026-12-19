@@ -2,8 +2,8 @@
 // a new version downloads in the background and takes over when the app is next closed or left (see main.js).
 // Bump CACHE on every release, otherwise phones keep the old files.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v85';
-const JS = ['core', 'niu', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'body3d', 'hero', 'stage', 'profile', 'buddy', 'main', 'motion', 'wow', 'fx'].map(f => `./js/${f}.js`);
+const CACHE = 'gymlog-v86';
+const JS = ['core', 'niu', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'body3d', 'hero', 'stage', 'profile', 'buddy', 'roast', 'main', 'motion', 'wow', 'fx'].map(f => `./js/${f}.js`);
 const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/geist-latin.woff2', './fonts/geist-vi.woff2'];
 const MEDIA = [
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),

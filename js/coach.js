@@ -225,7 +225,7 @@ function renderReady() {
   const msg = [['Bình thường', 'Tập đủ kế hoạch.' + (READY_E[r.energy][1] > 0 && p.pts >= 0 ? ' Hôm nay khỏe: thử lên tạ nếu được gợi ý.' : '')],
     ['Buổi nhẹ', 'Bớt ~25% số hiệp, tạ ~95%.'], ['Buổi rất nhẹ', 'Bớt ~40% số hiệp, tạ ~90%. Tập cho có, đừng cố.']][p.level];
   openSheet(`<div class="sheet-h"><h3>Trước khi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="rd-q"><span>Đêm qua ngủ</span>${sl ? `<b>${fmtHM(sleepMin(sl))}</b>` : `<div class="seg">${[['Dưới 6 tiếng', 5], ['Khoảng 6–7', 6.5], ['Đủ 7+', 8]].map(([l, v]) => `<button class="${r.sleepAns === v ? 'on' : ''}" data-act="readySleep" data-v="${v}">${l}</button>`).join('')}</div>`}</div>
+    ${niuOrder(r.extra?.routineId, r.name)}<div class="rd-q"><span>Đêm qua ngủ</span>${sl ? `<b>${fmtHM(sleepMin(sl))}</b>` : `<div class="seg">${[['Dưới 6 tiếng', 5], ['Khoảng 6–7', 6.5], ['Đủ 7+', 8]].map(([l, v]) => `<button class="${r.sleepAns === v ? 'on' : ''}" data-act="readySleep" data-v="${v}">${l}</button>`).join('')}</div>`}</div>
     <div class="rd-q"><span>Năng lượng</span>${seg('energy', READY_E)}</div>
     <div class="rd-q"><span>Đau mỏi cơ</span>${seg('sore', READY_S)}</div>
     <button class="rd-quick${r.quick ? ' on' : ''}" data-act="readyQuick">${''}<span class="grow"><b>Chỉ có 30 phút</b><small>Chỉ 3 bài chính</small></span><i>${r.quick ? ic('check') : ''}</i></button>
@@ -339,11 +339,11 @@ function reviewRow(w, e) {
 }
 function openReview(id, offerRoutine) {
   const w = S.workouts.find(x => x.id === id); if (!w) return;
-  const r = reviewWorkout(w), a = w.ai, notes = r.items.filter(i => i[2] !== 'row'), lit = heroSpec(w.exercises).main.length, [vol, unit] = tonsTxt(volume(w));
+  const r = reviewWorkout(w), a = w.ai, notes = r.items.filter(i => i[2] !== 'row' && (!niuOn() || i[0] === 'info')), lit = heroSpec(w.exercises).main.length, [vol, unit] = tonsTxt(volume(w));
   openSheet(`<div class="sheet-h"><h3>${esc(w.name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="rv${lit ? '' : ' flat'}">${lit ? heroHtml(w.exercises, 'tabindex="-1" aria-hidden="true"') : ''}<div class="rv-s"><b>${r.score}</b><span>${r.grade}</span></div></div>
     <div class="stats"><div class="stat"><b>${Math.round((w.endedAt - w.startedAt) / 6e4)}</b><span>Phút</span></div><div class="stat"><b>${w.exercises.reduce((n, e) => n + workSets(e.sets).length, 0)}</b><span>Hiệp</span></div><div class="stat"><b>${vol}<small>${unit}</small></b><span>Đã nâng</span></div></div>
-    ${notes.length ? revList(notes, 'rv') : ''}
+    ${niuRoastCard(w)}${notes.length ? revList(notes, 'rv') : ''}
     <div class="rws">${w.exercises.map(e => reviewRow(w, e)).join('')}</div>
     <button class="btn big mt" data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ 5 phút</button>
     <div id="aiBox">${a ? aiReviewHtml(a) + `<button class="text-btn" data-act="aiReview" data-id="${w.id}">${ic('refresh')} Nhận xét lại</button>` : `<button class="btn big mt" data-act="aiReview" data-id="${w.id}">${ic('bolt')} AI nhận xét chi tiết</button>

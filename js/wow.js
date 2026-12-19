@@ -93,10 +93,10 @@ function summaryData(w) {
 }
 const tonsTxt = v => v >= 1000 ? [fmtNum(Math.round(v / 100) / 10), 'tấn'] : [fmtNum(Math.round(v)), 'kg'];
 function workoutSummary(w) {
-  const d = summaryData(w), [vv, vu] = tonsTxt(d.vol);
-  buzz(d.prs.length ? [40, 60, 40, 60, 160] : [60]);
+  const d = summaryData(w), [vv, vu] = tonsTxt(d.vol), q = niuOn() ? niuRoast(w) : null;
+  buzz(q?.bad ? [90, 50, 90] : d.prs.length ? [40, 60, 40, 60, 160] : [60]);
   const card = (k, html, c = '', i) => `<div class="wow-card" style="animation-delay:${.25 + i * .12}s"><small>${k}</small><b style="${c ? `color:${c}` : ''}">${html}</b></div>`;
-  wowShow(`${niu('go', 'n-wow sum')}<div class="wow-k">Xong buổi · ${d.min} phút</div>
+  wowShow(`${q ? `${niu(q.mood, 'n-wow sum')}<div class="rq-say">${niuWords(q.say)}</div>` : ''}<div class="wow-k">Xong buổi · ${d.min} phút</div>
     <div class="wow-title">${esc(w.name)}</div>
     <div class="wow-grid wow-keep">
       ${card('Khối lượng', `<span data-count="${vu === 'tấn' ? Math.round(d.vol / 100) / 10 : Math.round(d.vol)}" data-dec="${vu === 'tấn' ? 1 : 0}">0</span><small> ${vu}</small>`, 'var(--accent)', 0)}
@@ -105,9 +105,9 @@ function workoutSummary(w) {
       ${card('So với lần trước', d.diff == null ? 'Lần đầu' : `${d.diff >= 0 ? '+' : '−'}${Math.abs(d.diff)}%`, d.diff == null ? '' : d.diff >= 0 ? 'var(--ok)' : 'var(--orange)', 3)}
     </div>
     ${d.prs.length ? `<div class="wow-prs wow-keep" style="animation-delay:.8s">${ic('trophy')} ${d.prs.map(n => esc(exTitle(n))).join(' · ')}</div>` : ''}
-    ${d.mus.length ? `<div class="wow-mus wow-keep" style="animation-delay:.9s">${d.mus.slice(0, 8).map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+    ${q ? niuFix(q) : ''}${!q && d.mus.length ? `<div class="wow-mus wow-keep" style="animation-delay:.9s">${d.mus.slice(0, 8).map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
     <div class="wow-btns wow-keep"><button class="btn" data-wow="share" data-id="${w.id}">${ic('download')} Ảnh tổng kết</button><button class="btn primary" data-wow="close">Xong</button></div>`,
-  { cls: 'wow-sum', burst: d.prs.length > 0 });
+  { cls: 'wow-sum' + (q ? ' has-rq' : '') + (q?.bad ? ' mad' : ''), burst: d.prs.length > 0 });
 }
 // 1080×1920 story image of a workout, drawn on a canvas
 function summaryImage(w) {

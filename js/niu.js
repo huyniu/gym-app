@@ -20,8 +20,8 @@ function niuSvg(head, age = niuStageOf(meLevel().lv), gear = Array.isArray(S.niu
     <g class="n-lid"><g class="n-eo">${two(s => `<ellipse cx="${120 + s * 31}" cy="96" rx="8.5" ry="11" fill="${ink}"/><circle cx="${123 + s * 31}" cy="92" r="3.2" fill="#fff"/>`)}</g></g>
     <g class="n-eh">${two(s => eye(s, '100q8 -13 16 0'))}</g><g class="n-es">${two(s => eye(s, '96q8 8 16 0'))}</g>
     ${has('glass') ? '<path d="M62 84h116v6q-4 24 -27 24q-20 0 -25 -18h-12q-5 18 -25 18q-23 0 -27 -24z" fill="#0b0f1a"/><path d="M74 92l10 -4M140 92l10 -4" stroke="#7fb0ff" stroke-width="4" stroke-linecap="round"/>' : ''}<g class="n-mz"><rect x="76" y="116" width="88" height="46" rx="23" fill="#c4d9ff"/>${two(s => `<ellipse cx="${120 + s * 16}" cy="130" rx="5" ry="4" fill="#2a52a8"/>`)}
-    <path class="n-ms" d="M112 142q8 8 16 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><path class="n-mo" d="M109 140h22q-1 15 -11 15t-11 -15z" fill="${ink}"/><ellipse class="n-mn" cx="120" cy="146" rx="4" ry="5" fill="${ink}"/><path class="n-mw" d="M110 147q5 -6 10 0t10 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/></g>
-    <path class="n-sw" d="M186 62q10 14 0 20q-11 -5 0 -20z" fill="#8fd3ff"/></g></g>${head ? '' : arm(240 - AX, 1) + bar}</g>
+    <path class="n-ms" d="M112 142q8 8 16 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><path class="n-mo" d="M109 140h22q-1 15 -11 15t-11 -15z" fill="${ink}"/><path class="n-mg" d="M109 150q11 -9 22 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><ellipse class="n-mn" cx="120" cy="146" rx="4" ry="5" fill="${ink}"/><path class="n-mw" d="M110 147q5 -6 10 0t10 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/></g>
+    <g class="n-brw" fill="none" stroke="#0b1430" stroke-width="7" stroke-linecap="round"><path d="M74 78l27 11M166 78l-27 11"/></g><g class="n-st" fill="#dfe7f5"><circle cx="94" cy="134" r="8"/><circle cx="146" cy="134" r="8"/></g><path class="n-sw" d="M186 62q10 14 0 20q-11 -5 0 -20z" fill="#8fd3ff"/></g></g>${head ? '' : arm(240 - AX, 1) + bar}</g>
     ${head ? '' : `<g class="n-zz" fill="#7fb0ff" font-size="20"><text x="192" y="62">z</text><text x="206" y="42" font-size="28">z</text></g><g class="n-dot" fill="#7fb0ff"><circle cx="200" cy="52" r="5"/><circle cx="214" cy="40" r="6.5"/><circle cx="231" cy="24" r="8.5"/></g>`}</svg>`;
 }
 // tap: true makes it a button that reacts. cls: where it stands (see the styles).
@@ -37,8 +37,8 @@ function niuSay(el, text) {
 
 /* ---------- how Niu feels on each page ---------- */
 function niuHome() {
-  const st = schedState(), done = S.workouts.some(w => dayKey(w.startedAt) === dayKey());
-  if (done) return ['go', 'Nay tập xong rồi, giỏi!'];
+  const st = schedState(), done = S.workouts.find(w => dayKey(w.startedAt) === dayKey());
+  if (done) { const r = niuRoast(done); return [r.mood, r.say]; }
   if (recOverall().pct < 55) return ['zz', 'Cơ còn mỏi, nay nghỉ nhé'];
   if (st && !homePick && !st.todayR && !st.lag) return ['zz', 'Nay là ngày nghỉ'];
   const n = streakDays(); return ['idle', n >= 3 ? `${n} ngày rồi, giữ nhịp nào` : 'Vào tập thôi!'];
@@ -50,7 +50,7 @@ function niuFood() {
   return p <= 0 ? ['go', 'Đủ đạm rồi!'] : ['idle', `Còn ${p} g đạm nữa`];
 }
 // The mood a page is drawn with. Short ones (waving, eating, jumping) end by themselves through niuSettle().
-const niuAt = { home: () => { const [m] = niuHome(); return m === 'idle' && Date.now() - niuBorn < 5e3 ? 'hi' : m === 'go' ? 'idle' : m; },
+const niuAt = { home: () => { const m = niuHome()[0].replace('mad', 'idle'); return m === 'idle' && Date.now() - niuBorn < 5e3 ? 'hi' : m === 'go' ? 'idle' : m; },
   food: () => { const now = Date.now(), [m] = niuFood(); return now - niuWon < 3500 ? 'go' : now - niuAte < 4500 ? 'eat' : m === 'go' ? 'idle' : m; } };
 function niuSettle() { // after every render
   niuRefresh(); if (S.niu?.lv == null && S.workouts.length) niuGrow();

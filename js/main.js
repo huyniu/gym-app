@@ -460,6 +460,11 @@ const A = {
     try { await vaultChangePassword(o, n1); closeSheet(); render(); toast('Đã đổi mật khẩu kho ảnh'); } catch (e) { toast(e.message); }
   },
   vaultExport: () => vaultExport(),
+  vaultImportPw: async (d, b) => {
+    const pw = $('#vfPw').value; if (!pw || !vaultFileText) return;
+    b.disabled = true; b.textContent = 'Đang mở file…';
+    try { await vaultImportFile(vaultFileText, pw); } catch (e) { toast(e.message, 4000); } finally { b.disabled = false; b.textContent = 'Nhập ảnh'; }
+  },
   vaultImportBtn: () => $('#vaultImportFile').click(),
   saveSleep: d => {
     const bed = $('#' + d.p + 'Bed').value, wake = $('#' + d.p + 'Wake').value;
@@ -859,7 +864,7 @@ $('#vaultFile').addEventListener('change', async e => {
 });
 $('#vaultImportFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const n = await vaultImport(await f.text()); vault.needsSetup = false; if (vault.key) await vaultLoad(); render(); toast(`Đã nhập ${n} ảnh. Mở khóa bằng mật khẩu của file đó.`, 4000); }
+  try { await vaultImportFile(await f.text()); }
   catch (err) { toast(err.message, 4500); }
 });
 $('#importFile').addEventListener('change', async e => {

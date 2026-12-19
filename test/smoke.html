@@ -17,7 +17,8 @@
 <iframe id="app" src="../index.html?test"></iframe>
 <script>
 // Runs the real app in an iframe and drives it through its own functions.
-// The user's saved data is backed up before and restored after every run; the photo vault is never touched.
+// The user's saved data is backed up before and restored after every run; the real photo vault is never touched
+// (the vault test swaps in its own database).
 const KEY = 'gymlog.v1', out = document.getElementById('out'), results = [];
 const frame = document.getElementById('app');
 let ev; // evaluates code inside the app (sees its top-level let/const)
@@ -678,6 +679,36 @@ const T = {
     ev(`A.subAddTo({ id: 'r1', name: 'Cable Woodchopper', n: '4' })`); eq(ev(`S.routines[0].exercises[1].sets`), 4, 'lưu vào lịch');
     ev(`S.active = { name: 'T', startedAt: Date.now(), exercises: [] }; A.subAdd({ k: 'obl', name: 'Cable Woodchopper' })`); eq(ev(`S.active.exercises.map(e => e.name + e.sets.length)`), ['Cable Woodchopper4'], 'thêm vào buổi đang tập');
     eq(ev(`subsAhead().obl`), 4, 'tính cả buổi đang tập'); ev(`S.active = null; recSel = null; recSide = 'front'`);
+  },
+  'Kho ảnh: nhập file từ kho khác bằng mật khẩu của file': async () => {
+    fresh();
+    const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, share = w.navigator.share, can = w.navigator.canShare;
+    const wipe = () => new Promise(done => { const q = w.indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = () => done(); });
+    const conns = [];
+    w.vdb = () => new Promise((yes, no) => { const q = w.indexedDB.open(DB, 1); q.onupgradeneeded = () => { q.result.createObjectStore('meta'); q.result.createObjectStore('photos', { keyPath: 'id' }); }; q.onsuccess = () => { conns.push(q.result); yes(q.result); }; q.onerror = () => no(q.error); });
+    const clear = async () => { ev(`vaultLock()`); conns.splice(0).forEach(c => c.close()); await wipe(); };
+    const fails = async (code, re) => { try { await ev(code); } catch (e) { ok(re.test(e.message), 'lỗi khác: ' + e.message); return; } throw new Error('phải báo lỗi'); };
+    let text = null;
+    w.navigator.canShare = () => true; w.navigator.share = async o => { text = await o.files[0].text(); };
+    try {
+      await clear();
+      await ev(`vaultSetPassword('1111')`);
+      await ev(`(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; c.getContext('2d').fillRect(0, 0, 40, 60); const b = await new Promise(r => c.toBlob(r, 'image/jpeg')); await vaultAdd(new File([b], 'a.jpg')); vault.reviews = { 7: { score: 80 } }; await saveReviews(vault.key); await vaultExport(); })()`);
+      w._vt = text; const id = JSON.parse(text).photos[0].id;
+      // a new vault, same password on purpose: the salt still differs
+      await clear(); await ev(`vaultSetPassword('1111')`);
+      eq(await ev(`vaultImport(_vt)`), null, 'hỏi mật khẩu của file');
+      await fails(`vaultImport(_vt, '9999')`, /Sai mật khẩu/); eq((await ev(`vAll('photos')`)).length, 0, 'sai mật khẩu thì không ghi gì');
+      ev(`tab = 'vault'; render()`); // the vault locks itself on any other screen
+      await ev(`vaultImportFile(_vt)`); ok(ev(`!!document.querySelector('#vfPw')`), 'hiện ô nhập mật khẩu');
+      ev(`$('#vfPw').value = '1111'`); await ev(`A.vaultImportPw({}, $('[data-act="vaultImportPw"]'))`);
+      eq(ev(`vault.items.map(i => i.id)`), [id], 'thấy ảnh trong kho mới'); ok(await ev(`vaultFull('${id}')`), 'mở được ảnh lớn'); eq(ev(`vault.reviews[7].score`), 80, 'giữ kết quả AI chấm');
+      ev(`vaultLock()`); await fails(`vaultImport(_vt)`, /Mở khóa/);
+      ok(await ev(`vaultUnlock('1111')`), 'mật khẩu kho hiện tại không đổi'); eq(ev(`vault.items.length`), 1, 'ảnh còn sau khi mở lại');
+      // an empty vault takes the file with its own password
+      await clear(); ev(`vault.needsSetup = true; tab = 'vault'; render()`); ok(ev(`!!document.querySelector('[data-act="vaultImportBtn"]')`), 'màn đặt mật khẩu có nút nhập file');
+      await ev(`vaultImportFile(_vt)`); ok(await ev(`vaultUnlock('1111')`), 'mở bằng mật khẩu của file'); eq(ev(`vault.items.length`), 1);
+    } finally { await clear(); w.vdb = real; w.navigator.share = share; w.navigator.canShare = can; delete w._vt; ev(`vault.needsSetup = false; tab = 'workout'; render()`); }
   },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);

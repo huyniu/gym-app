@@ -165,14 +165,40 @@ async function vaultExport() {
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); } catch (e) {} return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-async function vaultImport(text) {
+// Every vault has its own random salt, so two vaults never share a key, even with the same password.
+// A file from another vault is opened with its own password and encrypted again with this vault's key.
+async function vaultImport(text, pw) {
   const d = JSON.parse(text); if (d.app !== 'gymlog-vault') throw new Error('Không phải file kho ảnh');
   const m = await vaultMeta(), salt = unb64(d.salt);
-  if (m && b64(m.salt) !== d.salt) throw new Error('File này dùng mật khẩu/khóa khác với kho hiện tại. Chỉ nhập được vào kho trống hoặc cùng khóa.');
+  if (m && b64(m.salt) !== d.salt) {
+    const key = vault.key; if (!key) throw new Error('Mở khóa kho ảnh trước, rồi nhập file');
+    if (pw == null) return null; // the caller asks for the file's password
+    const old = await deriveKey(pw, salt), move = async x => enc(key, await dec(old, unpackEnc(x)));
+    try { if (new TextDecoder().decode(await dec(old, unpackEnc(d.check))) !== CHECK) throw 0; } catch (e) { throw new Error('Sai mật khẩu của file sao lưu'); }
+    const rows = []; for (const p of d.photos) rows.push({ id: p.id, t: p.t, pose: p.pose, full: await move(p.full), thumb: await move(p.thumb) }); // all readable before anything is saved
+    for (const r of rows) await vPut('photos', r);
+    if (d.reviews) { vault.reviews = { ...JSON.parse(new TextDecoder().decode(await dec(old, unpackEnc(d.reviews)))), ...vault.reviews }; await saveReviews(key); }
+    return rows.length;
+  }
   if (!m) await vPut('meta', { salt, check: unpackEnc(d.check) }, 'kdf');
   for (const p of d.photos) await vPut('photos', { id: p.id, t: p.t, pose: p.pose, full: unpackEnc(p.full), thumb: unpackEnc(p.thumb) });
   if (d.reviews && !(await vGet('meta', 'reviews'))) await vPut('meta', unpackEnc(d.reviews), 'reviews');
   return d.photos.length;
+}
+let vaultFileText = null;
+async function vaultImportFile(text, pw) {
+  const n = await vaultImport(text, pw);
+  if (n == null) {
+    vaultFileText = text;
+    openSheet(`<div class="sheet-h"><h3>Mật khẩu của file sao lưu</h3><button class="link" data-act="closeSheet">Hủy</button></div>
+      <p class="muted">Nhập mật khẩu của kho ảnh lúc bạn xuất file này. Nhập xong, ảnh dùng mật khẩu của kho hiện tại.</p>
+      <input id="vfPw" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu của file">
+      <button class="btn primary big mt" data-act="vaultImportPw">Nhập ảnh</button>`, () => { vaultFileText = null; });
+    return;
+  }
+  if (pw != null) closeSheet();
+  vault.needsSetup = false; if (vault.key) await vaultLoad(); render();
+  toast(vault.key ? `Đã nhập ${n} ảnh` : `Đã nhập ${n} ảnh. Mở khóa bằng mật khẩu của file đó.`, 4000);
 }
 function viewVault() {
   if (vault.busy) return `<div class="empty">${ic('refresh')} Đang xử lý…</div>`;
@@ -184,7 +210,7 @@ function viewVault() {
       <input id="vPw" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu">
       ${setup ? '<input id="vPw2" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập lại mật khẩu" style="margin-top:8px">' : ''}
       <button class="btn primary big mt" data-act="${setup ? 'vaultSetup' : 'vaultOpen'}">${setup ? 'Tạo kho ảnh' : 'Mở khóa'}</button>
-      ${setup ? '' : '<button class="text-btn" data-act="vaultImportBtn">Nhập kho ảnh từ file sao lưu</button>'}</div>`;
+      <button class="text-btn" data-act="vaultImportBtn">Nhập kho ảnh từ file sao lưu</button></div>`;
   }
   const weeks = {}; vault.items.forEach(i => { const w = weekStart(i.t); (weeks[w] = weeks[w] || []).push(i); });
   const wk = Object.keys(weeks).map(Number).sort((a, b) => b - a), lbl = w => `Tuần ${new Date(w).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}`;

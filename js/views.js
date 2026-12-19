@@ -212,23 +212,21 @@ function openExercise(name) {
     ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
 }
 let muscleDraft = null;
+// Own exercise: tap the body to choose its muscles (first tap: main, second: helping, third: off)
 function openMuscleChooser(name, cb, editing) {
-  const cur = S.exMeta[name] || { p: [], s: [], load: 'db', timed: false };
-  muscleDraft = { name, p: [...(cur.p || [])], s: [...(cur.s || [])], load: cur.load || 'db', timed: !!cur.timed, cb: cb || (() => {}) };
-  renderMuscleChooser(editing);
-}
-function renderMuscleChooser(editing) {
-  const d = muscleDraft; if (!d) return;
-  openSheet(`<div class="sheet-h"><h3>${editing ? 'Sửa' : 'Cấu hình'} "${esc(d.name)}"</h3><button class="link" data-act="closeSheet">${editing ? 'Đóng' : 'Bỏ qua'}</button></div>
-    <div class="small muted" style="margin-bottom:6px">Dụng cụ / cách tính tạ:</div>
-    <div class="chips wrap" style="margin-bottom:10px">${[['bb', 'Thanh đòn'], ['db', 'Tạ đơn'], ['machine', 'Máy'], ['cable', 'Cáp'], ['body', 'Tự trọng']].map(([k, l]) => `<button class="chip ${d.load === k ? 'on' : ''}" data-act="mcLoad" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="small muted" style="margin-bottom:6px">Cơ chính (chọn 1 hoặc nhiều):</div>
-    <div class="chips wrap" style="margin-bottom:10px">${Object.entries(MUSCLES).map(([k, l]) => `<button class="chip ${d.p.includes(k) ? 'on' : ''}" data-act="mcPrimary" data-m="${k}">${l}</button>`).join('')}</div>
-    <div class="small muted" style="margin-bottom:6px">Cơ phụ (tùy chọn):</div>
-    <div class="chips wrap" style="margin-bottom:10px">${Object.entries(MUSCLES).filter(([k]) => !d.p.includes(k)).map(([k, l]) => `<button class="chip ${d.s.includes(k) ? 'on' : ''}" data-act="mcSecondary" data-m="${k}">${l}</button>`).join('')}</div>
-    <label class="rep-i" style="border:0;padding:4px 0"><input type="checkbox" id="mcTimed" ${d.timed ? 'checked' : ''}><span class="small">Bài giữ tĩnh theo giây (như Plank)</span></label>
+  const cur = S.exMeta[name] || {};
+  muscleDraft = { name, p: [...(cur.p || [])], s: [...(cur.s || [])], load: cur.load || 'db', timed: !!cur.timed, cb: cb || (() => {}), editing: !!editing };
+  openSheet(`<div class="sheet-h"><h3>${esc(name)}</h3><button class="link" data-act="closeSheet">${editing ? 'Đóng' : 'Bỏ qua'}</button></div><div id="mcBox"></div>
+    <label class="rep-i mc-timed"><input type="checkbox" id="mcTimed" ${muscleDraft.timed ? 'checked' : ''}><span>Giữ theo giây, như Plank</span></label>
     <button class="btn primary big mt" data-act="mcSave">Lưu bài tập</button>`,
-    () => { const f = muscleDraft?.cb; muscleDraft = null; if (!editing && f) f(d.name); });
+    () => { const d = muscleDraft; muscleDraft = null; if (d && !d.editing) d.cb(d.name); });
+  renderMuscleChooser();
+}
+function renderMuscleChooser() {
+  const d = muscleDraft, box = $('#mcBox'); if (!d || !box) return;
+  box.innerHTML = `<div class="seg mc-load">${[['bb', 'Thanh đòn'], ['db', 'Tạ đơn'], ['machine', 'Máy'], ['cable', 'Cáp'], ['body', 'Tự trọng']].map(([k, l]) => `<button class="${d.load === k ? 'on' : ''}" data-act="mcLoad" data-v="${k}" aria-pressed="${d.load === k}">${l}</button>`).join('')}</div>
+    ${exFig(k => d.p.includes(SUBS[k][2]) ? 1 : d.s.includes(SUBS[k][2]) ? .5 : 0, ' data-act="mcTap"')}
+    ${d.p.length || d.s.length ? exRows(musNames(d.p.map(m => MUSCLES[m])) || 'Chưa chọn', musNames(d.s.map(m => MUSCLES[m])) || '<small>Chạm thêm lần nữa</small>') : '<div class="mc-hint">Chạm vào cơ bài này tập</div>'}`;
 }
 
 // More starts with the score of the day; the ring opens its details

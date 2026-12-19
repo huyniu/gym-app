@@ -126,14 +126,22 @@ function subBody(col, sel) {
   return `<svg viewBox="10 0 180 396" class="rc-svg"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#08090b" stroke-width=".9" stroke-linejoin="round">${Object.entries(recSide === 'front' ? SUB_FRONT : SUB_BACK)
     .map(([k, d]) => `<g class="rc-m${k === sel ? ' on' : ''}" fill="${col(k)}" data-act="subPick" data-k="${k}" role="button" aria-label="${SUBS[k][1]}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
 }
-// exercise sheet: both sides of the body, trained muscles bright, helping muscles dim
+// both sides of the body; level(k) -> 1 trained, .5 helping, 0 not used
+const exFig = (level, act = '') => `<div class="ex-body"${act}>${[[SUB_FRONT, 'Mặt trước'], [SUB_BACK, 'Mặt sau']].map(([map, label]) => `<svg viewBox="10 0 180 396" role="img" aria-label="${label}"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#101216" stroke-width=".9" stroke-linejoin="round">${Object.entries(map)
+  .map(([k, d]) => { const v = level(k); return `<g data-k="${k}" fill="${v === 1 ? '#3d82ff' : v ? '#234a8f' : '#2a2f38'}">${[d].flat().map(subMir).join('')}</g>`; }).join('')}</g></svg>`).join('')}</div>`;
+const exRows = (main, help) => `<div class="kv ex-ms">${[['#3d82ff', 'Cơ chính', main], ['#234a8f', 'Cơ phụ', help]].filter(r => r[2]).map(([col, l, v]) => `<div><span><i style="background:${col}"></i>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+const musNames = l => capFirst(l.join(', ').toLowerCase());
+// exercise sheet. The picture shows the helping small muscles, so only their groups are named
 function exMuscles(name) {
-  const on = exSubs(name), names = l => capFirst(l.join(', ').toLowerCase()); // the picture shows the helping small muscles, so only their groups are named
-  const side = (map, label) => `<svg viewBox="10 0 180 396" role="img" aria-label="${label}"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#101216" stroke-width=".9" stroke-linejoin="round">${Object.entries(map)
-    .map(([k, d]) => `<g fill="${on[k] === 1 ? '#3d82ff' : on[k] ? '#234a8f' : '#2a2f38'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
-  const main = names(SUB_KEYS.filter(k => on[k] === 1).map(k => SUBS[k][1].replace(',', ''))), help = names((getEx(name).s || []).map(m => MUSCLES[m]));
-  return `<div class="ex-body">${side(SUB_FRONT, 'Mặt trước')}${side(SUB_BACK, 'Mặt sau')}</div>
-    <div class="kv ex-ms"><div><span><i style="background:#3d82ff"></i>Cơ chính</span><b>${main}</b></div>${help ? `<div><span><i style="background:#234a8f"></i>Cơ phụ</span><b>${help}</b></div>` : ''}</div>`;
+  const on = exSubs(name);
+  return exFig(k => on[k]) + exRows(musNames(SUB_KEYS.filter(k => on[k] === 1).map(k => SUBS[k][1].replace(',', ''))), musNames((getEx(name).s || []).map(m => MUSCLES[m])));
+}
+// small muscle under the finger, or the closest one within 16 px: some are only a few pixels wide
+function subAt(x, y) {
+  for (const r of [0, 5, 10, 16]) for (let a = 0; a < (r ? 8 : 1); a++) {
+    const g = document.elementFromPoint(x + r * Math.cos(a * Math.PI / 4), y + r * Math.sin(a * Math.PI / 4))?.closest('.ex-body [data-k]'); if (g) return g.dataset.k;
+  }
+  return null;
 }
 function recHeader() {
   if (recMode === 'rec') return dialHead('Phục hồi');

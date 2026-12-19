@@ -419,9 +419,12 @@ const T = {
     ok(g.length >= 4 && g.some(x => x.name === 'Ức gà' || x.name === 'Cơm trắng'), 'tổng hợp được nguyên liệu đi chợ');
     ev(`tab = 'library'; libEquip = 'bb'; render();`);
     ok(ev(`$('#libList').textContent`).includes('Bench Press') && !ev(`$('#libList').textContent`).includes('Lat Pulldown'), 'lọc theo thanh đòn');
-    ev(`openMuscleChooser('Kettlebell Clean', n => S.customEx.push(n)); A.mcLoad({ v: 'db' }); A.mcPrimary({ m: 'glutes' }); A.mcPrimary({ m: 'hamstrings' }); A.mcSecondary({ m: 'lowerBack' }); A.mcSave();`);
+    ev(`openMuscleChooser('Kettlebell Clean', n => S.customEx.push(n)); A.mcLoad({ v: 'db' }); A.mcMuscle({ m: 'glutes' }); A.mcMuscle({ m: 'hamstrings' }); for (const m of ['lowerBack', 'lowerBack', 'abs', 'abs', 'abs']) A.mcMuscle({ m }); A.mcSave();`);
     eq(ev(`S.exMeta['Kettlebell Clean'].p`), ['glutes', 'hamstrings'], 'lưu nhiều cơ chính');
+    eq(ev(`S.exMeta['Kettlebell Clean'].s`), ['lowerBack'], 'chạm hai lần là cơ phụ, ba lần là bỏ');
     eq(ev(`S.exMeta['Kettlebell Clean'].load`), 'db', 'lưu loại tạ');
+    ev(`window.got = null; openMuscleChooser('Bài mới', n => { window.got = n; }); A.mcLoad({ v: 'bb' }); closeSheet();`);
+    eq(ev(`window.got`), 'Bài mới', 'đóng giữa chừng vẫn thêm bài vào buổi');
   },
   'Cơ thể ghi bù ngày cũ, tiến độ Cardio & mục tiêu tùy chỉnh': () => {
     fresh(`S.settings.goalLabel = 'Đi biển'; S.settings.goalDate = '2027-06-01';`);

@@ -658,12 +658,16 @@ const A = {
     const ex = target().exercises[+d.i], s = ex.sets[+d.j], p = lastSets(ex.name)?.[+d.j];
     if (p) { s.w = String(p.w); s.r = String(p.r); save(); render(); }
   },
-  mcLoad: d => { if (muscleDraft) { muscleDraft.load = d.v; renderMuscleChooser(true); } },
-  mcPrimary: d => { if (!muscleDraft) return; const i = muscleDraft.p.indexOf(d.m); if (i >= 0) muscleDraft.p.splice(i, 1); else { muscleDraft.p.push(d.m); muscleDraft.s = muscleDraft.s.filter(x => x !== d.m); } renderMuscleChooser(true); },
-  mcSecondary: d => { if (!muscleDraft) return; const i = muscleDraft.s.indexOf(d.m); if (i >= 0) muscleDraft.s.splice(i, 1); else muscleDraft.s.push(d.m); renderMuscleChooser(true); },
+  mcLoad: d => { if (muscleDraft) { muscleDraft.load = d.v; renderMuscleChooser(); } },
+  mcTap: (d, el, e) => { const k = subAt(e.clientX, e.clientY); if (k) A.mcMuscle({ m: SUBS[k][2] }); },
+  mcMuscle: ({ m }) => {
+    const d = muscleDraft; if (!d) return; const main = d.p.includes(m), help = d.s.includes(m);
+    d.p = d.p.filter(x => x !== m); d.s = d.s.filter(x => x !== m); if (main) d.s.push(m); else if (!help) d.p.push(m);
+    renderMuscleChooser();
+  },
   mcSave: () => {
     const d = muscleDraft; if (!d) return;
-    if (!d.p.length) { toast('Chọn ít nhất 1 nhóm cơ chính'); return; }
+    if (!d.p.length) { toast('Chạm vào hình để chọn cơ chính'); return; }
     const gMap = { chest: 'chest', frontDelt: 'shoulders', sideDelt: 'shoulders', rearDelt: 'shoulders', traps: 'back', lats: 'back', midBack: 'back', lowerBack: 'back', biceps: 'arms', triceps: 'arms', forearms: 'arms', abs: 'core', obliques: 'core' };
     S.exMeta[d.name] = { g: gMap[d.p[0]] || 'legs', p: d.p, s: d.s, load: d.load, ...(d.timed ? { timed: true } : {}) };
     const cb = d.cb; muscleDraft = null; save(); sheetOnClose = null; $('#sheet').hidden = true; render(); if (cb) cb(d.name); toast('Đã lưu bài tập');

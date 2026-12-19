@@ -304,7 +304,7 @@ function renderPick(q) {
   if ($('#pickEq')) $('#pickEq').innerHTML = EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${pickEquip === k ? 'on' : ''}" data-act="pickEquip" data-eq="${k}">${l}</button>`).join('');
   // Recently used first, then alphabetical.
   const items = allExercises().filter(n => exMatch(n, fold(t)) && (pickGroup === 'all' || getEx(n)?.g === pickGroup) && exEquipMatch(n, pickEquip))
-    .map(n => [n, lastDoneH(n)]).sort((a, b) => (a[1] ?? 1e9) - (b[1] ?? 1e9) || a[0].localeCompare(b[0]));
+    .map(n => [n, lastDoneH(n)]).sort((a, b) => (a[1] ?? 1e9) - (b[1] ?? 1e9) || exTitle(a[0]).localeCompare(exTitle(b[0]), 'vi'));
   const exact = items.some(([n]) => n.toLowerCase() === ql);
   $('#pickList').innerHTML = (t && !exact ? `<button class="pick new" data-act="pick" data-name="${esc(t)}">${ic('plus')} Tạo bài "${esc(t)}"</button>` : '') +
     items.map(([n, h]) => exRow(n, h, 'pick')).join('');
@@ -312,7 +312,7 @@ function renderPick(q) {
 function exRow(n, h, act) {
   const x = getEx(n);
   return `<button class="ex-row" data-act="${act}" data-name="${esc(n)}">${exThumb(n)}
-    <div class="grow"><div class="ex-row-name">${esc(n)}</div>${EX_VI[n] ? `<div class="ex-row-vi">${esc(EX_VI[n])}</div>` : ''}
+    <div class="grow"><div class="ex-row-name">${esc(exTitle(n))}</div>${EX_VI[n] ? `<div class="ex-row-vi">${esc(n)}</div>` : ''}
     ${h != null || !EX_VI[n] ? `<div class="muted small">${h != null ? agoText(h) : x ? (x.p.length ? x.p.map(m => MUSCLES[m]).join(', ') : 'Cardio') : 'Bài tự tạo'}</div>` : ''}</div></button>`;
 }
 const REST_OPTS = [0, 60, 75, 90, 120, 150, 180];

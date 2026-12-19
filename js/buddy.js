@@ -1,7 +1,7 @@
 // What Niu does for the user: the jobs worth doing now, three small tasks a day with an apple as the reward,
 // growing up with the user's level, and gear to wear. Drawing and moods are in js/niu.js.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
-// Data: S.niu = { on: [gear worn], lv: last level shown, q: { k: day, ids }, days: { day: 1 when the apple was given } }
+// Data: S.niu = { read: last week of the diary opened, on: [gear worn], lv: last level shown, q: { k: day, ids }, days: { day: 1 when the apple was given } }
 
 const niuData = () => { const o = S.niu && typeof S.niu === 'object' && !Array.isArray(S.niu) ? S.niu : (S.niu = {}); if (!Array.isArray(o.on)) o.on = []; if (!o.days || typeof o.days !== 'object') o.days = {}; return o; };
 const niuApples = () => S.niu?.days && typeof S.niu.days === 'object' ? Object.keys(S.niu.days).length : 0;
@@ -16,6 +16,8 @@ function niuJobs() {
   if (!S.profile && !S.workouts.length) return [];
   const since = S.workouts.length >= 3 ? daysAgo(S.lastBackup || Math.min(...S.workouts.map(w => w.startedAt))) : 0;
   if (since >= 14) add('exportData', 'download', 'Sao lưu dữ liệu', S.lastBackup ? `Bản cũ đã ${Math.floor(since)} ngày` : 'Chưa có bản nào', '');
+  const dw = weekStart(dowOf(Date.now()) === 1 ? Date.now() - 3 * 864e5 : Date.now()); // the week is over: Sunday evening and Monday
+  if ((dowOf(Date.now()) === 1 || (dowOf(Date.now()) === 7 && hr >= 18)) && !(S.niu?.read >= dw) && S.workouts.some(w => w.startedAt >= dw && w.startedAt < dw + 7 * 864e5)) add('diary', 'book', 'Đọc nhật ký tuần', 'Niu vừa vẽ xong', '');
   if (S.profile && food.length && hr >= 11) {
     const t = targets(S.profile), d = dayTotals(k), gap = Math.round(t.protein - d.p);
     if (gap >= 20 && d.kcal < t.kcal) add('nextMeal', 'apple', `Ăn thêm ${gap} g đạm`, 'Xem món vừa đủ', '');
@@ -69,6 +71,7 @@ function niuHtml() {
     ${jobs.length ? `<h4>Nên làm bây giờ</h4>${jobs.map(([a, i, t, w, x]) => `<button class="nb-job" data-act="niuDo" data-do="${a}" ${x}><span class="nb-i">${ic(i)}</span><span class="grow"><b>${esc(t)}</b><small>${esc(w)}</small></span>${ic('chev')}</button>`).join('')}` : ''}
     <h4>Thử thách hôm nay</h4>${qs.map(q => `<button class="nb-q${q.ok ? ' ok' : ''}" data-q="${q.id}" ${q.ok ? 'disabled' : `data-act="niuDo" data-do="${q.a[0]}" ${q.a[1]}`}><span class="nb-c" style="--p:${(q.p * 100).toFixed(0)}">${ic(q.ok ? 'check' : q.i)}</span><span class="grow">${esc(q.t)}</span>${q.s && !q.ok ? `<small>${q.s}</small>` : ''}</button>`).join('')}
     ${fed ? '<p class="nb-fed">Niu no rồi. Mai có thử thách mới.</p>' : `<button class="cta nb-feed" data-act="niuFeed" ${all ? '' : 'disabled'}>${all ? 'Cho Niu ăn táo, +50 điểm' : `Xong cả 3 để cho Niu ăn (${qs.filter(q => q.ok).length}/3)`}</button>`}
+    ${S.workouts.length ? `<button class="nb-job nb-dia" data-act="diary"><span class="nb-i">${ic('book')}</span><span class="grow"><b>Nhật ký của Niu</b><small>Truyện tranh về tuần của bạn</small></span>${ic('chev')}</button>` : ''}
     <h4>Đồ của Niu</h4><div class="nb-g">${NIU_GEAR.map(([id, l, n]) => lv.lv >= l ? `<button class="${on.includes(id) ? 'on' : ''}" data-act="niuWear" data-k="${id}" aria-pressed="${on.includes(id)}">${n}</button>` : `<button disabled>${n}<small>Cấp ${l}</small></button>`).join('')}</div>`;
 }
 const niuOks = () => niuQuests().filter(x => x.ok).map(x => x.id);

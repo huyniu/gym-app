@@ -845,6 +845,19 @@ const T = {
     ev("S.pain = []; openReview('w0')"); ok(ev("$('.rq-h b').textContent.length > 10")); ev('closeSheet()'); eq(ev('niuRoast(S.workouts[0]).say === niuRoast(S.workouts[0]).say'), true);
     ok(ev("(openReady('A', [{ name: 'Bench Press', sets: 3, reps: '8–10' }], {}), $('.rq-o') !== null)")); ev('closeSheet()');
   },
+  'Nhật ký của Niu: kể đúng từng ngày, không mắng oan, lưu được ảnh': async () => {
+    // last week: Monday trained, Tuesday planned but missed, Wednesday sick, Thursday short sleep, then three quiet days
+    const go = extra => { fresh(`S.settings.niu = true; const W = weekStart(weekStart() - 3 * 864e5), at = i => dayStart(addDays(dayKey(W + 432e5), i)); window.W = W;
+      S.routines = [{ id: 'r1', name: 'Đẩy', day: 1, exercises: [{ name: 'Bench Press', sets: 3, reps: '8–10' }] }, { id: 'r2', name: 'Kéo', day: 2, exercises: [{ name: 'Lat Pulldown', sets: 3, reps: '8–10' }] }];
+      const wo = (id, t, r, n) => ({ id, name: r === 'r1' ? 'Đẩy' : 'Kéo', routineId: r, startedAt: t, endedAt: t + 27e5, prs: [], plan: [{ name: n, sets: 3, reps: '8–10' }], exercises: [{ name: n, sets: [{ w: 60, r: 9 }, { w: 60, r: 9 }, { w: 60, r: 9 }] }] });
+      S.workouts = [wo('b', at(0) + 36e6, 'r1', 'Bench Press'), wo('a', at(-5) + 36e6, 'r2', 'Lat Pulldown')]; S.offDays = { [dayKey(at(2) + 432e5)]: 'sick' }; S.sleep = { [dayKey(at(3) + 432e5)]: { bed: '02:00', wake: '07:00' } }; ${extra || ''}`); return ev('niuDiary(W)'); };
+    const c = go(); eq(c.map(x => x.mood).join(), 'up,mad,zz,tired,think,idle'); ok(/5 tiếng/.test(c[3].text), c[3].text); ok(/3 ngày/.test(c[4].text), c[4].text); ok(/1\/2/.test(c[5].text), c[5].text); ok(c[5].fix);
+    eq(go("S.routines[1].id = 'moi';")[1].mood !== 'mad', true, 'lịch mới tạo, tuần cũ không bị mắng');
+    eq(ev('ndRows(niuDiary(W)).every(r => r.length === 1 || r.length === 2)'), true);
+    go(); ev('openDiary(W)'); eq(ev("document.querySelectorAll('.nd-p').length"), 6); eq(ev('S.niu.read === W'), true);
+    const b = await ev('diaryImage(W)'); ok(b && b.size > 20000, 'ảnh ' + b?.size); ev("A.diaryNav({ v: 1 })"); ok(ev("$('.nd-nav b') !== null")); ev('closeSheet()');
+    fresh(''); ev('openDiary()'); ok(ev("$('#sheetPanel').textContent.includes('Chưa có gì để kể')")); ev('closeSheet()');
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -53,6 +53,7 @@ function openWeekReport(ws) {
       <div class="wr-pj-n"><b>${fmtNum(Math.round(pj.at * 10) / 10)} kg</b>${pj.bfAt != null ? `<span>~${fmtNum(Math.round(pj.bfAt))}% mỡ nếu giữ được cơ</span>` : ''}</div>
       <div class="muted small">${S.profile?.goal === 'cut' ? (pj.perWeek > -.2 ? 'Đang giảm quá chậm: siết calo hoặc tăng vận động.' : pj.perWeek < -1 ? 'Giảm quá nhanh, dễ mất cơ: ăn thêm một chút, giữ đạm cao.' : 'Tốc độ giảm hợp lý (0,2–1 kg/tuần), giữ nguyên.') : ''}</div>`
       : `<div class="muted small">Cần cân ít nhất 4 lần trong 10 ngày trở lên để dự đoán cân nặng tới ${esc(goalDeadline().label)}.</div>`}</div>
+    ${niuOn() ? `<button class="rq-o nd-in" data-act="diary" data-w="${ws + 36e5}">${niuHead()}<b class="grow">Nhật ký của Niu</b>${ic('chev')}</button>` : ''}
     <div class="row gap mt"><button class="btn" data-act="weekReportNav" data-v="-1">${ic('back')} Tuần trước</button>${ws < weekStart() ? `<button class="btn" data-act="weekReportNav" data-v="1">Tuần sau ${ic('chev')}</button>` : ''}</div>`);
 }
 

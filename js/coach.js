@@ -172,7 +172,7 @@ function renderReady() {
     <div class="rd-q"><span>Đêm qua ngủ</span>${sl ? `<b>${fmtHM(sleepMin(sl))}</b>` : `<div class="seg">${[['Dưới 6 tiếng', 5], ['Khoảng 6–7', 6.5], ['Đủ 7+', 8]].map(([l, v]) => `<button class="${r.sleepAns === v ? 'on' : ''}" data-act="readySleep" data-v="${v}">${l}</button>`).join('')}</div>`}</div>
     <div class="rd-q"><span>Năng lượng</span>${seg('energy', READY_E)}</div>
     <div class="rd-q"><span>Đau mỏi cơ</span>${seg('sore', READY_S)}</div>
-    <button class="rd-quick${r.quick ? ' on' : ''}" data-act="readyQuick">${ic('clock')}<span class="grow"><b>Chỉ có khoảng 30 phút</b><small>Chỉ 3 bài chính</small></span><i>${r.quick ? ic('check') : ''}</i></button>
+    <button class="rd-quick${r.quick ? ' on' : ''}" data-act="readyQuick">${''}<span class="grow"><b>Chỉ có 30 phút</b><small>Chỉ 3 bài chính</small></span><i>${r.quick ? ic('check') : ''}</i></button>
     <div class="rd-res lv${p.level}"><b>${msg[0]}</b><span>${msg[1]}</span><small>${exs.length} bài · ~${estMinutes(exs.map(e => ({ ...e, sets: Math.max(1, Math.round(e.sets * p.setsF)) })))} phút</small></div>
     <button class="btn primary big mt" data-act="readyGo">${ic('play')} Bắt đầu</button>
     <button class="text-btn" data-act="readySkip">Bỏ qua, tập theo kế hoạch</button>`, () => { readyDraft = null; });
@@ -247,20 +247,20 @@ function reviewWorkout(w) {
       if (pws.length) {
         cmp++;
         const b = Math.max(...ws.map(s => e1rm(s.w, s.r))), pb = Math.max(...pws.map(s => e1rm(s.w, s.r)));
-        if (b > pb * 1.01) { better++; if (!r) items.push(['up', `${e.name}: mạnh hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg)`]); }
+        if (b > pb * 1.01) { better++; if (!r) items.push(['up', `${exTitle(e.name)}: mạnh hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg)`]); }
         else if (b >= pb * .97) better += .7;
-        else items.push(['warn', `${e.name}: yếu hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg). Ngủ đủ, ăn đủ chưa?`]);
+        else items.push(['warn', `${exTitle(e.name)}: yếu hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg). Ngủ đủ, ăn đủ chưa?`]);
       }
     }
   }
   w.exercises.filter(e => e.skipped).forEach(e => items.push(['warn', `${e.name}: bỏ qua set bù được yêu cầu`]));
-  (w.prs || []).forEach(n => items.unshift(['pr', `PR mới: ${n}`]));
+  if (w.prs?.length) items.unshift(['pr', `Kỷ lục mới: ${w.prs.map(exTitle).join(', ')}`]);
   // Weekly volume per muscle — only once there is more than a week of history.
   if (S.workouts.some(x => x.startedAt < w.startedAt - 6 * 864e5)) {
     const ws = weeklySets(w.startedAt), mine = [...new Set(w.exercises.flatMap(e => getEx(e.name)?.p || []))];
     for (const m of mine) {
-      if (ws[m] < 10) items.push(['info', `${MUSCLES[m]}: ${ws[m]} set/7 ngày — nên 10–20 set để tăng cơ`]);
-      else if (ws[m] > 22) items.push(['info', `${MUSCLES[m]}: ${ws[m]} set/7 ngày — hơi nhiều, chú ý phục hồi`]);
+      if (ws[m] < 10) items.push(['info', `${MUSCLES[m]}: ${ws[m]} hiệp trong 7 ngày, nên 10–20`]);
+      else if (ws[m] > 22) items.push(['info', `${MUSCLES[m]}: ${ws[m]} hiệp trong 7 ngày, hơi nhiều`]);
     }
   }
   const completion = planned ? done / planned : 1, hitR = withTarget ? hit / withTarget : 1, prog = cmp ? better / cmp : 1;
@@ -371,8 +371,8 @@ function openExGrade(i) {
 
 /* ===== AI builds a weekly routine from the user's goal, free days, equipment and sore spots ===== */
 let aiPlanDraft = { days: 4, min: 60, eq: 'gym', focus: 'balance', result: null };
-const AI_EQ = { gym: ['Phòng gym đủ máy', null], db: ['Chỉ tạ đơn + ghế', ['db', 'body']], home: ['Không dụng cụ', ['body']] };
-const AI_FOCUS = { balance: 'Cân đối', upper: 'Ưu tiên thân trên', lower: 'Ưu tiên chân mông', fat: 'Đốt mỡ (nhiều cardio)' };
+const AI_EQ = { gym: ['Phòng gym', null], db: ['Tạ đơn', ['db', 'body']], home: ['Không dụng cụ', ['body']] };
+const AI_FOCUS = { balance: 'Cân đối', upper: 'Thân trên', lower: 'Chân mông', fat: 'Đốt mỡ' };
 const AI_DAYS = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
 const AI_PLAN_SCHEMA = obj({ summary: { type: 'string' }, routines: { type: 'array', items: obj({ name: { type: 'string' }, day: { type: 'integer' },
   exercises: { type: 'array', items: obj({ name: { type: 'string' }, sets: { type: 'integer' }, reps: { type: 'string' }, rest: { type: 'integer' } }) } }) } });

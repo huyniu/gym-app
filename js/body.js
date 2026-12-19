@@ -1,6 +1,6 @@
 // Body: weigh-ins and measurements, calorie advice, sleep, body composition, Big 3, badges, profile, goals, weekly report.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
-let bodyAll = false; // body history: show the latest 7 unless expanded
+let bodyCh = 'w', bodyAll = false; // body history: show the latest 7 unless expanded
 
 // kg per week from a least-squares line through the last 28 days of weigh-ins
 function weightSlope(until = Date.now()) {
@@ -36,16 +36,16 @@ function openWeekReport(ws) {
   const r = weekReport(ws), pj = tetProjection(), lbl = x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   const line = (ok, label, val) => `<div class="wr-l"><span class="wr-dot" style="background:${ok == null ? 'var(--muted)' : ok ? 'var(--ok)' : 'var(--danger)'}"></span><span class="grow">${label}</span><b>${val}</b></div>`;
   const t = r.t;
-  openSheet(`<div class="sheet-h"><h3>Báo cáo tuần ${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="wr-top"><div><b style="color:${r.score == null ? 'var(--muted)' : scoreCol(r.score)}">${r.score ?? '—'}</b><small>điểm TB</small></div>
-      <div><b>${r.wos}${r.plan ? `<small>/${r.plan}</small>` : ''}</b><small>buổi tập</small></div><div><b>${r.prs}</b><small>PR mới</small></div></div>
+  openSheet(`<div class="sheet-h"><h3>Tuần ${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="wr-top"><div><b style="color:${r.score == null ? 'var(--muted)' : scoreCol(r.score)}">${r.score ?? '—'}</b><small>Điểm</small></div>
+      <div><b>${r.wos}${r.plan ? `<small>/${r.plan}</small>` : ''}</b><small>Buổi tập</small></div><div><b>${r.prs}</b><small>Kỷ lục</small></div></div>
     <div class="wr-sec">
       ${line(r.plan ? r.wos >= r.plan : r.wos >= 3, 'Buổi tập', `${r.wos}${r.plan ? '/' + r.plan : ''} · ${r.setsTotal} hiệp`)}
-      ${line(!r.short.length, 'Nhóm cơ chính đủ set', r.short.length ? 'thiếu ' + r.short.slice(0, 3).map(m => MUSCLES[m]).join(', ') + (r.short.length > 3 ? ` +${r.short.length - 3}` : '') : 'đủ hết')}
-      ${line(t && r.kcal != null ? Math.abs(r.kcal - t.kcal) / t.kcal <= .1 : null, 'Calo TB / ngày', r.kcal != null ? `${fmtNum(Math.round(r.kcal))}${t ? ' / ' + fmtNum(t.kcal) : ''} (${r.fed}/${r.days} ngày ghi)` : 'không ghi')}
-      ${line(t && r.prot != null ? r.prot >= t.protein * .9 : null, 'Đạm TB / ngày', r.prot != null ? `${Math.round(r.prot)}${t ? ' / ' + t.protein : ''} g` : '—')}
-      ${line(r.sleep != null ? r.sleep >= 420 : null, 'Ngủ TB', r.sleep != null ? `${fmtHM(r.sleep)} (${r.nights} đêm)` : 'không ghi')}
-      ${line(r.wNow != null && r.wPrev != null ? (S.profile?.goal === 'bulk' ? r.wNow > r.wPrev : r.wNow <= r.wPrev) : null, 'Cân nặng TB tuần', r.wNow != null ? `${fmtNum(Math.round(r.wNow * 10) / 10)} kg${r.wPrev != null ? ` (${fmtSigned(Math.round((r.wNow - r.wPrev) * 10) / 10)})` : ''}` : 'cân chưa đủ 3 lần')}
+      ${line(!r.short.length, 'Nhóm cơ đủ hiệp', r.short.length ? 'thiếu ' + r.short.slice(0, 3).map(m => MUSCLES[m]).join(', ') + (r.short.length > 3 ? ` +${r.short.length - 3}` : '') : 'đủ hết')}
+      ${line(t && r.kcal != null ? Math.abs(r.kcal - t.kcal) / t.kcal <= .1 : null, 'Calo mỗi ngày', r.kcal != null ? `${fmtNum(Math.round(r.kcal))}${t ? ' / ' + fmtNum(t.kcal) : ''}` : 'không ghi')}
+      ${line(t && r.prot != null ? r.prot >= t.protein * .9 : null, 'Đạm mỗi ngày', r.prot != null ? `${Math.round(r.prot)}${t ? ' / ' + t.protein : ''} g` : '—')}
+      ${line(r.sleep != null ? r.sleep >= 420 : null, 'Ngủ mỗi đêm', r.sleep != null ? `${fmtHM(r.sleep)} (${r.nights} đêm)` : 'không ghi')}
+      ${line(r.wNow != null && r.wPrev != null ? (S.profile?.goal === 'bulk' ? r.wNow > r.wPrev : r.wNow <= r.wPrev) : null, 'Cân nặng', r.wNow != null ? `${fmtNum(Math.round(r.wNow * 10) / 10)} kg${r.wPrev != null ? ` (${fmtSigned(Math.round((r.wNow - r.wPrev) * 10) / 10)})` : ''}` : 'chưa đủ 3 lần cân')}
       ${r.rev && !r.rev.retake ? line(r.rev.score >= 60, 'AI chấm body', `${r.rev.score}/100 · ${esc(r.rev.verdict)}`) : ''}
       ${(S.goals || []).map(g => { const s = goalStatus(g); return line(s.done || s.ok ? true : s.cur == null ? null : false, `Mục tiêu ${g.kind === 'lift' ? esc(exTitle(g.ex)) : GOAL_KIND[g.kind][0].toLowerCase()} ${fmtNum(g.target)}`, esc(s.txt)); }).join('')}
     </div>
@@ -252,48 +252,37 @@ function openBodyEdit(id) {
 function viewBody() {
   const log = bodyLog(), ws = log.filter(b => b.w), wa = log.filter(b => b.waist), bfs = bfSeries(), lastW = ws[ws.length - 1], lastWa = wa[wa.length - 1];
   const gd = goalDeadline(), tet = new Date(gd.date + 'T00:00'), left = Math.ceil((tet - new Date().setHours(0, 0, 0, 0)) / 864e5);
-  const change = (xs, k, unit) => xs.length >= 2 ? `<em class="${xs[xs.length - 1][k] <= xs[0][k] ? 'lime' : ''}">${fmtSigned(xs[xs.length - 1][k] - xs[0][k])} ${unit} từ ${new Date(xs[0].t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</em>` : '';
+  const change = (xs, k) => xs.length >= 2 ? `<em>${fmtSigned(Math.round((xs[xs.length - 1][k] - xs[0][k]) * 10) / 10)}</em>` : '';
+  const dm = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   const photoD = daysAgo(S.photoAt);
   const wSlice = ws.slice(-60);
   const wAvg = wSlice.map((_, idx) => { const sub = wSlice.slice(Math.max(0, idx - 6), idx + 1); return sub.reduce((a, b) => a + b.w, 0) / sub.length; });
+  const charts = [['w', 'Cân nặng', wSlice, 'w', ' kg'], ['waist', 'Vòng bụng', wa, 'waist', ' cm'], ['bf', 'Mỡ', bfs, 'bf', '%']].filter(c => c[2].length >= 2), ch = charts.find(c => c[0] === bodyCh) || charts[0];
+  const rk = Object.keys(S.bodyRev || {}).map(Number).sort((a, b) => b - a)[0], rev = rk ? S.bodyRev[rk] : null, bp = bodyPending();
+  const photoNote = bp ? `<span style="color:var(--warn)">${bp === 'retake' ? 'AI yêu cầu chụp lại ảnh body' : 'Ảnh body chưa được AI chấm'}</span>`
+    : photoD == null || photoD >= 7 ? 'Đến lúc chụp ảnh body' : rev && !rev.retake ? `AI chấm ảnh body ${rev.score}/100, ${esc(rev.verdict).toLowerCase()}` : '';
   return `
     <div class="bd-h"><h2>${left > 0 ? `Còn ${left} ngày` : `Đã đến ${esc(gd.label)}`}</h2><span>${left > 0 ? 'đến ' + esc(gd.label) : ''}</span></div>
-    <div class="card stats-card"><div class="stats" style="grid-template-columns:1fr 1fr">
-      <div class="stat"><b>${lastW ? fmtNum(lastW.w) : '—'}<small>kg</small></b><span>Cân nặng</span>${change(ws, 'w', 'kg')}</div>
-      <div class="stat"><b>${lastWa ? fmtNum(lastWa.waist) : '—'}<small>cm</small></b><span>Vòng bụng</span>${change(wa, 'waist', 'cm')}</div>
-    </div></div>
-    <div class="card">
-      <div class="form3" style="grid-template-columns:1fr 1fr">
+    <div class="mac me-n bd-n">${[['Cân nặng', lastW?.w, 'kg', ws, 'w'], ['Vòng bụng', lastWa?.waist, 'cm', wa, 'waist'], ['Mỡ', bfs.length ? Math.round(bfs[bfs.length - 1].bf * 10) / 10 : null, '%', bfs, 'bf']].map(([l, v, u, xs, k]) => `<div><b>${v ? fmtNum(v) : '—'}<small>${v ? u : ''}</small></b><span>${l}</span>${change(xs, k)}</div>`).join('')}</div>
+    <div class="two"><button class="cta" data-act="weighOpen">Ghi cân</button><button class="cta line" data-act="openVault">Ảnh body</button></div>
+    ${photoNote ? `<p class="bd-p">${photoNote}</p>` : ''}
+    ${charts.length ? `<div class="pl">${charts.length > 1 ? `<div class="seg">${charts.map(([k, l]) => `<button class="${ch[0] === k ? 'on' : ''}" data-act="bodyCh" data-v="${k}">${l}</button>`).join('')}</div>` : ''}${chart(ch[2].map(b => b[ch[3]]), ch[2].map(b => dm(b.t)), { unit: ch[4], avg: ch[0] === 'w' ? wAvg : null })}</div>` : ''}
+    ${adviceCard(false)}
+    <div class="fcs">${foldCard('bform', 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
         <label>Cân nặng (kg)<input id="bW" inputmode="decimal" placeholder="${lastW ? esc(fmtNum(lastW.w)) : '72'}"></label>
-        <label>Vòng bụng (cm)<input id="bWaist" inputmode="decimal" placeholder="${lastWa ? esc(fmtNum(lastWa.waist)) : '80'}"></label></div>
-      ${foldCard('bmore', 'Thêm', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
-        <label>Ngày ghi<input type="date" id="bDate" value="${dayKey()}" max="${dayKey()}"></label>
+        <label>Vòng bụng (cm)<input id="bWaist" inputmode="decimal" placeholder="${lastWa ? esc(fmtNum(lastWa.waist)) : '80'}"></label>
         <label>Vòng cổ (cm)<input id="bNeck" inputmode="decimal" placeholder="${(n => n ? esc(fmtNum(n)) : '38')((log.filter(b => b.neck).pop() || {}).neck)}"></label>
         ${S.profile?.sex === 'f' ? `<label>Vòng hông (cm)<input id="bHip" inputmode="decimal" placeholder="${(log.filter(b => b.hip).pop() || {}).hip ? esc(fmtNum(log.filter(b => b.hip).pop().hip)) : 'chỗ to nhất'}"></label>` : ''}
-      </div>${tip('body')}`, 'in')}
-      <button class="btn primary big mt" data-act="saveBody">Lưu</button>
-
-    </div>
-    ${adviceCard(false)}
+        <label>Ngày<input type="date" id="bDate" value="${dayKey()}" max="${dayKey()}"></label>
+      </div><div class="row gap mt"><button class="btn primary big grow" data-act="saveBody">Lưu</button>${tip('body')}</div>`)}
     ${forecastCard()}
-    <button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>${(pj => pj ? `Dự đoán ${pj.label}: ${fmtNum(Math.round(pj.at * 10) / 10)} kg` : '')(tetProjection())}</small></span>${ic('chev')}</button>
-    <div class="card">
-      <div class="row gap"><span class="qt-ic">${ic('camera')}</span><div class="grow"><div class="title row" style="font-size:15px"><span class="grow">Ảnh body</span>${tip('photo')}</div>
-        ${(() => { const ks = Object.keys(S.bodyRev || {}).map(Number).sort((a, b) => b - a), r = ks.length ? S.bodyRev[ks[0]] : null, bp = bodyPending();
-          return bp ? `<div class="small" style="color:var(--danger)">${bp === 'retake' ? 'AI yêu cầu chụp lại' : 'Chưa được AI chấm (bắt buộc)'}</div>` : r && !r.retake ? `<div class="small">AI chấm tuần ${new Date(ks[0]).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}: <b style="color:${VC[r.verdict]}">${r.score}/100 · ${esc(r.verdict)}</b></div>` : ''; })()}
-        <div class="muted small">${photoD == null || photoD >= 7 ? '<b style="color:var(--warn)">Đến lúc chụp</b>' : photoD === 0 ? 'Hôm nay' : photoD + ' ngày trước'}</div></div></div>
-      <button class="btn primary big mt" data-act="openVault">${ic('camera')} Mở kho ảnh</button>
-
-    </div>
-    ${ws.length >= 2 ? `<div class="section-h"><h2>Cân nặng</h2></div><div class="card">${chart(wSlice.map(b => b.w), wSlice.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { avg: wAvg, unit: ' kg' })}</div>` : ''}
-    ${wa.length >= 2 ? `<div class="section-h"><h2>Vòng bụng</h2></div><div class="card">${chart(wa.map(b => b.waist), wa.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { unit: ' cm' })}</div>` : ''}
-    ${bfs.length >= 2 ? `<div class="section-h"><h2>Tỷ lệ mỡ (% Navy)</h2></div><div class="card">${chart(bfs.map(b => b.bf), bfs.map(b => new Date(b.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { unit: '%' })}</div>` : ''}
     ${sleepSection()}
     ${scoreChart()}
-    ${log.length ? `<div class="section-h"><h2>Lịch sử</h2></div><div class="card" style="padding:4px 14px">${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
+    <button class="fc2-l" data-act="weekReport"><span class="grow">Báo cáo tuần</span>${ic('chev')}</button>
+    ${log.length ? foldCard('blog', 'Lịch sử', log.length + ' lần', `${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
       <button class="grow" style="text-align:left" data-act="editBody" data-id="${b.id}">${new Date(b.t).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })}</button>
       <span>${b.w ? fmtNum(b.w) + ' kg' : ''}${b.w && b.waist ? ' · ' : ''}${b.waist ? fmtNum(b.waist) + ' cm' : ''}</span>
-      <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}</div>` : ''}`;
+      <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}`) : ''}</div>`;
 }
 
 const sleepGoal = () => ({ bed: S.settings.sleepBed || '23:30', h: S.settings.sleepH || 7.5 });
@@ -360,11 +349,10 @@ function sleepSection() {
   const g = sleepGoal(), days = []; for (let i = 13; i >= 0; i--) days.push(addDays(dayKey(), -i));
   const have = days.filter(k => S.sleep?.[k]), last7 = days.slice(-7).filter(k => S.sleep?.[k]);
   const avg = last7.length ? last7.reduce((a, k) => a + sleepMin(S.sleep[k]) + Math.min(napMin(k), NAP_CAP), 0) / last7.length : 0;
-  return `<div class="section-h"><h2>Giấc ngủ</h2><span class="muted small">${last7.length ? `${fmtHM(avg)} / ${fmtNum(g.h)}h` : `Mục tiêu ${fmtNum(g.h)}h`}</span></div>
-    <div class="card">${have.length >= 2 ? sleepBars(days) : '<div class="muted small">Cần 2 đêm để có biểu đồ</div>'}
+  return foldCard('bsleep', 'Giấc ngủ', last7.length ? fmtHM(avg) : '', `${have.length >= 2 ? sleepBars(days) : '<div class="muted small">Cần 2 đêm để có biểu đồ</div>'}
       ${avg && avg < g.h * 60 - 30 ? `<div class="small mt" style="color:var(--warn)">Thiếu trung bình ${fmtHM(g.h * 60 - avg)} mỗi đêm</div>` : ''}
       <div class="row gap mt"><button class="btn grow" data-act="sleepLog" data-k="${dayKey()}">${ic('moon')} ${lastNight() ? 'Sửa đêm qua' : 'Ghi đêm qua'}</button>
-      <button class="btn grow" data-act="napLog" data-k="${dayKey()}">${ic('clock')} ${napMin(dayKey()) ? `Trưa ${napMin(dayKey())}p` : 'Ngủ trưa'}</button></div></div>`;
+      <button class="btn grow" data-act="napLog" data-k="${dayKey()}">${ic('clock')} ${napMin(dayKey()) ? `Trưa ${napMin(dayKey())}p` : 'Ngủ trưa'}</button></div>`);
 }
 // 14 days of sleep as stacked bars: night (lime) + counted nap (blue), dashed line at the goal.
 function sleepBars(days) {

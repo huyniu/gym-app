@@ -189,7 +189,8 @@ const T = {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Squat', sets: [{ w: 80, r: 5 }] }])}]`);
     ev(`tab = 'history'; histMode = 'cal'; calMode = 'month'; render();`);
     ok(ev(`document.querySelectorAll('.c2.tr').length`) >= 1, 'không tô ngày đã tập');
-    ev(`calMode = 'week'; render(); calMode = 'month';`);
+    ev(`A.histMode({ v: 'week' })`); eq(ev(`document.querySelectorAll('.cal-wrow').length`), 7, 'lịch tuần đủ 7 ngày');
+    ev(`A.histMode({ v: 'list' })`); ok(ev(`!!document.querySelector('#histQ')`), 'danh sách buổi tập'); ev(`A.histMode({ v: 'month' })`);
     ev(`openWeekReport(); closeSheet();`);
     ev(`tab = 'nutrition'; render(); A.water({ v: '250' }); A.water({ v: '250' });`);
     eq(ev(`waterOf(dayKey())`), 500);
@@ -254,7 +255,7 @@ const T = {
     fresh(`S.food[addDays(dayKey(), -1)] = [{ id: 'b1', t: ${y}, name: 'Bánh mì trứng', g: 170, kcal: 400, p: 16, c: 50, f: 15, dish: 'Bánh mì trứng' }, { id: 'b2', t: ${y} + 6e5, name: 'Sữa đậu nành', g: 250, kcal: 130, p: 7, c: 15, f: 4 }]`);
     const rec = ev(`recentMeals()`);
     eq(rec.length, 1, 'có 1 bữa gần đây'); eq(rec[0].meal, 'Sáng');
-    ok(ev(`quickMealsRow()`).includes('Ăn lại Sáng hôm qua'), 'thẻ ăn lại hiện trên Thực đơn');
+    ok(ev(`quickMealsRow()`).includes('Sáng hôm qua') && ev(`quickMealsRow()`).includes('repeatOpen'), 'bữa ăn lại hiện trên Thực đơn');
     ev(`openRepeat('rec:' + recentMeals()[0].id); const cb = document.querySelector('[data-rep="1"]'); cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true }))`);
     ok(ev(`document.querySelector('#repTot').textContent`).startsWith('400 kcal'), 'bỏ chọn sữa thì tổng còn 400');
     ev(`favAdd()`); // prompt is stubbed to return '1'

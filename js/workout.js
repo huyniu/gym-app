@@ -188,7 +188,7 @@ function abot() {
   const main = a.pausedAt ? '<button class="cta" data-act="pauseWorkout">Tập tiếp</button>'
     : resting ? `<button class="cta quiet" data-act="restMin" data-v="">Nghỉ <span id="abRest">${fmtDur(restEnd - Date.now() + 999)}</span></button>`
     : ex && j >= 0 ? `<button class="cta" data-act="completeSet">Xong hiệp ${j + 1}</button>`
-    : '<button class="cta" data-act="finishWorkout">Kết thúc buổi tập</button>';
+    : a.exercises.length ? '<button class="cta" data-act="finishWorkout">Kết thúc buổi tập</button>' : '<button class="cta" data-act="addExercise">Thêm bài tập</button>';
   return `<div class="abot" data-state="${a.pausedAt ? 'pause' : resting ? 'rest' : 'set'}">${main}</div>`;
 }
 function viewActive() {

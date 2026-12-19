@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.2.1';
+const APP_VERSION = '2027.2.2';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -198,16 +198,9 @@ function bodySvg(fill, opts = {}) { // fill(muscle) -> color or null; opts.side 
   return `<div class="bodies"><figure>${draw(BODY_FRONT, 'Mặt trước')}<figcaption>Trước</figcaption></figure><figure>${draw(BODY_BACK, 'Mặt sau')}<figcaption>Sau</figcaption></figure></div>`;
 }
 const exImg = (name, k) => EX_MAP[name] && !NO_IMG.includes(name) ? `img/ex/${exSlug(name)}-${k}.jpg` : null;
-const BACK_ONLY = ['rearDelt', 'traps', 'lats', 'midBack', 'triceps', 'lowerBack', 'glutes', 'hamstrings'];
-function muscleThumb(name) {
-  const x = getEx(name); if (!x || !x.p.length) return '';
-  const side = x.p.filter(m => BACK_ONLY.includes(m)).length > x.p.length / 2 ? 'back' : 'front';
-  return bodySvg(m => x.p.includes(m) ? '#f87171' : (x.s || []).includes(m) ? 'rgba(248,113,113,.4)' : null, { side });
-}
 function exThumb(name) {
   const src = exImg(name, 0);
-  return `<div class="thumb">${src ? `<img src="${src}" alt="" loading="lazy">` : `<span class="thumb-ph">${ic('barbell')}</span>`}
-    ${getEx(name)?.p.length ? `<div class="mthumb">${muscleThumb(name)}</div>` : ''}</div>`;
+  return `<div class="thumb">${src ? `<img src="${src}" alt="" loading="lazy">` : `<span class="thumb-ph">${ic('barbell')}</span>`}</div>`;
 }
 function lastDoneH(name) { const w = S.workouts.find(w => w.exercises.some(e => e.name === name)); return w ? (Date.now() - w.endedAt) / 36e5 : null; }
 const fmtSet = (s, name) => name && isCardio(name) ? `${s.r} phút${s.w ? ' · ' + fmtNum(s.w) + ' km' : ''}` : name && isTimed(name) ? `${s.r} giây${s.w ? ' · ' + fmtNum(kgShow(name, s.w)) + ' ' + wUnit(name) : ''}` : s.w ? `${fmtNum(name ? kgShow(name, s.w) : s.w)}${name && isLb(name) ? ' lb' : ''}×${s.r}` : `${s.r} reps`;
@@ -305,14 +298,14 @@ function chart(vals, labels, opts = {}) {
     <text x="${W - P}" y="${y(mx) - 6}" fill="#8e8e93" font-size="11" text-anchor="end">${fmtNum(Math.round(mx * 10) / 10)}${esc(unit)}</text>
     ${mx !== mn ? `<text x="${W - P}" y="${y(mn) + 14}" fill="#8e8e93" font-size="11" text-anchor="end">${fmtNum(Math.round(mn * 10) / 10)}${esc(unit)}</text>` : ''}
     ${vals.length > 1 ? `<path class="ch-area" d="${area}" fill="url(#${id})"/>` : ''}
-    ${avgP.length > 1 ? `<path d="${smoothPath(avgP)}" fill="none" stroke="#64d2ff" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
+    ${avgP.length > 1 ? `<path d="${smoothPath(avgP)}" fill="none" stroke="#8f949e" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
     <path class="ch-line" d="${line}" pathLength="1" fill="none" stroke="#3d82ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
     ${vals.map((v, i) => `<circle class="ch-pt" data-act="chartPt" data-l="${esc(labels[i] || '')}" data-v="${fmtNum(Math.round(v * 100) / 100)}${esc(unit)}" cx="${x(i)}" cy="${y(v)}" r="${vals.length > 14 ? 0 : 3}" fill="#3d82ff"/>`).join('')}
-    <circle cx="${lx}" cy="${ly}" r="5" fill="#3d82ff" stroke="#1c1c1e" stroke-width="2.5"/>
+    <circle cx="${lx}" cy="${ly}" r="5" fill="#3d82ff" stroke="#08090b" stroke-width="2.5"/>
     <g class="ch-scrub" display="none"><line y1="${P - 6}" y2="${H - PB + 6}" stroke="rgba(255,255,255,.35)" stroke-width="1"/><circle r="6" fill="#fff" stroke="#3d82ff" stroke-width="3"/></g>
     <text x="${P}" y="${H - 4}" fill="#8e8e93" font-size="11">${esc(labels[0])}</text>
     ${vals.length > 1 ? `<text x="${W - P}" y="${H - 4}" fill="#8e8e93" font-size="11" text-anchor="end">${esc(labels[labels.length - 1])}</text>` : ''}
-  </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#64d2ff">--- TB 7 ngày</span>' : ''}</div></div>`;
+  </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#8f949e">--- Trung bình 7 ngày</span>' : ''}</div></div>`;
 }
 
 const parseReps = s => { const m = String(s || '').match(/(\d+)\s*[–-]\s*(\d+)/) || String(s || '').match(/(\d+)/); return m ? [+m[1], +(m[2] || m[1])] : null; };

@@ -48,8 +48,8 @@ const waterOf = k => S.water?.[k] || 0;
 const suppsOf = k => S.suppLog?.[k] || [];
 function waterCard(k) {
   const ml = waterOf(k), goal = waterGoal(), cups = Math.round(goal / 250), have = Math.round(ml / 250), supps = S.settings.supps || [];
-  return `<div class="card water"><div class="row gap"><span class="qt-ic" style="color:var(--sky)">${ic('drop')}</span>
-      <div class="grow"><b>${fmtNum(ml / 1000)} / ${fmtNum(goal / 1000)} lít</b><div class="cups">${Array.from({ length: Math.max(cups, have) }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</div></div>
+  return `<div class="water"><div class="row gap">
+      <div class="grow"><span>Nước</span><b>${fmtNum(ml / 1000)}<small> / ${fmtNum(goal / 1000)} lít</small></b><div class="cups">${Array.from({ length: Math.max(cups, have) }, (_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('')}</div></div>
       <button class="icon" data-act="water" data-v="-250" aria-label="Bớt 1 ly">${ic('minus')}</button><button class="icon add" data-act="water" data-v="250" aria-label="Thêm 1 ly">${ic('plus')}</button></div>
     ${supps.length ? `<div class="chips wrap mt">${supps.map(s => `<button class="chip${suppsOf(k).includes(s) ? ' on' : ''}" data-act="supp" data-s="${esc(s)}">${suppsOf(k).includes(s) ? ic('check') + ' ' : ''}${esc(s)}</button>`).join('')}</div>` : ''}</div>`;
 }
@@ -209,17 +209,15 @@ function foodHeader() {
 function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
   const left = t.kcal - tot.kcal;
-  const MEAL_IC = { 'Sáng': 'sunrise', 'Trưa': 'sun', 'Chiều': 'sun', 'Tối': 'moon' };
   return `${dial(tot.kcal / t.kcal, `<b class="dial-n">${fmtNum(Math.abs(Math.round(left)))}</b><span>${left >= 0 ? 'kcal còn lại' : 'kcal vượt'}</span>`)}
   <div class="mac">${[['Đạm', tot.p, t.protein], ['Tinh bột', tot.c, t.carbs], ['Béo', tot.f, t.fat]].map(([n, v, g]) => `<div><b>${Math.round(v)}<small>/${g} g</small></b><i><u style="width:${Math.min(100, v / g * 100)}%"></u></i><span>${n}</span></div>`).join('')}</div>
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
-  ${waterCard(foodDay)}
-  <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b></span>${ic('chev')}</button>
-  <div class="quick quick5"><button class="qtile" data-act="quickAdd"><span class="qt-top"><span class="qt-ic">${ic('bolt')}</span></span><b>Nhanh</b></button><button class="qtile" data-act="ideas"><span class="qt-top"><span class="qt-ic">${ic('bulb')}</span></span><b>Nấu gì</b></button><button class="qtile" data-act="mealPlan"><span class="qt-top"><span class="qt-ic">${ic('calendar')}</span></span><b>Tuần AI</b></button><button class="qtile" data-act="famOpen"><span class="qt-top"><span class="qt-ic">${ic('apple')}</span></span><b>Mâm cơm</b></button><button class="qtile" data-act="savedFoodsOpen"><span class="qt-top"><span class="qt-ic">${ic('star')}</span></span><b>Đã lưu</b></button></div>
-  ${queueCard()}${quickMealsRow()}
-  ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">
-    <div class="mh"><span>${ic(MEAL_IC[m])} Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
-    ${foodGroups(it)}</div>` : ''; }).join('')}`;
+  <div class="pills">${[['nextMeal', 'bulb', 'Gợi ý bữa tiếp'], ['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['ideas', 'apple', 'Nấu gì'], ['mealPlan', 'calendar', 'Thực đơn tuần'], ['famOpen', 'apple', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu']].map(([a, i, l]) => `<button data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>
+  ${queueCard()}
+  ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="meal-card">
+    <div class="mh"><span>Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
+    ${foodGroups(it)}</div>` : ''; }).join('')}
+  ${waterCard(foodDay)}${quickMealsRow()}`;
 }
 // Downscale a photo to ≤768px JPEG so upload is fast and cheap.
 function photoToJpeg(file) {

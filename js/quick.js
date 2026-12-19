@@ -22,12 +22,9 @@ function recentMeals() {
 }
 function quickMealsRow() {
   const fav = S.favMeals || [], rec = recentMeals();
-  const card = (act, id, title, items, star) => `<button class="qmeal" data-act="${act}" data-id="${esc(id)}">
-    <b>${star ? `<span class="star">${ic('star')}</span>` : ''}${esc(title)}</b><small>${esc(items.map(i => i.name).join(', '))}</small><em>${fmtNum(Math.round(sumOf(items, 'kcal')))} kcal</em></button>`;
-  return `<div class="qmeals">
-    <button class="qmeal scan" data-act="scanOpen"><b>${ic('barcode')} Quét mã vạch</b></button>
-    ${fav.map(m => card('repeatOpen', 'fav:' + m.id, m.name, m.items, true)).join('')}
-    ${rec.map(m => card('repeatOpen', 'rec:' + m.id, 'Ăn lại ' + m.name, m.items, false)).join('')}</div>`;
+  const row = (id, title, items, star) => `<button data-act="repeatOpen" data-id="${esc(id)}"><span class="grow">${star ? ic('star') : ''}${esc(title)}<small>${esc(items.map(i => i.name).join(', '))}</small></span><b>${fmtNum(Math.round(sumOf(items, 'kcal')))} kcal</b></button>`;
+  const n = fav.length + rec.length; if (!n) return '';
+  return foldCard('again', 'Ăn lại', n + ' bữa', `<div class="kv rows">${fav.map(m => row('fav:' + m.id, m.name, m.items, true)).join('')}${rec.map(m => row('rec:' + m.id, m.name, m.items)).join('')}</div>`);
 }
 let repeatDraft = null;
 function openRepeat(id) {

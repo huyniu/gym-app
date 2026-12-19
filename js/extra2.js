@@ -210,12 +210,12 @@ function forecastSvg(w) {
 }
 function forecastCard() {
   const f = forecast(); if (!f || (!f.weight && !f.lifts.length)) return '';
-  return `<div class="card fc"><div class="row gap"><div class="grow"><div class="title">Dự báo đến ${esc(f.label)}</div><div class="muted small">Còn ${f.days} ngày</div></div>${ic('chart')}</div>
+  return foldCard('bfc', 'Dự báo đến ' + esc(f.label), f.weight ? fmtNum(f.weight.at) + ' kg' : '', `<div class="fc">
     ${f.weight ? `<div class="fc-big"><b>${fmtNum(f.weight.at)}</b><span>± ${fmtNum(f.weight.pm)} kg</span></div>
       <div class="muted small">Hiện ~${fmtNum(f.weight.now)} kg, ${f.weight.perWeek > 0 ? '+' : ''}${fmtNum(f.weight.perWeek)} kg/tuần</div>${forecastSvg(f.weight)}`
       : '<div class="muted small mt">Cân ít nhất 4 lần trong 10 ngày để có dự báo cân nặng.</div>'}
     ${f.lifts.length ? `<h4 style="margin:12px 0 4px">Sức mạnh (1RM ước tính)</h4>${f.lifts.map(l => `<div class="fc-l"><span class="grow">${esc(exTitle(l.n))}</span><span class="muted">${l.now}</span><b>→ ${l.at} kg</b><em>± ${l.pm}</em></div>`).join('')}` : ''}
-  </div>`;
+  </div>`);
 }
 
 /* ===================== HIIT / Tabata timer ===================== */

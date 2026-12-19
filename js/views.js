@@ -27,8 +27,9 @@ function weeklyVolumeChart() {
     labels.push(new Date(ws).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }));
   }
   if (vals.length < 2) return '';
-  return `<div class="section-h"><h2>Tổng khối lượng theo tuần</h2><span class="muted small">kg × reps</span></div><div class="card">${chart(vals, labels, { unit: ' kg' })}</div>`;
+  return foldCard('pvol', 'Khối lượng mỗi tuần', fmtNum(Math.round(vals[vals.length - 1] / 100) / 10) + ' tấn', chart(vals, labels, { unit: ' kg' }));
 }
+const progRows = pts => `<div class="section-h"><h2>Các buổi gần đây</h2></div><div class="kv rows">${pts.slice().reverse().slice(0, 15).map(p => `<div><span>${esc(new Date(p.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }))}</span><b>${p.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, progEx)).join(', ')}</b></div>`).join('')}</div>`;
 function viewProgress() {
   const names = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].sort((a, b) => a.localeCompare(b));
   if (!names.length) return '<div class="empty">Chưa có dữ liệu.<br>Tiến độ từng bài tập sẽ hiện ở đây sau khi bạn tập.</div>';
@@ -53,59 +54,54 @@ function viewProgress() {
     const mLbl = { mins: ['Phút', 'Thời gian (phút)', ' p'], km: ['Quãng đường', 'Quãng đường (km)', ' km'], spd: ['Tốc độ', 'Tốc độ TB (km/h)', ' km/h'] };
     const totMins = Math.round(pts.reduce((a, p) => a + p.mins, 0)), maxKm = Math.max(0, ...pts.map(p => p.km));
     return `
-      <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(progEx)}</b><small>${esc(EX_VI[progEx] || 'Cardio')}</small></span><span class="prog">Đổi bài ${ic('chev')}</span></button>
+      <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(exTitle(progEx))}</b><small>${esc(progEx)}</small></span>${ic('chev')}</button>
       <div class="stats mt">
         <div class="stat"><b>${fmtNum(totMins)}</b><span>Tổng phút</span></div>
         <div class="stat"><b>${fmtNum(Math.round(maxKm * 10) / 10)}</b><span>Xa nhất (km)</span></div>
-        <div class="stat"><b>${pts.length}</b><span>buổi đã tập</span></div>
+        <div class="stat"><b>${pts.length}</b><span>Buổi đã tập</span></div>
       </div>
-      <div class="card">
-        <div class="seg" style="margin-bottom:10px">${Object.entries(mLbl).map(([k, [l]]) => `<button class="${mKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${l}</button>`).join('')}</div>
-        <div class="muted small">${mLbl[mKey][1]}</div>
+      <div class="pl">
+        <div class="seg">${Object.entries(mLbl).map(([k, [l]]) => `<button class="${mKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${l}</button>`).join('')}</div>
         ${chart(recent.map(p => p[mKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })), { unit: mLbl[mKey][2] })}
       </div>
       ${weeklyVolumeChart()}
-      <div class="section-h"><h2>Các buổi gần đây</h2></div>
-      ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => fmtSet(s, progEx)).join(' · ')}</div></div>`).join('')}`;
+    ${progRows(pts)}`;
   }
   if (timed) {
     const tKey = ['maxS', 'totS'].includes(progMetric) ? progMetric : 'maxS';
     const maxHold = Math.max(0, ...pts.map(p => p.maxS)), totAll = pts.reduce((a, p) => a + p.totS, 0);
     return `
-      <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(progEx)}</b><small>${esc(EX_VI[progEx] || '')}</small></span><span class="prog">Đổi bài ${ic('chev')}</span></button>
+      <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(exTitle(progEx))}</b><small>${esc(progEx)}</small></span>${ic('chev')}</button>
       <div class="stats mt">
         <div class="stat"><b>${fmtNum(maxHold)}s</b><span>Giữ lâu nhất</span></div>
         <div class="stat"><b>${fmtNum(totAll)}s</b><span>Tổng thời gian</span></div>
-        <div class="stat"><b>${pts.length}</b><span>buổi đã tập</span></div>
+        <div class="stat"><b>${pts.length}</b><span>Buổi đã tập</span></div>
       </div>
-      <div class="card">
-        <div class="seg" style="margin-bottom:10px"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
+      <div class="pl">
+        <div class="seg"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
         ${chart(recent.map(p => p[tKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })), { unit: 's' })}
       </div>
       ${weeklyVolumeChart()}
-      <div class="section-h"><h2>Các buổi gần đây</h2></div>
-      ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => fmtSet(s, progEx)).join(' · ')}</div></div>`).join('')}`;
+    ${progRows(pts)}`;
   }
   const sKey = ['best', 'maxW', 'vol'].includes(progMetric) ? progMetric : 'best';
   const b = bestOf(progEx);
   const metricLabel = { best: 'Ước tính 1RM (kg)', maxW: 'Mức tạ cao nhất (kg)', vol: 'Khối lượng (kg × reps)' };
   return `
-    <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(progEx)}</b><small>${esc(EX_VI[progEx] || '')}</small></span><span class="prog">Đổi bài ${ic('chev')}</span></button>
+    <button class="ex-row2 prog-cur" data-act="progPick">${exThumbSm(progEx)}<span class="grow"><b>${esc(exTitle(progEx))}</b><small>${esc(progEx)}</small></span>${ic('chev')}</button>
     <div class="stats mt">
-      <div class="stat"><b>${fmtNum(b.maxW)}</b><span>Tạ cao nhất (kg)</span></div>
-      <div class="stat"><b>${fmtNum(Math.round(b.best * 10) / 10)}</b><span>1RM ước tính</span></div>
-      <div class="stat"><b>${pts.length}</b><span>buổi đã tập</span></div>
+      <div class="stat"><b>${fmtNum(b.maxW)}<small>kg</small></b><span>Tạ cao nhất</span></div>
+      <div class="stat"><b>${fmtNum(Math.round(b.best * 10) / 10)}<small>kg</small></b><span>1RM ước tính</span></div>
+      <div class="stat"><b>${pts.length}</b><span>Buổi đã tập</span></div>
     </div>
-    <div class="card">
-      <div class="seg" style="margin-bottom:10px">
+    <div class="pl">
+      <div class="seg">
         ${Object.keys(metricLabel).map(k => `<button class="${sKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${{best:'1RM',maxW:'Tạ max',vol:'Khối lượng'}[k]}</button>`).join('')}
       </div>
-      <div class="muted small">${metricLabel[sKey]}</div>
       ${chart(recent.map(p => p[sKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit'})), { unit: ' kg' })}
     </div>
     ${weeklyVolumeChart()}
-    <div class="section-h"><h2>Các buổi gần đây</h2></div>
-    ${pts.slice().reverse().slice(0, 15).map(p => `<div class="card"><div class="muted small">${fmtDate(p.t)}</div><div>${p.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, progEx)).join(' · ')}</div></div>`).join('')}`;
+    ${progRows(pts)}`;
 }
 
 // Settings: how much this app keeps on the phone (app data in localStorage + photos/cache reported by the browser).

@@ -95,7 +95,7 @@ const A = {
       ...(note ? { note } : {}), plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
     S.workouts.unshift(w); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake();
     tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0);
-    toast(prs.length ? `🏆 PR mới: ${prs.join(', ')}` : 'Đã lưu buổi tập 🎉');
+    toast(prs.length ? `Kỷ lục mới: ${prs.map(exTitle).join(', ')}` : 'Đã lưu buổi tập');
     // Show the review; when not started from a routine, it also offers to save it as one.
     const plan = a.exercises.map(e => ({ name: e.name, sets: e.sets.length }));
     const offer = !a.routineId && !S.routines.some(r => r.name.toLowerCase() === w.name.toLowerCase());
@@ -103,7 +103,7 @@ const A = {
     setTimeout(() => openReview(w.id, offer), 500);
   },
   saveOffer: () => { if (!routineOffer) return; draft = { id: null, ...routineOffer }; routineOffer = null; renderRoutineSheet(); },
-  histMode: d => { histMode = d.v; render(); },
+  histMode: d => { histMode = d.v === 'list' ? 'list' : 'cal'; if (d.v !== 'list') calMode = d.v; render(); },
   histPR: () => { histPR = !histPR; render(); },
   menuEat: d => menuEat(+d.m),
   copyMeal: d => copyMeal(d.m),
@@ -113,7 +113,6 @@ const A = {
   aiPlanSave: () => aiPlanSave(),
   calNav: d => { const n = new Date(), c = calM || new Date(n.getFullYear(), n.getMonth(), 1); calM = new Date(c.getFullYear(), c.getMonth() + +d.v, 1); render(); },
   calDay: d => openDay(d.k),
-  calMode: d => { calMode = d.v; render(); },
   calWeek: d => { calW = (calW ?? weekStart()) + +d.v * 7 * 864e5; if (calW >= weekStart()) calW = null; render(); },
   dayEditW: d => { closeSheet(); A.editWorkout(d); },
   setsNav: d => { setsWeek = (setsWeek ?? weekStart()) + +d.v * 7 * 864e5; if (setsWeek >= weekStart()) setsWeek = null; render(); },
@@ -271,6 +270,7 @@ const A = {
   quickAdd: () => openQuickAdd(),
   wrapped: () => openWrapped(),
   coachChat: () => openCoach(),
+  bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
   ...meAct,
   coachAsk: d => coachSend(COACH_Q[+d.i]),

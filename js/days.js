@@ -28,21 +28,18 @@ function weekStreak() {
 const trainedOn = k => { const t0 = dayStart(k); return S.workouts.filter(w => w.startedAt >= t0 && w.startedAt < t0 + 864e5); };
 function viewCalendar() {
   const now = new Date(), today = dayKey(), first = firstDataDay(), fm = new Date(first + 'T12:00');
-  const seg = `<div class="seg mini cal-mode">${[['month', 'Tháng'], ['week', 'Tuần']].map(([k, l]) => `<button class="${calMode === k ? 'on' : ''}" data-act="calMode" data-v="${k}">${l}</button>`).join('')}</div>`;
-  const statCards = (days, label) => {
+  const statCards = days => {
     const past = days.filter(k => k <= today && k >= first), tr = past.filter(k => trainedOn(k).length).length;
     const sc = past.filter(k => { const h = dayHas(k); return h.t || h.f || h.s || h.w; }).map(k => dayScore(k).score);
-    const avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null, good = sc.filter(s => s >= 70).length;
-    return `<div class="cal-stats">
-      <div><span class="cs-ic" style="color:#fb7185">${ic('flame')}</span><b>${weekStreak()}<small> tuần</small></b><em>liên tục đủ buổi</em></div>
-      <div><span class="cs-ic" style="color:var(--accent)">${ic('barbell')}</span><b>${tr}<small> / ${days.length} (${Math.round(tr / days.length * 100)}%)</small></b><em>ngày tập ${label}</em></div>
-      <div><span class="cs-ic" style="color:${avg == null ? 'var(--muted)' : scoreCol(avg)}">${ic('chart')}</span><b>${avg ?? '—'}<small>/100</small></b><em>điểm trung bình</em></div>
-      <div><span class="cs-ic" style="color:var(--ok)">${ic('check')}</span><b>${good}<small> ngày</small></b><em>đạt từ 70 điểm</em></div></div>`;
+    const avg = sc.length ? Math.round(sc.reduce((a, b) => a + b, 0) / sc.length) : null;
+    return `<div class="mac me-n cal-stats"><div><b>${tr}<small>/${days.length}</small></b><span>Ngày tập</span></div>
+      <div><b>${weekStreak()}<small> tuần</small></b><span>Đủ buổi liên tục</span></div>
+      <div><b>${avg ?? '—'}<small>/100</small></b><span>Điểm trung bình</span></div></div>`;
   };
   const cell = (k, label) => {
     if (k > today || k < first) return `<span class="c2 off"><span>${label}</span></span>`;
-    const has = dayHas(k), any = has.t || has.f || has.s || has.w, sc = any ? dayScore(k).score : null;
-    return `<button class="c2${has.t ? ' tr' : ''}${k === today ? ' now' : ''}" data-act="calDay" data-k="${k}"><span>${label}</span><i${sc != null ? ` style="background:${scoreCol(sc)}"` : ''}></i></button>`;
+    const has = dayHas(k), log = !has.t && (has.f || has.s || has.w); // a quiet dot: no session, but something was written down
+    return `<button class="c2${has.t ? ' tr' : ''}${k === today ? ' now' : ''}" data-act="calDay" data-k="${k}"><span>${label}</span><i${log ? ' class="on"' : ''}></i></button>`;
   };
   if (calMode === 'week') {
     const ws = calW ?? weekStart(), days = Array.from({ length: 7 }, (_, i) => dayKey(ws + i * 864e5 + 12 * 36e5)), isNow = ws === weekStart();
@@ -51,32 +48,29 @@ function viewCalendar() {
       const d = new Date(k + 'T12:00'), head = `<span class="wr-d"><small>${DOW_VI[i + 1]}</small><b>${d.getDate()}</b></span>`;
       if (k > today || k < first) {
         const plan = st?.plan[i + 1];
-        return `<div class="cal-wrow off">${head}<span class="grow muted small">${k > today ? (plan ? `Dự kiến: ${esc(plan.name)}` : 'Nghỉ') : 'Chưa dùng app'}</span></div>`;
+        return `<div class="cal-wrow off">${head}<span class="grow muted small">${k > today ? (plan ? esc(plainName(plan.name)) : 'Nghỉ') : 'Chưa dùng app'}</span></div>`;
       }
       const ws2 = trainedOn(k), tot = dayTotals(k), sl = S.sleep?.[k], has = dayHas(k), any = has.t || has.f || has.s || has.w, sc = any ? dayScore(k) : null;
-      const what = ws2.length ? ws2.map(w => `${esc(w.name)} · ${hhmm(w.startedAt)}`).join(', ') : sc?.planned ? `<span style="color:var(--danger)">Bỏ ${esc(sc.planned.name)}</span>` : 'Nghỉ';
+      const what = ws2.length ? ws2.map(w => esc(plainName(w.name))).join(', ') : sc?.planned ? k === today ? `Chưa tập ${esc(plainName(sc.planned.name))}` : `<span style="color:var(--warn)">Lỡ ${esc(plainName(sc.planned.name))}</span>` : 'Nghỉ';
       const sub = [tot.kcal ? `${fmtNum(Math.round(tot.kcal))} kcal · ${Math.round(tot.p)} g đạm` : 'chưa ghi ăn', sl ? `ngủ ${fmtHM(sleepMin(sl))}` : '', napMin(k) ? `trưa ${napMin(k)}p` : ''].filter(Boolean).join(' · ');
       return `<button class="cal-wrow${k === today ? ' now' : ''}" data-act="calDay" data-k="${k}">${head}
         <span class="grow"><b class="${ws2.length ? 'lime' : ''}">${what}</b><small>${sub}</small></span>
         ${sc ? `<span class="wr-s" style="color:${scoreCol(sc.score)};background:color-mix(in srgb, ${scoreCol(sc.score)} 16%, transparent)">${sc.score}</span>` : ''}</button>`;
     };
-    return `<div class="card cal2">
-      <div class="cal2-h">${seg}<span class="grow"></span><button class="icon" data-act="calWeek" data-v="-1" ${ws > weekStart(dayStart(first)) ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button>
+    return `<div class="cal2">
+      <div class="cal2-h"><h3 class="cal2-t grow">${isNow ? 'Tuần này' : 'Tuần ' + lbl(ws)}<small>${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</small></h3><button class="icon" data-act="calWeek" data-v="-1" ${ws > weekStart(dayStart(first)) ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button>
         <button class="icon" data-act="calWeek" data-v="1" ${isNow ? 'disabled' : ''} aria-label="Tuần sau">${ic('chev')}</button></div>
-      <h3 class="cal2-t">${isNow ? 'Tuần này' : 'Tuần ' + lbl(ws)}<small>${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</small><button class="link" style="margin-left:auto;font-size:13px" data-act="weekReport" data-w="${ws}">Báo cáo</button></h3>
-      ${days.map(row).join('')}</div>${statCards(days, 'trong tuần')}`;
+      ${days.map(row).join('')}</div>${statCards(days)}<button class="fc2-l" data-act="weekReport" data-w="${ws}"><span class="grow">Báo cáo tuần</span>${ic('chev')}</button>`;
   }
   const cur = calM || new Date(now.getFullYear(), now.getMonth(), 1), y = cur.getFullYear(), m = cur.getMonth();
   const canPrev = y * 12 + m > fm.getFullYear() * 12 + fm.getMonth(), canNext = y * 12 + m < now.getFullYear() * 12 + now.getMonth();
   const n = new Date(y, m + 1, 0).getDate(), lead = (new Date(y, m, 1).getDay() + 6) % 7, days = Array.from({ length: n }, (_, i) => dayKey(new Date(y, m, i + 1, 12)));
-  return `<div class="card cal2">
-    <div class="cal2-h">${seg}<span class="grow"></span><button class="icon" data-act="calNav" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="Tháng trước">${ic('back')}</button>
+  return `<div class="cal2">
+    <div class="cal2-h"><h3 class="cal2-t grow">Tháng ${m + 1}${y === now.getFullYear() ? '' : ' ' + y}</h3><button class="icon" data-act="calNav" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="Tháng trước">${ic('back')}</button>
       <button class="icon" data-act="calNav" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Tháng sau">${ic('chev')}</button></div>
-    <h3 class="cal2-t">Tháng ${m + 1} ${y}</h3>
     <div class="c2-w">${DOW_VI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>
     <div class="c2-g">${'<span></span>'.repeat(lead)}${days.map((k, i) => cell(k, i + 1)).join('')}</div>
-    <div class="c2-leg"><span><b class="c2-tr"></b>Có tập</span><span><i style="background:var(--ok)"></i><i style="background:var(--warn)"></i><i style="background:var(--danger)"></i>Điểm ngày</span><span><b class="c2-now"></b>Hôm nay</span></div>
-  </div>${statCards(days, 'trong tháng')}`;
+  </div>${statCards(days)}`;
 }
 // Everything logged on day k, read-only (edit buttons lead to the normal screens).
 function dayDetail(k) {
@@ -86,7 +80,7 @@ function dayDetail(k) {
   let out = '';
   out += sec(`${ic('barbell')} Tập luyện`, ws.length ? ws.map(w => `<div class="dd-w"><div class="row"><b class="grow">${esc(w.name)}</b><span class="muted small">${hhmm(w.startedAt)}–${hhmm(w.endedAt)} · ${fmtDur(w.endedAt - w.startedAt)}</span></div>
       ${w.note ? `<div class="muted small" style="margin:4px 0">${esc(w.note)}</div>` : ''}
-      ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `${(w.prs || []).includes(e.name) ? '<span class="badge">PR</span>' : ''}<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}</em>`)}</div>`).join('')}
+      ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}${(w.prs || []).includes(e.name) ? '<span class="badge">Kỷ lục</span>' : ''}</em>`)}</div>`).join('')}
       <div class="row gap mt"><button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button><button class="btn" data-act="dayEditW" data-id="${w.id}">${ic('edit')} Sửa</button></div></div>`).join('')
     : '<div class="muted small">Không tập</div>');
   out += sec(`${ic('apple')} Ăn uống${food.length ? ` · ${fmtNum(Math.round(tot.kcal))} kcal · ${Math.round(tot.p)} g đạm` : ''}`,
@@ -106,13 +100,14 @@ function dayDetail(k) {
   return out;
 }
 function viewHistory() {
-  const seg = `<div class="seg" style="margin-bottom:12px">${[['cal', 'Lịch'], ['list', 'Buổi tập']].map(([k, l]) => `<button class="${histMode === k ? 'on' : ''}" data-act="histMode" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const cur = histMode === 'cal' ? calMode : 'list';
+  const seg = `<div class="seg hist-seg">${[['month', 'Tháng'], ['week', 'Tuần'], ['list', 'Buổi tập']].map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="histMode" data-v="${k}">${l}</button>`).join('')}</div>`;
   return seg + (histMode === 'cal' ? viewCalendar() : viewHistoryList());
 }
 function viewHistoryList() {
   if (!S.workouts.length) return '<div class="empty">Chưa có buổi tập nào.<br>Hoàn thành buổi tập đầu tiên để xem lịch sử.</div>';
-  return `<div class="hist-find"><input id="histQ" class="search" placeholder="Tìm buổi hoặc bài (VD: bench, đùi sau)…" value="${esc(histQ)}" autocomplete="off" autocorrect="off">
-    <button class="chip ${histPR ? 'on' : ''}" data-act="histPR">${ic('trophy')} Có PR</button></div><div id="histList">${histListHtml()}</div>`;
+  return `<div class="hist-find"><input id="histQ" class="search" placeholder="Tìm buổi hoặc bài" value="${esc(histQ)}" autocomplete="off" autocorrect="off">
+    <button class="chip ${histPR ? 'on' : ''}" data-act="histPR">Có kỷ lục</button></div><div id="histList">${histListHtml()}</div>`;
 }
 function histListHtml() {
   const list = histMatches();
@@ -123,20 +118,20 @@ function histListHtml() {
     const head = m !== lastMonth ? `<div class="section-h"><h2>${esc(m.charAt(0).toUpperCase() + m.slice(1))}</h2></div>` : '';
     lastMonth = m;
     const open = openId === w.id;
-    return head + `<div class="card">
+    return head + `<div class="hist-i">
       <button class="hist-h" data-act="toggleHist" data-id="${w.id}">
-        <div class="grow"><div class="title">${esc(w.name)}</div>
-        <div class="muted small">${fmtDate(w.startedAt)} · ${hhmm(w.startedAt)}–${hhmm(w.endedAt)} · ${fmtDur(w.endedAt - w.startedAt)} · ${fmtNum(Math.round(volume(w)))} kg</div></div>
+        <div class="grow"><div class="title">${esc(plainName(w.name))}</div>
+        <div class="muted small">${esc(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' }))}, ${Math.round((w.endedAt - w.startedAt) / 6e4)} phút</div></div><em>${(v => v >= 1000 ? fmtNum(Math.round(v / 100) / 10) + ' tấn' : fmtNum(Math.round(v)) + ' kg')(volume(w))}</em>
         <span class="chev" style="transform:rotate(${open ? 90 : 0}deg)">${ic('chev')}</span>
       </button>
       ${open ? `<div class="hist-body">
-        ${w.note ? `<div class="muted small" style="margin-bottom:6px">📝 ${esc(w.note)}</div>` : ''}
-        ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `${(w.prs || []).includes(e.name) ? '<span class="badge">PR</span>' : ''}<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}</em>`)}</div>`).join('')}
+        ${w.note ? `<div class="muted small" style="margin-bottom:6px">${esc(w.note)}</div>` : ''}
+        ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}${(w.prs || []).includes(e.name) ? '<span class="badge">Kỷ lục</span>' : ''}</em>`)}</div>`).join('')}
         <div class="row gap mt" style="flex-wrap:wrap">
           <button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button>
           <button class="btn" data-act="editWorkout" data-id="${w.id}">${ic('edit')} Sửa</button>
           <button class="btn" data-act="repeatWorkout" data-id="${w.id}">Tập lại</button>
-          <button class="btn" data-act="histToRoutine" data-id="${w.id}">Lưu làm routine</button>
+          <button class="btn" data-act="histToRoutine" data-id="${w.id}">Lưu làm lịch</button>
           <button class="btn danger" data-act="deleteWorkout" data-id="${w.id}">Xóa</button>
         </div></div>` : ''}
     </div>`;
@@ -260,7 +255,6 @@ function scoreChart() {
   const days = []; for (let i = 29; i >= 1; i--) { const k = addDays(dayKey(), -i); if (dayStart(k) + 864e5 > first) days.push(k); }
   if (days.length < 2) return '';
   const sc = days.map(k => dayScore(k).score), avg = Math.round(sc.reduce((a, b) => a + b, 0) / sc.length);
-  return `<div class="section-h"><h2>Điểm kỷ luật mỗi ngày</h2><span class="muted small">TB ${avg}/100 · ${days.length} ngày</span></div>
-    <div class="card">${chart(sc, days.map(k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })))}</div>`;
+  return foldCard('bscore', 'Điểm mỗi ngày', avg + '/100', `${chart(sc, days.map(k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })))}`);
 }
 

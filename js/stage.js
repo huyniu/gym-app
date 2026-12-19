@@ -59,7 +59,7 @@ const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmod
 const setBars = (ex, j) => `<div class="sg-s">${ex.sets.map((x, k) => `<i class="${x.done ? 'ok' : k === j ? 'cur' : ''}"></i>`).join('')}</div>`;
 function stage() {
   const a = S.active, { i, j } = openPos(), ex = a.exercises[i];
-  if (!ex) return `<section class="sg">${dial(0, '<b class="dial-n">0</b><span>bài tập</span>')}<button class="btn big" data-act="addExercise">${ic('plus')} Thêm bài tập</button></section>`;
+  if (!ex) return `<section class="sg">${dial(0, '<b class="dial-n">0</b><span>bài tập</span>')}</section>`;
   if (j < 0) {
     const n = a.exercises.reduce((t, e) => t + e.sets.length, 0);
     return `<section class="sg">${dial(1, `<b class="dial-n">${n}</b><span>hiệp, xong hết</span>`)}<p class="sg-l">Bấm Kết thúc để lưu</p><button class="btn big" data-act="addExercise">${ic('plus')} Tập thêm một bài</button></section>`;

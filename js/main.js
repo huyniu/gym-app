@@ -246,7 +246,7 @@ const A = {
   setSlotMeal: d => {
     slot.meal = d.v; slot.guessed = false;
     if (mealOf(slotTime()) !== d.v) { slot.time = mealDefaultTime(d.v); if ($('#slotTime')) $('#slotTime').value = slot.time; }
-    document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); $('.slot-hint')?.remove();
+    document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); $('.slot-hint')?.remove(); if ($('#mfList')) renderManualList($('#mfQ').value);
   },
   mfPick: d => {
     const f = FOODS[d.name];
@@ -822,7 +822,7 @@ document.addEventListener('input', e => {
   else if ((t.id === 'vCmpA' || t.id === 'vCmpB') && vault.key) { vault.cmp = [+$('#vCmpA').value, +$('#vCmpB').value]; render(); }
   else if (t.id === 'slotDay' && slot) { slot.k = t.value; slot.guessed = false; $('.slot-hint')?.remove(); }
   else if (t.id === 'slotTime' && slot && t.value) { slot.time = t.value; slot.meal = mealOf(slotTime()); slot.guessed = false; $('.slot-hint')?.remove();
-    document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === slot.meal)); }
+    document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === slot.meal)); if ($('#mfList')) renderManualList($('#mfQ').value); }
   else if (t.id === 'mealHint' && mealDraft) mealDraft.hint = t.value;
   else if (t.id === 'feG' && foodEditing) { const b = foodEditing.base, g = num(t.value); if (b.g > 0 && g > 0) { const k = g / b.g; $('#feK').value = fmtNum(Math.round(b.kcal * k)); $('#feP').value = fmtNum(Math.round(b.p * k * 10) / 10); $('#feC').value = fmtNum(Math.round(b.c * k * 10) / 10); $('#feF').value = fmtNum(Math.round(b.f * k * 10) / 10); } }
   else if (t.id === 'feName' && foodEditing) { const dish = DISHES.find(x => x[0] === t.value); if (dish) { $('#feG').value = dish[2]; $('#feK').value = dish[3]; $('#feP').value = dish[4]; $('#feC').value = dish[5]; $('#feF').value = dish[6]; foodEditing.base = { g: dish[2], kcal: dish[3], p: dish[4], c: dish[5], f: dish[6] }; } }

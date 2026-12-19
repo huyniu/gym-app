@@ -433,6 +433,13 @@ const T = {
     ev(`openExStep('Lat Pulldown')`); ok(ev(`[...document.querySelectorAll('#sheetPanel .chip')].every(b => b.getBoundingClientRect().right <= innerWidth)`), 'không nút nào tràn mép');
     ev(`openExMenu(0)`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Mỗi nấc tạ: 7 kg')); ev(`A.exUnit({ name: 'Lat Pulldown' })`); eq(ev(`stepOf('Lat Pulldown')`), 5, 'đổi sang lb thì bỏ nấc cũ'); ev(`closeSheet(); S.active = null; render()`);
   },
+  'Món gợi ý theo bữa, món hay ăn lên đầu': () => {
+    fresh(`openManualFood(); A.setSlotMeal({ v: 'Tối' })`);
+    const names = () => ev(`[...document.querySelectorAll('#mfList .dish .grow')].map(x => x.firstChild.textContent)`);
+    ok(!names().some(n => /Xôi|Bánh mì/.test(n)), 'bữa tối không gợi ý đồ sáng'); ok(ev(`Object.values(MEAL_DISHES).flat().every(n => DISHES.some(d => d[0] === n))`), 'mọi món đều có trong danh sách');
+    const i = ev(`DISHES.findIndex(d => d[0] === 'Bún chả')`); ev(`A.dishPick({ i: '${i}' }); A.dishSave({ i: '${i}' }); openManualFood(); A.setSlotMeal({ v: 'Tối' })`); // logged the way a tap does it
+     eq(names()[0], 'Bún chả'); ev(`A.setSlotMeal({ v: 'Sáng' })`); eq(names()[0], 'Xôi xéo', 'đổi bữa thì đổi món'); ev(`slot = null; closeSheet()`);
+  },
   'Đánh giá buổi tập: tên tiếng Việt, mỗi bài một dòng và mức tạ buổi sau': () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; openReview('a')`);
     const t = ev(`document.querySelector('#sheetPanel').textContent`);

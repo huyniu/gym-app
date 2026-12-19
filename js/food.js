@@ -275,7 +275,7 @@ function renderMealSheet() {
           <label>Đạm g<input inputmode="decimal" data-mi="${i}" data-k="protein" id="mip${i}" value="${fmtNum(Math.round(it.protein))}"></label></div></div>`).join('') || '<div class="empty">Không nhận ra món nào</div>'}
       <button class="text-btn" data-act="mealAddItem" style="margin-top:4px">${ic('plus')} Thêm món AI bỏ sót</button>
       <div class="fam-tot"><span class="grow">Tổng</span><b id="mealTot">${fmtNum(Math.round(tot))} kcal · ${Math.round(m.items.reduce((a, i) => a + (i.protein || 0), 0))} g đạm</b></div>
-      ${m.img || m.hint ? `<div class="mi-fix"><input id="mealFix" placeholder="AI nhìn sai? VD: đây là bún chả, không phải bún bò"><button class="btn" data-act="mealFix">${ic('bolt')} Tính lại</button></div>` : ''}
+      ${m.img || m.hint ? `<div class="mi-fix"><input id="mealFix" placeholder="Sai món? VD: là bún chả"><button class="btn" data-act="mealFix">${ic('bolt')} Tính lại</button></div>` : ''}
       <button class="btn primary big mt" data-act="mealSave" ${m.items.length ? '' : 'disabled'}>Thêm vào nhật ký</button>`}`, () => { mealDraft = null; slot = null; });
 }
 // Quick add: just the numbers (packaged snack, restaurant estimate). Recent values become 1-tap chips.
@@ -309,14 +309,27 @@ function openManualFood() {
     <button class="btn primary big mt" data-act="mfSave">Thêm</button>`);
   renderManualList('');
 }
+// dishes to offer before anything is typed: what the user eats at this meal, then usual ones for it
+const MEAL_DISHES = {
+  'Sáng': ['Xôi xéo', 'Xôi gà', 'Bánh mì trứng', 'Bánh mì pate thịt', 'Phở bò', 'Phở gà', 'Bánh cuốn', 'Bánh bao nhân thịt', 'Cháo gà', 'Trứng ốp la'],
+  'Trưa': ['Cơm suất văn phòng', 'Cơm tấm sườn bì chả', 'Cơm gà', 'Cơm rang dưa bò', 'Bún chả', 'Phở bò', 'Bún bò Huế', 'Bún đậu mắm tôm', 'Mì Quảng', 'Cơm thịt kho trứng'],
+  'Chiều': ['Whey protein', 'Chuối (quả)', 'Trứng luộc', 'Sữa chua có đường', 'Khoai lang luộc', 'Bánh mì trứng', 'Sữa đậu nành', 'Táo', 'Cà phê sữa đá', 'Hoa quả dầm'],
+  'Tối': ['Cơm suất văn phòng', 'Cơm thịt kho trứng', 'Thịt kho tàu', 'Cá kho tộ', 'Canh chua cá', 'Trứng đúc thịt', 'Đậu phụ sốt cà chua', 'Rau muống xào tỏi', 'Gà nướng', 'Bò bít tết'],
+};
+function mealDishes(meal) {
+  const n = {}, from = addDays(dayKey(), -60);
+  for (const [k, l] of Object.entries(S.food)) if (k >= from) for (const f of l) if (f.dish && f.t && mealOf(f.t) === meal) n[f.dish] = (n[f.dish] || 0) + 1;
+  const mine = Object.keys(n).sort((a, b) => n[b] - n[a]);
+  return [...new Set([...mine, ...(MEAL_DISHES[meal] || MEAL_DISHES['Trưa'])])].map(x => DISHES.findIndex(d => d[0] === x)).filter(i => i >= 0).slice(0, 10);
+}
 function renderManualList(q) {
   const f = fold(q.trim());
   const customs = (S.customFoods || []).filter(c => !f || fold(c.name).includes(f));
-  const dishes = DISHES.map((d, i) => [d, i]).filter(([d]) => !f || fold(d[0] + ' ' + d[7]).includes(f)).slice(0, f ? 8 : 10);
+  const meal = slot?.meal || mealOf(Date.now()), dishes = f ? DISHES.map((d, i) => [d, i]).filter(([d]) => fold(d[0] + ' ' + d[7]).includes(f)).slice(0, 8) : mealDishes(meal).map(i => [DISHES[i], i]);
   const foods = f ? Object.keys(FOODS).filter(n => fold(n).includes(f)).slice(0, 6) : [];
   $('#mfList').innerHTML = (customs.length ? '<div class="muted small" style="margin:2px 0 4px">Món của bạn:</div>' +
     customs.map(c => `<button class="pick dish" data-act="cfPick" data-id="${c.id}"><span class="fthumb ph">${ic('star')}</span><span class="grow">${esc(c.name)}<br><span class="muted small">${c.p ? Math.round(c.p) + ' g đạm' : 'Món cá nhân'}</span></span><b class="small">${Math.round(c.kcal)} kcal</b></button>`).join('') : '') +
-    (!f ? '<div class="muted small" style="margin:2px 0 4px">Món hay ăn (1 phần phổ biến):</div>' : '') +
+    (!f ? `<div class="muted small" style="margin:2px 0 4px">Bữa ${meal.toLowerCase()}, 1 phần:</div>` : '') +
     dishes.map(([d, i]) => `<button class="pick dish" data-act="dishPick" data-i="${i}">${foodThumb({ dish: d[0] })}<span class="grow">${esc(d[0])}<br><span class="muted small">${esc(d[1])} · ${d[4]} g đạm</span></span><b class="small">${d[3]} kcal</b></button>`).join('') +
     foods.map(n => `<button class="pick dish" data-act="mfPick" data-name="${esc(n)}">${foodThumb({})}<span class="grow">${esc(n)}<br><span class="muted small">nguyên liệu, tính theo gram</span></span><b class="small">${FOODS[n][0]} kcal/100g</b></button>`).join('') +
     (f.length >= 2 ? `<button class="pick new" data-act="askDishAI">${ic('bolt')} Hỏi AI: "${esc(q.trim())}" bao nhiêu calo?</button>` : '');

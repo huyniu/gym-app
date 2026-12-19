@@ -127,7 +127,7 @@ function deloadCard() {
     return `<div class="card deload on"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Tuần giảm tải</b><small>Còn ${d} ngày</small></div>
       <button class="link" data-act="deloadEnd">Kết thúc</button></div></div>`; }
   const why = deloadCheck(); if (!why) return '';
-  return `<div class="card deload"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Nên có 1 tuần giảm tải</b><small>${why.map(esc).join('; ')}</small></div></div>
+  return `<div class="card deload"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Nên có 1 tuần giảm tải</b><small>${capFirst(why.map(esc).join('; '))}</small></div></div>
     <div class="row gap mt"><button class="btn" data-act="deloadSnooze">Để sau</button><button class="btn primary grow" data-act="deloadStart">Bắt đầu tuần nhẹ</button></div></div>`;
 }
 

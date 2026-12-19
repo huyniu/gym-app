@@ -320,7 +320,7 @@ function renderRoutineSheet() {
   const days = [[0, 'Tự do'], [1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], [7, 'CN']];
   openSheet(`<div class="sheet-h"><h3>${draft.id ? 'Sửa' : 'Tạo'} buổi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <input class="search" data-bind="draftName" placeholder="Tên buổi, ví dụ: Ngực và vai" value="${esc(draft.name)}">
-    <div class="chips wrap" style="margin-bottom:10px">${days.map(([v, l]) => `<button class="chip ${(draft.day || 0) === v ? 'on' : ''}" data-act="draftDay" data-v="${v}">${l}</button>`).join('')}</div>
+    <div class="seg day-seg">${days.map(([v, l]) => `<button class="${(draft.day || 0) === v ? 'on' : ''}" data-act="draftDay" data-v="${v}" aria-pressed="${(draft.day || 0) === v}">${l}</button>`).join('')}</div>
     ${draft.exercises.map((e, i) => `<div class="r-ex-box">
       <div class="row r-ex"><span class="grow">${exTag(e.name)}</span>
         ${i > 0 ? `<button class="icon" data-act="draftMove" data-i="${i}" data-d="-1" aria-label="Lên">${ic('up')}</button>` : ''}

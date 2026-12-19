@@ -590,12 +590,12 @@ const EX_DB = [
 ];
 // Sample workouts used by the home suggestion when the user has no routine yet (3 sets each).
 const SPLITS = {
-  push: { name: 'Push day', desc: 'Ngực, vai, tay sau', muscles: ['chest', 'frontDelt', 'sideDelt', 'triceps'], ex: ['Bench Press', 'Overhead Press', 'Incline Dumbbell Press', 'Lateral Raise', 'Tricep Pushdown'] },
-  pull: { name: 'Pull day', desc: 'Lưng, tay trước', muscles: ['lats', 'midBack', 'biceps'], ex: ['Lat Pulldown', 'Barbell Row', 'Seated Cable Row', 'Face Pull', 'Bicep Curl'] },
-  legs: { name: 'Leg day', desc: 'Đùi, mông, bắp chân', muscles: ['quads', 'hamstrings', 'glutes'], ex: ['Squat', 'Romanian Deadlift', 'Leg Press', 'Leg Curl', 'Calf Raise'] },
-  core: { name: 'Bụng & core', desc: 'Bụng, bụng chéo', muscles: ['abs', 'obliques'], ex: ['Plank', 'Hanging Leg Raise', 'Cable Crunch', 'Ab Wheel'] },
+  push: { name: 'Đẩy', desc: 'Ngực, vai, tay sau', muscles: ['chest', 'frontDelt', 'sideDelt', 'triceps'], ex: ['Bench Press', 'Overhead Press', 'Incline Dumbbell Press', 'Lateral Raise', 'Tricep Pushdown'] },
+  pull: { name: 'Kéo', desc: 'Lưng, tay trước', muscles: ['lats', 'midBack', 'biceps'], ex: ['Lat Pulldown', 'Barbell Row', 'Seated Cable Row', 'Face Pull', 'Bicep Curl'] },
+  legs: { name: 'Chân', desc: 'Đùi, mông, bắp chân', muscles: ['quads', 'hamstrings', 'glutes'], ex: ['Squat', 'Romanian Deadlift', 'Leg Press', 'Leg Curl', 'Calf Raise'] },
+  core: { name: 'Bụng', desc: 'Bụng, bụng chéo', muscles: ['abs', 'obliques'], ex: ['Plank', 'Hanging Leg Raise', 'Cable Crunch', 'Ab Wheel'] },
 };
-// Vietnamese names: shown under the English name and used by search (with or without diacritics).
+// Vietnamese names: shown above the English name and used by search (with or without diacritics).
 const EX_VI = {
   "Bench Press": "Đẩy ngực tạ đòn",
   "Incline Bench Press": "Đẩy ngực dốc tạ đòn",

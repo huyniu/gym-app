@@ -24,7 +24,7 @@ async function open3D() {
   close3D();
   const el = document.createElement('div'); el.id = 'm3d'; el.className = 'hiit m3';
   el.innerHTML = `<canvas class="m3-cv"></canvas>
-    <div class="hi-top"><button class="cam-b" data-m3="close" aria-label="Đóng">${ic('x')}</button><div class="seg"><button class="on" data-m3="front">Trước</button><button data-m3="back">Sau</button></div><button class="m3-deep" data-m3="deep" aria-pressed="false">Lớp sâu</button></div>
+    <div class="hi-top"><button class="cam-b" data-m3="close" aria-label="Đóng">${ic('x')}</button><div class="seg"><button class="on" data-m3="front">Trước</button><button data-m3="back">Sau</button></div><button class="m3-deep" data-m3="deep" aria-pressed="false">Cơ bên trong</button></div>
     <div class="m3-bot"><div class="m3-tip">Chạm vào cơ để xem</div>
     <div class="legend">${(recMode === 'set' ? ['Chưa tập', 'Còn thiếu', 'Đủ'] : ['Cần nghỉ', 'Đang hồi', 'Sẵn sàng']).map((l, i) => `<span><i style="background:${REC_COL[i]}"></i>${l}</span>`).join('')}</div></div>
     <div class="cam-load">${ic('refresh')} Đang tải hình 3D…<small>Chỉ tải lần đầu, khoảng 1 MB.</small></div>`;

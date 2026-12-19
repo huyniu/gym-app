@@ -1151,3 +1151,4 @@ main .card:has(>.sets) .set{background:none;border-radius:0}.hi-ph,.yr-s small{t
 .rc-fig{position:relative}.rc-3d{position:absolute;right:0;top:4px;display:flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:22px;background:var(--card);font-size:15px}.rc-3d .ic{width:17px;height:17px;color:var(--accent)}.m3-tip em{white-space:nowrap}.m3-tip em i{font-style:normal;font-size:14px;letter-spacing:0;color:var(--muted)}
 .ex-body{display:flex;justify-content:center;gap:8px;margin:16px 0 6px}.ex-body svg{width:min(44%,170px);height:auto;display:block}
 .ex-ms span{flex:none}.ex-ms span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}.ex-ms b{text-align:right;margin-left:20px;line-height:1.4}
+.m3-deep{white-space:nowrap}@media (max-width:400px){.m3 .hi-top .seg{width:148px}}@media (max-width:350px){.m3 .hi-top .seg{width:124px}.m3 .hi-top .seg button{font-size:14px;padding-left:4px;padding-right:4px}}

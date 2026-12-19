@@ -1080,3 +1080,15 @@ body.on-active #main.enter>*{animation:none}body.on-active #main.enter .sg{anima
   .sg-n{--fs:56px}.sg-h h2{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}.sg-h p{margin-top:1px;font-size:14px}.sg-pic{width:42px;height:42px}.sg-v{flex:none;height:58px;min-height:0;margin:4px 0 0}.sg-st{width:46px;height:46px}.sg-r button{height:36px;font-size:22px}.sg-l{margin:4px 0 6px;font-size:13px}.act-l .sg{margin-bottom:8px}.ab-main{height:50px}.ab-side{width:46px;height:46px}
   .act-l:has(.abot.full){position:static;overflow:visible}
 }
+/* session photo printed in the day's colour */
+.tint{position:absolute;inset:0;isolation:isolate;background:#15110f}.tint img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;filter:grayscale(1) contrast(1.3) brightness(1.1);display:block}
+.tint::before{content:"";position:absolute;inset:0;z-index:1;background:var(--day);mix-blend-mode:multiply}
+.pt .tint::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(rgba(21,17,15,.72),transparent 120px),linear-gradient(transparent calc(100% - 140px),var(--day) calc(100% - 14px))}
+body.on-home header,body.on-home.scrolled header{background:transparent;color:#fff}body.on-home.scrolled header{background:#15110f}body.on-home header::before{display:none}
+.pt{margin-top:calc(-48px - env(safe-area-inset-top));min-height:calc(100svh - 58px - env(safe-area-inset-bottom))}
+.pt-in{position:relative;z-index:3;margin-top:-18px}
+.sg .tint{--day:var(--sc);inset:0 16px;border-radius:22px;overflow:hidden}
+.sg .sg-v:has(.tint){max-height:270px}
+@media (orientation:landscape) and (max-height:600px){.pt{margin-top:-46px;min-height:100svh}.pt .tint::after{background:linear-gradient(rgba(21,17,15,.6),transparent 90px),linear-gradient(90deg,transparent 60%,var(--day))}.pt-in{margin-top:0;padding-top:40px}body.on-home .pt-top span:last-child{color:var(--day-t)}body.on-home.scrolled .pt-top span:last-child{color:#fff}}
+.pt-fig{margin-bottom:-2px}
+.pt .tint{background:var(--day)}.pt .tint img{height:calc(100% - 4px)}

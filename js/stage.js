@@ -1,29 +1,32 @@
-// Poster home and the workout stage: every session has the colour of a weight plate, the body is the picture,
+// Poster home and the workout stage: every session has the colour of a weight plate, a photo of the training is the picture,
 // and the thing you are lifting is drawn the way it stands in the gym.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 const INK = '#15110f';
 const PLATE_DAY = {
-  push: { c: '#e8382f', t: '#fff', lit: '#fff' }, pull: { c: '#2c63e6', t: '#fff', lit: '#fff' }, legs: { c: '#f6c514', t: INK, lit: '#fff' },
-  upper: { c: '#14854f', t: '#fff', lit: '#fff' }, lower: { c: '#f1ede4', t: INK, lit: '#e8382f' },
+  push: { c: '#e8382f', t: '#fff' }, pull: { c: '#2c63e6', t: '#fff' }, legs: { c: '#f6c514', t: INK },
+  upper: { c: '#14854f', t: '#fff' }, lower: { c: '#f1ede4', t: INK },
 };
-const LOWER_M = ['quads', 'adductors', 'calves', 'glutes', 'hamstrings'];
 const setCount = e => Array.isArray(e.sets) ? e.sets.length : e.sets || 3;
 const mainMuscles = exs => [...new Set(exs.flatMap(e => isCardio(e.name) ? [] : getEx(e.name)?.p || []))];
-// Colour, side and crop of the body for a list of exercises. The second leg day of the week gets its own colour.
+// Plate colour and muscles for a list of exercises. The second leg day of the week gets its own colour.
 function themeOf(exs, rid) {
   const tag = dayTag(exs.map(e => ({ name: e.name, sets: setCount(e) }))), ms = mainMuscles(exs);
   let k = { 'Push Day': 'push', 'Pull Day': 'pull', 'Leg Day': 'legs', 'Upper Body': 'upper', 'Full Body': 'lower' }[tag] || 'upper';
   if (k === 'legs' && rid) { const legs = schedSeq().filter(r => dayTag(r.exercises) === 'Leg Day'); if (legs.findIndex(r => r.id === rid) > 0) k = 'lower'; }
-  const low = tag === 'Leg Day', back = k === 'pull' || (low && k === 'lower');
-  return { k, ...PLATE_DAY[k], low, side: back ? 'back' : 'front', ms };
+  return { k, ...PLATE_DAY[k], ms };
 }
 const themeOfRoutine = r => themeOf(r.exercises, r.id);
 const themeOfWorkout = w => { const r = routineOfW(w); return r ? themeOfRoutine(r) : themeOf(w.exercises); };
-function bodyPoster(th, dim = '#332b28', base = INK) {
-  const low = th.low, skin = low && !th.box ? BODY_BASE.replace(/<path d="M(22 202|32 148)[^>]*>/g, '') : BODY_BASE; // legs crop: no hands at the edge
-  return `<svg viewBox="${th.box || (low ? '34 192 132 206' : '28 2 144 190')}" preserveAspectRatio="${th.box ? 'xMidYMid' : 'xMidYMin'} slice" role="img" aria-label="Nhóm cơ: ${esc(th.ms.map(m => MUSCLES[m]).join(', '))}">
-    <g fill="${base}">${skin}</g><g stroke="${base}" stroke-width="1.6" stroke-linejoin="round">${(th.side === 'front' ? BODY_FRONT : BODY_BACK).filter(([m]) => !low || th.box || m !== 'forearms').map(([m, s]) => { const on = th.ms.includes(m); return `<g${on ? ' class="lit"' : ''} fill="${on ? th.lit : dim}">${s}</g>`; }).join('')}</g></svg>`;
+// A real photo of one exercise in the session, printed in the colour of the day. Photos that stay readable in one colour go first.
+const PHOTO_FIRST = { push: ['Bench Press', 'Pec Deck', 'Lateral Raise'], pull: ['Lat Pulldown', 'Seated Cable Row', 'Deadlift'], legs: ['Squat', 'Leg Press', 'Romanian Deadlift'], upper: ['Seated Cable Row', 'Bench Press', 'Lat Pulldown', 'Pec Deck'], lower: ['Hip Thrust', 'Bulgarian Split Squat', 'Squat', 'Leg Press'] };
+const PHOTO_DARK = ['Incline Machine Chest Press', 'Machine Chest Press', 'Machine Shoulder Press'];
+function photoOf(exs, k) {
+  const own = exs.map(e => e.name).filter(n => !isCardio(n) && exImg(n, 1));
+  const best = (PHOTO_FIRST[k] || []).find(n => own.includes(n)) || own.find(n => !PHOTO_DARK.includes(n)) || own[0] || 'Bench Press';
+  return exImg(best, 1);
 }
+const PHOTO_X = { 'seated-cable-row': 12, 'lat-pulldown': 68 }; // where the person stands, in % of the width
+const tinted = (src, alt = '') => `<div class="tint"><img src="${src}" style="object-position:${PHOTO_X[src.split('/').pop().replace(/-\d\.jpg$/, '')] ?? 50}% 35%" alt="${esc(alt)}"></div>`;
 
 /* ---------- home ---------- */
 let homePick = null; // weekday the user tapped on the plates
@@ -56,7 +59,7 @@ function homePoster() {
   const { g, r, exs, th, other, title, act, min } = homeInfo();
   const names = th.ms.slice(0, 4).map(m => MUSCLES[m].toLowerCase()).join(', ');
   const say = other ? '' : /^Lịch hôm nay$/.test(g.k) ? '' : g.k;
-  return `<section class="pt${th.low ? ' low' : ''}"><div class="pt-fig">${bodyPoster(th)}</div>
+  return `<section class="pt"><div class="pt-fig">${tinted(photoOf(exs, th.k))}</div>
     <div class="pt-in">${say ? `<p class="pt-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 12 ? 'long' : ''}">${esc(title)}</h1>
       <p>${names ? names.charAt(0).toUpperCase() + names.slice(1) + '<br>' : ''}${exs.length} bài, khoảng ${min} phút</p>
       <button class="pt-go" ${act}><span>Vào tập</span>${ic('chev')}</button>${weekPlates()}</div></section>
@@ -84,12 +87,10 @@ function drawTrack(p, col) {
   const d = 'M130 25 H245 A70 70 0 0 1 245 165 H130 A70 70 0 0 1 130 25 Z';
   return `<svg viewBox="0 0 375 190" role="img" aria-label="Đường chạy">${[1, .74, .48].map(k => `<path d="${d}" fill="none" stroke="#3a322e" stroke-width="${14 / k}" transform="translate(${187.5 * (1 - k)} ${95 * (1 - k)}) scale(${k})"/>`).join('')}<path d="${d}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.max(1, Math.min(100, p * 100)).toFixed(0)} 100"/></svg>`;
 }
-const MUSCLE_Y = { traps: 78, frontDelt: 88, sideDelt: 92, rearDelt: 88, chest: 100, biceps: 128, triceps: 128, forearms: 170, abs: 158, obliques: 152, lats: 130, midBack: 126, lowerBack: 172, glutes: 214, quads: 254, adductors: 244, hamstrings: 268, calves: 338 }; // where each muscle sits on the 200×400 figure
 function drawLift(ex, j, th) {
   const load = exLoad(ex.name), w = num(setVal(ex, j, 'w')), col = th.k === 'lower' ? '#f1ede4' : th.c === '#2c63e6' ? '#4a7dff' : th.c;
   if (isCardio(ex.name)) return drawTrack(setVal(ex, j, 'r') / 60, col);
-  if (load === 'body' || isTimed(ex.name) || !load) { const m = getEx(ex.name)?.p || [], y = m.length ? m.reduce((t, x) => t + (MUSCLE_Y[x] || 120), 0) / m.length : 110, back = m.length && m.every(x => BACK_ONLY.includes(x));
-    return bodyPoster({ ms: m, box: `15 ${Math.max(0, Math.min(290, y - 52)).toFixed(0)} 170 104`, side: back ? 'back' : 'front', lit: col }, '#2b2522', '#3d3531'); }
+  if (load === 'body' || isTimed(ex.name) || !load) { const src = exImg(ex.name, 1) || exImg(ex.name, 0); return src ? tinted(src, exTitle(ex.name)) : drawTrack(1, '#3a322e'); }
   if ((load === 'bb' || load === 'smith') && !isLb(ex.name)) return drawBar(w, load);
   if (load === 'cable' || load === 'machine') return drawStack(w, col);
   return drawDumbbell(w, col);

@@ -46,10 +46,17 @@ function stepSet(i, j, f, n) {
   const ex = S.active.exercises[i], cardio = isCardio(ex.name);
   const lb = f === 'w' && isLb(ex.name), sz = f === 'r' ? 1 : cardio ? .5 : lb ? 5 : exLoad(ex.name) === 'db' ? 1 : 2.5;
   const shown = lb ? kgShow(ex.name, setVal(ex, j, f)) : setVal(ex, j, f);
+  if (f === 'w' && !cardio && (exLoad(ex.name) !== 'db' || S.settings.dbStep)) { // straight to the next weight the gym has
+    let w = num(setVal(ex, j, 'w')); for (let k = Math.abs(n); k > 0; k--) w = nextLoad(ex.name, w, Math.sign(n));
+    return putWeight(ex, j, w);
+  }
   const v = lb ? kgIn(ex.name, Math.max(0, Math.round((shown + n * sz) * 10) / 10)) : Math.max(0, Math.round((shown + n * sz) * 100) / 100);
-  ex.sets[j][f] = String(v);
-  if (f === 'w') for (let k = j + 1; k < ex.sets.length; k++) if (!ex.sets[k].done) ex.sets[k].w = String(v);
-  return f === 'w' ? kgShow(ex.name, v) : v;
+  if (f === 'w') return putWeight(ex, j, v);
+  ex.sets[j][f] = String(v); return v;
+}
+function putWeight(ex, j, w) { // this set and the ones still to do
+  for (let k = j; k < ex.sets.length; k++) if (k === j || !ex.sets[k].done) ex.sets[k].w = String(w);
+  return kgShow(ex.name, w);
 }
 const stepBtn = (i, j, f, v, cls = '') => `<button class="stp ${cls}" data-act="step" data-i="${i}" data-j="${j}" data-f="${f}" data-v="${v}" aria-label="${v < 0 ? 'Bớt' : 'Thêm'} ${f === 'w' ? 'tạ' : 'rep'}">${ic(v < 0 ? 'minus' : 'plus')}</button>`;
 const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtNum(val))}" style="--len:${fmtNum(val).length}" aria-label="${label}">`;
@@ -68,6 +75,7 @@ function stage() {
   const s = ex.sets[j], cardio = isCardio(ex.name), timed = isTimed(ex.name), byRep = byRepEx(ex.name), f = byRep ? 'r' : 'w', step = timed ? 5 : 1;
   const r = setVal(ex, j, 'r'), v = byRep ? r : kgShow(ex.name, setVal(ex, j, 'w')), last = lastSets(ex.name), p = last && last[j];
   const pain = painHit(ex.name), note = S.exNotes?.[ex.name], wu = j === 0 && !cardio ? warmups(ex, i) : null, plates = !byRep && !isLb(ex.name) ? platesText(setVal(ex, j, 'w'), exLoad(ex.name)) : '';
+  const goal = !byRep && ex.reps ? weightHint(ex.name, ex.reps) : null;
   const type = (SET_TYPES[s.type || ''] || SET_TYPES[''])[1], run = holdRun && holdRun.i === i && holdRun.j === j;
   return `<section class="sg${a.pausedAt ? ' off' : ''}">
     ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}${exGoBtn(i, -1)}${exGoBtn(i, 1)}
@@ -75,7 +83,7 @@ function stage() {
     ${pain ? `<button class="sg-warn" data-act="exMenu" data-i="${i}">${esc(pain.area)} đang đau. ${pain.level === 'p' ? 'Nên đổi hoặc bỏ bài này.' : 'Tập nhẹ, đau thì dừng.'}</button>` : note ? `<button class="sg-warn soft" data-act="exNote" data-i="${i}">${esc(note)}</button>` : ''}
     ${!byRep ? `<div class="sg-r">${stepBtn(i, j, 'r', -1)}<label>${numIn(i, j, 'r', r, 'Số rep', 'rep')}<span>rep</span></label>${stepBtn(i, j, 'r', 1)}</div>`
       : timed ? `<button class="sg-hold${run ? ' on' : ''}" data-act="holdToggle" data-i="${i}" data-j="${j}">${run ? `Dừng ở <span id="holdVal">${fmtDur(holdSec() * 1000)}</span>` : 'Bấm giờ giữ'}</button>` : ''}
-    <div class="sg-l">${p ? `<span>Lần trước ${esc(fmtSet(p, ex.name))}</span>` : ''}${wu?.length ? `<span>Khởi động ${wu.map(([x, y]) => `${fmtNum(kgShow(ex.name, x))}×${y}`).join(', ')}</span>` : plates ? `<button data-act="plateCfg">${plates}</button>` : ''}${!cardio && s.type ? `<button data-act="cycleSetType" data-i="${i}" data-j="${j}">Hiệp ${type.toLowerCase()}</button>` : ''}</div>
+    <div class="sg-l">${goal?.reps ? `<b class="sg-goal">Cố ${goal.reps} rep mỗi hiệp, đủ thì lên ${fmtNum(kgShow(ex.name, goal.next))} ${wUnit(ex.name)}</b>` : ''}${p ? `<span>Lần trước ${esc(fmtSet(p, ex.name))}</span>` : ''}${wu?.length ? `<span>Khởi động ${wu.map(([x, y]) => `${fmtNum(kgShow(ex.name, x))}×${y}`).join(', ')}</span>` : plates ? `<button data-act="plateCfg">${plates}</button>` : ''}${!cardio && s.type ? `<button data-act="cycleSetType" data-i="${i}" data-j="${j}">Hiệp ${type.toLowerCase()}</button>` : ''}</div>
     ${setBars(ex, j)}</section>`;
 }
 

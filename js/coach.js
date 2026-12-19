@@ -4,14 +4,61 @@
 const barKg = () => S.settings.barKg || 20;
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 const PLATE_COL = { 25: '#ef4444', 20: '#3b82f6', 15: '#eab308', 10: '#22c55e', 5: '#e5e7eb', 2.5: '#9ca3af', 1.25: '#6b7280' };
-const availPlates = () => (S.settings.plates?.length ? S.settings.plates : PLATES).slice().sort((a, b) => b - a);
+const GYM_PLATES = [25, 20, 15, 10, 5]; // the user's gym has no 2,5 kg plates; changed in "Tạ của phòng"
+const availPlates = () => (S.settings.plates?.length ? S.settings.plates : GYM_PLATES).slice().sort((a, b) => b - a);
 function platesCalc(w, load) {
   if (load !== 'bb' && load !== 'smith') return null;
   const bar = load === 'bb' ? barKg() : 0;
   let side = (w - bar) / 2; if (side <= 0) return { bar, out: [], rem: 0, empty: load === 'bb' };
-  const out = []; for (const p of availPlates()) while (side >= p - 1e-9) { out.push(p); side -= p; }
+  const all = availPlates(), exact = (left, i) => { // fewest plates that add up exactly, biggest first
+    if (left < .01) return [];
+    for (let k = i; k < all.length; k++) if (all[k] <= left + .01) { const r = exact(left - all[k], k); if (r) return [all[k], ...r]; }
+    return null;
+  };
+  const fit = plateLoads(0).includes(Math.round(side * 200) / 100) && exact(side, 0); if (fit) return { bar, out: fit, rem: 0, empty: false };
+  const out = []; for (const p of all) while (side >= p - 1e-9) { out.push(p); side -= p; }
   return { bar, out, rem: side > .01 ? Math.round(side * 2 * 100) / 100 : 0, empty: false };
 }
+/* ---------- weights that can really be put together in this gym ---------- */
+const loadCache = {};
+function plateLoads(bar) { // every total weight the plates allow, the same on both sides
+  const ps = availPlates(), key = bar + ':' + ps.join();
+  if (!loadCache[key]) {
+    const ok = [true], out = [bar]; // one step = 1,25 kg on each side
+    for (let i = 1; i <= 200; i++) if (ok[i] = ps.some(p => ok[i - p / 1.25])) out.push(bar + i * 2.5);
+    loadCache[key] = out;
+  }
+  return loadCache[key];
+}
+const dbStep = () => S.settings.dbStep || 2.5, machineStep = () => S.settings.machineStep || 5;
+// the next weight up (d = 1) or down (d = -1) from w, in kg
+function nextLoad(name, w, d = 1) {
+  const grid = (v, s) => Math.max(0, d > 0 ? (Math.floor(v / s + 1e-3) + 1) * s : (Math.ceil(v / s - 1e-3) - 1) * s);
+  if (isLb(name)) return kgIn(name, grid(kgShow(name, w), 5));
+  const kind = exLoad(name), load = kind !== 'mix' ? kind : w >= 40 ? 'bb' : 'db'; // mix: done with a bar or with dumbbells, told apart by the weight
+  if (load !== 'bb' && load !== 'smith') return grid(w, load === 'db' ? dbStep() : machineStep());
+  const all = plateLoads(load === 'bb' ? barKg() : 0);
+  return d > 0 ? all.find(x => x > w + .01) ?? w + 2.5 : all.filter(x => x < w - .01).pop() ?? 0;
+}
+function nearLoad(name, w) { const a = nextLoad(name, w + .02, -1), b = nextLoad(name, a); return w - a <= b - w ? a : b; }
+// the weight to go up to, and how many reps to reach first: a big jump needs extra reps, or the new weight cannot be lifted for the minimum
+function upPlan(name, w, r) {
+  let n = nextLoad(name, w); const small = weightStep(name);
+  if (isLb(name)) { if (small > 2.5) n = nextLoad(name, n); } else while (n < w + small - .01) n = nextLoad(name, n);
+  return { w: n, reps: repsFirst(name, w, n, r) };
+}
+function repsFirst(name, w, n, r) {
+  if (n - w <= weightStep(name) + .1) return r[1];
+  return Math.max(r[1], Math.min(r[1] + 5, Math.ceil(30 * (n * (1 + r[0] / 30) / w - 1) - .01)));
+}
+// what to do next time after every set reached the top of the rep range
+function nextSay(name, sets, top, r) {
+  const u = upPlan(name, top, r), kg = v => `${fmtNum(kgShow(name, v))} ${wUnit(name)}`;
+  return sets.every(s => s.r >= u.reps) ? `buổi sau lên ${kg(u.w)}` : `buổi sau giữ ${kg(top)}, cố ${u.reps} rep mỗi hiệp rồi mới lên ${kg(u.w)}`;
+}
+const hintPill = (name, h) => h ? `<span class="up-pill${h.up ? '' : ' hold'}">${ic(h.up ? 'up' : 'minus')} ${h.up ? 'Lên' : h.down ? 'Giảm' : 'Giữ'} ${fmtNum(kgShow(name, h.w))} ${wUnit(name)}${h.reps ? `, cố ${h.reps} rep` : ''}</span>` : '';
+const gymText = () => `Thanh đòn ${fmtNum(barKg())} kg; bánh tạ phòng có: ${availPlates().map(fmtNum).join(', ')} kg (lắp đều hai bên); tạ đơn mỗi nấc ${fmtNum(dbStep())} kg; máy mỗi nấc ${fmtNum(machineStep())} kg. Chỉ gợi ý mức tạ lắp được. Nếu bước nhảy lớn thì bảo tăng rep trước rồi mới lên tạ.`;
+
 function platesText(w, load) {
   const c = platesCalc(w, load); if (!c) return '';
   if (c.empty) return 'Thanh không';
@@ -23,18 +70,20 @@ function platesDiagram(w, load) {
 }
 function openPlateCfg() {
   const have = new Set(availPlates());
-  openSheet(`<div class="sheet-h"><h3>Bánh tạ & Thanh đòn</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  openSheet(`<div class="sheet-h"><h3>Tạ của phòng</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="small muted" style="margin-bottom:6px">Thanh đòn chuẩn của phòng</div>
     <div class="seg" style="margin-bottom:14px">${[10, 15, 20].map(v => `<button class="${barKg() === v ? 'on' : ''}" data-act="setBarKg" data-v="${v}">${v} kg</button>`).join('')}</div>
     <div class="small muted" style="margin-bottom:8px">Chọn các loại bánh tạ phòng bạn có:</div>
-    <div class="chips wrap">${PLATES.map(p => `<button class="chip ${have.has(p) ? 'on' : ''}" data-act="plateToggle" data-v="${p}">${fmtNum(p)} kg</button>`).join('')}</div>`);
+    <div class="chips wrap">${PLATES.map(p => `<button class="chip ${have.has(p) ? 'on' : ''}" data-act="plateToggle" data-v="${p}">${fmtNum(p)} kg</button>`).join('')}</div>
+    ${[['dbStep', 'Tạ đơn, mỗi nấc cách nhau', [1, 2, 2.5, 5], dbStep()], ['machineStep', 'Máy, mỗi nấc cách nhau', [2.5, 5, 10], machineStep()]].map(([k, l, vs, cur]) => `<div class="small muted" style="margin:16px 0 8px">${l}</div>
+    <div class="seg">${vs.map(v => `<button class="${cur === v ? 'on' : ''}" data-act="gymStep" data-k="${k}" data-v="${v}">${fmtNum(v)} kg</button>`).join('')}</div>`).join('')}`);
 }
 // Warm-up only for the first exercise that works these muscles in the session, before its first set.
 function warmups(ex, i) {
   const load = exLoad(ex.name); if (!load || load === 'body' || isCardio(ex.name) || isTimed(ex.name) || ex.sets.some(s => s.done)) return null;
   const a = S.active, p = getEx(ex.name)?.p || [];
   if (a.exercises.slice(0, i).some(e => e.sets.some(s => s.done) && (getEx(e.name)?.p || []).some(m => p.includes(m)))) return null;
-  const w = setVal(ex, 0, 'w'), step = load === 'db' ? 1 : 2.5, rnd = v => Math.round(v / step) * step;
+  const w = setVal(ex, 0, 'w'), rnd = v => nearLoad(ex.name, v);
   if (load === 'bb' || load === 'smith') {
     const bar = load === 'bb' ? barKg() : 0; if (w < bar + 20) return null;
     const out = load === 'bb' ? [[bar, 10]] : [];
@@ -71,8 +120,9 @@ function setGrade(ex, j) {
   const s = ex.sets[j]; if (!s?.done || s.type === 'w' || isCardio(ex.name) || isTimed(ex.name)) return null;
   const w = num(s.w), r = num(s.r), tr = parseReps(ex.reps), body = isBodyEx(ex.name), notes = [];
   const last = lastSets(ex.name), p = last && last[j], hint = ex.reps ? weightHint(ex.name, ex.reps) : null;
-  const step = body ? 0 : exLoad(ex.name) === 'db' ? 1 : 2.5;
-  let score = 100, adj = 0;
+  const up = !body && w > 0 && tr ? nextLoad(ex.name, w) : 0, dn = !body && w > 0 ? nextLoad(ex.name, w, -1) : 0, need = up ? repsFirst(ex.name, w, up, tr) : 0;
+  const down = () => dn > 0 && (dn >= w * .88 || tr[0] - r >= 3) ? dn : null; // a big step down only when far off
+  let score = 100, next = null;
   if (tr && r < tr[0]) { score -= Math.min(45, 15 * (tr[0] - r)); notes.push(`thiếu ${tr[0] - r} rep so với mục tiêu ${tr[0]}–${tr[1]}`); }
   else if (tr && r >= tr[1]) notes.push(`chạm ${tr[1]} rep`);
   else if (tr) notes.push(`trong khoảng ${tr[0]}–${tr[1]} rep`);
@@ -83,13 +133,13 @@ function setGrade(ex, j) {
     else notes.push(`ngang lần trước (${fmtSet(p, ex.name)})`);
   }
   if (!body && hint && !S.active?.wF && w < hint.w - .01) { score -= 10; notes.push(`nhẹ hơn mức gợi ý ${fmtNum(hint.w)} kg`); }
-  if (s.rir === 0 && tr && r < tr[0]) { score -= 5; if (step) adj = -step; }
-  else if (s.rir != null && s.rir >= 3 && tr && r >= tr[0]) { score -= 5; notes.push('còn dư sức nhiều, tạ hơi nhẹ'); if (step) adj = step; }
-  else if (tr && r >= tr[1] && step && (s.rir == null || s.rir >= 2)) adj = step;
-  else if (tr && r < tr[0] - 1 && step) adj = -step;
+  if (s.rir === 0 && tr && r < tr[0]) { score -= 5; next = down(); }
+  else if (s.rir != null && s.rir >= 3 && tr && r >= tr[0]) { score -= 5; notes.push('còn dư sức nhiều, tạ hơi nhẹ'); if (up && (need === tr[1] || r + 3 >= need)) next = up; }
+  else if (tr && r >= tr[1] && up && (s.rir == null || s.rir >= 2)) { if (r >= need) next = up; else notes.push(`cố ${need} rep rồi lên ${fmtNum(kgShow(ex.name, up))} ${wUnit(ex.name)}`); }
+  else if (tr && r < tr[0] - 1) next = down();
   score = Math.max(0, Math.min(100, Math.round(score)));
   const label = score >= 90 ? 'Tốt' : score >= 70 ? 'Đạt' : score >= 50 ? 'Tạm' : 'Chưa đạt';
-  return { score, label, col: score >= 90 ? 'var(--ok)' : score >= 70 ? 'var(--accent)' : score >= 50 ? 'var(--warn)' : 'var(--danger)', notes, adj, next: !body && adj ? Math.max(0, w + adj) : null };
+  return { score, label, col: score >= 90 ? 'var(--ok)' : score >= 70 ? 'var(--accent)' : score >= 50 ? 'var(--warn)' : 'var(--danger)', notes, adj: next == null ? 0 : next - w, next };
 }
 // feedback for the set just finished, shown during the rest with a one-tap fix for the next set
 function setFeedback() {
@@ -97,7 +147,7 @@ function setFeedback() {
   const ex = a.exercises[ls.i], g = ex && setGrade(ex, ls.j); if (!g) return '';
   const nextJ = ex.sets.findIndex(s => !s.done), canAdj = g.next != null && nextJ >= 0;
   return `<div class="sfb"><span class="sfb-s" style="color:${g.col}">${g.score}</span><div class="grow"><b>Hiệp ${ls.j + 1}: ${g.label}</b><small>${esc(g.notes.join(' · '))}</small></div>
-    ${canAdj ? `<button class="sfb-adj" data-act="setAdj" data-w="${g.next}">Hiệp sau ${g.adj > 0 ? '↑' : '↓'} ${fmtNum(g.next)} kg</button>` : ''}</div>`;
+    ${canAdj ? `<button class="sfb-adj" data-act="setAdj" data-w="${g.next}">Hiệp sau ${g.adj > 0 ? '↑' : '↓'} ${fmtNum(kgShow(ex.name, g.next))} ${wUnit(ex.name)}</button>` : ''}</div>`;
 }
 function rirChips() {
   const a = S.active, ls = a?.lastSet; if (!ls) return '';
@@ -200,15 +250,20 @@ function weekSets(ws) {
 }
 let setsWeek = null; // week shown in the recovery tab; null = this week
 
-// Next-weight hint: every set of the last session reached the top of the rep range -> add one step.
+// Next-weight hint: every set of the last session reached the top of the rep range -> the next weight this gym has.
+// When that is a big jump, keep the weight and aim for more reps first ({ reps, next }).
 function weightHint(name, reps) {
   const r = parseReps(reps), last = lastSets(name);
   if (!r || !last || isCardio(name)) return null;
   const top = Math.max(...last.map(s => s.w));
   if (!top) return null;
-  const rated = last.filter(s => s.rir != null), step = weightStep(name);
-  if (last.every(s => s.r >= r[1]) || (rated.length === last.length && rated.every(s => s.rir >= 3) && last.every(s => s.r >= r[0]))) return { w: top + step, up: true };
-  if (rated.filter(s => s.rir === 0).length >= 2 && last.some(s => s.r < r[0])) return { w: Math.max(0, Math.round(top * .95 / 2.5) * 2.5), up: false, down: true };
+  const rated = last.filter(s => s.rir != null), u = upPlan(name, top, r), allTop = last.every(s => s.r >= r[1]), easy = rated.length === last.length && rated.every(s => s.rir >= 3) && last.every(s => s.r >= r[0]);
+  if (last.every(s => s.r >= u.reps) || (easy && (u.reps === r[1] || last.every(s => s.r + 3 >= u.reps)))) return { w: u.w, up: true };
+  if (allTop) return { w: top, up: false, reps: u.reps, next: u.w };
+  if (rated.filter(s => s.rir === 0).length >= 2 && last.some(s => s.r < r[0])) {
+    const near = nearLoad(name, top * .95), d = near < top ? near : nextLoad(name, top, -1);
+    if (d >= top * .85) return { w: d, up: false, down: true };
+  }
   return { w: top, up: false };
 }
 function weeklySets(until) {
@@ -237,7 +292,7 @@ function reviewWorkout(w) {
     if (r) {
       withTarget++;
       const allTop = ws.length >= (pl?.sets || 0) && ws.every(s => s.r >= r[1]), under = ws.filter(s => s.r < r[0]).length;
-      if (allTop && top > 0) { hit++; items.push(['up', `${e.name}: đạt ${r[1]} rep mọi set → buổi sau lên ${fmtNum(top + weightStep(e.name))} kg`]); }
+      if (allTop && top > 0) { hit++; items.push(['up', `${e.name}: đạt ${r[1]} rep mọi set → ${nextSay(e.name, ws, top, r)}`]); }
       else if (under) items.push(['warn', `${e.name}: ${under} set dưới ${r[0]} rep → giữ ${fmtNum(top)} kg hoặc giảm nhẹ`]);
       else { hit += .6; items.push(['ok', `${e.name}: trong khoảng ${r[0]}–${r[1]} rep, giữ ${fmtNum(top)} kg và cố thêm rep`]); }
     }
@@ -308,7 +363,7 @@ async function aiReviewWorkout(id, onPartial) {
     previousScheduledSession: S.workouts.find(x => x.startedAt < w.startedAt && routineOfW(x))?.name || null,
     plannedMinutes: w.plan?.length ? estMinutes(w.plan) : null,
     weeklySchedule: S.routines.filter(r => r.day).map(r => r.name), history4Weeks: history,
-    painAreas: painNow(),
+    painAreas: painNow(), gymWeights: gymText(),
     readiness: w.ready || null, quickSession: !!w.quick,
     sleepBeforeSession: (e => e ? { hours: Math.round(sleepMin(e) / 6) / 10, bed: e.bed, wake: e.wake } : 'không ghi')(S.sleep?.[dayKey(w.startedAt)]),
   };
@@ -343,12 +398,11 @@ function exGrade(ex) {
   if (short > 0) { fail = true; issues.push(`${under.length} set dưới ${r[0]} rep, thiếu ${short} rep so với mức tối thiểu (${plan} × ${r[0]})`); }
   else if (under.length) issues.push(`${under.length} set dưới ${r[0]} rep, nhưng tổng rep đã bù đủ`);
   if (drop) { if (!ex.extraAsked) fail = true; issues.push(`Yếu hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`); }
-  if (allTop && top > 0) good.push(`Đạt ${r[1]} rep mọi set → buổi sau lên ${fmtNum(top + weightStep(ex.name))} kg`);
+  if (allTop && top > 0) good.push(`Đạt ${r[1]} rep mọi set → ${nextSay(ex.name, sets, top, r)}`);
   else if (r && !under.length) good.push(`Trong khoảng ${r[0]}–${r[1]} rep, buổi sau giữ ${fmtNum(top)} kg và cố thêm rep`);
   if (pe1 > 0 && e1 > pe1 * 1.01) good.push(`Mạnh hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`);
   score = Math.max(0, score);
-  const step = top >= 20 ? 2.5 : 1;
-  const extraW = top > 0 ? Math.max(step, Math.round(top * .9 / step) * step) : 0;
+  const back = nearLoad(ex.name, top * .9), extraW = top > 0 ? (back < top ? back : nextLoad(ex.name, top, -1)) || top : 0;
   return { score, sets, fail, issues, good, verdict: !fail && allTop ? 'Xuất sắc' : !fail ? 'Đạt' : 'Chưa đạt',
     extra: fail && (ex.extraAsked || 0) < 2 ? { w: extraW, reps: r ? `${r[0]}–${r[1]}` : String(Math.max(...sets.map(s => s.r))) } : null };
 }

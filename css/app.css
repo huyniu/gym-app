@@ -1187,3 +1187,4 @@ button.eatn{display:block;width:100%;text-align:left;padding-top:4px}button.eatn
 .sg>.hero{touch-action:pan-y}.sg>.sg-go{position:absolute;z-index:2;top:32%;width:48px;height:56px;display:grid;place-items:center;padding:0;font-size:22px;color:var(--text);opacity:.75}.sg-go.l{left:-14px}.sg-go.r{right:-14px}
 .act-r .ec{scroll-margin-top:calc(env(safe-area-inset-top) + var(--hd) + 6px)}
 @media (orientation:landscape) and (max-height:600px){.act-l{position:relative!important;top:0!important}.act-l .sg>.sg-go{grid-column:1/2;grid-row:1/6;top:40%}.act-l .sg>.sg-go.l{left:-14px}.act-l .sg>.sg-go.r{left:auto;right:-14px}}
+.sg-goal{flex-basis:100%;color:var(--accent)}

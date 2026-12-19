@@ -517,6 +517,7 @@ const A = {
   offDay: d => { S.offDays = S.offDays || {}; if (d.v) S.offDays[d.k] = d.v; else delete S.offDays[d.k]; save(); render(); if ($('#sheet') && !$('#sheet').hidden && $('.sheet-panel .dd-sec')) openDay(d.k); toast(d.v ? `Đã đánh dấu: ${OFF_KIND[d.v][0]}` : 'Đã bỏ đánh dấu ngày nghỉ'); },
   exUnit: d => { S.exUnit = S.exUnit || {}; if (isLb(d.name)) delete S.exUnit[d.name]; else S.exUnit[d.name] = 'lb'; save(); closeSheet(); render(); toast(`${exTitle(d.name)}: ghi tạ bằng ${wUnit(d.name)}`); },
   plateCfg: () => openPlateCfg(),
+  gymStep: d => { S.settings[d.k] = +d.v; save(); openPlateCfg(); render(); },
   setBarKg: d => { S.settings.barKg = +d.v; save(); openPlateCfg(); render(); },
   plateToggle: d => {
     const p = +d.v, cur = new Set(availPlates());
@@ -593,7 +594,7 @@ const A = {
   setAdj: d => {
     const ls = S.active?.lastSet; if (!ls) return; const ex = S.active.exercises[ls.i];
     for (let k = 0; k < ex.sets.length; k++) if (!ex.sets[k].done) ex.sets[k].w = String(d.w);
-    save(); render(); toast(`Các hiệp sau: ${fmtNum(+d.w)} kg`);
+    save(); render(); toast(`Các hiệp sau: ${fmtNum(kgShow(ex.name, +d.w))} ${wUnit(ex.name)}`);
   },
   exGo: d => exGo(+d.d),
   focusEx: d => { focusEx = +d.i; render(); requestAnimationFrame(() => $('#ex' + d.i)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); },

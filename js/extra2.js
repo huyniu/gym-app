@@ -22,7 +22,7 @@ function coachContext() {
   return {
     today: dayKey(), goalDate: goalDeadline().date, goalLabel: goalDeadline().label,
     profile: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0], kcalTarget: t.kcal, proteinTarget: t.protein } : null, about: { name: meName() || undefined, ...meFacts() },
-    workoutsPerWeekLast8: perWeek, plannedPerWeek: schedSeq().length,
+    gymWeights: gymText(), workoutsPerWeekLast8: perWeek, plannedPerWeek: schedSeq().length,
     lifts: Object.fromEntries(Object.entries(lifts).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([n, v]) => [n, v.slice(-8)])),
     lastWorkouts: S.workouts.slice(0, 5).map(w => ({ day: dayKey(w.startedAt), name: w.name, minutes: Math.round((w.endedAt - w.startedAt) / 6e4),
       exercises: w.exercises.map(e => `${e.name}: ${workSets(e.sets).map(s => isCardio(e.name) ? `${s.r} phút` : `${num(s.w) ? num(s.w) + 'kg×' : ''}${s.r}${s.rir != null ? ` (dư ${s.rir})` : ''}`).join(', ')}`) })),

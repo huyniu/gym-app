@@ -126,7 +126,7 @@ function viewSettings() {
   return `<div class="fcs">
     ${foldCard('rest', 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
     ${foldCard('sound', 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
-    <button class="fc2-l" data-act="plateCfg"><span class="grow">Bánh tạ</span>${ic('chev')}</button>
+    <button class="fc2-l" data-act="plateCfg"><span class="grow">Tạ của phòng</span>${ic('chev')}</button>
     ${foldCard('event', 'Mục tiêu', esc(g.label), `<div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
         <label>Tên<input id="setGoalLabel" value="${esc(g.label)}" placeholder="Tết"></label>
         <label>Ngày<input type="date" id="setGoalDate" value="${esc(g.date)}"></label></div>`)}

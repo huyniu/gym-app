@@ -142,7 +142,7 @@ function openPos() {
 function setVal(ex, j, f) {
   const s = ex.sets[j]; if (s[f] !== '') return num(s[f]);
   const last = lastSets(ex.name), p = last && (last[j] || last[last.length - 1]);
-  if (f === 'w') { const hn = ex.reps ? weightHint(ex.name, ex.reps) : null, base = hn ? hn.w : p ? p.w : 0; return S.active?.wF ? Math.round(base * S.active.wF / 2.5) * 2.5 : base; }
+  if (f === 'w') { const hn = ex.reps ? weightHint(ex.name, ex.reps) : null, base = hn ? hn.w : p ? p.w : 0; return S.active?.wF ? nearLoad(ex.name, base * S.active.wF) : base; }
   const r = parseReps(ex.reps); return p ? p.r : r ? r[1] : isCardio(ex.name) ? 20 : isTimed(ex.name) ? 30 : 10;
 }
 function abar2() {
@@ -176,7 +176,7 @@ function exCard2(ex, i, curI) {
       ${cardio ? '' : exWhere(ex.name)}
       ${note ? `<button class="ex-pnote" data-act="exNote" data-i="${i}">${ic('edit')}<span>${esc(note)}</span></button>` : ''}
       ${pain && !all ? `<div class="pain-w">${ic('info')}<span class="grow">${pain.level === 'p' ? `Bài này dồn lực vào ${esc(pain.area.toLowerCase())} đang đau${swapCandidates(ex.name).length ? '.' : ', không có bài thay an toàn: nên bỏ hôm nay.'}` : `Bài này có dùng tới ${esc(pain.area.toLowerCase())}: tập nhẹ, đau thì dừng.`}</span>${pain.level === 'p' ? (swapCandidates(ex.name).length ? `<button class="btn" data-act="exSwap" data-i="${i}">Đổi bài</button>` : `<button class="btn" data-act="exRemove" data-i="${i}">Bỏ bài</button>`) : ''}</div>` : ''}
-      ${hint || (exLoad(ex.name) && !body) ? `<div class="ec-note">${hint ? `<span class="up-pill${hint.up ? '' : ' hold'}">${ic(hint.up ? 'up' : 'minus')} ${hint.up ? 'Lên' : hint.down ? 'Giảm' : 'Giữ'} ${fmtNum(kgShow(ex.name, hint.w))} ${wUnit(ex.name)}</span>` : ''}${exLoad(ex.name) && !body ? `<span>${lb ? LOAD_NOTE[exLoad(ex.name)].replace(/^kg/, 'lb') : LOAD_NOTE[exLoad(ex.name)]}</span>` : ''}</div>` : ''}
+      ${hint || (exLoad(ex.name) && !body) ? `<div class="ec-note">${hintPill(ex.name, hint)}${exLoad(ex.name) && !body ? `<span>${lb ? LOAD_NOTE[exLoad(ex.name)].replace(/^kg/, 'lb') : LOAD_NOTE[exLoad(ex.name)]}</span>` : ''}</div>` : ''}
       ${i === curI ? (wu => wu && wu.length ? `<div class="warm">${ic('flame')}<span>Khởi động: <b>${wu.map(([w, r]) => `${fmtNum(kgShow(ex.name, w))}×${r}`).join(' · ')}</b>${lb ? ' lb' : ''}</span></div>` : '')(warmups(ex, i)) : ''}
       <div class="ec-cols"><span>Hiệp</span><span>Lần trước</span><span>${body ? '' : unitW}</span><span>${unitR}</span><span></span></div>
       ${ex.sets.map((s, j) => `<div class="ec-row ${s.done ? 'done' : i === curI && j === cur ? 'cur' : ''}"><button class="no stype-no" data-act="cycleSetType" data-i="${i}" data-j="${j}" title="Đổi loại hiệp">${typeTag(s) || (j + 1)}</button><span class="pv">${prevTxt(j)}</span>
@@ -253,7 +253,7 @@ function exCard(ex, i) {
       ${i > 0 ? `<button class="icon" data-act="moveEx" data-i="${i}" aria-label="Chuyển lên">${ic('up')}</button>` : ''}
       <button class="icon" data-act="removeEx" data-i="${i}" aria-label="Xóa bài tập">${ic('x')}</button></div>
     ${img && !editing ? `<button class="demo ex-photo" data-act="showEx" data-name="${esc(ex.name)}"><img src="${img}" alt=""><img class="f2" src="${exImg(ex.name, 1)}" alt=""></button>` : ''}
-    ${ex.reps ? `<div class="target"><span>Mục tiêu: ${cardio ? '' : ex.sets.length + ' × '}${esc(ex.reps)}</span>${ex.rest ? `<span class="muted">Nghỉ ${fmtRest(ex.rest)}</span>` : ''}${hint ? `<span class="up-pill${hint.up ? '' : ' hold'}">${ic(hint.up ? 'up' : 'minus')} ${hint.up ? 'Lên' : hint.down ? 'Giảm' : 'Giữ'} ${fmtNum(kgShow(ex.name, hint.w))} ${wUnit(ex.name)}</span>` : ''}</div>` : ''}
+    ${ex.reps ? `<div class="target"><span>Mục tiêu: ${cardio ? '' : ex.sets.length + ' × '}${esc(ex.reps)}</span>${ex.rest ? `<span class="muted">Nghỉ ${fmtRest(ex.rest)}</span>` : ''}${hintPill(ex.name, hint)}</div>` : ''}
     ${EX_LOAD[ex.name] && !editing ? `<div class="load-note">${ic('info')} ${LOAD_NOTE[EX_LOAD[ex.name]]}</div>` : ''}
     ${b.best && !cardio && !timed && !editing ? `<div class="pr-line">${ic('trophy')} Kỷ lục: ${fmtNum(kgShow(ex.name, b.maxW))} ${u} · 1RM ước tính ~${fmtNum(Math.round(kgShow(ex.name, b.best)))} ${u}</div>` : ''}
     <div class="sets">

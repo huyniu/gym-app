@@ -440,6 +440,15 @@ const T = {
     const i = ev(`DISHES.findIndex(d => d[0] === 'Bún chả')`); ev(`A.dishPick({ i: '${i}' }); A.dishSave({ i: '${i}' }); openManualFood(); A.setSlotMeal({ v: 'Tối' })`); // logged the way a tap does it
      eq(names()[0], 'Bún chả'); ev(`A.setSlotMeal({ v: 'Sáng' })`); eq(names()[0], 'Xôi xéo', 'đổi bữa thì đổi món'); ev(`slot = null; closeSheet()`);
   },
+  'Lên tạ thì số rep điền sẵn phải hạ theo': () => {
+    const go = (name, w, r, reps) => fresh(`delete S.settings.machineStep; S.workouts = [${workout('a', 2, [{ name, sets: [{ w, r }, { w, r }] }])}]; S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: '${name}', reps: '${reps}', planSets: 2, sets: [{ w: '', r: '', done: false }, { w: '', r: '', done: false }] }] }; render()`);
+    const v = (j, f) => ev(`setVal(S.active.exercises[0], ${j}, '${f}')`);
+    go('Pec Deck', 50, 15, '10–15'); eq([v(0, 'w'), v(0, 'r')], [55, 10], '50×15 thì 55 được khoảng 10 rep');
+    ev(`A.completeSet()`); eq(ev(`S.active.exercises[0].sets[0]`).r, '10', 'bấm Xong không ghi kỷ lục ảo'); eq(v(1, 'r'), 10);
+    go('Pec Deck', 50, 12, '10–15'); eq([v(0, 'w'), v(0, 'r')], [50, 12], 'giữ tạ thì như lần trước');
+    go('Lateral Raise', 10, 20, '12–20'); eq(ev(`weightHint('Lateral Raise', '12–20')`), { w: 10, up: false, reps: 23, next: 12.5 }, 'tạ nhẹ: 2,5 kg là bước lớn');
+    ev(`stopRest(); S.active = null; render()`);
+  },
   'Đánh giá buổi tập: tên tiếng Việt, mỗi bài một dòng và mức tạ buổi sau': () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; openReview('a')`);
     const t = ev(`document.querySelector('#sheetPanel').textContent`);

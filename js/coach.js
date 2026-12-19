@@ -58,7 +58,7 @@ function upPlan(name, w, r) {
   return { w: n, reps: repsFirst(name, w, n, r) };
 }
 function repsFirst(name, w, n, r) {
-  if (n - w <= weightStep(name) + .1) return r[1];
+  if (n - w <= weightStep(name) + .1 && n <= w * 1.1 + .1) return r[1]; // 2,5 kg is a lot on a light dumbbell
   return Math.max(r[1], Math.min(r[1] + 5, Math.ceil(30 * (n * (1 + r[0] / 30) / w - 1) - .01)));
 }
 // what to do next time after every set reached the top of the rep range

@@ -9,7 +9,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const A = {
   tab: d => {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
-    tab = d.tab; render(); window.scrollTo(0, 0);
+    homePick = null; tab = d.tab; render(); window.scrollTo(0, 0);
   },
   editWorkout: d => {
     const w = S.workouts.find(x => x.id === d.id); if (!w) return;
@@ -78,6 +78,9 @@ const A = {
   },
   restAdj: d => { restEnd += +d.d * 1000; restTotal = Math.max(1, restTotal + +d.d); if (restEnd <= Date.now()) stopRest(); else { persistRest(); tick(); } },
   restSkip: () => stopRest(),
+  restMin: d => { restMin = !!d.v; const ab = $('.abot'); if (ab) ab.outerHTML = abot(); },
+  homePick: d => { homePick = +d.v; render(); },
+  pickRep: d => { S.active.exercises[+d.i].sets[+d.j].r = d.v; save(); render(); },
   cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
   finishWorkout: () => {
     const a = S.active;
@@ -889,6 +892,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // until the page scrolls. A one-pixel scroll puts them back at the bottom.
 const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);
 document.addEventListener('focusout', kbNudge);
+// Typing a weight on the stage redraws the plates once the number is final.
+document.addEventListener('change', e => { if (e.target.matches?.('.sg-n')) render(); });
 window.visualViewport?.addEventListener('resize', kbNudge);
 setTimeout(runMealQueue, 2000);
 setTimeout(() => { try { checkBadges(); } catch (e) {} }, 2500);

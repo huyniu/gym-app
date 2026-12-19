@@ -2,9 +2,9 @@
 // a new version downloads in the background and takes over when the app is next closed or left (see main.js).
 // Bump CACHE on every release, otherwise phones keep the old files.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v56';
-const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'cloud', 'main', 'motion', 'wow'].map(f => `./js/${f}.js`);
-const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/inter-latin.woff2', './fonts/inter-vi.woff2', './fonts/grotesk-latin.woff2', './fonts/grotesk-vi.woff2'];
+const CACHE = 'gymlog-v57';
+const JS = ['core', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'stage', 'cloud', 'main', 'motion', 'wow'].map(f => `./js/${f}.js`);
+const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', ...['barlow-500', 'barlow-700', 'barlowc-700'].flatMap(f => [`./fonts/${f}-latin.woff2`, `./fonts/${f}-vi.woff2`])];
 const MEDIA = [
   ...EX_DB.filter(([n]) => !NO_IMG.includes(n)).flatMap(([n]) => [0, 1].map(k => `./img/ex/${exSlug(n)}-${k}.jpg`)),
   ...Object.keys(DISH_SRC).map(n => `./img/food/${foodSlug(n)}.jpg`),

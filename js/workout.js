@@ -17,18 +17,6 @@ function weekSummary() {
   </div></div>`;
 }
 
-function weekStrip() {
-  const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7), st = schedState();
-  return `<div class="week">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d, i) => {
-    const day = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), s = day.getTime(), e = s + 864e5;
-    const ws = S.workouts.filter(w => w.startedAt >= s && w.startedAt < e), done = ws.length > 0, today = +now >= s && +now < e;
-    const r = done ? routineOfW(ws[ws.length - 1]) : st && s >= new Date().setHours(0, 0, 0, 0) ? st.plan[i + 1] : null;
-    const lbl = r ? `<em>${esc(shortName(r))}</em>` : done ? '<em>Tự do</em>' : '';
-    return today ? `<div class="day today"><small>Hôm nay</small><b>${d}</b>${done ? ic('check') : '<i></i>'}${lbl}</div>`
-      : `<div class="day${done ? ' done' : ''}"><span>${d}</span>${done ? `<i>${ic('check')}</i>` : `<b>${day.getDate()}</b>`}${lbl}</div>`;
-  }).join('')}</div>`;
-}
-
 // Pick what to train today: today's scheduled routine, else the most recovered routine, else a ready split.
 function homeSuggestion() {
   const r = recovery();
@@ -111,23 +99,16 @@ function todayTasks() {
 function viewWorkout() {
   const a = S.active;
   if (!a) {
-    const g = homeSuggestion(), st = schedState(), todayPlan = st && !st.trainedToday ? st.plan[st.dow] : null;
-    const off = offDay(dayKey());
-    return `${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}${liveHero(g)}
-    ${ringCard()}${weekStrip()}
-    ${todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần + dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}${wrapCard()}
-    <div class="quick">
-      <button class="qtile" data-act="startEmpty"><span class="qt-top"><span class="qt-ic">${ic('plus')}</span>${ic('chev')}</span><b>Tự chọn bài</b><small>Thêm bài trong lúc tập</small></button>
-      <button class="qtile" data-act="newRoutine"><span class="qt-top"><span class="qt-ic">${ic('edit')}</span>${ic('chev')}</span><b>Tạo routine</b><small>Soạn sẵn danh sách bài</small></button>
-      <button class="qtile" data-act="hiit"><span class="qt-top"><span class="qt-ic">${ic('clock')}</span>${ic('chev')}</span><b>Hẹn giờ HIIT</b><small>Tabata, 30/30, 40/20</small></button>
-      <button class="qtile" data-act="coachChat"><span class="qt-top"><span class="qt-ic">${ic('chat')}</span>${ic('chev')}</span><b>HLV AI</b><small>Hỏi bằng số liệu của bạn</small></button>
-    </div>
-    ${weekSummary()}
-    <div class="section-h"><h2 class="hs">Routine của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
+    const st = schedState(), todayPlan = st && !st.trainedToday ? st.plan[st.dow] : null, off = offDay(dayKey());
+    return `${homePoster()}
+    ${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} Hôm nay: ${OFF_KIND[off][0]}. Chuỗi ngày tập được giữ, lịch không tính là bỏ buổi.<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}
+    ${todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}
+    <div class="pt-more"><button data-act="startEmpty">${ic('plus')}<b>Tự chọn bài</b></button><button data-act="hiit">${ic('clock')}<b>Hẹn giờ HIIT</b></button><button data-act="newRoutine">${ic('edit')}<b>Tạo lịch mới</b></button></div>
+    <div class="section-h"><h2 class="hs">Các buổi của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
     ${S.routines.length ? sortedRoutines().map(r => `
       <div class="rt${r === todayPlan ? ' on' : ''}">
         <button class="rt-main" data-act="startRoutine" data-id="${r.id}">
-          <span class="rt-ic">${ic('barbell')}</span>
+          <span class="disc" style="--d:${themeOfRoutine(r).c}"></span>
           <span class="grow"><div class="rt-name">${esc(r.name)}</div>
           <div class="rt-sub">${r === todayPlan ? '<span class="tag-lime">Hôm nay</span> ' : ''}${r.exercises.length} bài · ${r.exercises.reduce((t, e) => t + e.sets, 0)} set</div></span>
         </button>
@@ -170,22 +151,6 @@ function abar2() {
   return `<div class="abar2"><div class="grow"><b>${esc(a.name)}</b><small>${done}/${sets.length} hiệp</small></div>
     <span class="ab-time${a.pausedAt ? ' paused' : ''}"><i></i><span id="elapsed">${fmtDur(activeMs(a))}</span></span></div>`;
 }
-function heroCard() {
-  const a = S.active, { i, j } = activePos(), ex = a.exercises[i]; if (!ex) return '';
-  const img = exImg(ex.name, 0), img1 = exImg(ex.name, 1);
-  return `<div class="hero2">
-    <button class="h2-img" data-act="showEx" data-name="${esc(ex.name)}">${img ? `<img src="${img}" alt="">${img1 ? `<img class="f2" src="${img1}" alt="" onerror="this.style.display='none'">` : ''}` : `<span class="h2-ph">${esc(exTitle(ex.name))}</span>`}</button>
-    <span class="h2-tag"><i></i>${j < 0 ? 'Xong bài' : 'Đang tập'} · ${i + 1} / ${a.exercises.length}</span>
-    <button class="h2-info" data-act="showEx" data-name="${esc(ex.name)}" aria-label="Cách tập">${ic('info')}</button>
-    <div class="h2-name"><b>${esc(exTitle(ex.name))}</b><small>${j < 0 ? `${ex.sets.length}/${ex.sets.length} hiệp` : `Hiệp ${j + 1} / ${ex.sets.length}`}</small></div>
-    <div class="h2-prog">${a.exercises.map((e, k) => `<i class="${k === i ? 'on' : ''}"><b style="width:${e.sets.filter(s => s.done).length / e.sets.length * 100}%"></b></i>`).join('')}</div>
-  </div>`;
-}
-function stepper(i, j, f, val, unit) {
-  return `<div class="stp"><button data-act="step" data-i="${i}" data-j="${j}" data-f="${f}" data-v="-1" aria-label="Giảm">${ic('minus')}</button>
-    <label><input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtNum(val))}" aria-label="${unit}"><small>${unit}</small></label>
-    <button data-act="step" data-i="${i}" data-j="${j}" data-f="${f}" data-v="1" aria-label="Tăng">${ic('plus')}</button></div>`;
-}
 let holdRun = null; // { i, j, start }
 const holdSec = () => holdRun ? Math.max(0, Math.floor((Date.now() - holdRun.start) / 1000)) : 0;
 function exCard2(ex, i, curI) {
@@ -208,12 +173,7 @@ function exCard2(ex, i, curI) {
       ${hint || (exLoad(ex.name) && !body) ? `<div class="ec-note">${hint ? `<span class="up-pill${hint.up ? '' : ' hold'}">${ic(hint.up ? 'up' : 'minus')} ${hint.up ? 'Lên' : hint.down ? 'Giảm' : 'Giữ'} ${fmtNum(kgShow(ex.name, hint.w))} ${wUnit(ex.name)}</span>` : ''}${exLoad(ex.name) && !body ? `<span>${lb ? LOAD_NOTE[exLoad(ex.name)].replace(/^kg/, 'lb') : LOAD_NOTE[exLoad(ex.name)]}</span>` : ''}</div>` : ''}
       ${i === curI ? (wu => wu && wu.length ? `<div class="warm">${ic('flame')}<span>Khởi động: <b>${wu.map(([w, r]) => `${fmtNum(kgShow(ex.name, w))}×${r}`).join(' · ')}</b>${lb ? ' lb' : ''}</span></div>` : '')(warmups(ex, i)) : ''}
       <div class="ec-cols"><span>Hiệp</span><span>Lần trước</span><span>${body ? '' : unitW}</span><span>${unitR}</span><span></span></div>
-      ${ex.sets.map((s, j) => j === cur && i === curI ? `<div class="ec-cur">
-          <div class="ec-cur-h"><b>Hiệp ${j + 1}</b>${!cardio ? `<button class="stype-btn ${s.type || ''}" data-act="cycleSetType" data-i="${i}" data-j="${j}">${(SET_TYPES[s.type || ''] || SET_TYPES[''])[1]}</button>` : ''}<span>Lần trước: ${prevTxt(j)}</span><button class="ring-btn" data-act="toggleSet" data-i="${i}" data-j="${j}" aria-label="Hoàn thành hiệp"></button></div>
-          <div class="stps${body ? ' one' : ''}">${body ? '' : stepper(i, j, 'w', sw(j), unitW)}${stepper(i, j, 'r', setVal(ex, j, 'r'), unitR)}</div>
-          ${timed ? `<button class="btn big mt hold-btn${holdRun && holdRun.i === i && holdRun.j === j ? ' on' : ''}" data-act="holdToggle" data-i="${i}" data-j="${j}">${ic('clock')} ${holdRun && holdRun.i === i && holdRun.j === j ? `Dừng (<span id="holdVal">${fmtDur(holdSec() * 1000)}</span>)` : 'Bấm giờ giữ'}</button>` : ''}
-          ${!body && !cardio && !lb && platesText(setVal(ex, j, 'w'), exLoad(ex.name)) ? `<div class="plates"><div class="grow">${platesDiagram(setVal(ex, j, 'w'), exLoad(ex.name))}<div>${platesText(setVal(ex, j, 'w'), exLoad(ex.name))}</div></div><button class="link" data-act="plateCfg">${exLoad(ex.name) === 'bb' ? `thanh ${barKg()} kg` : 'bánh tạ'}</button></div>` : ''}</div>`
-        : `<div class="ec-row ${s.done ? 'done' : ''}"><button class="no stype-no" data-act="cycleSetType" data-i="${i}" data-j="${j}" title="Đổi loại hiệp">${typeTag(s) || (j + 1)}</button><span class="pv">${prevTxt(j)}</span>
+      ${ex.sets.map((s, j) => `<div class="ec-row ${s.done ? 'done' : i === curI && j === cur ? 'cur' : ''}"><button class="no stype-no" data-act="cycleSetType" data-i="${i}" data-j="${j}" title="Đổi loại hiệp">${typeTag(s) || (j + 1)}</button><span class="pv">${prevTxt(j)}</span>
           <span>${body ? '' : `<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="w" value="${esc(wField(ex.name, s.w))}" placeholder="${esc(fmtNum(sw(j)))}">`}</span>
           <span><input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(fmtNum(setVal(ex, j, 'r')))}"></span>
           ${(g => `<button class="ring-btn${s.done ? ' on' : ''}"${g ? ` style="background:${g.col};border-color:${g.col}"` : ''} data-act="toggleSet" data-i="${i}" data-j="${j}" aria-label="Hoàn thành hiệp">${g ? `<b>${g.score}</b>` : s.done ? ic('check') : ''}</button>`)(setGrade(ex, j))}</div>`).join('')}
@@ -223,24 +183,27 @@ function exCard2(ex, i, curI) {
 }
 function abot() {
   const a = S.active; if (!a) return '';
-  const { i, j } = openPos(), ex = a.exercises[i], resting = restEnd > Date.now() && !a.pausedAt;
+  const { i, j } = openPos(), ex = a.exercises[i], resting = restEnd > Date.now() && !a.pausedAt, th = themeOf(a.exercises, a.routineId), v = `--c:${th.c};--t:${th.t}`;
+  const nextTxt = () => { const r = setVal(ex, j, 'r'), w = kgShow(ex.name, setVal(ex, j, 'w')); return isCardio(ex.name) ? `${fmtNum(r)} phút` : isTimed(ex.name) ? `${fmtNum(r)} giây` : isBodyEx(ex.name) ? `${fmtNum(r)} rep` : `${fmtNum(w)} ${wUnit(ex.name)} × ${fmtNum(r)}`; };
+  if (resting && !restMin) return `<div class="abot full" data-state="rest" style="${v}"><div class="rs-t" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</div><div class="rs-drain" id="abRing" style="--p:${restPct()}" aria-hidden="true"><div class="rs-t">${fmtDur(restEnd - Date.now() + 999)}</div></div>
+    <div class="rs"><div class="rs-top"><span>Nghỉ</span><button data-act="restMin" data-v="1">Xem bài tập</button></div>
+      <div class="rs-nx">${ex && j >= 0 ? `<p>Tiếp theo: ${esc(exTitle(ex.name))}, hiệp ${j + 1}</p><b>${nextTxt()}</b>` : '<b>Hết hiệp rồi</b>'}</div>
+      <div class="rs-fb">${setFeedback() + rirChips()}</div>
+      <div class="rs-b"><button data-act="restAdj" data-d="-15" aria-label="Bớt 15 giây">−15</button><button data-act="restAdj" data-d="15" aria-label="Thêm 15 giây">+15</button><button class="go2" data-act="restSkip">Tập tiếp</button></div></div></div>`;
   let main;
-  if (a.pausedAt) main = `<button class="ab-main off" data-act="pauseWorkout"><b>Đang tạm dừng</b><small>Bấm để tiếp tục</small></button>`;
-  else if (resting) main = `<button class="ab-main rest" data-act="restSkip"><b>${ic('play')} Bỏ qua nghỉ</b><small>Vào hiệp tiếp theo ngay</small></button>`;
-  else if (ex && j >= 0) { const c = isCardio(ex.name), tm = isTimed(ex.name), w = kgShow(ex.name, setVal(ex, j, 'w')), r = setVal(ex, j, 'r'), u = wUnit(ex.name);
-    main = `<button class="ab-main" data-act="completeSet"><b>${ic('check')} Hoàn thành hiệp</b><small>Hiệp ${j + 1} · ${c ? `${fmtNum(r)} phút` : tm ? `${fmtNum(r)} giây${w && !isBodyEx(ex.name) ? ` · ${fmtNum(w)} ${u}` : ''}` : isBodyEx(ex.name) ? `${fmtNum(r)} reps` : `${fmtNum(w)} ${u} × ${fmtNum(r)}`}</small></button>`; }
-  else main = `<button class="ab-main" data-act="finishWorkout"><b>${ic('check')} Kết thúc buổi tập</b><small>Đã xong mọi hiệp</small></button>`;
-  const restRing = resting ? `${setFeedback() + rirChips()}<div class="ab-rest"><div class="ab-ring" id="abRing" style="--p:${restPct()}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" stroke-opacity=".18"/><circle class="ab-ring-v" cx="50" cy="50" r="44" pathLength="100" transform="rotate(-90 50 50)"/></svg><b id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b><small>Nghỉ</small></div>
-    <div class="ab-rest-r"><small>Tiếp theo</small><b>${ex && j >= 0 ? esc(exTitle(ex.name)) : 'Kết thúc buổi'}</b>${ex && j >= 0 ? `<em>Hiệp ${j + 1} / ${ex.sets.length}</em>` : ''}<div class="ab-adj"><button data-act="restAdj" data-d="-15">−15s</button><button data-act="restAdj" data-d="15">+15s</button></div></div></div>` : '';
-  return `<div class="abot" data-state="${a.pausedAt ? 'pause' : resting ? 'rest' : 'set'}">${restRing}<div class="ab-row">
-    <button class="ab-side" data-act="pauseWorkout">${ic(a.pausedAt ? 'play' : 'pause')}<span>${a.pausedAt ? 'Tiếp tục' : 'Tạm dừng'}</span></button>
+  if (a.pausedAt) main = `<button class="ab-main off" data-act="pauseWorkout">Tập tiếp</button>`;
+  else if (resting) main = `<button class="ab-main" data-act="restMin" data-v="">Nghỉ <span id="abRest">${fmtDur(restEnd - Date.now() + 999)}</span></button>`;
+  else if (ex && j >= 0) main = `<button class="ab-main" data-act="completeSet">Xong hiệp ${j + 1}</button>`;
+  else main = `<button class="ab-main" data-act="finishWorkout">Kết thúc buổi tập</button>`;
+  return `<div class="abot" data-state="${a.pausedAt ? 'pause' : resting ? 'rest' : 'set'}" style="${v}"><div class="ab-row">
+    <button class="ab-side" data-act="pauseWorkout" aria-label="${a.pausedAt ? 'Tiếp tục' : 'Tạm dừng'}">${ic(a.pausedAt ? 'play' : 'pause')}</button>
     ${main}
-    <button class="ab-side end" data-act="finishWorkout"><i class="sq"></i><span>Kết thúc</span></button></div></div>`;
+    <button class="ab-side end" data-act="finishWorkout" aria-label="Kết thúc buổi tập"><i class="sq"></i></button></div></div>`;
 }
 function viewActive() {
   const a = S.active, curI = activePos().i, n = a.exercises.filter(e => e.sets.every(s => s.done)).length;
   const cy = a.cyc && CYCLE_PH[a.cyc.ph] && !a.deload ? `<div class="deload-line" style="color:${CYCLE_COL[a.cyc.ph]};background:color-mix(in srgb,${CYCLE_COL[a.cyc.ph]} 12%,transparent)">${ic('calendar')} Tuần ${a.cyc.w}/${a.cyc.n} · ${CYCLE_PH[a.cyc.ph][0]}: mỗi hiệp còn dư ${CYCLE_PH[a.cyc.ph][5]} rep</div>` : '';
-  return `<div class="act-l">${sleepWarn()}${cy}${a.deload ? `<div class="deload-line">${ic('drop')} Tuần giảm tải: ít hiệp hơn, tạ ~90%, đừng cố phá kỷ lục</div>` : a.wF ? `<div class="deload-line">${ic('drop')} Buổi nhẹ theo trạng thái hôm nay: ít hiệp hơn, tạ ~${Math.round(a.wF * 100)}%</div>` : ''}${a.quick ? `<div class="deload-line" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)">${ic('clock')} Buổi nhanh ~30 phút: chỉ giữ bài chính</div>` : ''}${heroCard()}${abot()}</div>
+  return `<div class="act-l">${sleepWarn()}${cy}${a.deload ? `<div class="deload-line">${ic('drop')} Tuần giảm tải: ít hiệp hơn, tạ ~90%, đừng cố phá kỷ lục</div>` : a.wF ? `<div class="deload-line">${ic('drop')} Buổi nhẹ theo trạng thái hôm nay: ít hiệp hơn, tạ ~${Math.round(a.wF * 100)}%</div>` : ''}${a.quick ? `<div class="deload-line" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)">${ic('clock')} Buổi nhanh ~30 phút: chỉ giữ bài chính</div>` : ''}${stage(themeOf(a.exercises, a.routineId))}${abot()}</div>
     <div class="act-r"><div class="ec-head"><span>Bài tập <b>${n}/${a.exercises.length}</b></span><span class="grow"></span>
       <button class="icon" data-act="exAll" aria-label="${exAllOpen ? 'Thu gọn' : 'Mở tất cả'}">${ic(exAllOpen ? 'minus' : 'grid')}</button>
       <button class="icon add" data-act="addExercise" aria-label="Thêm bài">${ic('plus')}</button></div>
@@ -441,7 +404,7 @@ function updateMediaSession() {
 }
 function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function persistRest() { if (S.active) { S.active.restEnd = restEnd; S.active.restTotal = restTotal; save(); } }
-function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; persistRest(); tick(); }
+function startRest(sec) { restMin = false; restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; persistRest(); tick(); }
 function stopRest() { restEnd = 0; lastPip = 0; persistRest(); tick(); }
 const restPct = () => restTotal ? Math.max(0, Math.min(100, (restEnd - Date.now()) / (restTotal * 1000) * 100)).toFixed(1) : 0;
 function tick() {
@@ -450,7 +413,7 @@ function tick() {
   const hv = $('#holdVal'); if (hv && holdRun) hv.textContent = fmtDur(holdSec() * 1000);
   const ab = $('.abot');
   if (ab && S.active) { const want = S.active.pausedAt ? 'pause' : restEnd > Date.now() ? 'rest' : 'set';
-    if (ab.dataset.state !== want) ab.outerHTML = abot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); $('#abRing')?.style.setProperty('--p', restPct()); } }
+    if (ab.dataset.state !== want) ab.outerHTML = abot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); const rg = $('#abRing'); if (rg) { rg.style.setProperty('--p', restPct()); rg.firstElementChild.textContent = $('#abRest').textContent; } } }
   updateMediaSession();
   const bar = $('#rest');
   if (!restEnd || !S.active) { bar.hidden = true; document.body.classList.remove('has-rest'); return; }
@@ -461,7 +424,7 @@ function tick() {
     // iOS has no vibration for web apps and suspends JS in the background, so:
     // just ended -> beep + full-screen flash; came back later -> say how long ago it ended.
     const over = -left;
-    if (over < 5000) { beep(); flash(); toast('Hết giờ nghỉ! 💪 Vào set tiếp'); }
+    if (over < 5000) { beep(); flash(); toast('Hết giờ nghỉ, vào hiệp tiếp'); }
     else if (over < 30 * 60e3) { flash(); toast(`⏰ Đã hết giờ nghỉ ${over < 60e3 ? Math.round(over / 1000) + ' giây' : Math.round(over / 60e3) + ' phút'} trước`, 4000); }
     restEnd = 0; lastPip = 0; persistRest(); bar.hidden = true; document.body.classList.remove('has-rest'); return;
   }

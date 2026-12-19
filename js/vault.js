@@ -8,7 +8,7 @@ async function buildCollage(wa, wb) {
   const W = 360, H = 480, head = 56, c = document.createElement('canvas'); c.width = cols.length * W + (cols.length + 1) * 8; c.height = head + 2 * (H + 34) + 16;
   const g = c.getContext('2d'); g.fillStyle = '#0e0e10'; g.fillRect(0, 0, c.width, c.height);
   const wAt = t => { const x = bodyLog().filter(b => b.w && Math.abs(b.t - t) < 4 * 864e5).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0]; return x ? ` · ${fmtNum(x.w)} kg` : ''; };
-  g.fillStyle = '#c6f432'; g.font = 'bold 26px sans-serif'; g.fillText('Trước → Sau', 12, 38);
+  g.fillStyle = '#f6c514'; g.font = 'bold 26px sans-serif'; g.fillText('Trước → Sau', 12, 38);
   for (const [k, w] of [[0, wa], [1, wb]]) {
     const y0 = head + k * (H + 34);
     g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText(new Date(+w).toLocaleDateString('vi-VN') + wAt(+w + 3 * 864e5), 12, y0 + 22);

@@ -11,7 +11,7 @@ function confetti(host, n = 140) {
   const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
   cv.className = 'wow-cf'; host.appendChild(cv);
   const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr, x = cv.getContext('2d');
-  const cols = ['#c6f432', '#64d2ff', '#ff9f0a', '#bf5af2', '#ffd60a', '#ffffff'];
+  const cols = ['#f6c514', '#64d2ff', '#ff9f0a', '#bf5af2', '#ffd60a', '#ffffff'];
   const ps = Array.from({ length: n }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .42, vx: (Math.random() - .5) * 16 * dpr, vy: (-Math.random() * 15 - 6) * dpr,
     s: (5 + Math.random() * 6) * dpr, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: cols[n * Math.random() % cols.length | 0], round: Math.random() < .3 }));
   const t0 = performance.now();
@@ -115,10 +115,10 @@ function summaryImage(w) {
   const d = summaryData(w), c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
   const x = c.getContext('2d'), F = (s, wt = 800) => `${wt} ${s}px -apple-system, "SF Pro Display", Inter, sans-serif`;
   x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1920);
-  const g = x.createRadialGradient(540, 80, 40, 540, 80, 900); g.addColorStop(0, 'rgba(198,244,50,.34)'); g.addColorStop(1, 'rgba(198,244,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1100);
+  const g = x.createRadialGradient(540, 80, 40, 540, 80, 900); g.addColorStop(0, 'rgba(246,197,20,.34)'); g.addColorStop(1, 'rgba(246,197,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1100);
   x.fillStyle = '#8e8e93'; x.font = F(40, 600); x.fillText(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }) + ` · ${d.min} phút`, 90, 230);
   x.fillStyle = '#fff'; x.font = F(104); let title = w.name; while (x.measureText(title).width > 900 && title.length > 4) title = title.slice(0, -2) + '…'; x.fillText(title, 90, 360);
-  const [vv, vu] = tonsTxt(d.vol), stats = [['Khối lượng', vv, vu, '#c6f432'], ['Hiệp', String(d.sets), '', '#fff'], ['Kỷ lục mới', String(d.prs.length), '', d.prs.length ? '#ffd60a' : '#fff'], ['So với lần trước', d.diff == null ? '—' : `${d.diff >= 0 ? '+' : '−'}${Math.abs(d.diff)}%`, '', d.diff == null ? '#fff' : d.diff >= 0 ? '#30d158' : '#ff9f0a']];
+  const [vv, vu] = tonsTxt(d.vol), stats = [['Khối lượng', vv, vu, '#f6c514'], ['Hiệp', String(d.sets), '', '#fff'], ['Kỷ lục mới', String(d.prs.length), '', d.prs.length ? '#ffd60a' : '#fff'], ['So với lần trước', d.diff == null ? '—' : `${d.diff >= 0 ? '+' : '−'}${Math.abs(d.diff)}%`, '', d.diff == null ? '#fff' : d.diff >= 0 ? '#30d158' : '#ff9f0a']];
   stats.forEach(([k, v, u, col], i) => {
     const cx = 90 + (i % 2) * 460, cy = 470 + (i / 2 | 0) * 330;
     x.fillStyle = '#1c1c1e'; x.beginPath(); x.roundRect(cx, cy, 440, 300, 44); x.fill();
@@ -133,7 +133,7 @@ function summaryImage(w) {
   x.fillStyle = '#8e8e93'; x.font = F(38, 600); if (d.mus.length) x.fillText('Đã tập', 90, y); y += 92;
   x.font = F(40, 700); let lx = 90;
   for (const m of d.mus.slice(0, 9)) { const tw = x.measureText(m).width + 64; if (lx + tw > 990) { lx = 90; y += 96; } x.fillStyle = '#1c1c1e'; x.beginPath(); x.roundRect(lx, y - 52, tw, 76, 38); x.fill(); x.fillStyle = '#fff'; x.fillText(m, lx + 32, y); lx += tw + 16; }
-  x.fillStyle = '#c6f432'; x.font = F(54); x.fillText('Gym Log', 90, 1810);
+  x.fillStyle = '#f6c514'; x.font = F(54); x.fillText('Gym Log', 90, 1810);
   return c;
 }
 async function shareSummary(id) {

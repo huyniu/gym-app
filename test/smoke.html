@@ -373,6 +373,11 @@ const T = {
     eq(ev(`setGrade(S.active.exercises[0], 0)`), null, 'không chấm điểm warmup');
     eq(ev(`exGrade(S.active.exercises[0]).verdict`), 'Xuất sắc', 'chấm bài chỉ xét set chính');
   },
+  'Chi tiết bài tập: hình 32 cơ, cơ chính và cơ phụ': () => {
+    eq(ev(`DEFAULT_EX.filter(n => getEx(n)?.p.length && !Object.values(exSubs(n)).includes(1))`), [], 'bài nào cũng có cơ chính');
+    const h = ev(`exMuscles('Incline Dumbbell Press')`);
+    ok(/Cơ chính<\/span><b>Ngực trên/.test(h), 'ngực trên là cơ chính'); ok(/Cơ phụ<\/span><b>[^<]*tay sau/i.test(h), 'tay sau là cơ phụ');
+  },
   'Cơ thể 3D: file model đủ 32 cơ, dữ liệu hợp lệ': async () => {
     const g = await ev(`loadBody3D().then(g => { const c = {}; for (const i of g.idx) { const k = g.subs[g.part[i]]; if (k) c[k] = (c[k] || 0) + 1; }
       let bad = 0; for (const i of g.idx) if (!(i < g.part.length)) bad++; for (const p of g.pos) if (!(Math.abs(p) < 1.02)) bad++;

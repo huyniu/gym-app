@@ -126,6 +126,15 @@ function subBody(col, sel) {
   return `<svg viewBox="10 0 180 396" class="rc-svg"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#08090b" stroke-width=".9" stroke-linejoin="round">${Object.entries(recSide === 'front' ? SUB_FRONT : SUB_BACK)
     .map(([k, d]) => `<g class="rc-m${k === sel ? ' on' : ''}" fill="${col(k)}" data-act="subPick" data-k="${k}" role="button" aria-label="${SUBS[k][1]}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
 }
+// exercise sheet: both sides of the body, trained muscles bright, helping muscles dim
+function exMuscles(name) {
+  const on = exSubs(name), names = l => capFirst(l.join(', ').toLowerCase()); // the picture shows the helping small muscles, so only their groups are named
+  const side = (map, label) => `<svg viewBox="10 0 180 396" role="img" aria-label="${label}"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#101216" stroke-width=".9" stroke-linejoin="round">${Object.entries(map)
+    .map(([k, d]) => `<g fill="${on[k] === 1 ? '#3d82ff' : on[k] ? '#234a8f' : '#2a2f38'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
+  const main = names(SUB_KEYS.filter(k => on[k] === 1).map(k => SUBS[k][1].replace(',', ''))), help = names((getEx(name).s || []).map(m => MUSCLES[m]));
+  return `<div class="ex-body">${side(SUB_FRONT, 'Mặt trước')}${side(SUB_BACK, 'Mặt sau')}</div>
+    <div class="kv ex-ms"><div><span><i style="background:#3d82ff"></i>Cơ chính</span><b>${main}</b></div>${help ? `<div><span><i style="background:#234a8f"></i>Cơ phụ</span><b>${help}</b></div>` : ''}</div>`;
+}
 function recHeader() {
   if (recMode === 'rec') return dialHead('Phục hồi');
   const ws = setsWeek ?? weekStart(), now = ws === weekStart(), first = S.workouts.length ? weekStart(Math.min(...S.workouts.map(w => w.startedAt))) : ws;

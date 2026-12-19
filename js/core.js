@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.3.0';
+const APP_VERSION = '2027.3.1';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -188,15 +188,6 @@ function allExercises() {
 }
 const getEx = name => EX_MAP[name] || (S.exMeta[name] ? { name, steps: [], tips: [], s: [], ...S.exMeta[name] } : null);
 
-function bodySvg(fill, opts = {}) { // fill(muscle) -> color or null; opts.side = 'front'|'back' for a single view; opts.tap makes muscles tappable
-  const draw = (parts, label) => `<svg viewBox="${BODY_VIEWBOX}" class="body" role="img" aria-label="${label}">
-    <g fill="#23262c">${BODY_BASE}</g>
-    <g stroke="#08090b" stroke-width="1.4" stroke-linejoin="round">
-    ${parts.map(([m, svg]) => { const c = fill(m); return c ? `<g fill="${c}" data-m="${m}"${opts.tap ? ' data-act="muscle"' : ''}>${svg}</g>` : ''; }).join('')}
-    </g></svg>`;
-  if (opts.side) return draw(opts.side === 'front' ? BODY_FRONT : BODY_BACK, opts.side === 'front' ? 'Mặt trước' : 'Mặt sau');
-  return `<div class="bodies"><figure>${draw(BODY_FRONT, 'Mặt trước')}<figcaption>Trước</figcaption></figure><figure>${draw(BODY_BACK, 'Mặt sau')}<figcaption>Sau</figcaption></figure></div>`;
-}
 const exImg = (name, k) => EX_MAP[name] && !NO_IMG.includes(name) ? `img/ex/${exSlug(name)}-${k}.jpg` : null;
 function exThumb(name) {
   const src = exImg(name, 0);

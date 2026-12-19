@@ -202,9 +202,7 @@ function openExercise(name) {
     ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(name)}</div>` : ''}
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
-    ${x?.p.length ? `${bodySvg(m => x.p.includes(m) ? '#3d82ff' : (x.s || []).includes(m) ? 'rgba(61,130,255,.38)' : null)}
-      <div class="legend"><span><i style="background:#3d82ff"></i>Cơ chính: ${x.p.map(m => MUSCLES[m]).join(', ')}</span>
-      ${x.s?.length ? `<span><i style="background:rgba(61,130,255,.38)"></i>Cơ phụ: ${x.s.map(m => MUSCLES[m]).join(', ')}</span>` : ''}</div>` : ''}
+    ${x?.p.length ? exMuscles(name) : ''}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu</a>
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}

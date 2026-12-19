@@ -1157,44 +1157,6 @@ const DISH_SRC = {
 const exSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const EX_MAP =Object.fromEntries(EX_DB.map(([n, g, p, s, st, tp]) => [n, { name: n, g, p, s, steps: st.split('|'), tips: tp ? tp.split('|') : [] }]));
 
-/* ===== Body map — viewBox 0 0 200 400, left half drawn then mirrored at x=100 ===== */
-const MIR = d => `<path d="${d}"/><path d="${d}" transform="matrix(-1 0 0 1 200 0)"/>`;
-const BODY_VIEWBOX = '0 0 200 400';
-const BODY_BASE =
-  '<ellipse cx="100" cy="34" rx="17" ry="21"/><path d="M89 50 L111 50 L113 70 L87 70 Z"/>' +
-  MIR('M100 64 C84 64 66 68 56 78 C50 84 48 92 50 104 L58 120 C60 150 64 172 68 196 L100 200 Z') + // torso
-  MIR('M56 78 C44 82 38 96 36 116 L32 150 L48 154 L54 126 C56 112 58 98 60 86 Z') +             // upper arm
-  MIR('M32 148 C28 168 24 186 22 202 L34 205 C38 188 44 170 49 152 Z') +                       // forearm
-  MIR('M22 202 C16 212 16 226 22 232 C30 234 36 222 34 205 Z') +                              // hand
-  MIR('M68 190 L100 196 L100 226 L64 222 C64 210 66 200 68 190 Z') +                          // hips
-  MIR('M64 206 C60 240 62 274 70 302 L94 302 C98 272 100 242 100 214 Z') +                     // thigh
-  MIR('M70 300 C64 326 66 356 74 382 L90 382 C94 356 96 328 94 300 Z') +                       // shin
-  MIR('M72 380 C64 386 66 394 76 395 L92 395 C94 390 92 384 90 380 Z');                        // foot
-const BODY_FRONT = [
-  ['frontDelt', MIR('M60 76 C57 76 55 76 54 77 C50 84 49 92 50 100 C55 97 59 94 62 92 C66 86 66 80 60 76 Z')],
-  ['sideDelt', MIR('M54 77 C46 81 40 92 40 106 C44 105 47 103 50 100 C49 92 50 84 54 77 Z')],
-  ['chest', MIR('M98 80 L98 116 C86 122 72 120 64 110 C60 98 64 86 74 82 C82 79 90 79 98 80 Z')],
-  ['biceps', MIR('M43 110 C38 120 36 134 37 146 C44 147 49 139 51 128 C53 118 50 110 43 110 Z')],
-  ['forearms', MIR('M35 152 C31 168 27 184 25 199 L32 201 C38 186 44 170 47 155 Z')],
-  ['abs', MIR('M87 124 h11 v14 h-11 Z') + MIR('M87 141 h11 v14 h-11 Z') + MIR('M87 158 h11 v14 h-11 Z') + MIR('M88 175 h10 v18 h-6 Z')],
-  ['obliques', MIR('M68 120 C70 142 72 164 76 186 L84 184 C82 164 82 142 84 124 Z')],
-  ['quads', MIR('M68 212 C64 240 66 270 73 296 L88 298 C91 276 92 246 89 222 C82 214 75 211 68 212 Z')],
-  ['adductors', MIR('M98 216 C93 232 90 250 91 272 L95 268 C98 250 99 232 98 216 Z')],
-  ['calves', MIR('M72 310 C68 330 70 352 76 368 L81 368 C79 348 79 328 82 310 Z')],
-];
-const BODY_BACK = [
-  ['traps', MIR('M100 52 L100 104 C92 96 84 86 72 79 C82 74 89 64 91 52 Z')],
-  ['rearDelt', MIR('M60 76 C57 76 55 76 54 77 C50 84 49 92 50 100 C55 97 59 94 62 92 C66 86 66 80 60 76 Z')],
-  ['sideDelt', MIR('M54 77 C46 81 40 92 40 106 C44 105 47 103 50 100 C49 92 50 84 54 77 Z')],
-  ['lats', MIR('M65 98 C62 122 68 144 80 164 L93 168 C91 152 86 140 80 128 C75 116 72 106 65 98 Z')],
-  ['midBack', MIR('M98 108 L98 150 C92 146 86 138 83 128 C81 118 83 110 89 102 Z')],
-  ['triceps', MIR('M43 108 C38 118 36 132 37 146 C44 147 49 139 51 128 C53 116 50 108 43 108 Z')],
-  ['forearms', MIR('M35 152 C31 168 27 184 25 199 L32 201 C38 186 44 170 47 155 Z')],
-  ['lowerBack', MIR('M98 156 L98 190 L83 187 C83 176 85 166 89 158 Z')],
-  ['glutes', MIR('M98 196 C98 214 96 228 88 234 C76 236 67 228 66 214 C66 202 74 194 86 194 Z')],
-  ['hamstrings', MIR('M70 240 C68 262 70 282 76 298 L90 298 C94 280 94 258 92 238 Z')],
-  ['calves', MIR('M72 306 C66 322 68 342 76 358 C83 356 87 340 87 322 C87 312 83 306 72 306 Z')],
-];
 /* ===== Foods (per 100 g, cooked/ready-to-eat, approximate) ===== */
 // [kcal, protein, carbs, fat, unit?]
 const FOODS = {

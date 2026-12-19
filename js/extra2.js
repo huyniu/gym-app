@@ -435,7 +435,7 @@ async function open3D() {
   const el = document.createElement('div'); el.id = 'm3d'; el.className = 'hiit m3';
   el.innerHTML = `<div class="hi-top"><button class="cam-b" data-m3="close" aria-label="Đóng">${ic('x')}</button><div class="cam-t"><b>Bản đồ phục hồi 3D</b><small>Vuốt để xoay · chạm vào cơ để xem chi tiết</small></div></div>
     <canvas class="m3-cv"></canvas><div class="m3-tip"></div>
-    <div class="legend m3-leg"><span><i style="background:#22c55e"></i>Sẵn sàng</span><span><i style="background:#eab308"></i>Đang hồi</span><span><i style="background:#ef4444"></i>Cần nghỉ</span><span><i style="background:#4a4f5a"></i>Chưa tập</span></div>
+    <div class="legend m3-leg"><span><i style="background:#3d82ff"></i>Sẵn sàng</span><span><i style="background:#ffc53d"></i>Đang hồi</span><span><i style="background:#ff4d4f"></i>Cần nghỉ</span><span><i style="background:#4a4f5a"></i>Chưa tập</span></div>
     <div class="cam-load">${ic('refresh')} Đang tải bộ dựng 3D…<small>Lần đầu tải khoảng 700 KB.</small></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => { if (e.target.closest('[data-m3="close"], [data-act="muscle"]')) close3D(); }); // the muscle sheet opens under this screen, so close it first

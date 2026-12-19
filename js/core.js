@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.2.3';
+const APP_VERSION = '2027.2.4';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -229,7 +229,7 @@ function recoveryOf(keys, parts, hours, now = Date.now()) {
 }
 const bigParts = name => { const x = getEx(name), o = {}; (x?.s || []).forEach(m => o[m] = .5); (x?.p || []).forEach(m => o[m] = 1); return o; };
 const recovery = now => recoveryOf(Object.keys(MUSCLES), bigParts, m => RECOVERY_H[m], now);
-const recColor = p => p >= 85 ? '#22c55e' : p >= 50 ? '#eab308' : '#ef4444';
+const recColor = p => p >= 85 ? '#3d82ff' : p >= 50 ? '#ffc53d' : '#ff4d4f';
 
 let toastT;
 let toastUndo = null;

@@ -95,7 +95,7 @@ function dayDetail(k) {
   ];
   out += sec(`${ic('moon')} Ngủ và cơ thể`, bodyBits.map(t => `<div class="small" style="margin:4px 0">${t}</div>`).join('') +
     `<div class="row gap"><button class="text-btn" data-act="sleepLog" data-k="${k}">${sl ? 'Sửa giấc ngủ' : 'Ghi bù giấc ngủ'}</button><button class="text-btn" data-act="napLog" data-k="${k}">${napMin(k) ? 'Sửa ngủ trưa' : 'Ghi ngủ trưa'}</button></div>`);
-  if (k <= dayKey()) out += sec(`${ic('calendar')} Ngày nghỉ đặc biệt`, `<div class="muted small" style="margin-bottom:8px">Không đứt chuỗi ngày tập</div>
+  if (k <= dayKey()) out += foldCard('off', 'Ngày nghỉ đặc biệt', { sick: 'Ốm', trip: 'Công tác / bận' }[offDay(k)] || '', `<div class="muted small" style="margin-bottom:8px">Không đứt chuỗi ngày tập</div>
     <div class="seg">${[['', 'Bình thường'], ['sick', 'Ốm'], ['trip', 'Công tác / bận']].map(([v, l]) => `<button class="${(offDay(k) || '') === v ? 'on' : ''}" data-act="offDay" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`);
   return out;
 }
@@ -203,12 +203,12 @@ function openDay(k) {
   openSheet(`<div class="sheet-h"><h3>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="score"><div class="ring" style="--p:${d.score}"><b>${d.score}</b></div><div class="grow"><div class="title">${d.grade}</div>
       ${d.parts.map(([n, v, m]) => `<div class="dpart"><span>${n}</span><div class="bar thin"><i style="width:${v / m * 100}%;background:${recColor(v / m * 100)}"></i></div><b>${v}/${m}</b></div>`).join('')}</div></div>
-    <div class="rev">${d.items.map(([kd, t]) => `<div class="rev-i"><span style="color:${REV_IC[kd][1]}">${ic(REV_IC[kd][0])}</span><span>${esc(t)}</span></div>`).join('')}</div>
+    ${revList(d.items, 'rvd')}
     ${dayDetail(k)}
     ${d.todo.length ? `<div class="todo">${d.todo.map(x => `<button class="btn" data-act="${x.act}" ${x.id ? `data-id="${x.id}"` : ''} ${x.k ? `data-k="${x.k}"` : ''} ${x.tab ? `data-tab="${x.tab}"` : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}
     <div id="aiBox">${a ? aiDayHtml(a) + `<button class="text-btn" data-act="aiDay" data-k="${k}">${ic('refresh')} Chấm lại</button>`
       : `<button class="btn big mt" data-act="aiDay" data-k="${k}">${ic('bolt')} AI chấm ngày ${k === dayKey() ? 'hôm nay' : 'này'}</button>
-      <div class="muted small" style="margin-top:6px;text-align:center">${hasKey() ? 'Cần mạng' : 'Cần nhập API key trong Cài đặt'}</div>`}</div>`);
+      <div class="muted small" style="margin-top:6px;text-align:center">${hasKey() ? '' : 'Cần nhập API key trong Cài đặt'}</div>`}</div>`);
 }
 function aiDayHtml(a) {
   const vc = { 'Đạt': 'var(--ok)', 'Tạm': 'var(--warn)', 'Không đạt': 'var(--danger)' }[a.verdict];

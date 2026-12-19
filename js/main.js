@@ -531,8 +531,8 @@ const A = {
   saveActiveNote: () => { S.active.note = $('#actNoteIn').value.trim(); save(); closeSheet(); render(); },
   exNote: d => {
     const ex = S.active.exercises[+d.i];
-    openSheet(`<div class="sheet-h"><h3>Ghi chú · ${esc(exTitle(ex.name))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-      <div class="muted small" style="margin-bottom:8px">Lưu cố định cho bài này (mức ghế, độ rộng tay, lưu ý riêng).</div>
+    openSheet(`<div class="sheet-h"><h3>Ghi chú</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+      <div class="muted small" style="margin-bottom:8px">${esc(exTitle(ex.name))}, hiện mỗi lần tập bài này.</div>
       <input id="exNoteIn" value="${esc(S.exNotes?.[ex.name] || '')}" placeholder="VD: Ghế số 4, chốt mức 3">
       <button class="btn primary big mt" data-act="saveExNote" data-name="${esc(ex.name)}">Lưu</button>`);
   },

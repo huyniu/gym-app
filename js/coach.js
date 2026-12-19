@@ -96,7 +96,7 @@ function setFeedback() {
   const a = S.active, ls = a?.lastSet; if (!ls) return '';
   const ex = a.exercises[ls.i], g = ex && setGrade(ex, ls.j); if (!g) return '';
   const nextJ = ex.sets.findIndex(s => !s.done), canAdj = g.next != null && nextJ >= 0;
-  return `<div class="sfb"><span class="sfb-s" style="background:${g.col}">${g.score}</span><div class="grow"><b style="color:${g.col}">Hiệp ${ls.j + 1}: ${g.label}</b><small>${esc(g.notes.join(' · '))}</small></div>
+  return `<div class="sfb"><span class="sfb-s" style="color:${g.col}">${g.score}</span><div class="grow"><b>Hiệp ${ls.j + 1}: ${g.label}</b><small>${esc(g.notes.join(' · '))}</small></div>
     ${canAdj ? `<button class="sfb-adj" data-act="setAdj" data-w="${g.next}">Hiệp sau ${g.adj > 0 ? '↑' : '↓'} ${fmtNum(g.next)} kg</button>` : ''}</div>`;
 }
 function rirChips() {
@@ -275,12 +275,10 @@ function openReview(id, offerRoutine) {
   openSheet(`<div class="sheet-h"><h3>Đánh giá buổi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="score"><div class="ring" style="--p:${r.score}"><b>${r.score}</b></div>
       <div><div class="title">${r.grade}</div><div class="muted small">${esc(w.name)} · ${fmtDur(w.endedAt - w.startedAt)}${w.plan?.length ? ` · xong ${Math.round(r.completion * 100)}% kế hoạch` : ''}</div></div></div>
-    <button class="btn big" style="width:100%;margin:4px 0 10px" data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ 5 phút cho buổi này</button>
-    <div class="rev">${r.items.map(([k, t]) => `<div class="rev-i"><span style="color:${REV_IC[k][1]}">${ic(REV_IC[k][0])}</span><span>${esc(t)}</span></div>`).join('') || '<div class="muted small">Chưa đủ dữ liệu để so sánh. Tập thêm vài buổi nhé.</div>'}</div>
+    ${r.items.length ? revList(r.items, 'rv') : '<div class="muted small">Chưa đủ dữ liệu để so sánh. Tập thêm vài buổi nhé.</div>'}
+    <button class="btn big mt" data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ 5 phút</button>
     <div id="aiBox">${a ? aiReviewHtml(a) + `<button class="text-btn" data-act="aiReview" data-id="${w.id}">${ic('refresh')} Nhận xét lại</button>` : `<button class="btn big mt" data-act="aiReview" data-id="${w.id}">${ic('bolt')} AI nhận xét chi tiết</button>
-      <div class="muted small" style="margin-top:6px;text-align:center">${!hasKey() ? 'Cần nhập API key trong Cài đặt' : aiProv() === 'gemini' ? 'Cần mạng · dùng Gemini' : 'Cần mạng · khoảng 750đ/lần'}</div>`}</div>
-    <div class="row gap mt backup-row"><div class="grow muted small">${S.lastBackup ? 'Sao lưu lần cuối: ' + (daysAgo(S.lastBackup) ? daysAgo(S.lastBackup) + ' ngày trước' : 'hôm nay') : 'Chưa sao lưu lần nào'}</div>
-      <button class="btn" data-act="exportData">${ic('download')} Sao lưu</button></div>
+      <div class="muted small" style="margin-top:6px;text-align:center">${!hasKey() ? 'Cần nhập API key trong Cài đặt' : aiProv() === 'gemini' ? '' : 'Khoảng 750đ/lần'}</div>`}</div>
     ${offerRoutine ? `<button class="btn big mt" data-act="saveOffer">${ic('edit')} Lưu vào lịch tập</button>` : ''}`,
     () => { routineOffer = null; });
 }

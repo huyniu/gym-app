@@ -115,6 +115,9 @@ async function fillStorage() {
 }
 // A card folded down to one line: title and current value. It stays open across render().
 const foldOpen = new Set();
+const revList = (all, key, n = 4) => { const P = { pr: 0, warn: 1 }, items = [...all].sort((a, b) => (P[a[0]] ?? 2) - (P[b[0]] ?? 2)); // what matters must not end up folded
+  const h = ([k, t]) => `<div class="rev-i"><span style="color:${REV_IC[k][1]}">${ic(REV_IC[k][0])}</span><span>${esc(t)}</span></div>`, cut = items.length > n + 1 ? n : items.length;
+  return `<div class="rev">${items.slice(0, cut).map(h).join('')}</div>${cut < items.length ? foldCard(key, `Xem thêm ${items.length - cut} nhận xét`, '', items.slice(cut).map(h).join('')) : ''}`; };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.fold; if (k) foldOpen[e.target.open ? 'add' : 'delete'](k); }, true);
 const foldCard = (key, title, val, body, cls = '') => `<details class="fc2 ${cls}" data-fold="${key}"${foldOpen.has(key) ? ' open' : ''}><summary><span class="grow">${title}</span>${val ? `<em>${val}</em>` : ''}${ic('chev')}</summary><div class="fc2-b">${body}</div></details>`;
 function viewSettings() {
@@ -167,13 +170,13 @@ function openMuscle(m) {
       <div><div>${r.lastH == null ? 'Chưa tập nhóm cơ này' : r.hoursLeft ? `Còn ~${r.hoursLeft} giờ để hồi phục hoàn toàn` : 'Đã hồi phục, sẵn sàng tập'}</div>
       <div class="muted small">Lần cuối: ${agoText(r.lastH)}</div></div></div>
     ${bests.length ? `<h4>Mức tạ cao nhất</h4><div>${bests.map(b => `<button class="lib-item" data-act="showEx" data-name="${esc(b.n)}">
-      <div class="grow">${esc(b.n)}${b.main ? '' : ' <span class="muted small">(cơ phụ)</span>'}${b.best ? `<div class="muted small">1RM ước tính ~${fmtNum(Math.round(b.best * 10) / 10)} kg</div>` : ''}</div>
+      <div class="grow">${esc(exTitle(b.n))}${b.main ? '' : ' <span class="muted small">(cơ phụ)</span>'}${b.best ? `<div class="muted small">1RM ước tính ~${fmtNum(Math.round(b.best * 10) / 10)} kg</div>` : ''}</div>
       <b>${b.maxW ? fmtNum(b.maxW) + ' kg' : 'Tạ người'}</b></button>`).join('')}</div>` : ''}
-    ${sessions.length ? `<h4>Lịch sử gần đây</h4>${sessions.map(w => `<div class="mhist">
+    ${sessions.length ? `${foldCard('mhist', 'Lịch sử gần đây', sessions.length + ' buổi', sessions.map(w => `<div class="mhist">
       <div class="muted small">${fmtDate(w.startedAt)} · ${agoText((Date.now() - w.endedAt) / 36e5)}</div>
       ${w.exercises.filter(hits).map(e => `<div class="hist-ex">${exTag(e.name, `<em>${e.sets.map(fmtSet).join(' · ')}</em>`)}</div>`).join('')}
-    </div>`).join('')}` : '<div class="empty">Chưa có buổi tập nào cho nhóm cơ này.</div>'}
-    ${suggest.length ? `<h4>Bài tập gợi ý</h4><div class="chips wrap">${suggest.map(n => `<button class="chip" data-act="showEx" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`);
+    </div>`).join(''))}` : '<div class="empty">Chưa có buổi tập nào cho nhóm cơ này.</div>'}
+    ${suggest.length ? `<h4>Bài tập gợi ý</h4><div class="chips wrap">${suggest.map(n => `<button class="chip" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}</button>`).join('')}</div>` : ''}`);
 }
 
 let libGroup = 'all', libEquip = 'all', libQ = '';
@@ -195,16 +198,15 @@ function openExercise(name) {
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' hướng dẫn kỹ thuật');
   const b = bestOf(name), n = S.workouts.filter(w => w.exercises.some(e => e.name === name)).length;
   const isCustom = S.customEx.includes(name) && !EX_MAP[name];
-  openSheet(`<div class="sheet-h"><h3>${esc(name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(EX_VI[name])}</div>` : ''}
-    ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}
-      <span class="demo-tag">Demo</span></div><div class="muted small" style="text-align:right;margin-top:4px">Ảnh: free-exercise-db</div>` : ''}
+  openSheet(`<div class="sheet-h"><h3>${esc(exTitle(name))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(name)}</div>` : ''}
+    ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
     ${x?.p.length ? `${bodySvg(m => x.p.includes(m) ? '#3d82ff' : (x.s || []).includes(m) ? 'rgba(61,130,255,.38)' : null)}
       <div class="legend"><span><i style="background:#3d82ff"></i>Cơ chính: ${x.p.map(m => MUSCLES[m]).join(', ')}</span>
       ${x.s?.length ? `<span><i style="background:rgba(61,130,255,.38)"></i>Cơ phụ: ${x.s.map(m => MUSCLES[m]).join(', ')}</span>` : ''}</div>` : ''}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
-    <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu trên YouTube</a>
+    <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu</a>
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}
     ${x?.steps?.length ? `<h4>Cách thực hiện</h4><ol class="steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}

@@ -1094,3 +1094,15 @@ button.eatn{display:block;width:100%;text-align:left;padding-top:4px}button.eatn
 /* small controls: a finger needs about 40 px, so the touch area is larger than what is drawn */
 .tip,.stype-no,.link,[data-act="editBody"]{position:relative}.tip::after,.stype-no::after,.link::after,[data-act="editBody"]::after{content:"";position:absolute;inset:-10px}.stype-no::after{inset:-11px -3px}.link::after{inset:-6px -8px}[data-act="editBody"]::after{inset:-9px 0}
 details>summary.muted{padding:11px 0}.sg-n.rep{min-width:44px}
+/* effects (js/fx.js) */
+.hero .hx{position:absolute;left:50%;top:env(safe-area-inset-top);transform:translateX(-50%);height:100%;width:100%;object-fit:cover;object-position:50% 0;pointer-events:none}.hx.on{opacity:0}.hx.hx-live{animation:hxLive 3.6s ease-in-out 12}@keyframes hxLive{50%{opacity:.5}}
+.hx.scan{overflow:hidden;-webkit-mask:no-repeat 50% 0/cover;mask:no-repeat 50% 0/cover}.hx.scan u{position:absolute;inset:0;transform:translateY(-100%);background:linear-gradient(transparent 62%,rgba(90,150,255,.28) 88%,rgba(190,215,255,.95) 98.6%,#fff 99.4%,transparent)}
+.fx-ring{position:fixed;z-index:95;width:120vmax;height:120vmax;max-width:760px;max-height:760px;border-radius:50%;pointer-events:none;border:2px solid #7fb0ff;background:radial-gradient(closest-side,transparent 70%,rgba(61,130,255,.35))}
+.odo{position:absolute;display:flex;justify-content:center;pointer-events:none;color:var(--text);white-space:pre;font-variant-numeric:tabular-nums;-webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}.sg-w .odo span,.sg-r .odo span{position:relative;color:var(--text);font-size:inherit}.odo i{position:absolute;inset:0;font-style:normal;color:var(--text)}
+#abRest{display:inline-block}.rs-p i{transition:width .26s linear}
+@keyframes goR{from{opacity:0;transform:translateX(34px)}}@keyframes goL{from{opacity:0;transform:translateX(-34px)}}
+#main.enter.go-r>*{animation-name:goR}#main.enter.go-l>*{animation-name:goL}body.entering main{overflow-x:clip}
+nav#tabs button.mv::before{opacity:0}.tab-dot{position:absolute;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--accent);pointer-events:none}
+.dish-big{height:190px;margin-bottom:14px}.dish-big img{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px}.fx-fly{position:fixed;z-index:240;object-fit:cover;transform-origin:0 0;pointer-events:none}@media (max-height:600px){.dish-big{height:120px}}
+.cta,.btn,.stp,.pills button,.wkb button,.seg button,.chip{transition:transform .38s cubic-bezier(.2,1.9,.4,1),background-color .2s}.cta:active,.btn:active,.stp:active,.pills button:active,.wkb button:active,.seg button:active,.chip:active{transform:scale(.94);transition-duration:.08s}.stp:active{transform:scale(.86)}.hm .cta:active{transform:scale(.97)}
+#toast.show{transition:opacity .2s,transform .42s cubic-bezier(.2,1.6,.4,1)}#toast .ic{width:18px;height:18px;margin-right:7px;vertical-align:-4px;color:var(--accent)}#toast .tn{display:inline-block;font-weight:inherit}

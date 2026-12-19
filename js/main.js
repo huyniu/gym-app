@@ -219,7 +219,7 @@ const A = {
   dishPick: d => {
     const x = DISHES[+d.i];
     openSheet(`<div class="sheet-h"><h3>${esc(x[0])}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-      <div class="row gap" style="margin-bottom:12px">${foodThumb({ dish: x[0] })}<div class="grow"><b>${esc(x[1])}</b><div class="muted small">${x[3]} kcal · ${x[4]}g đạm · ${x[2]}g</div></div></div>
+      ${dishBig(x[0])}<div class="row gap" style="margin-bottom:12px"><div class="grow"><b>${esc(x[1])}</b><div class="muted small">${x[3]} kcal · ${x[4]}g đạm · ${x[2]}g</div></div></div>
       <div class="small muted" style="margin-bottom:6px">Chọn số phần:</div>
       <div class="chips wrap" style="margin-bottom:10px">${[0.5, 1, 1.5, 2].map(v => `<button class="chip ${v === 1 ? 'on' : ''}" data-act="dishQ" data-v="${v}">${fmtNum(v)} phần</button>`).join('')}</div>
       <label>Số phần<input id="dishN" inputmode="decimal" value="1"></label>

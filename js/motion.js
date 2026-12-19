@@ -3,7 +3,9 @@
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const main = document.getElementById('main');
-  let lastView = null, enterT = 0;
+  let lastView = null, enterT = 0, lastTab = tab;
+  // where a page sits from left to right: the tabs in order, then the pages opened from them
+  const rank = t => { const i = TABS.findIndex(([k]) => k === t); return i >= 0 ? i : t === 'edit' ? 6 : t === 'vault' ? 5 : 4; };
   const parseNum = t => { const m = /^-?[\d.]+(,\d+)?/.exec(t); return m ? { v: parseFloat(m[0].replace(/\./g, '').replace(',', '.')), dec: m[1] ? m[1].length - 1 : 0, rest: t.slice(m[0].length) } : null; };
   function countUp(root) {
     const els = root.querySelectorAll('.rings-list b, .stat b, .eat b, .nring-k b, .rc-big');
@@ -22,7 +24,9 @@
     const view = tab + (tab === 'workout' && S.active ? ':active' : '');
     const entered = view !== lastView; lastView = view;
     base.apply(this, arguments);
+    const d = rank(tab) - rank(lastTab); lastTab = tab;
     if (!entered || still.matches) return;
+    main.classList.toggle('go-r', d > 0); main.classList.toggle('go-l', d < 0);
     main.classList.remove('enter'); document.body.classList.remove('entering'); void main.offsetWidth; main.classList.add('enter'); document.body.classList.add('entering');
     clearTimeout(enterT); enterT = setTimeout(() => { main.classList.remove('enter'); document.body.classList.remove('entering'); }, 1300); // later re-renders must not replay it
     countUp(main);

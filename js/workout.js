@@ -417,7 +417,7 @@ function tick() {
   if (!restEnd || !S.active) { bar.hidden = true; document.body.classList.remove('has-rest'); return; }
   const left = restEnd - Date.now();
   const secLeft = Math.ceil(left / 1000);
-  if (secLeft >= 1 && secLeft <= 3 && secLeft !== lastPip) { lastPip = secLeft; pip(); }
+  if (secLeft >= 1 && secLeft <= 3 && secLeft !== lastPip) { lastPip = secLeft; pip(); window.fxBeat?.(); }
   if (left <= 0) {
     // iOS has no vibration for web apps and suspends JS in the background, so:
     // just ended -> beep + full-screen flash; came back later -> say how long ago it ended.

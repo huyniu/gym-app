@@ -179,6 +179,8 @@ function foodGroups(items) {
   }
   return out.join('');
 }
+// the large photo on top of a dish's sheet (nothing when there is no photo)
+const dishBig = dish => { const h = foodThumb({ dish }); return h.startsWith('<img') ? `<div class="dish-big">${h.replace('loading="lazy"', '')}</div>` : ''; };
 let foodEditing = null;
 function foodDrop(k, id) {
   const f = (S.food[k] || []).find(x => x.id === id); if (!f) return;
@@ -192,7 +194,7 @@ function openFoodEdit(id) {
   const v = n => fmtNum(Math.round((n || 0) * 10) / 10);
   const days = Array.from({ length: 14 }, (_, i) => addDays(dayKey(), -i));
   if (!days.includes(x.k)) days.push(x.k);
-  openSheet(`<div class="sheet-h"><h3>Sửa món</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  openSheet(`<div class="sheet-h"><h3>Sửa món</h3><button class="link" data-act="closeSheet">Đóng</button></div>${f.dish ? dishBig(f.dish) : ''}
     <input id="feName" list="dishNames2" value="${esc(f.name)}" placeholder="Tên món"><datalist id="dishNames2">${DISHES.map(d => `<option value="${esc(d[0])}">`).join('')}</datalist>
     <div class="slot mt"><select id="feDay" aria-label="Ngày">${days.map(k => `<option value="${k}" ${k === x.k ? 'selected' : ''}>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</option>`).join('')}</select>
       <label class="slot-time">${ic('clock')}<input type="time" id="feTime" value="${hhmm(f.t)}"></label></div>

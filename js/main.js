@@ -114,7 +114,13 @@ const A = {
   calWeek: d => { calW = (calW ?? weekStart()) + +d.v * 7 * 864e5; if (calW >= weekStart()) calW = null; render(); },
   dayEditW: d => { closeSheet(); A.editWorkout(d); },
   setsNav: d => { setsWeek = (setsWeek ?? weekStart()) + +d.v * 7 * 864e5; if (setsWeek >= weekStart()) setsWeek = null; render(); },
-  setsMuscle: d => openSetsMuscle(d.m, d.w),
+  recMode: d => { recMode = d.v; recSel = null; render(); },
+  recMore: () => { recAll = !recAll; render(); },
+  subPick: d => pickSub(d.k, d.up),
+  subOpen: d => openSub(d.k),
+  subAdd: d => subAdd(d.k, d.name),
+  subAddTo: d => subAddTo(d.id, d.name, +d.n),
+  subStart: d => { closeSheet(); startFrom(exTitle(d.name), [{ name: d.name, sets: +d.n, reps: '10–15' }]); },
   toggleHist: d => { openId = openId === d.id ? null : d.id; render(); },
   deleteWorkout: d => { if (confirm('Xóa buổi tập này vĩnh viễn?')) { S.workouts = S.workouts.filter(w => w.id !== d.id); recomputePRs(); save(); render(); } },
   repeatWorkout: d => {
@@ -639,7 +645,7 @@ const A = {
     sheetOnClose = null; $('#sheet').hidden = true;
     if (isNew) openMuscleChooser(name, cb); else cb(name);
   },
-  recSide: d => { recSide = d.v; render(); },
+  recSide: d => { recSide = d.v; recSel = null; render(); },
   muscle: d => openMuscle(d.m),
   copyLast: d => {
     const ex = target().exercises[+d.i], s = ex.sets[+d.j], p = lastSets(ex.name)?.[+d.j];

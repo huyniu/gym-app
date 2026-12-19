@@ -199,45 +199,7 @@ function weekSets(ws) {
     }
   return out;
 }
-const setCol = (m, n) => { const [lo, hi] = SET_TARGET[m]; return n <= 0 ? null : n > hi ? '#ef4444' : n >= lo ? '#22c55e' : n >= lo / 2 ? '#eab308' : '#f97316'; };
-let setsWeek = null;
-function weekSetsCard() {
-  const ws = setsWeek ?? weekStart(), cur = weekSets(ws), prev = weekSets(ws - 7 * 864e5), isNow = ws === weekStart();
-  const first = S.workouts.length ? weekStart(Math.min(...S.workouts.map(w => w.startedAt))) : ws;
-  const lbl = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
-  const ms = Object.keys(SET_TARGET).sort((a, b) => MAJOR.includes(b) - MAJOR.includes(a));
-  const row = m => { const n = cur[m].n, [lo, hi] = SET_TARGET[m], c = setCol(m, n) || '#5f6470', d = n - prev[m].n;
-    return `<button class="sets-row" data-act="setsMuscle" data-m="${m}" data-w="${ws}"><span class="sr-n">${MUSCLES[m]}</span>
-      <span class="bar thin grow"><i style="width:${Math.min(100, n / lo * 100)}%;background:${c}"></i></span>
-      <b style="color:${c}">${fmtNum(n)}</b><span class="muted small sr-t">/ ${lo}–${hi}</span>${isNow ? `<span class="sr-d">${prev[m].n ? fmtNum(prev[m].n) : '–'}</span>` : `<span class="sr-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d ? (d > 0 ? '+' : '') + fmtNum(d) : ''}</span>`}</button>`; };
-  const short = ms.filter(m => cur[m].n < SET_TARGET[m][0]);
-  let gap = '';
-  if (isNow && S.workouts.length) {
-    const st = schedState(), left = st ? Object.values(st.plan) : [];
-    const majorShort = short.filter(m => MAJOR.includes(m));
-    if (majorShort.length) gap = majorShort.slice(0, 3).map(m => {
-      const need = SET_TARGET[m][0] - cur[m].n, r = left.find(r => r.exercises.some(e => getEx(e.name)?.p.includes(m)));
-      return `${MUSCLES[m]} thiếu ${fmtNum(need)} set${r ? ` → thêm vào buổi ${esc(r.name)}` : ''}`;
-    }).join('<br>');
-  }
-  return `<div class="section-h"><h2>Số set mỗi tuần ${tip('sets')}</h2></div>
-    <div class="card">
-      <div class="cal-h"><button class="icon" data-act="setsNav" data-v="-1" ${ws > first ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button>
-        <div style="text-align:center"><b>${isNow ? 'Tuần này' : 'Tuần ' + lbl(ws)}</b><div class="muted small">${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</div></div>
-        <button class="icon" data-act="setsNav" data-v="1" ${isNow ? 'disabled' : ''} aria-label="Tuần sau">${ic('chev')}</button></div>
-      <div class="sets-fig">${bodySvg(m => setCol(m, cur[m].n), {})}</div>
-      <div class="legend"><span><i style="background:#f97316"></i>&lt;50%</span><span><i style="background:#eab308"></i>Chưa đủ</span><span><i style="background:#22c55e"></i>Đủ</span><span><i style="background:#ef4444"></i>Quá nhiều</span></div>
-      <div class="muted small" style="text-align:center;margin:6px 0 4px">Đủ ${ms.length - short.length}/${ms.length} nhóm cơ</div>
-      ${ms.map(row).join('')}
-      ${gap ? `<div class="coach" style="margin:12px 0 0">${ic('bulb')}<div class="grow"><div class="coach-k">Còn thiếu tuần này</div>${gap}</div></div>` : ''}
-    </div>`;
-}
-function openSetsMuscle(m, ws) {
-  const x = weekSets(+ws)[m], [lo, hi] = SET_TARGET[m], list = Object.entries(x.from).sort((a, b) => b[1] - a[1]);
-  openSheet(`<div class="sheet-h"><h3>${MUSCLES[m]}: ${fmtNum(x.n)} set</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:8px">Khuyến nghị ${lo}–${hi} set/tuần để tăng cơ. Dưới ${lo}: cơ phát triển chậm. Trên ${hi}: dễ quá tải, hồi phục không kịp.</div>
-    ${list.length ? list.map(([n, k]) => `<div class="food" style="align-items:center"><span class="grow">${exTag(n)}</span><b>${fmtNum(k)} set</b></div>`).join('') : '<div class="empty">Tuần này chưa có bài nào cho nhóm cơ này.</div>'}`);
-}
+let setsWeek = null; // week shown in the recovery tab; null = this week
 
 // Next-weight hint: every set of the last session reached the top of the rep range -> add one step.
 function weightHint(name, reps) {

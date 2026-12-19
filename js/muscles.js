@@ -1,0 +1,222 @@
+// Recovery tab: the body cut into 32 small muscles. Shows which ones still lack sets this week and how recovered each one is.
+// Exercises only store the 18 big muscles (data.js); exSubs() splits those by the angle and grip in the exercise name, so the numbers are estimates.
+// Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
+
+// small muscle: [short label, full name, big muscle it belongs to, fewest sets a week, best exercise to add]
+const SUBS = {
+  chestUp: ['Trên', 'Ngực trên', 'chest', 6, 'Incline Dumbbell Press'], chestMid: ['Giữa', 'Ngực giữa', 'chest', 6, 'Bench Press'], chestLow: ['Dưới', 'Ngực dưới', 'chest', 4, 'Cable Crossover'],
+  frontDelt: ['Trước', 'Vai trước', 'frontDelt', 4, 'Dumbbell Shoulder Press'], sideDelt: ['Giữa', 'Vai giữa', 'sideDelt', 8, 'Cable Lateral Raise'], rearDelt: ['Sau', 'Vai sau', 'rearDelt', 6, 'Reverse Pec Deck'],
+  lats: ['Lưng xô', 'Lưng xô', 'lats', 8, 'Lat Pulldown'], teres: ['Tròn lớn', 'Cơ tròn lớn', 'lats', 4, 'Close-Grip Lat Pulldown'], rhomb: ['Cơ trám', 'Cơ trám', 'midBack', 6, 'Seated Cable Row'],
+  trapUp: ['Cầu vai', 'Cầu vai trên', 'traps', 4, 'Shrug'], trapMid: ['Giữa lưng', 'Cầu vai giữa và dưới', 'traps', 4, 'Chest-Supported Dumbbell Row'], lowerBack: ['Lưng dưới', 'Lưng dưới', 'lowerBack', 4, 'Back Extension'],
+  bicL: ['Đầu dài', 'Tay trước, đầu dài', 'biceps', 5, 'Incline Dumbbell Curl'], bicS: ['Đầu ngắn', 'Tay trước, đầu ngắn', 'biceps', 5, 'Preacher Curl'], brach: ['Cánh tay', 'Cơ cánh tay', 'biceps', 4, 'Hammer Curl'],
+  triL: ['Đầu dài', 'Tay sau, đầu dài', 'triceps', 6, 'Cable Overhead Tricep Extension'], triO: ['Đầu ngoài', 'Tay sau, đầu ngoài', 'triceps', 5, 'Rope Pushdown'], triM: ['Đầu trong', 'Tay sau, đầu trong', 'triceps', 4, 'Reverse-Grip Pushdown'],
+  faF: ['Mặt trong', 'Cẳng tay, mặt trong', 'forearms', 4, 'Wrist Curl'], faE: ['Mặt ngoài', 'Cẳng tay, mặt ngoài', 'forearms', 4, 'Reverse Curl'],
+  absU: ['Trên', 'Bụng trên', 'abs', 5, 'Cable Crunch'], absL: ['Dưới', 'Bụng dưới', 'abs', 5, 'Lying Leg Raise'], obl: ['Chéo', 'Bụng chéo', 'obliques', 4, 'Cable Woodchopper'],
+  qR: ['Thẳng đùi', 'Cơ thẳng đùi', 'quads', 5, 'Leg Extension'], qO: ['Đùi ngoài', 'Đùi trước, phía ngoài', 'quads', 6, 'Leg Press'], qT: ['Giọt nước', 'Đùi trước, cơ giọt nước', 'quads', 6, 'Leg Extension'],
+  ham: ['Đùi sau', 'Đùi sau', 'hamstrings', 8, 'Leg Curl'], add: ['Cơ khép', 'Cơ khép đùi', 'adductors', 4, 'Hip Adduction'], gMax: ['Mông lớn', 'Mông lớn', 'glutes', 6, 'Hip Thrust'], gMed: ['Mông bên', 'Mông bên', 'glutes', 4, 'Hip Abduction'],
+  gas: ['Bụng chân', 'Bụng chân', 'calves', 6, 'Calf Raise'], sol: ['Cơ dép', 'Cơ dép', 'calves', 4, 'Seated Calf Raise'],
+};
+const SUB_GROUPS = [['Ngực', ['chestUp', 'chestMid', 'chestLow']], ['Vai', ['frontDelt', 'sideDelt', 'rearDelt']], ['Lưng', ['lats', 'teres', 'rhomb', 'trapUp', 'trapMid', 'lowerBack']], ['Tay trước', ['bicL', 'bicS', 'brach']],
+  ['Tay sau', ['triL', 'triO', 'triM']], ['Cẳng tay', ['faF', 'faE']], ['Bụng', ['absU', 'absL', 'obl']], ['Đùi và mông', ['qR', 'qO', 'qT', 'ham', 'add', 'gMax', 'gMed']], ['Bắp chân', ['gas', 'sol']]];
+const SUB_KEYS = Object.keys(SUBS);
+
+/* ---------- drawing: viewBox 10 0 180 396, left half mirrored at x = 100 ---------- */
+const SUB_OUT = 'M100 6 C91 6 86 13 87 23 C87 31 90 37 93 40 L92 49 C87 57 76 61 65 64 C52 67 43 76 42 92 C41 106 38 118 37 134 C31 144 28 158 28 172 L26 188 C21 196 20 206 23 212 C28 217 34 212 36 203 L38 187 C45 170 51 156 52 140 C56 128 59 116 61 106 C62 126 66 144 70 160 C66 172 63 186 62 204 C60 232 64 258 71 286 C66 302 65 320 70 340 C73 354 75 364 76 374 C70 380 66 386 68 390 C76 393 86 392 89 388 L88 372 C91 356 94 338 93 318 C92 304 91 294 92 284 C96 262 99 240 99 216 L100 212 Z'; // silhouette
+const SUB_FRONT = {
+  trapUp:'M92 50 C87 58 77 62 67 65 L89 67 C92 62 93 56 92 50Z',
+  chestUp:'M98.5 70 C88 67 78 67 70 70 C67 73 65 77 64 81 C76 79 88 80 98.5 84Z',
+  chestMid:'M98.5 86 C88 82 76 81 63 83 C61 90 62 96 64 101 C76 103 88 102 98.5 100Z',
+  chestLow:'M98.5 102 C88 104 76 105 65 103 C68 112 78 117 88 115 C93 114 97 111 98.5 108Z',
+  frontDelt:'M68 68 C60 68 55 72 53 79 C52 87 53 93 55 98 C59 92 62 84 66 77 C67 73 68 71 68 68Z',
+  sideDelt:'M58 67.5 C49 71 44 80 43 92 C44 97 46 101 48 104 C50 98 51 88 52 79 C53 74 55 71 58 67.5Z',
+  bicL:'M46 104 C42 114 41 123 42 134 C45 136 47 134 48 130 C49 120 49 110 50 101Z',
+  bicS:'M52 100 C51 110 50 122 50 133 C54 131 57 120 58 108 C58 103 56 100 53 99Z',
+  brach:'M41 120 C38 129 37.5 136 39 142 L44 138 C42 134 41 127 41 120Z',
+  faF:'M50 138 C51 148 47 164 40 185 L35 185 C37 168 40 152 45 140Z',
+  faE:'M42 142 C35 147 31 157 30.5 167 C30 174 29.5 180 29.5 185 L33 185 C35 168 38 153 42 142Z',
+  absU:['M87.5 119 C91 118 95 117 98.5 115 V128 H87Z','M86.5 130 H98.5 V142 H86Z'],
+  absL:['M86 144 H98.5 V157 H86Z','M86 159 H98.5 V192 C92 184 87 172 86 159Z'],
+  obl:'M65 108 C66 126 69 144 73 160 L70 176 C75 180 80 184 86 188 C84 164 83 140 85.5 119 C78 119 70 116 65 108Z',
+  qO:'M72 190 C64 210 63 244 70 274 C72 279 75 280 77 278 C71 250 71 220 77 195Z',
+  qR:'M79 196 C74 216 74 246 79 276 C83 279 86 277 87 272 C90 246 89 220 85 202Z',
+  qT:'M90 246 C89 258 87 268 86 279 C89 286 94 284 94 276 C95 265 93 254 90 246Z',
+  add:'M88 203 C92 216 92 232 92 244 C95.5 236 98 224 98.5 212Z',
+  gas:'M89 300 C93 312 92 328 87 342 C85 330 86 312 89 300Z',
+  sol:'M86 344 C88 342 90 338 91 334 C90 346 88 358 86 366 C84 360 84 350 86 344Z',
+};
+const SUB_BACK = {
+  trapUp:'M99 42 V78 C92 72 80 68 66 66 C78 62 88 57 92 48Z',
+  trapMid:'M99 80 V128 C94 112 86 92 78 76 C86 76 93 78 99 80Z',
+  sideDelt:SUB_FRONT.sideDelt,
+  rearDelt:'M66 68 C58 68 53 72 52 80 C51 88 52 93 54 97 C61 92 68 86 75 80 C73 75 70 71 66 68Z',
+  rhomb:'M79 83 C76 87 73 91 72 95 C78 101 86 107 92.5 113 C89 102 85 92 79 83Z',
+  teres:'M62 92 C60 97 60 101 61 104 C66 107 70 106 74 103 C71 98 68 94 62 92Z',
+  lats:'M61 107 C62 126 68 146 78 160 C84 162 92 158 98.5 150 V133 C92 119 84 109 75 105 C70 109 65 110 61 107Z',
+  lowerBack:'M98.5 154 C92 162 86 164 80 163 C78 170 78 174 81 177 C88 181 93 185 95 190 L98.5 191Z',
+  triL:'M58 101 C56 100 54 102 52 104 C51 116 50 126 51 133 C55 127 58 114 59 104Z',
+  triO:'M49.5 104 C44 108 42 118 42 128 C44 128 47 126 48 122 C50 116 50 110 49.5 104Z',
+  triM:'M42 130 C41 134 42 139 44 141 C48 140 50 137 49.5 133 C49 130 49 127 48 125 C47 128 45 130 42 130Z',
+  faE:'M50 140 C50 150 46 166 40 185 L36 185 C37 168 39 154 43 143Z',
+  faF:'M41 142 C35 148 31 157 30.5 167 C30 174 29.5 180 29.5 185 L34 185 C35 168 37 153 41 142Z',
+  gMed:'M79 174 C72 178 68 186 66 196 C74 189 84 187 94 191 C92 186 87 179 79 174Z',
+  gMax:'M98.5 194 C88 189 74 192 66 199 C63 214 70 226 82 228 C90 229 96 224 98.5 216Z',
+  ham:['M69 230 C66 250 70 270 76 286 L81 284 C81 266 80 248 80 231Z','M83 231 C83 248 84 266 84 284 L90 285 C94 266 96 246 96.5 226 C93 230 88 232 83 231Z'],
+  gas:['M74 296 C68 306 67 322 71 334 C75 338 78 337 80 334 C81 320 80 306 78 296Z','M83 296 C82 308 82 322 83 335 C87 338 90 334 91 328 C93 314 91 302 88 295Z'],
+  sol:'M71 338 C73 352 77 362 80 368 L86 368 C89 358 90 346 89 338 C84 342 77 342 71 338Z',
+};
+
+/* ---------- exercise -> small muscles ---------- */
+// k: 1 = the exercise trains the big muscle directly, .5 = it only helps
+function subSplit(n, m, k) {
+  const has = re => re.test(n), half = k / 2;
+  switch (m) {
+    case 'chest': return k < 1 ? { chestMid: k } : has(/Decline Push|Incline(?! Push)|Low Cable|ngực trên/i) ? { chestUp: 1, chestMid: .5 } : has(/Decline|Dip|Crossover|Incline Push|ngực dưới/i) ? { chestLow: 1, chestMid: .5 }
+      : has(/Fly|Pec Deck/i) ? { chestMid: 1 } : { chestMid: 1, chestLow: .5 };
+    case 'triceps': return k < 1 ? { triO: k, triM: k } : has(/Overhead|Skull|Lying/i) ? { triL: 1, triO: .5, triM: .5 } : { triO: 1, triM: 1, triL: .5 };
+    case 'biceps': return k < 1 ? { bicL: k, bicS: k, brach: k } : has(/Hammer|Zottman|Reverse/i) ? { brach: 1, bicL: .5 } : has(/Incline|Drag/i) ? { bicL: 1, bicS: .5 }
+      : has(/Preacher|Spider|Concentration|Overhead/i) ? { bicS: 1, bicL: .5 } : { bicL: 1, bicS: 1, brach: .5 };
+    case 'forearms': return has(/Reverse|Hammer|Zottman/i) ? { faE: k } : { faF: k };
+    case 'traps': return has(/Row|Face|Rear|Pec|Scap|Pull-up/i) && !has(/Upright/i) ? { trapMid: k } : { trapUp: k };
+    case 'midBack': return { rhomb: k, trapMid: k };
+    case 'lats': return { lats: k, teres: has(/Pulldown|Pull-up|Chin/i) ? k : half };
+    case 'abs': return has(/Raise|Reverse|Flutter|Tuck|Climber/i) ? { absL: k, absU: half } : has(/Crunch|Sit-up/i) ? { absU: k, absL: half } : { absU: k, absL: k };
+    case 'obliques': return { obl: k };
+    case 'glutes': return has(/Abduction|Monster/i) ? { gMed: k } : has(/Lunge|Split|Step|Single|Kickback/i) ? { gMax: k, gMed: half } : { gMax: k };
+    case 'quads': return has(/Extension/i) ? { qR: k, qO: k, qT: k } : { qO: k, qT: k, qR: half };
+    case 'adductors': return { add: k };
+    case 'hamstrings': return { ham: k };
+    case 'calves': return has(/Seated/i) ? { sol: k, gas: half } : { gas: k, sol: half };
+    default: return SUBS[m] ? { [m]: k } : {}; // the three delts and the lower back are not split further
+  }
+}
+function exSubs(name) {
+  const x = getEx(name), out = {};
+  for (const [ms, k] of [[x?.p || [], 1], [x?.s || [], .5]]) for (const m of ms) for (const [q, v] of Object.entries(subSplit(name, m, k))) out[q] = Math.max(out[q] || 0, v);
+  return out;
+}
+const subZero = () => Object.fromEntries(SUB_KEYS.map(k => [k, 0]));
+function weekSubs(ws) {
+  const out = Object.fromEntries(SUB_KEYS.map(k => [k, { n: 0, from: {} }]));
+  for (const w of S.workouts) if (w.startedAt >= ws && w.startedAt < ws + 7 * 864e5) for (const e of w.exercises) {
+    const n = isCardio(e.name) ? 0 : workSets(e.sets).length; if (!n) continue;
+    for (const [k, v] of Object.entries(exSubs(e.name))) { out[k].n += n * v; out[k].from[e.name] = (out[k].from[e.name] || 0) + n * v; }
+  }
+  return out;
+}
+// sets still to come this week: the workout on screen plus the sessions left in the schedule
+function subsAhead() {
+  const out = subZero(), add = (name, n) => { for (const [k, v] of Object.entries(exSubs(name))) out[k] += n * v; };
+  S.active?.exercises.forEach(e => add(e.name, e.sets.filter(s => s.type !== 'w').length));
+  Object.values(schedState()?.plan || {}).filter(r => r.id !== S.active?.routineId).forEach(r => r.exercises.forEach(e => add(e.name, +e.sets || 0)));
+  return out;
+}
+const subRecovery = () => recoveryOf(SUB_KEYS, exSubs, k => RECOVERY_H[SUBS[k][2]]);
+// exercises that train this muscle directly, best one first, without those that load a sore spot
+const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)[k] === 1)])].filter(n => painHit(n)?.level !== 'p');
+
+/* ---------- screen ---------- */
+let recMode = 'set', recSide = 'front', recSel = null, recAll = false;
+const subNum = n => fmtNum(Math.round(n * 10) / 10);
+const subSetCol = (n, min) => n >= min ? '#3d82ff' : n > 0 ? '#8a6a2c' : '#f2b544';
+const subRecCol = p => p >= 85 ? '#3d82ff' : p >= 50 ? '#294f94' : '#ff5c5c';
+const subMir = d => `<path d="${d}"/><path d="${d}" transform="matrix(-1 0 0 1 200 0)"/>`;
+function subBody(col, sel) {
+  return `<svg viewBox="10 0 180 396" class="rc-svg"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#08090b" stroke-width=".9" stroke-linejoin="round">${Object.entries(recSide === 'front' ? SUB_FRONT : SUB_BACK)
+    .map(([k, d]) => `<g class="rc-m${k === sel ? ' on' : ''}" fill="${col(k)}" data-act="subPick" data-k="${k}" role="button" aria-label="${SUBS[k][1]}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
+}
+function recHeader() {
+  if (recMode === 'rec') return dialHead('Phục hồi');
+  const ws = setsWeek ?? weekStart(), now = ws === weekStart(), first = S.workouts.length ? weekStart(Math.min(...S.workouts.map(w => w.startedAt))) : ws;
+  return dialHead('Phục hồi', `<div class="dh-nav"><button data-act="setsNav" data-v="-1" ${ws > first ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button><span>${now ? 'Tuần này' : 'Tuần ' + new Date(ws).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span><button data-act="setsNav" data-v="1" ${now ? 'disabled' : ''} aria-label="Tuần sau">${ic('chev')}</button></div>`);
+}
+const recSeg = (act, v, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+const recLegend = items => `<div class="rc-lg">${items.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`;
+function recNeedRow(k, gap) {
+  const n = subExs(k)[0];
+  return `<div class="rc-r"><button class="grow" data-act="subPick" data-k="${k}" data-up="1">${SUBS[k][1]}<small>${n ? esc(exTitle(n)) : 'Nghỉ vì đang đau'}</small></button><span>thiếu ${subNum(gap)} hiệp</span>
+    ${n ? `<button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button>` : ''}</div>`;
+}
+function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
+  return `<h2 class="rc-t">Tất cả theo nhóm</h2>${SUB_GROUPS.map(([g, ks]) => `<div class="rc-g"><b>${g}</b><div>${ks.map(k => { const [p, c, t] = cell(k);
+    return `<button data-act="subPick" data-k="${k}" data-up="1"><i><u style="width:${p}%;background:${c}"></u></i><span>${SUBS[k][0]}</span><em>${t}</em></button>`; }).join('')}</div></div>`).join('')}
+    <p class="rc-note">Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác của bài. Bài tập trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.</p>`;
+}
+function recFrame(title, sub, tipKey, fig, legend, sel, info, num) {
+  return `<section class="rc"><h1>${title}</h1><p>${sub} ${tip(tipKey)}</p>
+    <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}${recSeg('recSide', recSide, [['front', 'Trước'], ['back', 'Sau']])}</div>
+    <div class="rc-fig">${fig}</div>${recLegend(legend)}
+    <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b><small>${info}</small></span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
+}
+const viewRecovery = () => (recMode === 'set' ? viewRecSets() : viewRecReady()) + painCard();
+function viewRecSets() {
+  const ws = setsWeek ?? weekStart(), isNow = ws === weekStart(), cur = weekSubs(ws), min = k => SUBS[k][3], ahead = isNow ? subsAhead() : subZero();
+  const share = k => (cur[k].n + ahead[k]) / min(k), gap = k => min(k) - cur[k].n - ahead[k];
+  const short = SUB_KEYS.filter(k => cur[k].n < min(k)), need = short.filter(k => gap(k) > 0).sort((a, b) => share(a) - share(b)); // need: still short once the whole week is done
+  const sel = recSel || recFirst(need, short), from = Object.keys(cur[sel].from), big = weekSets(ws), over = Object.keys(SET_TARGET).filter(m => big[m].n > SET_TARGET[m][1]);
+  const plan = short.length && Object.values(ahead).some(Boolean) ? (need.length ? `, hết lịch còn thiếu ${need.length}` : ', hết lịch là đủ') : '';
+  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? `${isNow ? 'Tuần này' : 'Tuần đó'} chưa tập` : short.length ? `${isNow ? 'Tuần này' : 'Tuần đó'} thiếu <em>${short.length} cơ</em>` : 'Đủ cả 32 cơ', `Đủ ${32 - short.length} trên 32 cơ nhỏ${plan}`, 'sets',
+      subBody(k => subSetCol(cur[k].n, min(k)), sel), [['#f2b544', 'Chưa tập'], ['#8a6a2c', 'Còn thiếu'], ['#3d82ff', 'Đủ']], sel,
+      from.length ? 'Từ ' + esc(from.slice(0, 3).map(exTitle).join(', ')) : 'Chưa có bài nào trong tuần', `${subNum(cur[sel].n)}<small> / ${min(sel)} hiệp</small>`)}
+    ${isNow && need.length ? `<h2 class="rc-t">Nên bổ sung</h2>${(recAll ? need : need.slice(0, 6)).map(k => recNeedRow(k, gap(k))).join('')}
+      ${need.length > 6 ? `<button class="btn ghost big mt" data-act="recMore">${recAll ? 'Thu gọn' : `Xem cả ${need.length} cơ`}</button>` : ''}` : ''}
+    ${over.length ? `<div class="kv"><div><span>Tập quá nhiều</span><b>${over.slice(0, 3).map(m => `${MUSCLES[m]} ${subNum(big[m].n)}/${SET_TARGET[m][1]}`).join(', ')}</b></div></div>` : ''}
+    ${recGroups(k => [Math.min(100, cur[k].n / min(k) * 100), cur[k].n >= min(k) ? '#3d82ff' : '#f2b544', `${subNum(cur[k].n)}/${min(k)}`])}`;
+}
+// what to show before a muscle is tapped: the first listed one that is visible on this side of the body
+const recFirst = (...lists) => { const side = recSide === 'front' ? SUB_FRONT : SUB_BACK; return lists.flat().find(k => k in side) || Object.keys(side)[1]; };
+const REC_SPLIT = [['ngực, vai', ['chest', 'frontDelt', 'triceps']], ['lưng', ['lats', 'midBack', 'biceps']], ['chân', ['quads', 'hamstrings', 'glutes']], ['bụng', ['abs', 'obliques']]];
+function viewRecReady() {
+  const rec = subRecovery(), big = recovery(), sl = lastNight(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
+  const sel = recSel || recFirst(tired), r = rec[sel], go = REC_SPLIT.filter(([, ms]) => ms.every(m => big[m].pct >= 85)).map(([n]) => n);
+  return `${recFrame(tired.length ? `<em>${tired.length} cơ</em> cần nghỉ thêm` : 'Sẵn sàng tập', `${SUB_KEYS.filter(k => rec[k].pct >= 85).length} trên 32 cơ nhỏ đã hồi phục`, 'rec',
+      subBody(k => subRecCol(rec[k].pct), sel), [['#ff5c5c', 'Cần nghỉ'], ['#294f94', 'Đang hồi'], ['#3d82ff', 'Sẵn sàng']], sel,
+      r.lastH == null ? 'Chưa tập lần nào' : `${r.hoursLeft ? `Còn khoảng ${r.hoursLeft} giờ` : 'Sẵn sàng tập'}, ${r.lastH < 1 ? 'vừa tập' : 'tập ' + agoText(r.lastH)}`, `${r.pct}<small>%</small>`)}
+    <div class="kv"><div><span>Nên tập</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
+      ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}<button data-act="open3D"><span>Xem bản đồ 3D</span>${ic('chev')}</button></div>
+    <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
+    ${recGroups(k => [rec[k].pct, subRecCol(rec[k].pct), rec[k].pct + '%'])}`;
+}
+function pickSub(k, up) {
+  recSel = k; if (!(k in (recSide === 'front' ? SUB_FRONT : SUB_BACK))) recSide = recSide === 'front' ? 'back' : 'front';
+  render(); if (up) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+// a finger that lands between the thin arm muscles still picks the closest one
+document.addEventListener('click', e => {
+  if (!e.target.closest?.('.rc-svg') || e.target.closest('.rc-m')) return;
+  for (const d of [6, 12, 18, 24]) for (let a = 0; a < 8; a++) {
+    const g = document.elementFromPoint(e.clientX + Math.cos(a * Math.PI / 4) * d, e.clientY + Math.sin(a * Math.PI / 4) * d)?.closest('.rc-m');
+    if (g) return pickSub(g.dataset.k);
+  }
+});
+function openSub(k) {
+  const [, full, big, min] = SUBS[k], ws = setsWeek ?? weekStart(), x = weekSubs(ws)[k], prev = weekSubs(ws - 7 * 864e5)[k].n, r = subRecovery()[k], list = Object.entries(x.from).sort((a, b) => b[1] - a[1]);
+  openSheet(`<div class="sheet-h"><h3>${full}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="kv"><div><span>${ws === weekStart() ? 'Tuần này' : 'Tuần đang xem'}</span><b>${subNum(x.n)} / ${min} hiệp</b></div><div><span>Tuần trước đó</span><b>${subNum(prev)} hiệp</b></div>
+      <div><span>Hồi phục</span><b>${r.pct}%${r.hoursLeft ? `, còn ${r.hoursLeft} giờ` : ''}</b></div></div>
+    ${list.length ? `<h4>Đã tính từ</h4>${list.map(([n, v]) => `<div class="food" style="align-items:center"><span class="grow">${exTag(n)}</span><b>${subNum(v)} hiệp</b></div>`).join('')}` : ''}
+    <h4>Bài tập trúng cơ này</h4>${subExs(k).slice(0, 6).map(n => `<div class="rc-r"><button class="grow" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}<small>${esc(n)}</small></button><button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button></div>`).join('') || '<div class="empty">Các bài cho cơ này đều dồn lực vào chỗ đang đau.</div>'}
+    <button class="btn big mt" data-act="muscle" data-m="${big}">Lịch sử và mức tạ: ${MUSCLES[big].toLowerCase()}</button>`);
+}
+
+/* ---------- adding an exercise for a muscle that lacks sets ---------- */
+const subAddN = k => Math.max(2, Math.min(4, Math.ceil(SUBS[k][3] - weekSubs(weekStart())[k].n - subsAhead()[k])));
+function subAdd(k, name) {
+  const n = subAddN(k);
+  if (S.active) {
+    const ex = S.active.exercises.find(e => e.name === name), p = ex?.sets[ex.sets.length - 1];
+    if (ex) ex.sets.push(...newSets(n).map(s => ({ ...s, w: p?.w ?? '', r: p?.r ?? '' }))); else S.active.exercises.push({ name, sets: newSets(n) });
+    save(); closeSheet(); render(); toast(`Đã thêm ${n} hiệp ${exTitle(name)} vào buổi đang tập`, 3000); return;
+  }
+  const left = Object.values(schedState()?.plan || {}).map(r => r.id), rs = [...S.routines].sort((a, b) => left.includes(b.id) - left.includes(a.id) || (a.day || 9) - (b.day || 9));
+  const info = r => [r.day && !/^(Thứ|Chủ)/.test(r.name) ? (r.day === 7 ? 'Chủ nhật' : 'Thứ ' + (r.day + 1)) : '', (ex => ex ? `đang có ${ex.sets} hiệp` : `${r.exercises.length} bài`)(r.exercises.find(e => e.name === name)), r.day && !left.includes(r.id) ? 'tính từ tuần sau' : ''].filter(Boolean).join(', ');
+  openSheet(`<div class="sheet-h"><h3>Thêm vào buổi nào?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <p class="muted">${n} hiệp ${esc(exTitle(name))}. ${rs.length ? 'Bài được lưu vào buổi bạn chọn, các tuần sau cũng có.' : ''}</p>
+    ${rs.map(r => `<div class="rc-r"><button class="grow" data-act="subAddTo" data-id="${r.id}" data-name="${esc(name)}" data-n="${n}">${esc(r.name)}<small>${info(r)}</small></button>${ic('plus')}</div>`).join('')}
+    <button class="btn big mt" data-act="subStart" data-name="${esc(name)}" data-n="${n}">Tập riêng bài này ngay</button>`);
+}
+function subAddTo(id, name, n) {
+  const r = S.routines.find(x => x.id === id); if (!r) return;
+  const ex = r.exercises.find(e => e.name === name);
+  if (ex) ex.sets = Math.min(8, (+ex.sets || 0) + n); else r.exercises.push({ name, sets: n, reps: '10–15' });
+  save(); closeSheet(); render(); toast(`Đã thêm ${exTitle(name)} vào ${r.name}`, 3000);
+}

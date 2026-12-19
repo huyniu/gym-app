@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.1.0';
+const APP_VERSION = '2027.1.1';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -216,39 +216,33 @@ const agoText = h => h == null ? 'Chưa tập' : h < 1 ? 'Vừa tập' : h < 24 
 /* ---------- recovery model ----------
    Each set loads its primary muscles by 1 and secondary by 0.5.
    ~6 hard sets fully fatigue a muscle; fatigue decays linearly over RECOVERY_H. */
-function recovery(now = Date.now()) {
-  const fat = Object.fromEntries(Object.keys(MUSCLES).map(m => [m, 0]));
-  const last = {};
+// keys: muscles to report; parts(exercise) -> { muscle: share of a set }; hours(muscle) -> time to recover fully
+function recoveryOf(keys, parts, hours, now = Date.now()) {
+  const fat = Object.fromEntries(keys.map(m => [m, 0])), last = {};
   for (const w of S.workouts) {
-    const h = (now - (w.endedAt || w.startedAt)) / 36e5;
-    const load = {};
+    const h = (now - (w.endedAt || w.startedAt)) / 36e5, load = {};
     for (const e of w.exercises) {
-      const x = getEx(e.name); if (!x) continue;
       const n = workSets(e.sets).length; if (!n) continue;
-      x.p.forEach(m => load[m] = (load[m] || 0) + n);
-      (x.s || []).forEach(m => load[m] = (load[m] || 0) + n * .5);
+      for (const [m, v] of Object.entries(parts(e.name))) load[m] = (load[m] || 0) + n * v;
     }
     for (const m in load) {
-      // heavier session -> longer recovery: fatigue c recovers at 1/RECOVERY_H per hour
-      const left = Math.min(1, load[m] / 6) - h / RECOVERY_H[m];
+      // heavier session -> longer recovery: fatigue recovers at 1/hours per hour
+      const left = Math.min(1, load[m] / 6) - h / hours(m);
       if (left > 0) fat[m] += left;
       if (last[m] == null || h < last[m]) last[m] = h;
     }
   }
-  const out = {};
-  for (const m in fat) {
-    const f = Math.min(1, fat[m]);
-    out[m] = { pct: Math.round((1 - f) * 100), hoursLeft: f > 0 ? Math.ceil(f * RECOVERY_H[m]) : 0, lastH: last[m] };
-  }
-  return out;
+  return Object.fromEntries(keys.map(m => { const f = Math.min(1, fat[m]); return [m, { pct: Math.round((1 - f) * 100), hoursLeft: f > 0 ? Math.ceil(f * hours(m)) : 0, lastH: last[m] }]; }));
 }
+const bigParts = name => { const x = getEx(name), o = {}; (x?.s || []).forEach(m => o[m] = .5); (x?.p || []).forEach(m => o[m] = 1); return o; };
+const recovery = now => recoveryOf(Object.keys(MUSCLES), bigParts, m => RECOVERY_H[m], now);
 const recColor = p => p >= 85 ? '#22c55e' : p >= 50 ? '#eab308' : '#ef4444';
 
 let toastT;
 function toast(msg, ms = 2400) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
 const TIPS = {
-  sets: ['Số set mỗi tuần', 'Mỗi set tính cho <b>cơ chính</b> 1 set, cho <b>cơ phụ</b> ½ set (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cột bên phải: tuần này là số set cả tuần trước; tuần cũ là tăng/giảm so với tuần trước nữa.'],
+  sets: ['Số set mỗi tuần', 'Mỗi set tính cho <b>cơ chính</b> 1 set, cho <b>cơ phụ</b> ½ set (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.'],
   rec: ['Bản đồ cơ', '% hồi phục là ước tính từ số set đã tập: cơ lớn hồi khoảng 72 giờ, cơ nhỏ khoảng 48 giờ. Không phải số đo thật, hãy nghe thêm cảm giác cơ thể.'],
   comp: ['Khối nạc và % mỡ', '% mỡ tính bằng thước dây theo công thức Hải quân Mỹ (chiều cao, vòng cổ, vòng bụng; nữ thêm vòng hông). AI cũng ước lượng % mỡ từ ảnh body hằng tuần để đối chiếu.<br><br>Khối nạc = cân nặng × (1 − % mỡ). Giảm cân mà khối nạc giữ nguyên là đang mất mỡ, không mất cơ.'],
   big3: ['Big 3', 'Mức sức mạnh = 1RM ước tính (từ các set đã tập) chia cho cân nặng, so với bảng chuẩn phổ biến: Mới tập → Cơ bản → Trung bình → Khá → Giỏi.'],

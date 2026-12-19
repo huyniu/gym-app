@@ -196,64 +196,10 @@ function viewSettings() {
     </div>`;
 }
 
-const MUS_EN = { chest: 'Pectorals', frontDelt: 'Front delts', sideDelt: 'Side delts', rearDelt: 'Rear delts', traps: 'Traps', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', abs: 'Abs', obliques: 'Obliques',
-  lats: 'Lats', midBack: 'Mid back', lowerBack: 'Lower back', glutes: 'Glutes', quads: 'Quadriceps', adductors: 'Adductors', hamstrings: 'Hamstrings', calves: 'Calves' };
 function recOverall(r = recovery()) {
   const xs = Object.values(r).filter(x => x.lastH != null), use = xs.length ? xs : Object.values(r);
   const pct = Math.round(use.reduce((a, x) => a + x.pct, 0) / use.length);
   return { pct, label: pct >= 85 ? 'Sẵn sàng cao' : pct >= 60 ? 'Sẵn sàng vừa' : 'Cần nghỉ', color: recColor(pct) };
-}
-function viewRecovery() {
-  const r = recovery();
-  const trained = Object.keys(MUSCLES).filter(m => r[m].lastH != null).sort((a, b) => r[a].pct - r[b].pct || r[a].lastH - r[b].lastH);
-  const fresh = Object.keys(MUSCLES).filter(m => r[m].lastH == null);
-  const split = [['ngực, vai', ['chest', 'frontDelt', 'triceps']], ['lưng', ['lats', 'midBack', 'biceps']],
-    ['chân', ['quads', 'hamstrings', 'glutes']], ['bụng', ['abs', 'obliques']]]
-    .filter(([, g]) => g.every(m => r[m].pct >= 85)).map(([n]) => n);
-  const tired = trained.filter(m => r[m].pct < 50).map(m => MUSCLES[m].toLowerCase());
-  const label = m => { const x = r[m], c = x.lastH == null ? 'var(--muted)' : recColor(x.pct);
-    return `<button class="mlabel" data-act="muscle" data-m="${m}"><span class="mname">${MUSCLES[m]}</span><b style="color:${c}">${x.lastH == null ? '—' : x.pct + '%'}</b><span class="mago">${agoText(x.lastH)}</span></button>`; };
-  const [L, R] = BODY_LABELS[recSide];
-  const card = m => {
-    const x = r[m], has = x.lastH != null, c = has ? recColor(x.pct) : '#5f6470';
-    const [tag, sub, icn] = !has ? ['Chưa tập', 'Chưa có dữ liệu', 'minus']
-      : x.pct >= 100 ? ['Sẵn sàng', `Hồi phục hoàn toàn · ${agoText(x.lastH)}`, 'check']
-      : x.pct >= 85 ? ['Sẵn sàng', `Gần hồi phục · còn ${x.hoursLeft} giờ`, 'check']
-      : x.pct >= 50 ? [x.pct >= 75 ? 'Sắp xong' : 'Đang hồi', `Đang hồi phục · còn ${x.hoursLeft} giờ`, 'clock']
-      : ['Tải cao', `Cần nghỉ ngơi · còn ${x.hoursLeft} giờ`, 'info'];
-    return `<button class="mcard" data-act="muscle" data-m="${m}"><div class="mc-top">
-      <span class="mc-ic" style="color:${c};background:${c}26">${ic(icn)}</span>
-      <div class="grow"><div class="mc-name">${MUSCLES[m]} <span>(${MUS_EN[m]})</span></div><div class="mc-sub">${sub}</div></div>
-      <div class="mc-right"><b class="mc-pct" style="color:${c}">${has ? x.pct + '%' : '—'}</b><span class="mc-tag" style="color:${c};background:${c}26">${tag}</span></div></div>
-      <div class="mc-bar"><i style="width:${has ? x.pct : 0}%;background:${c}"></i></div></button>`;
-  };
-  const sel = recSel || trained[0] || 'chest', sl = lastNight();
-  return `${dial({ seg: REC_ORDER.map(m => r[m].pct / 100), sel: REC_ORDER.indexOf(sel) }, recIn(sel, r), { cls: 'turn', act: `data-act="muscle" data-m="${sel}"` })}
-    <div class="kv"><div><span>Nên tập</span><b>${split.length ? capFirst(split.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
-      <div><span>Cần nghỉ thêm</span><b>${tired.length ? capFirst(tired.slice(0, 3).join(', ')) : 'Không có'}</b></div>${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}</div>
-    <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
-    <div class="card">
-      <div class="map-h"><span>Bản đồ cơ ${tip('rec')}</span><button class="btn m3-btn" data-act="open3D">${ic('cube')} 3D</button>
-        <div class="seg mini">${[['front', 'Trước'], ['back', 'Sau']].map(([k, l]) => `<button class="${recSide === k ? 'on' : ''}" data-act="recSide" data-v="${k}">${l}</button>`).join('')}</div></div>
-      <div class="bodymap">
-        <div class="mcol">${L.map(label).join('')}</div>
-        <div class="mfig">${bodySvg(m => r[m].lastH == null ? '#2f6b45' : recColor(r[m].pct), { side: recSide, tap: true })}</div>
-        <div class="mcol right">${R.map(label).join('')}</div>
-      </div>
-      <div class="legend"><span><i style="background:#22c55e"></i>Sẵn sàng (≥85%)</span><span><i style="background:#eab308"></i>Đang hồi (50–85%)</span><span><i style="background:#ef4444"></i>Cần nghỉ (&lt;50%)</span></div>
-    </div>
-    ${painCard()}
-    ${weekSetsCard()}
-    <div class="section-h"><h2>Chi tiết các nhóm cơ</h2>${trained.length ? `<span class="count">${trained.length} vùng đã tập</span>` : ''}</div>
-    ${[...trained, ...fresh].map(card).join('')}
-`;
-}
-let recSide = 'front', recSel = null; // recSel: muscle picked on the ring
-const REC_ORDER = Object.keys(MUSCLES);
-const recIn = (m, r) => `<b class="dial-n">${r[m].pct}<small>%</small></b><span>${MUSCLES[m]}</span>`;
-function recPick(k) { // light update while the finger moves; a full render would cut the gesture
-  recSel = REC_ORDER[k]; const c = dialCanvas(), b = c.parentNode.querySelector('.dial-in');
-  c.dataset.sel = k; b.dataset.m = recSel; b.innerHTML = recIn(recSel, recovery()); dialKick();
 }
 function openMuscle(m) {
   const r = recovery()[m];
@@ -362,12 +308,12 @@ function render() {
   document.body.classList.toggle('on-home', tab === 'workout' && !S.active);
   if (tab !== 'vault' && vault.key) vaultLock();
   $('#hdr').innerHTML = tab === 'workout' && S.active ? abar2()
-    : tab === 'workout' ? homeHeader() : tab === 'recovery' ? dialHead('Phục hồi', '<span>Xoay để xem từng cơ</span>')
+    : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
     : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
     : `<h1>${SUB.includes(tab) ? `<button class="back" data-act="tab" data-tab="more" aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
-  document.body.classList.toggle('dialed', !!main.querySelector('.dial')); dialKick();
+  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.dial')); dialKick();
 }
 

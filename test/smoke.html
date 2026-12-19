@@ -665,6 +665,20 @@ const T = {
     eq(ev(`[!S.food['2026-12-02'], S.food['2026-12-03'].length]`), [true, 1], 'đổi ngày không nhân đôi');
     ev(`S.active = null; cloud = {}`);
   },
+  '32 cơ nhỏ: chia bài, đếm hiệp, thêm bài còn thiếu': () => {
+    fresh(`S.workouts = [${workout('a', 0, [{ name: 'Incline Dumbbell Press', sets: [{ w: 20, r: 10, type: 'w' }, { w: 30, r: 8 }, { w: 30, r: 8 }] }])}]; S.routines = [{ id: 'r1', name: 'Kéo', exercises: [{ name: 'Lat Pulldown', sets: 3 }] }]; tab = 'recovery'; render();`);
+    ok(ev(`SUB_KEYS.length === 32 && SUB_KEYS.every(k => (k in SUB_FRONT || k in SUB_BACK) && MUSCLES[SUBS[k][2]] && EX_MAP[SUBS[k][4]] && exSubs(SUBS[k][4])[k] === 1)`), 'cơ nào cũng có hình và bài trúng');
+    eq(ev(`SUB_GROUPS.flatMap(g => g[1]).sort().join() === [...SUB_KEYS].sort().join()`), true, 'nhóm đủ 32 cơ');
+    ok(ev(`EX_DB.every(e => !e[2].length || Object.values(exSubs(e[0])).includes(1))`), 'bài nào cũng trúng ít nhất 1 cơ nhỏ');
+    eq(ev(`(w => [w.chestUp.n, w.chestMid.n, w.chestLow.n, w.triO.n])(weekSubs(weekStart()))`), [2, 1, 0, 1], 'đếm hiệp, bỏ hiệp khởi động');
+    ok(ev(`subRecovery().chestUp.pct < subRecovery().chestLow.pct`), 'hồi phục riêng từng cơ');
+    ev(`A.subPick({ k: 'triL' })`); eq(ev(`recSide`), 'back', 'tự lật sang mặt sau');
+    for (const m of ['rec', 'set']) { ev(`A.recMode({ v: '${m}' })`); eq(ev(`document.querySelectorAll('.rc-g button').length`), 32, 'đủ 32 ô: ' + m); }
+    ev(`A.subAdd({ k: 'obl', name: 'Cable Woodchopper' })`); ok(ev(`!!document.querySelector('[data-act="subAddTo"]')`), 'hỏi thêm vào buổi nào');
+    ev(`A.subAddTo({ id: 'r1', name: 'Cable Woodchopper', n: '4' })`); eq(ev(`S.routines[0].exercises[1].sets`), 4, 'lưu vào lịch');
+    ev(`S.active = { name: 'T', startedAt: Date.now(), exercises: [] }; A.subAdd({ k: 'obl', name: 'Cable Woodchopper' })`); eq(ev(`S.active.exercises.map(e => e.name + e.sets.length)`), ['Cable Woodchopper4'], 'thêm vào buổi đang tập');
+    eq(ev(`subsAhead().obl`), 4, 'tính cả buổi đang tập'); ev(`S.active = null; recSel = null; recSide = 'front'`);
+  },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);
     await sleep(300);

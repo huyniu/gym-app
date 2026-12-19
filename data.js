@@ -1195,12 +1195,6 @@ const BODY_BACK = [
   ['hamstrings', MIR('M70 240 C68 262 70 282 76 298 L90 298 C94 280 94 258 92 238 Z')],
   ['calves', MIR('M72 306 C66 322 68 342 76 358 C83 356 87 340 87 322 C87 312 83 306 72 306 Z')],
 ];
-// Label placement around the figure (left column / right column) for each side.
-const BODY_LABELS = {
-  front: [['sideDelt', 'frontDelt', 'chest', 'biceps', 'abs'], ['forearms', 'obliques', 'quads', 'adductors', 'calves']],
-  back: [['traps', 'rearDelt', 'sideDelt', 'triceps', 'hamstrings'], ['lats', 'midBack', 'lowerBack', 'forearms', 'glutes', 'calves']],
-};
-
 /* ===== Foods (per 100 g, cooked/ready-to-eat, approximate) ===== */
 // [kcal, protein, carbs, fat, unit?]
 const FOODS = {

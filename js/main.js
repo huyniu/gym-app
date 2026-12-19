@@ -4,7 +4,7 @@
 $('#restRing').innerHTML = ic('clock');
 setInterval(tick, 250);
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && vault.key) { vaultLock(); if (tab === 'vault') render(); } if (document.visibilityState === 'visible') { requestWake(); tick(); if ($('#sheet').hidden) eveningCheck(false); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && vault.key) vaultAutoLock(); if (document.visibilityState === 'visible') { requestWake(); tick(); if ($('#sheet').hidden) eveningCheck(false); } });
 
 const A = {
   tab: d => {
@@ -423,16 +423,19 @@ const A = {
     const a = $('#vPw').value, b = $('#vPw2').value;
     if (a.length < 4) { toast('Mật khẩu ít nhất 4 ký tự'); return; }
     if (a !== b) { toast('Hai lần nhập không khớp'); return; }
-    vault.busy = true; render(); try { await vaultSetPassword(a); vault.needsSetup = false; toast('Đã tạo kho ảnh. Nhớ kỹ mật khẩu!', 3500); } finally { vault.busy = false; render(); }
+    vault.busy = true; render(); try { await vaultSetPassword(a); vault.needsSetup = false; toast('Đã tạo kho ảnh. Nhớ kỹ mật khẩu!', 3500); } catch (e) { toast(e.message, 4000); } finally { vault.busy = false; render(); }
   },
   vaultOpen: async () => {
     if (Date.now() < vault.lockUntil) { toast(`Sai nhiều lần, đợi ${Math.ceil((vault.lockUntil - Date.now()) / 1000)} giây`); return; }
     const pw = $('#vPw').value; if (!pw) return;
     vault.busy = true; render(); let ok = false;
-    try { ok = await vaultUnlock(pw); } finally { vault.busy = false; }
+    try { ok = await vaultUnlock(pw); } catch (e) { vaultLock(); vault.busy = false; render(); toast('Chưa đọc được kho ảnh, thử lại nhé', 3500); return; } finally { vault.busy = false; }
     if (ok) vault.fails = 0; else { vault.fails++; if (vault.fails >= 5) { vault.lockUntil = Date.now() + 30000; vault.fails = 0; } toast('Sai mật khẩu'); }
     render();
+    if (ok && vault.pendingFile) vaultPreview();
+    else if (ok && vaultFileText) { const t = vaultFileText; vaultFileText = null; try { await vaultImportFile(t); } catch (e) { toast(e.message, 4000); } }
   },
+  vaultRetry: () => openVault(),
   vaultLock: () => { vaultLock(); render(); },
   vaultPose: d => { vault.pose = d.v; render(); },
   vaultShot: () => $('#vaultFile').click(),
@@ -455,13 +458,14 @@ const A = {
   vaultGhost: () => { vault.ghost = !vault.ghost; const f = vault.pendingFile; vault.pendingFile = null; closeSheet(); vault.pendingFile = f; vaultPreview(); },
   vaultSlide: d => openSlider(d.a, d.b, d.p),
   vaultPwOpen: () => openVaultPw(),
-  vaultPwSave: async () => {
+  vaultPwSave: async (d, b) => {
     const o = $('#vpOld').value, n1 = $('#vpNew').value, n2 = $('#vpNew2').value;
     if (n1.length < 4) { toast('Mật khẩu mới ít nhất 4 ký tự'); return; }
     if (n1 !== n2) { toast('Mật khẩu nhập lại không khớp'); return; }
-    try { await vaultChangePassword(o, n1); closeSheet(); render(); toast('Đã đổi mật khẩu kho ảnh'); } catch (e) { toast(e.message); }
+    b.disabled = true; b.textContent = 'Đang đổi…';
+    try { await vaultChangePassword(o, n1); closeSheet(); render(); toast('Đã đổi mật khẩu kho ảnh'); } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = 'Đổi mật khẩu'; }
   },
-  vaultExport: () => vaultExport(),
+  vaultExport: () => vaultExport().catch(e => toast(e.message, 4000)),
   vaultImportPw: async (d, b) => {
     const pw = $('#vfPw').value; if (!pw || !vaultFileText) return;
     b.disabled = true; b.textContent = 'Đang mở file…';
@@ -789,7 +793,7 @@ const A = {
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast('Đã nhập dữ liệu');
   },
   importData: () => $('#importFile').click(),
-  clearAll: () => { if (confirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác.') && confirm('Chắc chắn chứ?')) { S = defaults(); restEnd = 0; save(); render(); toast('Đã xóa'); } },
+  clearAll: () => { if (confirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác. Kho ảnh body vẫn giữ nguyên.') && confirm('Chắc chắn chứ?')) { S = defaults(); restEnd = 0; save(); render(); toast('Đã xóa'); } },
 };
 
 document.addEventListener('click', e => {
@@ -877,8 +881,9 @@ $('#mealFile').addEventListener('change', async e => {
   } catch (err) { toast(err.message); }
 });
 $('#vaultFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f || !vault.key) return;
-  vault.pendingFile = f; vaultPreview();
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  vault.pendingFile = f;
+  if (vault.key) vaultPreview(); else toast('Mở khóa kho ảnh để lưu ảnh vừa chọn', 4000);
 });
 $('#vaultImportFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;

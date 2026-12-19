@@ -808,6 +808,34 @@ const T = {
       await ev(`vaultImportFile(_vt)`); ok(await ev(`vaultUnlock('1111')`), 'mở bằng mật khẩu của file'); eq(ev(`vault.items.length`), 1);
     } finally { await clear(); w.vdb = real; w.navigator.share = share; w.navigator.canShare = can; delete w._vt; ev(`vault.needsSetup = false; tab = 'workout'; render()`); }
   },
+  'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
+    fresh();
+    const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;
+    const wipe = () => new Promise(done => { const q = w.indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = () => done(); });
+    w.vdb = () => new Promise((yes, no) => { const q = w.indexedDB.open(DB, 1); q.onupgradeneeded = () => { q.result.createObjectStore('meta'); q.result.createObjectStore('photos', { keyPath: 'id' }); }; q.onsuccess = () => yes(q.result); q.onerror = () => no(q.error); });
+    const pic = `(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; c.getContext('2d').fillRect(0, 0, 40, 60); return new File([await new Promise(r => c.toBlob(r, 'image/jpeg'))], 'a.jpg'); })()`;
+    try {
+      ev(`vaultLock()`); await wipe(); ev(`tab = 'vault'`);
+      await ev(`vaultSetPassword('1111')`);
+      for (let i = 0; i < 3; i++) await ev(`(async () => vaultAdd(await ${pic}))()`);
+      // the app is cut off while the new password is being saved
+      let n = 0; P.put = function (...a) { if (this.name === 'photos' && ++n > 1) throw new Error('ngắt'); return put.apply(this, a); };
+      let err = ''; try { await ev(`vaultChangePassword('1111', '2222')`); } catch (e) { err = e.message; } P.put = put;
+      ok(err, 'phải báo lỗi'); ev(`vaultLock()`); ok(await ev(`vaultUnlock('1111')`), 'mật khẩu cũ vẫn mở được'); eq(ev(`vault.items.length`), 3, 'còn đủ ảnh');
+      // locked while the photos are still loading
+      const load = ev(`vaultLoad()`); ev(`vaultLock()`); await load; eq(ev(`[S.vDays.length, Object.keys(S.vPoses).length]`), [1, 1], 'vẫn nhớ ngày đã chụp'); eq(ev(`vault.items.length`), 0);
+      // a read error is not an empty vault, and a new password never replaces the old one
+      P.get = () => { throw new Error('Connection lost'); }; await ev(`openVault()`); P.get = get;
+      ok(ev(`!document.querySelector('#vPw2') && !!document.querySelector('[data-act="vaultRetry"]')`), 'hiện Thử lại, không hiện tạo kho mới');
+      err = ''; try { await ev(`vaultSetPassword('3333')`); } catch (e) { err = e.message; } ok(/đã có mật khẩu/.test(err), 'không tạo đè');
+      // a photo picked while locked is offered again after the unlock
+      await ev(`A.vaultRetry()`); await ev(`(async () => { vault.pendingFile = await ${pic}; })()`);
+      ev(`$('#vPw').value = '1111'`); await ev(`A.vaultOpen()`); ok(ev(`!!document.querySelector('[data-act="vaultSave"]')`), 'mở khóa xong hiện lại ảnh vừa chọn');
+      ev(`vaultAutoLock()`); ok(ev(`$('#sheet').hidden && !!vault.pendingFile`), 'khóa thì ảnh rời màn hình nhưng không mất');
+      // deleting the only photos clears "last photo"
+      await ev(`vaultUnlock('1111')`); for (const id of ev(`vault.items.map(i => i.id)`)) await ev(`vDel('photos', '${id}')`); await ev(`vaultLoad()`); eq(ev(`S.photoAt`), 0, 'hết ảnh thì không còn ngày chụp cuối');
+    } finally { P.put = put; P.get = get; ev(`vaultLock()`); await wipe(); w.vdb = real; ev(`vault.pendingFile = null; vault.err = false; vault.needsSetup = false; closeSheet(); tab = 'workout'; render()`); }
+  },
   'Bộ nhớ đầy: dữ liệu chuyển sang kho lớn và đọc lại được': async () => {
     fresh(); await ev(`mediaLoaded`); const P = frame.contentWindow.Storage.prototype, real = P.setItem;
     const until = async f => { for (let i = 0; i < 100 && !f(); i++) await sleep(20); ok(f(), 'chờ quá lâu'); };

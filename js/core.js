@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.4.7';
+const APP_VERSION = '2027.4.8';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -373,4 +373,10 @@ const dayStart = k => new Date(k + 'T00:00').getTime();
 const addDays = (k, n) => { const d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return dayKey(d); };
 const dayLabel = k => k === dayKey() ? 'Hôm nay' : k === addDays(dayKey(), -1) ? 'Hôm qua' : new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
 function openSheet(html, onClose) { $('#sheetPanel').innerHTML = html; $('#sheet').hidden = false; sheetOnClose = onClose || null; heroFill(); }
+// Hands a file to the share sheet; if that is missing or refused (too long after the tap), it is saved as a download.
+// Returns false when the user closed the share sheet.
+async function shareFile(file, title) {
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], ...(title ? { title } : {}) }); return true; } catch (e) { if (e.name === 'AbortError') return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3); return true;
+}
 function closeSheet() { $('#sheet').hidden = true; const f = sheetOnClose; sheetOnClose = null; if (f) f(); }

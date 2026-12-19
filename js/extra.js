@@ -183,7 +183,7 @@ function openTimelapse() {
       <div id="tlBox" class="tl-box"><canvas id="tlCv" width="720" height="960"></canvas></div>
       <button class="btn primary big mt" data-act="tlMake" ${tl.busy ? 'disabled' : ''}>${ic('play')} Dựng video ${n} tuần</button>`}`, () => { tlFree(); });
 }
-function tlFree() { if (tl.url) URL.revokeObjectURL(tl.url); tl.url = null; }
+function tlFree() { if (tl.url) URL.revokeObjectURL(tl.url); tl.url = null; tl.blob = null; }
 const loadImg = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('Không đọc được ảnh')); im.src = src; });
 // frames: [{ img, t, w }] oldest first. Draws on `cv` in real time and records it when the browser can.
 async function renderTimelapse(cv, frames, hold = .7, onProgress) {
@@ -241,8 +241,7 @@ async function makeTimelapse() {
 async function saveTimelapse() {
   if (!tl.blob) return;
   const file = new File([tl.blob], `timelapse-${dayKey()}.${tl.ext}`, { type: tl.blob.type });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
-  const a = document.createElement('a'); a.href = tl.url; a.download = file.name; a.click();
+  await shareFile(file);
 }
 
 /* ===================== Camera rep counter (MediaPipe Pose, runs on the phone; video never leaves it) ===================== */

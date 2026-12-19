@@ -35,8 +35,7 @@ async function openCollage() {
 async function saveCollage() {
   if (!collageUrl) return;
   const blob = await (await fetch(collageUrl)).blob(), file = new File([blob], `truoc-sau-${dayKey()}.jpg`, { type: 'image/jpeg' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
-  const a = document.createElement('a'); a.href = collageUrl; a.download = file.name; a.click();
+  await shareFile(file);
 }
 
 /* ---------- body photo vault: IndexedDB, AES-GCM with a key derived from the user's password ----------
@@ -46,17 +45,21 @@ let vault = { key: null, items: [], reviews: {}, salt: null, busy: false, fails:
 let vaultIdleT = null;
 function vaultTouch() {
   clearTimeout(vaultIdleT);
-  if (vault.key) vaultIdleT = setTimeout(() => { if (vault.key) { vaultLock(); if (tab === 'vault') render(); toast('Kho ảnh tự khóa do không thao tác', 2500); } }, 5 * 60e3);
+  if (vault.key) vaultIdleT = setTimeout(() => { if (vault.key) { vaultAutoLock(); toast('Kho ảnh tự khóa do không thao tác', 2500); } }, 5 * 60e3);
 }
 function vdb() {
   return new Promise((ok, bad) => { const r = indexedDB.open(VAULT_DB, 1);
     r.onupgradeneeded = () => { const db = r.result; db.createObjectStore('meta'); db.createObjectStore('photos', { keyPath: 'id' }); };
     r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
 }
+// One transaction over one store, or several (then fn gets one store each): everything in it is saved, or nothing is.
 async function vtx(store, mode, fn) {
-  const db = await vdb();
-  return new Promise((ok, bad) => { const t = db.transaction(store, mode), s = t.objectStore(store), res = fn(s);
-    t.oncomplete = () => ok(res && 'result' in res ? res.result : undefined); t.onerror = () => bad(t.error); });
+  const db = await vdb(), names = [].concat(store);
+  try {
+    return await new Promise((ok, bad) => { const t = db.transaction(names, mode); let res;
+      t.oncomplete = () => ok(res && 'result' in res ? res.result : undefined); t.onerror = t.onabort = () => bad(t.error || new Error('Không ghi được kho ảnh'));
+      try { res = fn(...names.map(n => t.objectStore(n))); } catch (e) { try { t.abort(); } catch (x) {} bad(e); } });
+  } finally { db.close(); }
 }
 const vGet = (store, k) => vtx(store, 'readonly', s => s.get(k));
 const vAll = store => vtx(store, 'readonly', s => s.getAll());
@@ -69,8 +72,10 @@ async function deriveKey(pw, salt) {
 async function enc(key, buf) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv, data: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf) }; }
 const dec = (key, x) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, key, x.data);
 const CHECK = 'gymlog-vault-ok';
-async function vaultMeta() { try { return await vGet('meta', 'kdf'); } catch (e) { return null; } }
+// A read error must not look like "no vault yet": a new password over an existing vault would make its photos unreadable.
+const vaultMeta = () => vGet('meta', 'kdf');
 async function vaultSetPassword(pw) {
+  if (await vaultMeta()) throw new Error('Kho ảnh đã có mật khẩu. Mở lại trang này rồi nhập mật khẩu cũ.');
   const salt = crypto.getRandomValues(new Uint8Array(16)), key = await deriveKey(pw, salt);
   await vPut('meta', { salt, check: await enc(key, new TextEncoder().encode(CHECK)) }, 'kdf');
   vault.key = key; vault.salt = salt; await vaultLoad();
@@ -89,9 +94,11 @@ async function vaultChangePassword(oldPw, newPw) {
   const decRows = [];
   for (const r of rows) decRows.push({ id: r.id, t: r.t, pose: r.pose, full: await dec(oldKey, r.full), thumb: await dec(oldKey, r.thumb) });
   const decRev = rvRow ? await dec(oldKey, rvRow) : null;
-  await vPut('meta', { salt, check: await enc(newKey, new TextEncoder().encode(CHECK)) }, 'kdf');
-  for (const r of decRows) await vPut('photos', { id: r.id, t: r.t, pose: r.pose, full: await enc(newKey, r.full), thumb: await enc(newKey, r.thumb) });
-  if (decRev) await vPut('meta', await enc(newKey, decRev), 'reviews');
+  // Everything is encrypted first and saved in one go, so closing the app half way leaves the old password working.
+  const check = await enc(newKey, new TextEncoder().encode(CHECK)), out = [], rev = decRev && await enc(newKey, decRev);
+  for (const r of decRows) out.push({ id: r.id, t: r.t, pose: r.pose, full: await enc(newKey, r.full), thumb: await enc(newKey, r.thumb) });
+  await vtx(['meta', 'photos'], 'readwrite', (meta, photos) => { meta.put({ salt, check }, 'kdf'); out.forEach(r => photos.put(r)); if (rev) meta.put(rev, 'reviews'); });
+  if (!vault.key) return; // locked meanwhile: the new password opens it
   vault.key = newKey; vault.salt = salt; await vaultLoad(); vaultTouch();
 }
 function openVaultPw() {
@@ -124,14 +131,19 @@ async function openSlider(wa, wb, pose) {
   box.addEventListener('pointermove', e => { if (box.hasPointerCapture(e.pointerId)) set(e); });
 }
 async function vaultLoad() {
-  vaultUrls();
-  const rows = (await vAll('photos')).sort((a, b) => b.t - a.t);
-  vault.items = [];
-  for (const r of rows) { try { vault.items.push({ id: r.id, t: r.t, pose: r.pose, thumb: URL.createObjectURL(new Blob([await dec(vault.key, r.thumb)], { type: 'image/jpeg' })) }); } catch (e) { /* unreadable item */ } }
-  await loadReviews(); vaultIndex();
+  const key = vault.key, rows = (await vAll('photos')).sort((a, b) => b.t - a.t), items = [];
+  for (const r of rows) { try { items.push({ id: r.id, t: r.t, pose: r.pose, thumb: URL.createObjectURL(new Blob([await dec(key, r.thumb)], { type: 'image/jpeg' })) }); } catch (e) { /* unreadable item */ } }
+  const reviews = await loadReviews(key);
+  if (!key || vault.key !== key) { items.forEach(i => URL.revokeObjectURL(i.thumb)); return; } // locked while loading
+  vaultUrls(); vault.items = items; vault.reviews = reviews; vaultIndex(items.length === rows.length);
 }
 function vaultUrls() { vault.items.forEach(i => { URL.revokeObjectURL(i.thumb); if (i.full) URL.revokeObjectURL(i.full); }); }
 function vaultLock() { clearTimeout(vaultIdleT); vaultUrls(); vault = { ...vault, key: null, items: [], reviews: {}, cmp: null, ghost: false }; }
+// Locks and also takes any open photo off the screen. A photo or file just picked is kept for after the unlock.
+function vaultAutoLock() {
+  const f = vault.pendingFile, t = vaultFileText; vaultLock();
+  if (tab === 'vault') { closeSheet(); render(); vault.pendingFile = f; vaultFileText = t; }
+}
 function resizeJpeg(src, max, q) {
   return new Promise((ok, bad) => { const img = new Image(); img.onload = () => {
     const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -139,14 +151,15 @@ function resizeJpeg(src, max, q) {
     img.onerror = () => bad(new Error('Không đọc được ảnh')); img.src = src; });
 }
 async function vaultAdd(file) {
+  const key = vault.key; // saved even if the vault locks meanwhile
   const url = URL.createObjectURL(file);
   try {
     const [full, thumb] = await Promise.all([resizeJpeg(url, 1280, .82), resizeJpeg(url, 300, .7)]);
     const age = Date.now() - file.lastModified, t = age > 10 * 6e4 && age < 60 * 864e5 ? file.lastModified : Date.now();
     const id = uid();
-    await vPut('photos', { id, t, pose: vault.pose, full: await enc(vault.key, await full.arrayBuffer()), thumb: await enc(vault.key, await thumb.arrayBuffer()) });
+    await vPut('photos', { id, t, pose: vault.pose, full: await enc(key, await full.arrayBuffer()), thumb: await enc(key, await thumb.arrayBuffer()) });
     S.photoAt = Math.max(S.photoAt || 0, t); S.vLastAdd = { id, at: Date.now(), w: weekStart(t) }; save();
-    await vaultLoad();
+    if (vault.key) await vaultLoad();
   } finally { URL.revokeObjectURL(url); }
 }
 async function vaultFull(id) {
@@ -162,27 +175,27 @@ async function vaultExport() {
   const m = await vaultMeta(), rows = await vAll('photos'), rv = await vGet('meta', 'reviews');
   const json = JSON.stringify({ app: 'gymlog-vault', v: 1, salt: b64(m.salt), check: packEnc(m.check), ...(rv ? { reviews: packEnc(rv) } : {}), photos: rows.map(r => ({ id: r.id, t: r.t, pose: r.pose, full: packEnc(r.full), thumb: packEnc(r.thumb) })) });
   const name = `gym-anh-body-${dayKey()}.gymvault`, file = new File([json], name, { type: 'application/octet-stream' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); } catch (e) {} return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  await shareFile(file, name);
 }
 // Every vault has its own random salt, so two vaults never share a key, even with the same password.
 // A file from another vault is opened with its own password and encrypted again with this vault's key.
 async function vaultImport(text, pw) {
-  const d = JSON.parse(text); if (d.app !== 'gymlog-vault') throw new Error('Không phải file kho ảnh');
+  let d = null; try { d = JSON.parse(text); } catch (e) {}
+  if (d?.app !== 'gymlog-vault' || !d.salt || !d.check || !Array.isArray(d.photos)) throw new Error('Không phải file kho ảnh');
   const m = await vaultMeta(), salt = unb64(d.salt);
   if (m && b64(m.salt) !== d.salt) {
-    const key = vault.key; if (!key) throw new Error('Mở khóa kho ảnh trước, rồi nhập file');
+    const key = vault.key; if (!key) { vaultFileText = text; throw new Error('Mở khóa kho ảnh trước, app sẽ nhập file tiếp'); }
     if (pw == null) return null; // the caller asks for the file's password
     const old = await deriveKey(pw, salt), move = async x => enc(key, await dec(old, unpackEnc(x)));
     try { if (new TextDecoder().decode(await dec(old, unpackEnc(d.check))) !== CHECK) throw 0; } catch (e) { throw new Error('Sai mật khẩu của file sao lưu'); }
     const rows = []; for (const p of d.photos) rows.push({ id: p.id, t: p.t, pose: p.pose, full: await move(p.full), thumb: await move(p.thumb) }); // all readable before anything is saved
-    for (const r of rows) await vPut('photos', r);
+    await vtx('photos', 'readwrite', s => { rows.forEach(r => s.put(r)); });
     if (d.reviews) { vault.reviews = { ...JSON.parse(new TextDecoder().decode(await dec(old, unpackEnc(d.reviews)))), ...vault.reviews }; await saveReviews(key); }
     return rows.length;
   }
-  if (!m) await vPut('meta', { salt, check: unpackEnc(d.check) }, 'kdf');
-  for (const p of d.photos) await vPut('photos', { id: p.id, t: p.t, pose: p.pose, full: unpackEnc(p.full), thumb: unpackEnc(p.thumb) });
-  if (d.reviews && !(await vGet('meta', 'reviews'))) await vPut('meta', unpackEnc(d.reviews), 'reviews');
+  const check = unpackEnc(d.check), rows = d.photos.map(p => ({ id: p.id, t: p.t, pose: p.pose, full: unpackEnc(p.full), thumb: unpackEnc(p.thumb) }));
+  const rev = d.reviews && !(await vGet('meta', 'reviews')) ? unpackEnc(d.reviews) : null;
+  await vtx(['meta', 'photos'], 'readwrite', (meta, photos) => { if (!m) meta.put({ salt, check }, 'kdf'); rows.forEach(r => photos.put(r)); if (rev) meta.put(rev, 'reviews'); });
   return d.photos.length;
 }
 let vaultFileText = null;
@@ -201,6 +214,7 @@ async function vaultImportFile(text, pw) {
   toast(vault.key ? `Đã nhập ${n} ảnh` : `Đã nhập ${n} ảnh. Mở khóa bằng mật khẩu của file đó.`, 4000);
 }
 function viewVault() {
+  if (vault.err) return `<div class="card vault-lock"><div class="title">Chưa đọc được kho ảnh</div><div class="muted small" style="margin-bottom:12px">Ảnh vẫn còn trên máy. Thử lại, nếu không được thì đóng hẳn app rồi mở lại.</div><button class="btn primary big" data-act="vaultRetry">Thử lại</button></div>`;
   if (vault.busy) return `<div class="empty">${ic('refresh')} Đang xử lý…</div>`;
   if (!vault.key) {
     const setup = vault.needsSetup;
@@ -244,13 +258,15 @@ function bodyPending() {
   if (!rev || (la && la.w === w && la.at > rev.t)) return 'review';
   return rev.retake ? 'retake' : null;
 }
-function vaultIndex() {
+function vaultIndex(all) {
+  if (all) S.photoAt = Math.max(0, ...vault.items.map(i => i.t));
   const vp = {};
   vault.items.forEach(i => { const w = weekStart(i.t), x = vp[w] = vp[w] || { p: [], last: 0 }; if (!x.p.includes(i.pose)) x.p.push(i.pose); x.last = Math.max(x.last, i.t); });
   S.vPoses = vp; S.vDays = [...new Set(vault.items.map(i => dayKey(i.t)))]; save();
 }
-async function loadReviews() {
-  try { const r = await vGet('meta', 'reviews'); vault.reviews = r ? JSON.parse(new TextDecoder().decode(await dec(vault.key, r))) : {}; } catch (e) { vault.reviews = {}; }
+async function loadReviews(key) {
+  const r = await vGet('meta', 'reviews'); if (!r) return {};
+  try { return JSON.parse(new TextDecoder().decode(await dec(key, r))); } catch (e) { return {}; }
 }
 async function saveReviews(key) { await vPut('meta', await enc(key, new TextEncoder().encode(JSON.stringify(vault.reviews))), 'reviews'); }
 const posesOf = w => POSES.map(p => vault.items.filter(i => weekStart(i.t) === w && i.pose === p).sort((a, b) => b.t - a.t)[0] || null);
@@ -356,8 +372,9 @@ async function bodyReviewUI(w, id) {
   }
 }
 async function openVault() {
-  tab = 'vault'; vault.busy = true; render();
-  vault.needsSetup = !(await vaultMeta()); vault.busy = false; render(); window.scrollTo(0, 0);
+  tab = 'vault'; vault.busy = true; vault.err = false; vault.pendingFile = null; vaultFileText = null; render();
+  try { vault.needsSetup = !(await vaultMeta()); } catch (e) { vault.err = true; }
+  vault.busy = false; render(); window.scrollTo(0, 0);
 }
 
 function vaultPreview() {

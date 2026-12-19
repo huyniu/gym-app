@@ -58,7 +58,7 @@ const GOALS = { cut: ['Giảm mỡ', -450], keep: ['Giữ cân', 0], bulk: ['Tă
 function targets(p) {
   const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161);
   const tdee = bmr * p.act, delta = p.kcalDelta != null ? p.kcalDelta : GOALS[p.goal][1];
-  const kcal = Math.round((tdee + delta + (p.adj || 0)) / 10) * 10;
+  const kcal = Math.max(p.sex === 'm' ? 1500 : 1200, Math.round((tdee + delta + (p.adj || 0)) / 10) * 10); // never advise eating less than this
   const protPerKg = p.protPerKg || (p.goal === 'cut' ? 2.2 : 2);
   const fatPct = (p.fatPct || 25) / 100;
   const protein = Math.round(p.weight * protPerKg);

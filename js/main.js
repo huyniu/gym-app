@@ -23,7 +23,7 @@ const A = {
   saveEdit: () => {
     const exs = editW.exercises.map(e => ({ name: e.name, ...(e.ss ? { ss: e.ss } : {}), ...(e.reps ? { reps: e.reps } : {}), ...(e.rest ? { rest: e.rest } : {}),
       sets: e.sets.map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}), ...(s.g != null ? { g: s.g } : {}) })).filter(s => s.r > 0) })).filter(e => e.sets.length);
-    if (!exs.length) { toast('Cần ít nhất 1 set có số reps'); return; }
+    if (!exs.length) { toast('Cần ít nhất 1 hiệp có số reps'); return; }
     if (!isFinite(editW.startedAt) || editW.startedAt > Date.now()) { toast('Ngày giờ bắt đầu không hợp lệ'); return; }
     const dur = num(editW._dur); if (dur < 1 || dur > 600) { toast('Thời lượng phải từ 1 đến 600 phút'); return; }
     const note = (editW.note || '').trim();
@@ -33,7 +33,7 @@ const A = {
     S.workouts = (S.workouts.some(x => x.id === w.id) ? S.workouts.map(x => x.id === w.id ? w : x) : [...S.workouts, w]).sort((a, b) => b.startedAt - a.startedAt);
     recomputePRs(); save(); editW = null; tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0); toast('Đã lưu thay đổi');
   },
-  delSetAt: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.splice(+d.j, 1); render(); } else toast('Mỗi bài cần ít nhất 1 set (hoặc xóa cả bài)'); },
+  delSetAt: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.splice(+d.j, 1); render(); } else toast('Mỗi bài cần ít nhất 1 hiệp (hoặc xóa cả bài)'); },
   startEmpty: () => startFrom('Buổi tập ' + new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }), []),
   startRoutine: d => { const r = S.routines.find(x => x.id === d.id); if (r) openReady(r.name, r.exercises, { routineId: r.id }); },
   startSplit: d => { const sp = SPLITS[d.k]; if (sp) openReady(sp.name, sp.ex.map(name => ({ name, sets: 3 })), {}); },
@@ -86,7 +86,7 @@ const A = {
   finishWorkout: () => {
     const a = S.active;
     const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}) })), ...(e.skipped ? { skipped: true } : {}), ...(e.ss ? { ss: e.ss } : {}) })).filter(e => e.sets.length);
-    if (!exs.length) { if (confirm('Chưa có set nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } return; }
+    if (!exs.length) { if (confirm('Chưa có hiệp nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } return; }
     const left = a.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sets.filter(s => !s.done).length), 0);
     if (left && !confirm(`Còn ${left} hiệp chưa tập. Kết thúc luôn?`)) return;
     const prs = exs.filter(e => { const b = bestOf(e.name), ws = workSets(e.sets); return !isCardio(e.name) && !isTimed(e.name) && ws.length && b.maxW > 0 && Math.max(...ws.map(s => s.w)) > b.maxW; }).map(e => e.name);
@@ -415,7 +415,7 @@ const A = {
     focusEx = +d.i; save(); closeSheet(); render(); requestAnimationFrame(() => $('#ex' + d.i)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     toast('Set bù đã thêm. Nghỉ xong thì tập và nhập số rep.');
   },
-  skipExtra: d => { S.active.exercises[+d.i].skipped = true; save(); closeSheet(); toast('Đã ghi: bỏ qua set bù'); },
+  skipExtra: d => { S.active.exercises[+d.i].skipped = true; save(); closeSheet(); toast('Đã ghi: bỏ qua hiệp bù'); },
   openVault: () => { closeSheet(); openVault(); },
   bodyReview: d => bodyReviewUI(+d.w, d.id || undefined),
   bodyRevView: d => { const r = vault.reviews?.[d.w]; if (r) openSheet(bodyRevHtml(r, +d.w)); },
@@ -714,7 +714,7 @@ const A = {
   setRest: d => { S.settings.rest = +d.v; save(); render(); },
   exportData: async () => {
     await mediaLoaded; // meal photos live in IndexedDB and are read back in after start-up
-    const name = `gym-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const name = `gym-backup-${dayKey()}.json`;
     const file = new File([JSON.stringify(S)], name, { type: 'application/json' });
     const nPh = Object.keys(S.photos || {}).length, nQ = (S.mealQueue || []).length;
     const done = () => { S.lastBackup = Date.now(); save(); render(); toast(`Đã sao lưu ${S.workouts.length} buổi tập${nPh ? `, ${nPh} ảnh bữa ăn` : ''}${nQ ? `, ${nQ} ảnh chờ AI` : ''} ✅`, 3500); };
@@ -733,7 +733,7 @@ const A = {
       food.push([k, hhmm(f.t), mealOf(f.t), f.name, n(f.g), n(f.kcal), n(f.p), n(f.c), n(f.f)]);
     const body = [['Ngày', 'Giờ', 'Cân nặng (kg)', 'Vòng bụng (cm)', 'Vòng cổ (cm)', 'Vòng hông (cm)']];
     for (const b of [...(S.body || [])].sort((a, b) => a.t - b.t)) body.push([ymd(b.t), hhmm(b.t), n(b.w), n(b.waist), n(b.neck), n(b.hip)]);
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dayKey();
     const files = [['tap-luyen', train], ['an-uong', food], ['co-the', body]].filter(([, r]) => r.length > 1)
       .map(([nm, r]) => new File([csv(r)], `gym-${nm}-${day}.csv`, { type: 'text/csv' }));
     if (!files.length) { toast('Chưa có dữ liệu để xuất'); return; }
@@ -743,6 +743,7 @@ const A = {
   },
   importMerge: () => {
     const d = pendingImport; pendingImport = null; if (!d) return;
+    const isNew = !S.workouts.length && !S.profile; // a new phone: the settings of the file win
     const ids = new Set(S.workouts.map(w => w.id)), add = d.workouts.filter(w => !ids.has(w.id));
     S.workouts = [...S.workouts, ...add].sort((a, b) => b.startedAt - a.startedAt);
     const rids = new Set(S.routines.map(r => r.id)); S.routines.push(...d.routines.filter(r => !rids.has(r.id)));
@@ -775,12 +776,16 @@ const A = {
     S.vPoses = { ...(d.vPoses || {}), ...(S.vPoses || {}) };
     if (d.vDays?.length) S.vDays = [...new Set([...(S.vDays || []), ...d.vDays])];
     if (d.badges) S.badges = { ...d.badges, ...(S.badges || {}) };
-    S.settings = { ...(d.settings || {}), ...S.settings };
+    S.settings = isNew ? { ...S.settings, ...(d.settings || {}) } : { ...(d.settings || {}), ...S.settings };
+    if (d.me) S.me = { ...d.me, ...(S.me || {}) };
+    const tids = new Set((S.tape || []).map(x => x.id)); if (d.tape?.length) S.tape = [...(S.tape || []), ...d.tape.filter(x => !tids.has(x.id))];
+    if (d.quickRecent?.length) S.quickRecent = [...(S.quickRecent || []), ...d.quickRecent].filter((x, i, l) => l.findIndex(y => y.name === x.name && y.kcal === x.kcal && y.p === x.p) === i).slice(0, 6);
+    for (const k of ['mePic', 'mealPlan', 'mealPlanDone', 'schedAt', 'adjAt', 'chat', 'wrapSeen']) if (S[k] == null && d[k] != null) S[k] = d[k];
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${add.length} buổi tập mới`);
   },
   importReplace: () => {
     const d = pendingImport; if (!d || !confirm('Thay thế TOÀN BỘ dữ liệu hiện tại bằng file này?')) return; pendingImport = null;
-    S = Object.assign(defaults(), d); S.settings = Object.assign(defaults().settings, d.settings); restEnd = 0;
+    S = hydrate(d); restEnd = 0;
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast('Đã nhập dữ liệu');
   },
   importData: () => $('#importFile').click(),
@@ -887,7 +892,7 @@ $('#importFile').addEventListener('change', async e => {
     if (!Array.isArray(d.workouts) || !Array.isArray(d.routines)) throw 0;
     d.workouts = d.workouts.filter(w => w && w.id && isFinite(w.startedAt) && Array.isArray(w.exercises));
     d.routines = d.routines.filter(r => r && r.id && Array.isArray(r.exercises));
-    pendingImport = d;
+    pendingImport = hydrate(d);
     const ids = new Set(S.workouts.map(w => w.id)), fresh = d.workouts.filter(w => !ids.has(w.id)).length;
     openSheet(`<div class="sheet-h"><h3>Nhập dữ liệu</h3><button class="link" data-act="closeSheet">Hủy</button></div>
       <div class="muted" style="margin-bottom:14px">File có <b style="color:var(--text)">${d.workouts.length} buổi tập</b> và ${d.routines.length} buổi trong lịch${d.lastBackup ? `, sao lưu ngày ${fmtDate(d.lastBackup)}` : ''}.</div>

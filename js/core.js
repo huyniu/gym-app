@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2027.4.6';
+const APP_VERSION = '2027.4.7';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -83,13 +83,31 @@ function exMatch(n, q) {
 const sortedRoutines = () => [...S.routines].sort((a, b) => (a.day || 99) - (b.day || 99));
 
 function defaults() { return { routines: [], workouts: [], active: null, customEx: [], exMeta: {}, exNotes: {}, customFoods: [], food: {}, body: [], profile: null, menuIdx: 0, settings: { rest: 90, ai: 'gemini', sound: true, countdownBeep: true } }; }
+// One damaged entry (a cut-off or hand-edited backup) must not stop the app from opening: what cannot be read is left out.
+function cleanState(s) {
+  const arr = v => Array.isArray(v) ? v.filter(x => x != null) : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const exs = l => arr(l).filter(e => e.name);
+  s.workouts = arr(s.workouts).filter(w => Number.isFinite(w.startedAt) && Array.isArray(w.exercises));
+  for (const w of s.workouts) {
+    w.id = w.id || 'w' + w.startedAt; w.name = String(w.name || 'Buổi tập'); w.prs = arr(w.prs); if (!(w.endedAt >= w.startedAt)) w.endedAt = w.startedAt;
+    w.exercises = exs(w.exercises); for (const e of w.exercises) { e.sets = arr(e.sets); for (const x of e.sets) { x.w = num(x.w); x.r = num(x.r); } }
+  }
+  s.workouts.sort((a, b) => b.startedAt - a.startedAt);
+  s.routines = arr(s.routines).filter(r => r.id && Array.isArray(r.exercises)); for (const r of s.routines) { r.name = String(r.name || 'Buổi tập'); r.exercises = exs(r.exercises); for (const e of r.exercises) e.sets = num(e.sets) || 3; }
+  if (s.active && !Array.isArray(s.active.exercises)) s.active = null;
+  if (s.active) { s.active.name = String(s.active.name || 'Buổi tập'); s.active.startedAt = s.active.startedAt || Date.now(); s.active.exercises = exs(s.active.exercises); for (const e of s.active.exercises) if (!arr(e.sets).length) e.sets = [{ w: '', r: '', done: false }]; }
+  s.food = obj(s.food); for (const k of Object.keys(s.food)) s.food[k] = arr(s.food[k]);
+  s.body = arr(s.body).filter(b => Number.isFinite(b.t)); s.customEx = arr(s.customEx); s.customFoods = arr(s.customFoods); s.exMeta = obj(s.exMeta); s.exNotes = obj(s.exNotes);
+  return s;
+}
 function hydrate(d) {
-  const s = Object.assign(defaults(), d); s.settings = Object.assign(defaults().settings, d.settings);
+  const s = cleanState(Object.assign(defaults(), Object.fromEntries(Object.entries(d).filter(([, v]) => v !== null)))); s.settings = Object.assign(defaults().settings, d.settings);
   for (const m of Object.values(s.exMeta || {})) for (const k of ['p', 's']) if ((m[k] || []).includes('shoulders')) m[k] = [...new Set(m[k].flatMap(x => x === 'shoulders' ? ['frontDelt', 'sideDelt'] : [x]))];
   return s;
 }
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return hydrate(d); } catch (e) {}
+  const raw = localStorage.getItem(KEY);
+  try { const d = JSON.parse(raw); if (d) return hydrate(d); } catch (e) { try { localStorage.setItem(KEY + '.bad', raw); } catch (e2) { /* full */ } } // unreadable: keep a copy, the next save writes over it
   return defaults();
 }
 let S = load();
@@ -269,10 +287,10 @@ function dropUndo(list, i, msg, after = () => {}) {
 
 const TIPS = {
   level: ['Cấp', 'Mỗi buổi tập được 100 điểm, mỗi kỷ lục 50 điểm, mỗi huy hiệu 100 điểm.'],
-  sets: ['Số set mỗi tuần', 'Mỗi set tính cho <b>cơ chính</b> 1 set, cho <b>cơ phụ</b> ½ set (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.<br><br>Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác: bài trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.'],
-  rec: ['Bản đồ cơ', '% hồi phục là ước tính từ số set đã tập: cơ lớn hồi khoảng 72 giờ, cơ nhỏ khoảng 48 giờ. Không phải số đo thật, hãy nghe thêm cảm giác cơ thể.'],
+  sets: ['Số hiệp mỗi tuần', 'Mỗi hiệp tính cho <b>cơ chính</b> 1 hiệp, cho <b>cơ phụ</b> ½ hiệp (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.<br><br>Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác: bài trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.'],
+  rec: ['Bản đồ cơ', '% hồi phục là ước tính từ số hiệp đã tập: cơ lớn hồi khoảng 72 giờ, cơ nhỏ khoảng 48 giờ. Không phải số đo thật, hãy nghe thêm cảm giác cơ thể.'],
   comp: ['Khối nạc và % mỡ', '% mỡ tính bằng thước dây theo công thức Hải quân Mỹ (chiều cao, vòng cổ, vòng bụng; nữ thêm vòng hông). AI cũng ước lượng % mỡ từ ảnh body hằng tuần để đối chiếu.<br><br>Khối nạc = cân nặng × (1 − % mỡ). Giảm cân mà khối nạc giữ nguyên là đang mất mỡ, không mất cơ.'],
-  big3: ['Big 3', 'Mức sức mạnh = 1RM ước tính (từ các set đã tập) chia cho cân nặng, so với bảng chuẩn phổ biến: Mới tập → Cơ bản → Trung bình → Khá → Giỏi.'],
+  big3: ['Big 3', 'Mức sức mạnh = 1RM ước tính (từ các hiệp đã tập) chia cho cân nặng, so với bảng chuẩn phổ biến: Mới tập → Cơ bản → Trung bình → Khá → Giỏi.'],
   ai: ['AI', 'Dùng để chụp bữa ăn tính calo, nhận món trên mâm, chấm buổi tập, chấm ngày và chấm ảnh body.<br><br><b>Gemini</b> (miễn phí): vào <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent)">aistudio.google.com</a> → Get API key → Create API key. Key bắt đầu bằng AQ. hoặc AIza. Gói miễn phí giới hạn số lượt mỗi phút và mỗi ngày.<br><br><b>Claude</b>: tạo key tại <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--accent)">console.anthropic.com</a> (cần nạp trước).<br><br>Key chỉ lưu trên máy này, không nằm trong file sao lưu.'],
   sleep: ['Giấc ngủ', 'Mỗi sáng trang chủ có nút ghi giờ ngủ, giờ dậy. Giấc ngủ chiếm 15/100 điểm ngày; ngủ dưới 6 tiếng thì màn hình tập cảnh báo giữ mức tạ.<br><br>Ngủ trưa: bấm Ngủ trưa ở mục Giấc ngủ (trang Cơ thể). Tối đa 90 phút mỗi ngày được cộng vào giờ ngủ; ngủ 20–30 phút trước 15 giờ là tốt nhất.<br><br>Muốn được nhắc đi ngủ: tạo một tự động hóa trong app Phím tắt (xem mục Nhắc ghi chép), đặt trước giờ ngủ 30 phút.'],
   backup: ['Sao lưu', 'Dữ liệu chỉ nằm trên iPhone này. <b style="color:var(--warn)">Xóa app khỏi màn hình chính là mất toàn bộ dữ liệu.</b> Sao lưu mỗi tuần: Xuất dữ liệu → Lưu vào Tệp → iCloud Drive.'],

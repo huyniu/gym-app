@@ -53,8 +53,8 @@ function nextLoad(name, w, d = 1) {
 function nearLoad(name, w) { const a = nextLoad(name, w + .02, -1), b = nextLoad(name, a); return w - a <= b - w ? a : b; }
 // the weight to go up to, and how many reps to reach first: a big jump needs extra reps, or the new weight cannot be lifted for the minimum
 function upPlan(name, w, r) {
-  let n = nextLoad(name, w); const small = weightStep(name);
-  if (isLb(name)) { if (small > 2.5) n = nextLoad(name, n); } else while (n < w + small - .01) n = nextLoad(name, n);
+  let n = nextLoad(name, w); const small = weightStep(name), min = small > 2.5 || !hasStep(name) ? small : 0;
+  if (isLb(name)) { if (small > 2.5) n = nextLoad(name, n); } else while (n < w + min - .01) n = nextLoad(name, n);
   return { w: n, reps: repsFirst(name, w, n, r) };
 }
 function repsFirst(name, w, n, r) {
@@ -73,10 +73,6 @@ function platesText(w, load) {
   const c = platesCalc(w, load); if (!c) return '';
   if (c.empty) return 'Thanh không';
   return (c.out.length ? 'Mỗi bên: ' + c.out.map(fmtNum).join(' + ') : '') + (c.rem ? ` (lẻ ${fmtNum(c.rem)} kg)` : '');
-}
-function platesDiagram(w, load) {
-  const c = platesCalc(w, load); if (!c || c.empty || !c.out.length) return '';
-  return `<div class="plate-vis">${c.out.map(p => `<i class="pl-b" style="--pc:${PLATE_COL[p] || '#9ca3af'};height:${14 + Math.min(18, Math.round(p * .7))}px" title="${p} kg">${fmtNum(p)}</i>`).join('')}</div>`;
 }
 function openPlateCfg() {
   const have = new Set(availPlates());
@@ -368,7 +364,7 @@ const REVIEW_SCHEMA = obj({ verdict: { type: 'string', enum: ['Đạt', 'Tạm',
   nextSession: { type: 'array', items: obj({ exercise: { type: 'string' }, advice: { type: 'string' } }) } });
 async function aiReviewWorkout(id, onPartial) {
   const w = S.workouts.find(x => x.id === id);
-  const sess = x => ({ date: new Date(x.startedAt).toISOString().slice(0, 10), name: x.name, minutes: Math.round((x.endedAt - x.startedAt) / 6e4),
+  const sess = x => ({ date: dayKey(x.startedAt), name: x.name, minutes: Math.round((x.endedAt - x.startedAt) / 6e4),
     exercises: x.exercises.map(e => ({ name: e.name, sets: e.sets.map(s => isCardio(e.name) ? `${s.r} phút${s.w ? ' ' + s.w + ' km' : ''}` : `${s.w}kg×${s.r}`), ...(e.skipped ? { skippedRequiredExtraSet: true } : {}) })) });
   const history = S.workouts.filter(x => x.startedAt < w.startedAt && x.startedAt > w.startedAt - 28 * 864e5).slice(0, 20).map(sess);
   const p = S.profile, data = {
@@ -387,13 +383,13 @@ async function aiReviewWorkout(id, onPartial) {
   };
   return askAI({
     system: 'Bạn là huấn luyện viên thể hình cực kỳ khó tính, nói tiếng Việt, phũ và thẳng như một HLV quân đội. Nhiệm vụ: soi lỗi buổi tập để người tập tiến bộ, KHÔNG phải để họ vui. ' +
-      'Dữ liệu JSON gồm: buổi hôm nay, kế hoạch (số set, rep mục tiêu), số phút dự kiến (plannedMinutes), thứ tự lịch tuần (scheduleOrder), buổi theo lịch trước đó (previousScheduledSession), lịch sử 4 tuần, số set mỗi nhóm cơ trong 7 ngày, nhận xét tự động (ruleReview), giấc ngủ đêm trước buổi tập (sleepBeforeSession) và hồ sơ người tập. ' +
+      'Dữ liệu JSON gồm: buổi hôm nay, kế hoạch (số hiệp, rep mục tiêu), số phút dự kiến (plannedMinutes), thứ tự lịch tuần (scheduleOrder), buổi theo lịch trước đó (previousScheduledSession), lịch sử 4 tuần, số hiệp mỗi nhóm cơ trong 7 ngày, nhận xét tự động (ruleReview), giấc ngủ đêm trước buổi tập (sleepBeforeSession) và hồ sơ người tập. ' +
       'Nếu ngủ dưới 6 tiếng: tụt sức có thể do ngủ thiếu, nói thẳng việc ngủ ít là lỗi, buổi sau giữ tạ chứ không ép tăng. ' +
       'Luật bắt buộc: ' +
       '1) Cấm khen xã giao và cấm câu đệm an ủi ("không sao", "bạn đã cố gắng", "cứ từ từ", "tốt lắm", "tuyệt vời"). Không mở đầu bằng lời khen. ' +
       '2) Chỉ khen khi có số liệu chứng minh tiến bộ thật (ví dụ tăng tạ mà vẫn đủ rep), tối đa 2 ý. Không có thì good = []. ' +
-      '3) Soi và gọi thẳng tên mọi lỗi có trong dữ liệu: bỏ bài, thiếu set, rep dưới mục tiêu, tạ đứng yên 3 buổi trở lên, tạ hoặc 1RM giảm, buổi tập ngắn/dài lệch nhiều so với plannedMinutes, nhảy cóc thứ tự lịch tuần (bỏ qua cả buổi). Lưu ý: người tập được phép lùi lịch khi bận, tập bù đúng thứ tự vào ngày khác hoặc ngày nghỉ là HỢP LỆ, không bắt lỗi điểm này; nhóm cơ dưới 10 set/tuần. Mỗi lỗi kèm con số và cách sửa cụ thể. ' +
-      '4) verdict: "Đạt" chỉ khi làm đủ kế hoạch và đạt rep mục tiêu; "Không đạt" khi bỏ bài, thiếu nhiều set, hoặc tụt sức rõ; còn lại "Tạm". Chấm khắt khe, nghi ngờ thì hạ bậc. verdictReason: 1 câu, có số liệu. ' +
+      '3) Soi và gọi thẳng tên mọi lỗi có trong dữ liệu: bỏ bài, thiếu hiệp, rep dưới mục tiêu, tạ đứng yên 3 buổi trở lên, tạ hoặc 1RM giảm, buổi tập ngắn/dài lệch nhiều so với plannedMinutes, nhảy cóc thứ tự lịch tuần (bỏ qua cả buổi). Lưu ý: người tập được phép lùi lịch khi bận, tập bù đúng thứ tự vào ngày khác hoặc ngày nghỉ là HỢP LỆ, không bắt lỗi điểm này; nhóm cơ dưới 10 set/tuần. Mỗi lỗi kèm con số và cách sửa cụ thể. ' +
+      '4) verdict: "Đạt" chỉ khi làm đủ kế hoạch và đạt rep mục tiêu; "Không đạt" khi bỏ bài, thiếu nhiều hiệp, hoặc tụt sức rõ; còn lại "Tạm". Chấm khắt khe, nghi ngờ thì hạ bậc. verdictReason: 1 câu, có số liệu. ' +
       '5) Viết NGẮN. summary: 2 câu, tổng dưới 40 từ, giọng phũ, nói điều quan trọng nhất cần sửa. improve: tối đa 3 ý, mỗi ý dưới 20 từ, ra lệnh rõ ràng. nextSession: chỉ tối đa 4 bài chính, advice dưới 12 từ, ghi mức tạ × rep cụ thể. ' +
       '6) Chỉ nói điều có căn cứ trong dữ liệu, không bịa. Phũ về hiệu suất, không xúc phạm con người. ' +
       '7) An toàn trên hết: không bảo tập quá sức, không ép bỏ ngày nghỉ, không khuyên ăn ít đi. Nếu dữ liệu cho thấy tụt sức nhiều buổi liền, ra lệnh nghỉ/giảm tải và kiểm tra ngủ, ăn. Không chẩn đoán y tế; đau hoặc chấn thương thì bảo dừng và đi khám.',
@@ -412,11 +408,11 @@ function exGrade(ex) {
   const under = r ? sets.filter(s => s.r < r[0]) : [], allTop = r ? sets.every(s => s.r >= r[1]) : false;
   const short = r ? plan * r[0] - sets.reduce((a, s) => a + s.r, 0) : 0, drop = !S.active.wF && pe1 > 0 && e1 > 0 && e1 < pe1 * .97;
   let score = 100 - 15 * under.length - 15 * Math.max(0, plan - sets.length) - (drop ? 15 : 0), fail = false;
-  if (sets.length < plan) { fail = true; issues.push(`Thiếu ${plan - sets.length} set so với kế hoạch`); }
-  if (short > 0) { fail = true; issues.push(`${under.length} set dưới ${r[0]} rep, thiếu ${short} rep so với mức tối thiểu (${plan} × ${r[0]})`); }
-  else if (under.length) issues.push(`${under.length} set dưới ${r[0]} rep, nhưng tổng rep đã bù đủ`);
+  if (sets.length < plan) { fail = true; issues.push(`Thiếu ${plan - sets.length} hiệp so với kế hoạch`); }
+  if (short > 0) { fail = true; issues.push(`${under.length} hiệp dưới ${r[0]} rep, thiếu ${short} rep so với mức tối thiểu (${plan} × ${r[0]})`); }
+  else if (under.length) issues.push(`${under.length} hiệp dưới ${r[0]} rep, nhưng tổng rep đã bù đủ`);
   if (drop) { if (!ex.extraAsked) fail = true; issues.push(`Yếu hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`); }
-  if (allTop && top > 0) good.push(`Đạt ${r[1]} rep mọi set → ${nextSay(ex.name, sets, top, r)}`);
+  if (allTop && top > 0) good.push(`Đạt ${r[1]} rep mọi hiệp → ${nextSay(ex.name, sets, top, r)}`);
   else if (r && !under.length) good.push(`Trong khoảng ${r[0]}–${r[1]} rep, buổi sau giữ ${fmtNum(top)} kg và cố thêm rep`);
   if (pe1 > 0 && e1 > pe1 * 1.01) good.push(`Mạnh hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`);
   score = Math.max(0, score);
@@ -436,7 +432,7 @@ function openExGrade(i) {
     ${g.extra ? `<div class="muted small mt">Tập bù ngay khi còn nóng người.</div>
       <button class="btn primary big mt" data-act="extraSet" data-i="${i}" data-w="${g.extra.w}">${ic('plus')} Tập thêm 1 set: ${g.extra.w ? fmtNum(g.extra.w) + ' kg × ' : ''}${esc(g.extra.reps)} rep</button>
       <button class="text-btn" data-act="skipExtra" data-i="${i}">Bỏ qua (ghi vào đánh giá buổi tập)</button>`
-      : `<button class="btn primary big mt" data-act="closeSheet">${g.fail ? 'Đã bù 2 set, sang bài tiếp' : 'Sang bài tiếp'}</button>`}`);
+      : `<button class="btn primary big mt" data-act="closeSheet">${g.fail ? 'Đã bù 2 hiệp, sang bài tiếp' : 'Sang bài tiếp'}</button>`}`);
 }
 
 /* ===== AI builds a weekly routine from the user's goal, free days, equipment and sore spots ===== */

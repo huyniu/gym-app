@@ -158,11 +158,6 @@ async function wrapImage(st) {
   g.fillStyle = L; g.font = F(700, 36); g.fillText(`${st.y + 1} sẽ còn mạnh hơn`, 80, 1850);
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
-function wrapCard() {
-  const m = new Date().getMonth(), y = wrapYear();
-  if ((m !== 11 && m !== 0) || S.wrapSeen?.[y] || !wrapStats(y)) return '';
-  return `<button class="next-meal wrap-row" data-act="wrapped">${ic('star')}<span class="grow"><b>Gym Log Wrapped ${y}</b><small>Một năm tập luyện của bạn trong 1 phút</small></span>${ic('chev')}</button>`;
-}
 
 /* ===================== Body photo timelapse (stays on the phone; the video itself is not encrypted) ===================== */
 const TL_SPEED = [['Chậm', 1.1], ['Vừa', .7], ['Nhanh', .4]];

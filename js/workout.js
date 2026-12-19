@@ -22,7 +22,7 @@ function homeSuggestion() {
   const r = recovery();
   const musclesOf = rt => [...new Set(rt.exercises.flatMap(e => getEx(e.name)?.p || []))];
   const score = rt => { const ms = musclesOf(rt); return ms.length ? ms.reduce((a, m) => a + r[m].pct, 0) / ms.length : 0; };
-  const pack = (k, rt, extra = {}) => ({ k, title: rt.name, sub: `${rt.exercises.length} bài · ${rt.exercises.reduce((t, e) => t + e.sets, 0)} set`,
+  const pack = (k, rt, extra = {}) => ({ k, title: rt.name, sub: `${rt.exercises.length} bài · ${rt.exercises.reduce((t, e) => t + e.sets, 0)} hiệp`,
     act: `data-act="startRoutine" data-id="${rt.id}"`, min: estMinutes(rt.exercises), tag: dayTag(rt.exercises), ...extra });
   const st = schedState();
   if (st && st.due) {
@@ -270,7 +270,7 @@ function exCard(ex, i) {
         <button class="prev" data-act="copyLast" data-i="${i}" data-j="${j}" ${pj ? '' : 'disabled'} aria-label="Dùng lại mức tạ lần trước">${pj ? fmtSet(pj, ex.name) : '—'}</button>
         <input type="text" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="w" value="${esc(wField(ex.name, s.w))}" placeholder="${hint ? esc(fmtNum(kgShow(ex.name, hint.w))) : p ? esc(fmtNum(kgShow(ex.name, p.w))) : '0'}">
         <input type="text" inputmode="numeric" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${p ? esc(p.r) : '0'}">
-        ${editing ? `<button class="del" data-act="delSetAt" data-i="${i}" data-j="${j}" aria-label="Xóa set này">${ic('x')}</button>`
+        ${editing ? `<button class="del" data-act="delSetAt" data-i="${i}" data-j="${j}" aria-label="Xóa hiệp này">${ic('x')}</button>`
           : `<button class="check" data-act="toggleSet" data-i="${i}" data-j="${j}" aria-label="Hoàn thành set">${ic('check')}</button>`}
       </div>`; }).join('')}
     </div>
@@ -281,7 +281,6 @@ function exCard(ex, i) {
 
 const schedSeq = () => S.routines.filter(r => r.day).sort((a, b) => a.day - b.day);
 const routineOfW = w => { const seq = schedSeq(); return seq.find(r => r.id === w.routineId) || seq.find(r => r.name === w.name) || null; };
-const shortName = r => { const p = (r.name.split('·')[1] || r.name).trim().split(/\s+/), w = p[p.length - 1]; return p.length > 1 ? w.charAt(0).toUpperCase() + w.slice(1) : w; };
 // Sessions run in order within the week; progress never goes backwards; each week restarts from the first session.
 function schedState(now = Date.now()) {
   const seq = schedSeq(); if (!seq.length) return null;

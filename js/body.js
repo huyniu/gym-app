@@ -190,7 +190,7 @@ const BADGES = [
   ['d1', 'Ngày hoàn hảo', '1 ngày đạt 85+ điểm', 'perfect', 1], ['d7', 'Tuần vàng', '7 ngày đạt 85+ điểm', 'perfect', 7], ['d30', 'Tháng vàng', '30 ngày đạt 85+ điểm', 'perfect', 30],
   ['p3', 'Đủ đạm', '3 ngày liền đủ đạm', 'protein', 3], ['p7', 'Đạm cả tuần', '7 ngày liền đủ đạm', 'protein', 7], ['p30', 'Thánh đạm', '30 ngày liền đủ đạm', 'protein', 30],
   ['s3', 'Ngủ ngoan', '3 đêm liền ngủ đủ', 'sleep', 3], ['s7', 'Tuần ngủ đủ', '7 đêm liền ngủ đủ', 'sleep', 7], ['s30', 'Đồng hồ sinh học', '30 đêm liền ngủ đủ', 'sleep', 30],
-  ['full', 'Cân đối', 'Một tuần đủ set mọi nhóm cơ chính', 'fullWeek', 1],
+  ['full', 'Cân đối', 'Một tuần đủ hiệp mọi nhóm cơ chính', 'fullWeek', 1],
   ['ph4', 'Theo dõi body', '4 tuần liền chụp ảnh body', 'photoStreak', 4], ['ph12', 'Nhật ký body', '12 tuần liền chụp ảnh body', 'photoStreak', 12],
   ['ai70', 'Giám khảo gật đầu', 'Điểm body AI từ 70', 'bodyBest', 70], ['wd30', 'Cân đều', 'Cân 30 ngày', 'weighDays', 30],
   ['bench1', 'Đẩy bằng người', 'Bench 1RM = 1× cân nặng', 'benchR', 1], ['squat15', 'Chân trụ', 'Squat 1RM = 1,5× cân nặng', 'squatR', 1.5],

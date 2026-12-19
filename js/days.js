@@ -196,12 +196,6 @@ function dayScore(k) {
   return { k, score, grade: score >= 85 ? 'Xuất sắc' : score >= 70 ? 'Tốt' : score >= 50 ? 'Ổn' : 'Kém', parts,
     items, todo, ws, planned, sleep: sp, hasData: ws.length > 0 || list.length > 0 || weighed || !!sp };
 }
-function dayCard() {
-  if (!S.profile && !S.workouts.length) return '';
-  const y = dayScore(addDays(dayKey(), -1)), t = dayScore(dayKey());
-  const tile = (d, lbl) => `<button class="dtile" data-act="openDay" data-k="${d.k}"><small>${lbl}</small><b style="color:${scoreCol(d.score)}">${d.score}<span>/100</span></b><em>${d.grade}${S.dayAI?.[d.k] ? ' · AI: ' + esc(S.dayAI[d.k].verdict) : ''}</em></button>`;
-  return `<div class="dtiles">${tile(y, 'Tổng kết hôm qua')}${tile(t, 'Hôm nay đến giờ')}</div>`;
-}
 function openDay(k) {
   const d = dayScore(k), a = S.dayAI?.[k];
   openSheet(`<div class="sheet-h"><h3>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>

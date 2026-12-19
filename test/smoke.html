@@ -449,6 +449,22 @@ const T = {
     go('Lateral Raise', 10, 20, '12–20'); eq(ev(`weightHint('Lateral Raise', '12–20')`), { w: 10, up: false, reps: 23, next: 12.5 }, 'tạ nhẹ: 2,5 kg là bước lớn');
     ev(`stopRest(); S.active = null; render()`);
   },
+  'File sao lưu hỏng một phần vẫn mở được app': () => {
+    for (const [n, d] of Object.entries({ 'bài thiếu hiệp': { workouts: [{ id: 'a', startedAt: Date.now() - 864e5, exercises: [{ name: 'Squat' }, null, { name: 'Squat', sets: [{ w: '60', r: '8' }] }] }, null, { id: 'b' }] }, 'food, body rỗng': { food: null, body: null, exNotes: null, settings: null }, 'buổi đang tập hỏng': { active: { name: 'x' } }, 'lịch hỏng': { routines: [{ id: 'r', day: 1 }, { id: 'q', day: 2, exercises: [{ name: 'Squat' }] }] } })) {
+      fresh(); ev(`S = hydrate(${JSON.stringify(d)}); S.profile = ${JSON.stringify(PROFILE)}`);
+      for (const t of ['workout', 'recovery', 'nutrition', 'more', 'body', 'history', 'progress', 'profile', 'settings']) { ev(`tab = '${t}'; render()`); ok(!/undefined|NaN/.test(ev(`document.querySelector('#main').innerText`)), n + ' / ' + t); }
+    }
+    ev(`tab = 'workout'; render()`);
+  },
+  'Gộp sao lưu trên máy mới lấy đủ hồ sơ và cài đặt': () => {
+    fresh(`S = defaults(); pendingImport = hydrate({ workouts: [], routines: [], me: { name: 'Minh' }, mePic: 'data:,x', tape: [{ id: 't1', t: 1, k: 'arm', v: 35 }], quickRecent: [{ name: 'Sữa', kcal: 100, p: 5 }], settings: { rest: 120, barKg: 15, machineStep: 10 }, exStep: { 'Lat Pulldown': 7 } }); A.importMerge()`);
+    eq(ev(`[S.me.name, S.mePic, S.tape.length, S.quickRecent.length, S.settings.rest, barKg(), machineStep(), stepOf('Lat Pulldown')]`), ['Minh', 'data:,x', 1, 1, 120, 15, 10, 7]);
+  },
+  'Calo không xuống dưới mức an toàn, tạ rất nhẹ lên một nấc': () => {
+    fresh(`S.workouts = [${workout('a', 2, [{ name: 'Lateral Raise', sets: [{ w: 1, r: 25 }, { w: 1, r: 25 }] }])}]`);
+    eq(ev(`[targets({ sex: 'f', age: 60, height: 150, weight: 40, act: 1.2, goal: 'cut' }).kcal, targets({ sex: 'm', age: 60, height: 150, weight: 45, act: 1.2, goal: 'cut' }).kcal]`), [1200, 1500]);
+    eq(ev(`weightHint('Lateral Raise', '12–20')`), { w: 2.5, up: true });
+  },
   'Đánh giá buổi tập: tên tiếng Việt, mỗi bài một dòng và mức tạ buổi sau': () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; openReview('a')`);
     const t = ev(`document.querySelector('#sheetPanel').textContent`);

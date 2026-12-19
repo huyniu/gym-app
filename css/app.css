@@ -932,3 +932,55 @@ body.on-active:has(.abot[data-state="rest"]) main{padding-bottom:calc(330px + en
 .h2-name small{font-size:14px;color:rgba(255,255,255,.75);font-weight:600;margin-top:4px;display:block}
 .h2-prog{left:18px;right:18px;bottom:14px}.h2-prog i{height:4px;background:rgba(255,255,255,.22)}.h2-prog i.on{background:rgba(255,255,255,.35)}.h2-prog i b{background:var(--accent)}
 @media (orientation:landscape) and (min-width:700px){.hero2{margin:0 0 16px;border-radius:24px}}
+/* ---- wow: live hero on home ---- */
+.hero.lv{position:relative;overflow:hidden;background:#0d0d0f;text-align:center;padding:24px 18px 18px;isolation:isolate}
+.lv-glow{position:absolute;z-index:-1;left:-25%;right:-25%;top:-45%;height:105%;border-radius:50%;background:radial-gradient(closest-side,var(--live),transparent);opacity:.34;animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.5;transform:scale(1.08)}}
+.lv-ring{position:relative;display:block;width:168px;height:168px;margin:0 auto;padding:0}
+.lv-ring svg{width:100%;height:100%;fill:none;stroke:var(--live);stroke-width:9;stroke-linecap:round}
+.lv-ring circle:first-child{stroke-opacity:.2}
+.lv-ring b{position:absolute;inset:44px 0 auto;font:800 56px/1 var(--num);letter-spacing:-.03em;color:#fff}
+.lv-ring small{position:absolute;inset:104px 0 auto;font-size:13px;font-weight:600;color:rgba(255,255,255,.7)}
+.lv-line{margin:12px 0 16px;font-size:15px;font-weight:600;color:rgba(255,255,255,.82)}
+.hero.lv .hero-top{justify-content:center;gap:8px}
+.hero.lv h3{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:10px 0 6px}
+.hero.lv p{justify-content:center}.hero.lv .hero-note{text-align:left}
+#main.enter .lv-ring circle[stroke-dasharray]{animation:ringIn 1.4s cubic-bezier(.2,.8,.2,1) .1s both}
+@media (max-width:350px){.hero.lv h3{font-size:28px}.lv-ring{width:146px;height:146px}.lv-ring b{inset:38px 0 auto;font-size:48px}.lv-ring small{inset:90px 0 auto}}
+/* ---- wow: full-screen moments ---- */
+.wow{position:fixed;inset:0;z-index:400;display:grid;overflow-y:auto;background:#000;color:#fff;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));animation:fadeIn .25s both;--wc:var(--accent)}
+.wow::before{content:"";position:fixed;inset:-25% -30% auto;height:85%;background:radial-gradient(closest-side,var(--wc),transparent);opacity:.3;pointer-events:none;animation:breathe 4s ease-in-out infinite}
+.wow.out{opacity:0;transition:opacity .25s;animation:none}
+.wow-pr{--wc:var(--warn)}.wow-streak{--wc:var(--orange)}
+.wow-cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.wow-in{position:relative;margin:auto;width:100%;max-width:420px}
+.wow-trophy,.wow-flame{width:132px;height:132px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--wc) 20%,#111);color:var(--wc);animation:popIn .7s cubic-bezier(.2,1.6,.35,1) both}
+.wow-trophy .ic,.wow-flame .ic{width:70px;height:70px}
+.wow-flame .ic{transform-origin:50% 90%;animation:flick 1.1s ease-in-out infinite alternate}
+@keyframes popIn{from{transform:scale(.2) rotate(-14deg);opacity:0}}
+@keyframes flick{to{transform:scale(1.06,1.12) rotate(2deg)}}
+.wow-k{font-size:17px;font-weight:700;color:var(--muted)}
+.wow-big{font:800 84px/1.02 var(--num);letter-spacing:-.04em;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.wow-big small{font-size:28px;letter-spacing:-.01em;color:rgba(255,255,255,.75)}
+.wow-sub{font-size:20px;font-weight:700;line-height:1.3}
+.wow-sub2{font-size:15px;color:rgba(255,255,255,.75);margin-top:8px}
+.wow-hint{font-size:13px;color:rgba(255,255,255,.55);margin-top:34px}
+.wow-title{font-size:40px;font-weight:800;line-height:1.08;letter-spacing:-.03em;margin:6px 0 24px;overflow-wrap:anywhere}
+.wow-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wow-card{background:#1c1c1e;border-radius:22px;padding:16px;text-align:left;animation:cardIn .6s cubic-bezier(.2,1.2,.35,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(36px) scale(.94)}}
+.wow-card small{font-size:13px;font-weight:600;color:var(--muted)}
+.wow-card b{display:block;font:800 34px/1.15 var(--num);letter-spacing:-.02em;white-space:nowrap}.wow-card b small{font-size:16px}
+.wow-prs{margin-top:10px;background:color-mix(in srgb,var(--warn) 16%,#111);color:var(--warn);border-radius:18px;padding:12px 14px;font-size:15px;font-weight:700;animation:cardIn .6s both}
+.wow-prs .ic{width:18px;height:18px;vertical-align:-3px}
+.wow-mus{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:16px;animation:cardIn .6s both}
+.wow-mus span{background:#1c1c1e;border-radius:99px;padding:7px 13px;font-size:14px;font-weight:600}
+.wow-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}.wow-btns .btn{min-height:52px;justify-content:center}
+@media (max-width:350px){.wow-big{font-size:66px}.wow-title{font-size:32px}.wow-card b{font-size:28px}}
+@media (max-height:480px){.wow-trophy,.wow-flame{width:76px;height:76px;margin-bottom:8px}.wow-trophy .ic,.wow-flame .ic{width:42px;height:42px}.wow-big{font-size:60px}.wow-hint{margin-top:12px}.wow-in{max-width:560px}.wow-sum .wow-grid{grid-template-columns:repeat(4,1fr)}.wow-card b{font-size:24px}}
+@media (prefers-reduced-motion:reduce){.lv-glow,.wow,.wow *,.wow::before{animation:none!important}}
+.wow-sum .wow-k{color:rgba(255,255,255,.8)}.wow-sub{margin-top:10px;text-wrap:balance}
+.hero .lv-line{display:block;height:auto;background:none;white-space:normal;text-wrap:balance}
+@media (max-width:350px){.wow-btns .btn{font-size:14px;padding-inline:8px;white-space:nowrap}}
+@media (orientation:landscape) and (max-height:480px){.hero.lv{padding-top:14px}.lv-ring{width:112px;height:112px}.lv-ring b{inset:29px 0 auto;font-size:38px}.lv-ring small{inset:70px 0 auto;font-size:10px}.hero .lv-line{margin:6px 0 10px}.hero.lv h3{font-size:26px;margin:6px 0 4px}}
+.go .ic{color:var(--accent-ink)}

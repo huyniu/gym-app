@@ -198,6 +198,31 @@ function viewSettings() {
 
 const MUS_EN = { chest: 'Pectorals', frontDelt: 'Front delts', sideDelt: 'Side delts', rearDelt: 'Rear delts', traps: 'Traps', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', abs: 'Abs', obliques: 'Obliques',
   lats: 'Lats', midBack: 'Mid back', lowerBack: 'Lower back', glutes: 'Glutes', quads: 'Quadriceps', adductors: 'Adductors', hamstrings: 'Hamstrings', calves: 'Calves' };
+/* ---------- home greeting that reads your readiness ---------- */
+function greetLine() {
+  const h = new Date().getHours(), hi = h < 4 ? 'Khuya rồi' : h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+  if (!S.workouts.length) return { hi, line: 'Sẵn sàng cho buổi đầu tiên', col: 'var(--accent)' };
+  const o = recOverall(), trainedToday = S.workouts.some(w => dayKey(w.startedAt) === dayKey());
+  const line = trainedToday ? 'Hôm nay đã tập xong, nghỉ ngơi thật tốt' : `Cơ đã hồi ${o.pct}% · ${o.label.toLowerCase()}`;
+  return { hi, line, col: o.color, pct: o.pct };
+}
+
+// Home hero: readiness ring over a glow that takes the colour of today's condition, then the session to start.
+function liveHero(g) {
+  const s = greetLine(), L = 2 * Math.PI * 52;
+  return `<div class="hero lv" style="--live:${s.col}"><span class="lv-glow" aria-hidden="true"></span>
+      ${s.pct != null ? `<button class="lv-ring" data-act="tab" data-tab="recovery" aria-label="Cơ đã hồi ${s.pct}%"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" stroke-dasharray="${(L * s.pct / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 60 60)"/></svg><b>${s.pct}</b><small>% hồi phục</small></button>` : ''}
+      <div class="lv-line">${esc(s.line)}</div>
+      <div class="hero-top"><span class="hero-tag"><i></i>${esc(g.k)}</span>${g.tag ? `<span class="hero-tag2">${esc(g.tag)}</span>` : ''}</div>
+      <h3>${esc(g.title)}</h3>
+      <p><span>${esc(g.sub)}</span>${g.min ? `<span class="sep">•</span><span class="soft">${ic('clock')} ~${g.min} phút</span>` : ''}</p>
+      ${g.warn ? `<div class="hero-note">${ic('info')}<span>${esc(g.warn)}</span></div>` : ''}
+      ${g.note ? `<div class="hero-note">${ic('calendar')}<span>${esc(g.note)}</span></div>` : ''}
+      <button class="go" ${g.act}>${ic('play')} Bắt đầu</button>
+      ${g.alt || g.skip ? `<div class="hero-alt">${g.alt ? `<button data-act="startRoutine" data-id="${g.alt.id}">Hoặc theo lịch: <b>${esc(g.alt.name)}</b></button>` : '<span></span>'}${g.skip ? `<button data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}
+    </div>`;
+}
+
 function recOverall(r = recovery()) {
   const xs = Object.values(r).filter(x => x.lastH != null), use = xs.length ? xs : Object.values(r);
   const pct = Math.round(use.reduce((a, x) => a + x.pct, 0) / use.length);
@@ -328,7 +353,7 @@ function renderMuscleChooser(editing) {
 
 function homeHeader() {
   const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="kicker">${ic('calendar')} ${esc(d)}</div><div class="row gap"><h1 class="grow">Hôm nay tập gì?</h1>${st >= 2 ? `<span class="streak" aria-label="Chuỗi ${st} ngày">${ic('flame')}<span class="sk-w">Chuỗi </span>${st}<span class="sk-w"> ngày</span></span>` : ''}</div>`;
+  return `<div class="kicker">${ic('calendar')} ${esc(d)}</div><div class="row gap"><h1 class="grow">${greetLine().hi}</h1>${st >= 2 ? `<span class="streak" aria-label="Chuỗi ${st} ngày">${ic('flame')}<span class="sk-w">Chuỗi </span>${st}<span class="sk-w"> ngày</span></span>` : ''}</div>`;
 }
 function recHeader() {
   const o = recOverall();

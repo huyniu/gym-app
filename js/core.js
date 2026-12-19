@@ -3,7 +3,7 @@
 
 'use strict';
 const KEY = 'gymlog.v1';
-const APP_VERSION = '2026.12.31';
+const APP_VERSION = '2027.1.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -190,8 +190,8 @@ const getEx = name => EX_MAP[name] || (S.exMeta[name] ? { name, steps: [], tips:
 
 function bodySvg(fill, opts = {}) { // fill(muscle) -> color or null; opts.side = 'front'|'back' for a single view; opts.tap makes muscles tappable
   const draw = (parts, label) => `<svg viewBox="${BODY_VIEWBOX}" class="body" role="img" aria-label="${label}">
-    <g fill="#40362f">${BODY_BASE}</g>
-    <g stroke="#15110f" stroke-width="1.4" stroke-linejoin="round">
+    <g fill="#23262c">${BODY_BASE}</g>
+    <g stroke="#08090b" stroke-width="1.4" stroke-linejoin="round">
     ${parts.map(([m, svg]) => { const c = fill(m); return c ? `<g fill="${c}" data-m="${m}"${opts.tap ? ' data-act="muscle"' : ''}>${svg}</g>` : ''; }).join('')}
     </g></svg>`;
   if (opts.side) return draw(opts.side === 'front' ? BODY_FRONT : BODY_BACK, opts.side === 'front' ? 'Mặt trước' : 'Mặt sau');
@@ -296,17 +296,17 @@ function chart(vals, labels, opts = {}) {
   const data = vals.map((v, i) => [+x(i).toFixed(1), +y(v).toFixed(1), labels[i] || '', fmtNum(Math.round(v * 100) / 100) + unit]);
   const [lx, ly] = pts[pts.length - 1];
   return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ tiến độ" data-pts='${esc(JSON.stringify(data))}'>
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c514" stop-opacity=".32"/><stop offset="1" stop-color="#f6c514" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d82ff" stop-opacity=".32"/><stop offset="1" stop-color="#3d82ff" stop-opacity="0"/></linearGradient></defs>
     <line x1="${P}" x2="${W - P}" y1="${y(mx)}" y2="${y(mx)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 4"/>
     <line x1="${P}" x2="${W - P}" y1="${y(mn)}" y2="${y(mn)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 4"/>
     <text x="${W - P}" y="${y(mx) - 6}" fill="#8e8e93" font-size="11" text-anchor="end">${fmtNum(Math.round(mx * 10) / 10)}${esc(unit)}</text>
     ${mx !== mn ? `<text x="${W - P}" y="${y(mn) + 14}" fill="#8e8e93" font-size="11" text-anchor="end">${fmtNum(Math.round(mn * 10) / 10)}${esc(unit)}</text>` : ''}
     ${vals.length > 1 ? `<path class="ch-area" d="${area}" fill="url(#${id})"/>` : ''}
     ${avgP.length > 1 ? `<path d="${smoothPath(avgP)}" fill="none" stroke="#64d2ff" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
-    <path class="ch-line" d="${line}" pathLength="1" fill="none" stroke="#f6c514" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-    ${vals.map((v, i) => `<circle class="ch-pt" data-act="chartPt" data-l="${esc(labels[i] || '')}" data-v="${fmtNum(Math.round(v * 100) / 100)}${esc(unit)}" cx="${x(i)}" cy="${y(v)}" r="${vals.length > 14 ? 0 : 3}" fill="#f6c514"/>`).join('')}
-    <circle cx="${lx}" cy="${ly}" r="5" fill="#f6c514" stroke="#1c1c1e" stroke-width="2.5"/>
-    <g class="ch-scrub" display="none"><line y1="${P - 6}" y2="${H - PB + 6}" stroke="rgba(255,255,255,.35)" stroke-width="1"/><circle r="6" fill="#fff" stroke="#f6c514" stroke-width="3"/></g>
+    <path class="ch-line" d="${line}" pathLength="1" fill="none" stroke="#3d82ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    ${vals.map((v, i) => `<circle class="ch-pt" data-act="chartPt" data-l="${esc(labels[i] || '')}" data-v="${fmtNum(Math.round(v * 100) / 100)}${esc(unit)}" cx="${x(i)}" cy="${y(v)}" r="${vals.length > 14 ? 0 : 3}" fill="#3d82ff"/>`).join('')}
+    <circle cx="${lx}" cy="${ly}" r="5" fill="#3d82ff" stroke="#1c1c1e" stroke-width="2.5"/>
+    <g class="ch-scrub" display="none"><line y1="${P - 6}" y2="${H - PB + 6}" stroke="rgba(255,255,255,.35)" stroke-width="1"/><circle r="6" fill="#fff" stroke="#3d82ff" stroke-width="3"/></g>
     <text x="${P}" y="${H - 4}" fill="#8e8e93" font-size="11">${esc(labels[0])}</text>
     ${vals.length > 1 ? `<text x="${W - P}" y="${H - 4}" fill="#8e8e93" font-size="11" text-anchor="end">${esc(labels[labels.length - 1])}</text>` : ''}
   </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#64d2ff">--- TB 7 ngày</span> · ' : ''}Kéo ngón tay trên biểu đồ để xem từng ngày</div></div>`;

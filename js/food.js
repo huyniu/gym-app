@@ -122,7 +122,7 @@ function viewNutrition() {
   const tot = plan.flatMap(([, it]) => it).reduce((a, [, , m]) => a.map((v, i) => v + m[i]), [0, 0, 0, 0]);
   return `${foodLogCard(t)}${adviceCard(false)}
     <div class="card">
-      <div class="title" style="font-family:'Space Grotesk',sans-serif">Mục tiêu & thực đơn mẫu</div><div class="row gap" style="margin-top:4px"><span class="muted small grow">${GOALS[p.goal][0]} · ${fmtNum(p.weight)} kg</span><span class="chip-lime">${fmtNum(t.kcal)} kcal/ngày</span></div>
+      <div class="title">Mục tiêu & thực đơn mẫu</div><div class="row gap" style="margin-top:4px"><span class="muted small grow">${GOALS[p.goal][0]} · ${fmtNum(p.weight)} kg</span><span class="chip-lime">${fmtNum(t.kcal)} kcal/ngày</span></div>
       <div class="mgrid">
         <div><span>Đạm ${ic('bolt')}</span><b style="color:#7cc4ff">${t.protein}g</b><small>${Math.round(t.protein * 400 / t.kcal)}% năng lượng</small></div>
         <div><span>Tinh bột ${ic('sun')}</span><b class="lime">${t.carbs}g</b><small>${Math.round(t.carbs * 400 / t.kcal)}% năng lượng</small></div>
@@ -199,26 +199,19 @@ function openFoodEdit(id) {
     <button class="btn primary big mt" data-act="foodEditSave">Lưu</button>
     <button class="text-btn" data-act="foodEditDel" style="color:var(--danger)">Xóa món này</button>`, () => { foodEditing = null; });
 }
+function foodHeader() {
+  const d = new Date(foodDay + 'T12:00'), isToday = foodDay === dayKey();
+  return dialHead('Thực đơn', `<div class="dh-nav"><button data-act="foodDay" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><span>${isToday ? 'Hôm nay' : `${d.getDate()}/${d.getMonth() + 1}`}</span><button data-act="foodDay" data-d="1" ${isToday ? 'disabled' : ''} aria-label="Ngày sau">${ic('chev')}</button></div>`);
+}
 function foodLogCard(t) {
-  const list = S.food[foodDay] || [], tot = dayTotals(foodDay), isToday = foodDay === dayKey();
-  const left = t.kcal - tot.kcal, deficit = t.tdee - tot.kcal, pct = Math.round(tot.kcal / t.kcal * 100), ppct = Math.round(tot.p / t.protein * 100);
-  const d = new Date(foodDay + 'T12:00'), wd = d.toLocaleDateString('vi-VN', { weekday: 'long' });
+  const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
+  const left = t.kcal - tot.kcal, deficit = t.tdee - tot.kcal;
   const MEAL_IC = { 'Sáng': 'sunrise', 'Trưa': 'sun', 'Chiều': 'sun', 'Tối': 'moon' };
-  return `<div class="card">
-    <div class="daynav"><button class="round" data-act="foodDay" data-d="-1" aria-label="Ngày trước">${ic('back')}</button>
-      <div class="grow"><b>${isToday ? 'Hôm nay' : esc(wd.charAt(0).toUpperCase() + wd.slice(1))}</b><small>${d.getDate()} tháng ${d.getMonth() + 1}</small></div>
-      <button class="round" data-act="foodDay" data-d="1" ${isToday ? 'disabled' : ''} aria-label="Ngày sau">${ic('chev')}</button></div>
-    <div class="nring">
-      <div class="nring-c"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="54" stroke="var(--accent)" stroke-opacity=".16"/><circle cx="64" cy="64" r="54" stroke="${left >= 0 ? 'var(--accent)' : 'var(--danger)'}" stroke-dasharray="${(339.3 * Math.min(1, pct / 100)).toFixed(1)} 339.3" transform="rotate(-90 64 64)"${pct ? '' : ' stroke-opacity="0"'}/></svg>
-        <div class="nring-k"><b>${fmtNum(Math.abs(Math.round(left)))}</b><small>${left >= 0 ? 'kcal còn lại' : 'kcal vượt'}</small></div></div>
-      <div class="nmac">${[['Đạm', tot.p, t.protein, 'var(--sky)'], ['Tinh bột', tot.c, t.carbs, 'var(--orange)'], ['Béo', tot.f, t.fat, '#bf5af2']].map(([n, v, g, c]) => `<div><span>${n}<b>${Math.round(v)}<small>/${g} g</small></b></span><i class="nbar"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:${c}"></i></i></div>`).join('')}
-        <div class="nsum">Đã ăn <b>${fmtNum(Math.round(tot.kcal))}</b> / ${fmtNum(t.kcal)} kcal</div></div>
-    </div>
-    <div class="deficit">${ic('flame')}<span>${deficit >= 0 ? `Thâm hụt <b>${fmtNum(Math.round(deficit))} kcal</b>` : `Dư <b>${fmtNum(Math.round(-deficit))} kcal</b>`} · tiêu hao ${fmtNum(t.tdee)}</span></div>
-  </div>
+  return `${dial(tot.kcal / t.kcal, `<b class="dial-n">${fmtNum(Math.abs(Math.round(left)))}</b><span>${left >= 0 ? 'kcal còn lại' : 'kcal vượt'}</span>`)}
+  <div class="kv">${[['Đạm', tot.p, t.protein], ['Tinh bột', tot.c, t.carbs], ['Béo', tot.f, t.fat]].map(([n, v, g]) => `<div><span>${n}</span><b>${Math.round(v)} / ${g} g</b></div>`).join('')}<div><span>${deficit >= 0 ? 'Thâm hụt' : 'Dư'}</span><b>${fmtNum(Math.round(Math.abs(deficit)))} kcal</b></div></div>
+  <div class="two"><button class="cta" data-act="snapMeal">Chụp bữa ăn</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
   ${waterCard(foodDay)}
   <button class="next-meal" data-act="nextMeal">${ic('bulb')}<span class="grow"><b>Bữa tiếp ăn gì?</b><small>Còn ${fmtNum(Math.max(0, Math.round(left)))} kcal · ${fmtNum(Math.max(0, Math.round(t.protein - tot.p)))} g đạm</small></span>${ic('chev')}</button>
-  <div class="row gap meal-btns"><button class="btn primary" data-act="snapMeal">${ic('camera')} Chụp bữa ăn</button><button class="btn" data-act="addFoodManual">${ic('edit')} Nhập tay</button></div>
   <div class="quick quick5"><button class="qtile" data-act="quickAdd"><span class="qt-top"><span class="qt-ic">${ic('bolt')}</span></span><b>Nhanh</b></button><button class="qtile" data-act="ideas"><span class="qt-top"><span class="qt-ic">${ic('bulb')}</span></span><b>Nấu gì</b></button><button class="qtile" data-act="mealPlan"><span class="qt-top"><span class="qt-ic">${ic('calendar')}</span></span><b>Tuần AI</b></button><button class="qtile" data-act="famOpen"><span class="qt-top"><span class="qt-ic">${ic('apple')}</span></span><b>Mâm cơm</b></button><button class="qtile" data-act="savedFoodsOpen"><span class="qt-top"><span class="qt-ic">${ic('star')}</span></span><b>Đã lưu</b></button></div>
   ${queueCard()}${quickMealsRow()}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="card meal-card">

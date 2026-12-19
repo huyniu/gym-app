@@ -402,10 +402,10 @@ function sleepBars(days) {
     <line x1="${P}" x2="${W - P}" y1="${y(g)}" y2="${y(g)}" stroke="#8b93a3" stroke-dasharray="3 4"/>
     <text x="${W - P}" y="${y(g) - 5}" fill="#8b93a3" font-size="11" text-anchor="end">${fmtNum(g)}h</text>
     ${days.map((k, i) => { const nt = (S.sleep?.[k] ? sleepMin(S.sleep[k]) : 0) / 60, np = Math.min(napMin(k), NAP_CAP) / 60, x = (P + i * bw + 2).toFixed(1), w = (bw - 4).toFixed(1);
-      return (nt ? `<rect x="${x}" y="${y(nt)}" width="${w}" height="${(y(0) - y(nt)).toFixed(1)}" rx="2" fill="#f6c514"/>` : '') +
-        (np ? `<rect x="${x}" y="${y(nt + np)}" width="${w}" height="${(y(nt) - y(nt + np)).toFixed(1)}" rx="2" fill="#5ab0ff"/>` : ''); }).join('')}
+      return (nt ? `<rect x="${x}" y="${y(nt)}" width="${w}" height="${(y(0) - y(nt)).toFixed(1)}" rx="2" fill="#3d82ff"/>` : '') +
+        (np ? `<rect x="${x}" y="${y(nt + np)}" width="${w}" height="${(y(nt) - y(nt + np)).toFixed(1)}" rx="2" fill="#f2b544"/>` : ''); }).join('')}
     <text x="${P}" y="${H - 4}" fill="#8b93a3" font-size="11">${esc(lbl(days[0]))}</text>
     <text x="${W - P}" y="${H - 4}" fill="#8b93a3" font-size="11" text-anchor="end">${esc(lbl(days[n - 1]))}</text>
-  </svg>${days.some(k => napMin(k)) ? '<div class="muted small"><span style="color:#f6c514">■</span> đêm <span style="color:#5ab0ff">■</span> ngủ trưa</div>' : ''}`;
+  </svg>${days.some(k => napMin(k)) ? '<div class="muted small"><span style="color:#3d82ff">■</span> đêm <span style="color:#f2b544">■</span> ngủ trưa</div>' : ''}`;
 }
 

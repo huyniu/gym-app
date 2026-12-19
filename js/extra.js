@@ -59,7 +59,7 @@ const cnt = (v, dec = 0) => `<b class="yr-n" data-to="${v}" data-dec="${dec}">0<
 function wrapSlides(st) {
   const fav = st.favs[0], img = fav && exImg(fav[0], 1), mo = `tháng ${st.month + 1}`, hr = HOUR_VI[st.hour];
   const maxM = Math.max(1, ...st.byMonth), sl = [];
-  sl.push(['#f6c514', `<small>Gym Log Wrapped</small><div class="yr-year">${st.y}</div><p>Một năm ở phòng tập, nhìn lại bằng số liệu của chính bạn.</p><em>Chạm bên phải để xem tiếp</em>`]);
+  sl.push(['#3d82ff', `<small>Gym Log Wrapped</small><div class="yr-year">${st.y}</div><p>Một năm ở phòng tập, nhìn lại bằng số liệu của chính bạn.</p><em>Chạm bên phải để xem tiếp</em>`]);
   sl.push(['#38bdf8', `<small>Năm nay bạn đã tập</small>${cnt(st.n)}<h3>buổi</h3><p>Tổng cộng <b>${fmtNum(st.hours)} giờ</b> trong <b>${st.days} ngày</b> khác nhau.</p>
     <div class="yr-months">${st.byMonth.map((v, i) => `<i style="--h:${Math.round(v / maxM * 100)}%" class="${i === st.month ? 'on' : ''}"><span>${i + 1}</span></i>`).join('')}</div>
     <p class="yr-sm">Chăm nhất vào <b>${mo}</b> với ${st.monthN} buổi.</p>`]);
@@ -80,7 +80,7 @@ function wrapSlides(st) {
   if (st.sleep) body.push(`Ngủ trung bình <b>${Math.floor(st.sleep / 60)} giờ ${st.sleep % 60} phút</b> mỗi đêm`);
   if (st.badges) body.push(`Mở khóa <b>${st.badges} huy hiệu</b>`);
   if (body.length) sl.push(['#ef4444', `<small>Ngoài giờ tập</small><h2>Cả cơ thể cùng tiến bộ</h2>${body.map(b => `<p>${b}</p>`).join('')}`]);
-  sl.push(['#f6c514', `<small>${st.y} của bạn</small><div class="yr-sum">
+  sl.push(['#3d82ff', `<small>${st.y} của bạn</small><div class="yr-sum">
       <div><b>${st.n}</b><span>buổi tập</span></div><div><b>${tonnes(st.vol)}</b><span>đã nâng</span></div>
       <div><b>${fmtNum(st.hours)} giờ</b><span>ở phòng tập</span></div><div><b>${st.prs}</b><span>kỷ lục</span></div></div>
     ${fav ? `<p class="yr-sm">Bài ruột: <b>${esc(exTitle(fav[0]))}</b></p>` : ''}<p class="yr-sm">${st.y + 1} sẽ còn mạnh hơn.</p>
@@ -138,7 +138,7 @@ async function wrapAct(a) {
 // 1080×1920 story image.
 async function wrapImage(st) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px Inter, system-ui, -apple-system, sans-serif`, L = '#f6c514';
+  const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px Inter, system-ui, -apple-system, sans-serif`, L = '#3d82ff';
   try { await document.fonts?.ready; } catch (e) {}
   const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
   g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, 1080, 1920);
@@ -197,11 +197,11 @@ async function renderTimelapse(cv, frames, hold = .7, onProgress) {
   const cover = (im, a) => { const s = Math.max(W / im.width, H / im.height); g.globalAlpha = a; g.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); g.globalAlpha = 1; };
   const label = (f, i) => {
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, H - 150, W, 150);
-    g.fillStyle = '#f6c514'; g.font = '800 34px Inter, system-ui, sans-serif'; g.fillText(`Tuần ${Math.round((weekStart(f.t) - weekStart(frames[0].t)) / (7 * 864e5)) + 1}`, 32, H - 92);
+    g.fillStyle = '#3d82ff'; g.font = '800 34px Inter, system-ui, sans-serif'; g.fillText(`Tuần ${Math.round((weekStart(f.t) - weekStart(frames[0].t)) / (7 * 864e5)) + 1}`, 32, H - 92);
     g.fillStyle = '#fff'; g.font = '600 28px Inter, system-ui, sans-serif'; g.fillText(new Date(f.t).toLocaleDateString('vi-VN'), 32, H - 46);
     if (f.w != null) { g.textAlign = 'right'; g.font = '800 46px Inter, system-ui, sans-serif'; g.fillText(`${fmtNum(f.w)} kg`, W - 32, H - 82);
       if (w0 != null && i) { g.font = '600 26px Inter, system-ui, sans-serif'; g.fillStyle = '#9da2af'; g.fillText(`${fmtSigned(Math.round((f.w - w0) * 10) / 10)} kg`, W - 32, H - 42); } g.textAlign = 'left'; }
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 6, W, 6); g.fillStyle = '#f6c514'; g.fillRect(0, H - 6, W * (i + 1) / frames.length, 6);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - 6, W, 6); g.fillStyle = '#3d82ff'; g.fillRect(0, H - 6, W * (i + 1) / frames.length, 6);
   };
   const draw = t => {
     g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, W, H);
@@ -212,7 +212,7 @@ async function renderTimelapse(cv, frames, hold = .7, onProgress) {
       label(into > hold + fade / 2 && frames[i + 1] ? frames[i + 1] : frames[i], into > hold + fade / 2 ? i + 1 : i);
     } else {
       const last = frames[frames.length - 1]; cover(last.img, .35);
-      g.textAlign = 'center'; g.fillStyle = '#f6c514'; g.font = '900 64px Inter, system-ui, sans-serif'; g.fillText(`${frames.length} tuần`, W / 2, H / 2 - 40);
+      g.textAlign = 'center'; g.fillStyle = '#3d82ff'; g.font = '900 64px Inter, system-ui, sans-serif'; g.fillText(`${frames.length} tuần`, W / 2, H / 2 - 40);
       g.fillStyle = '#fff'; g.font = '700 40px Inter, system-ui, sans-serif';
       if (w0 != null && last.w != null) g.fillText(`${fmtNum(w0)} → ${fmtNum(last.w)} kg`, W / 2, H / 2 + 30);
       g.font = '600 28px Inter, system-ui, sans-serif'; g.fillStyle = '#9da2af'; g.fillText('Gym Log', W / 2, H / 2 + 90); g.textAlign = 'left';
@@ -400,9 +400,9 @@ function camDraw(cv, lms) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); if (!lms) return;
   const m = CAM_MODES[cam.mode], k = poseRead(lms, cam.mode, W / H)?.k || 0, hot = m.j.map(x => x + k);
   g.lineWidth = Math.max(3, W / 160); g.lineCap = 'round';
-  for (const [a, b] of SKEL) { const on = hot.includes(a) && hot.includes(b); g.strokeStyle = on ? '#f6c514' : 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(lms[a].x * W, lms[a].y * H); g.lineTo(lms[b].x * W, lms[b].y * H); g.stroke(); }
-  for (const x of hot) { g.fillStyle = '#f6c514'; g.beginPath(); g.arc(lms[x].x * W, lms[x].y * H, W / 90, 0, 7); g.fill(); }
-  if (cam.trail?.length > 1) { g.strokeStyle = 'rgba(246,197,20,.85)'; g.lineWidth = Math.max(3, W / 140); g.beginPath();
+  for (const [a, b] of SKEL) { const on = hot.includes(a) && hot.includes(b); g.strokeStyle = on ? '#3d82ff' : 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(lms[a].x * W, lms[a].y * H); g.lineTo(lms[b].x * W, lms[b].y * H); g.stroke(); }
+  for (const x of hot) { g.fillStyle = '#3d82ff'; g.beginPath(); g.arc(lms[x].x * W, lms[x].y * H, W / 90, 0, 7); g.fill(); }
+  if (cam.trail?.length > 1) { g.strokeStyle = 'rgba(61,130,255,.85)'; g.lineWidth = Math.max(3, W / 140); g.beginPath();
     cam.trail.forEach((p, i) => i ? g.lineTo(p.x * W, p.y * H) : g.moveTo(p.x * W, p.y * H)); g.stroke(); }
   if (cam.ema != null) { const b = lms[hot[1]]; g.save(); g.translate(b.x * W, b.y * H); if (cam.el?.classList.contains('mirror')) g.scale(-1, 1);
     g.fillStyle = '#fff'; g.font = `800 ${Math.round(W / 22)}px Inter, system-ui, sans-serif`; g.fillText(`${Math.round(cam.ema)}°`, 14, -14); g.restore(); }

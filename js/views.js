@@ -207,13 +207,10 @@ function viewRecovery() {
   const r = recovery();
   const trained = Object.keys(MUSCLES).filter(m => r[m].lastH != null).sort((a, b) => r[a].pct - r[b].pct || r[a].lastH - r[b].lastH);
   const fresh = Object.keys(MUSCLES).filter(m => r[m].lastH == null);
-  const split = [['thân trên (đẩy)', ['chest', 'frontDelt', 'triceps']], ['lưng và tay trước (kéo)', ['lats', 'midBack', 'biceps']],
-    ['chân và mông', ['quads', 'hamstrings', 'glutes']], ['bụng', ['abs', 'obliques']]]
+  const split = [['ngực, vai', ['chest', 'frontDelt', 'triceps']], ['lưng', ['lats', 'midBack', 'biceps']],
+    ['chân', ['quads', 'hamstrings', 'glutes']], ['bụng', ['abs', 'obliques']]]
     .filter(([, g]) => g.every(m => r[m].pct >= 85)).map(([n]) => n);
   const tired = trained.filter(m => r[m].pct < 50).map(m => MUSCLES[m].toLowerCase());
-  const advice = !S.workouts.length ? 'Chưa có dữ liệu. Tất cả nhóm cơ đều sẵn sàng, hãy bắt đầu buổi đầu tiên.'
-    : split.length ? `Nên ưu tiên <b>${split[0]}</b>${split[1] ? ` hoặc <b>${split[1]}</b>` : ''}.${tired.length ? ` Tránh tập nặng ${tired.slice(0, 3).join(', ')}.` : ''}`
-    : `Hầu hết nhóm cơ còn đang hồi phục. Hôm nay nên tập nhẹ, cardio hoặc nghỉ.${tired.length ? ` Tránh tập nặng ${tired.slice(0, 3).join(', ')}.` : ''}`;
   const label = m => { const x = r[m], c = x.lastH == null ? 'var(--muted)' : recColor(x.pct);
     return `<button class="mlabel" data-act="muscle" data-m="${m}"><span class="mname">${MUSCLES[m]}</span><b style="color:${c}">${x.lastH == null ? '—' : x.pct + '%'}</b><span class="mago">${agoText(x.lastH)}</span></button>`; };
   const [L, R] = BODY_LABELS[recSide];
@@ -230,9 +227,13 @@ function viewRecovery() {
       <div class="mc-right"><b class="mc-pct" style="color:${c}">${has ? x.pct + '%' : '—'}</b><span class="mc-tag" style="color:${c};background:${c}26">${tag}</span></div></div>
       <div class="mc-bar"><i style="width:${has ? x.pct : 0}%;background:${c}"></i></div></button>`;
   };
-  return `
+  const sel = recSel || trained[0] || 'chest', sl = lastNight();
+  return `${dial({ seg: REC_ORDER.map(m => r[m].pct / 100), sel: REC_ORDER.indexOf(sel) }, recIn(sel, r), { cls: 'turn', act: `data-act="muscle" data-m="${sel}"` })}
+    <div class="kv"><div><span>Nên tập</span><b>${split.length ? capFirst(split.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
+      <div><span>Cần nghỉ thêm</span><b>${tired.length ? capFirst(tired.slice(0, 3).join(', ')) : 'Không có'}</b></div>${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}</div>
+    <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
     <div class="card">
-      <div class="map-h"><span>${ic('pulse')} Bản đồ cơ ${tip('rec')}</span><button class="btn m3-btn" data-act="open3D">${ic('cube')} 3D</button>
+      <div class="map-h"><span>Bản đồ cơ ${tip('rec')}</span><button class="btn m3-btn" data-act="open3D">${ic('cube')} 3D</button>
         <div class="seg mini">${[['front', 'Trước'], ['back', 'Sau']].map(([k, l]) => `<button class="${recSide === k ? 'on' : ''}" data-act="recSide" data-v="${k}">${l}</button>`).join('')}</div></div>
       <div class="bodymap">
         <div class="mcol">${L.map(label).join('')}</div>
@@ -241,15 +242,19 @@ function viewRecovery() {
       </div>
       <div class="legend"><span><i style="background:#22c55e"></i>Sẵn sàng (≥85%)</span><span><i style="background:#eab308"></i>Đang hồi (50–85%)</span><span><i style="background:#ef4444"></i>Cần nghỉ (&lt;50%)</span></div>
     </div>
-    <div class="row gap" style="margin:0 0 12px"><button class="btn grow" data-act="stretch">${ic('pulse')} Giãn cơ đang mỏi</button><button class="btn grow" data-act="coachChat">${ic('chat')} Hỏi HLV AI</button></div>
-    <div class="coach">${ic('bulb')}<div class="grow"><div class="coach-k">Khuyến nghị tập luyện<span>Hôm nay</span></div>${advice}</div></div>
     ${painCard()}
     ${weekSetsCard()}
     <div class="section-h"><h2>Chi tiết các nhóm cơ</h2>${trained.length ? `<span class="count">${trained.length} vùng đã tập</span>` : ''}</div>
     ${[...trained, ...fresh].map(card).join('')}
 `;
 }
-let recSide = 'front';
+let recSide = 'front', recSel = null; // recSel: muscle picked on the ring
+const REC_ORDER = Object.keys(MUSCLES);
+const recIn = (m, r) => `<b class="dial-n">${r[m].pct}<small>%</small></b><span>${MUSCLES[m]}</span>`;
+function recPick(k) { // light update while the finger moves; a full render would cut the gesture
+  recSel = REC_ORDER[k]; const c = dialCanvas(), b = c.parentNode.querySelector('.dial-in');
+  c.dataset.sel = k; b.dataset.m = recSel; b.innerHTML = recIn(recSel, recovery()); dialKick();
+}
 function openMuscle(m) {
   const r = recovery()[m];
   const hits = e => { const x = getEx(e.name); return x && (x.p.includes(m) || (x.s || []).includes(m)); };
@@ -295,9 +300,9 @@ function openExercise(name) {
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}
       <span class="demo-tag">Demo</span></div><div class="muted small" style="text-align:right;margin-top:4px">Ảnh: free-exercise-db</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Bài cardio: tốt cho tim mạch và đốt calo, không tính vào phục hồi cơ. Ghi số phút (và km nếu có).</div>' : ''}
-    ${x?.p.length ? `${bodySvg(m => x.p.includes(m) ? '#f6c514' : (x.s || []).includes(m) ? 'rgba(246,197,20,.38)' : null)}
-      <div class="legend"><span><i style="background:#f6c514"></i>Cơ chính: ${x.p.map(m => MUSCLES[m]).join(', ')}</span>
-      ${x.s?.length ? `<span><i style="background:rgba(246,197,20,.38)"></i>Cơ phụ: ${x.s.map(m => MUSCLES[m]).join(', ')}</span>` : ''}</div>` : ''}
+    ${x?.p.length ? `${bodySvg(m => x.p.includes(m) ? '#3d82ff' : (x.s || []).includes(m) ? 'rgba(61,130,255,.38)' : null)}
+      <div class="legend"><span><i style="background:#3d82ff"></i>Cơ chính: ${x.p.map(m => MUSCLES[m]).join(', ')}</span>
+      ${x.s?.length ? `<span><i style="background:rgba(61,130,255,.38)"></i>Cơ phụ: ${x.s.map(m => MUSCLES[m]).join(', ')}</span>` : ''}</div>` : ''}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu trên YouTube</a>
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}
@@ -326,29 +331,43 @@ function renderMuscleChooser(editing) {
     () => { const f = muscleDraft?.cb; muscleDraft = null; if (!editing && f) f(d.name); });
 }
 
-function recHeader() {
-  const o = recOverall();
-  return `<div class="row gap"><div class="grow"><div class="kicker">Chỉ số thể trạng hôm nay</div><h1>Phục hồi cơ bắp</h1></div>
-    <div class="rec-ring" style="--c:${o.color}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" stroke-opacity=".2"/><circle cx="24" cy="24" r="20" stroke-dasharray="${(125.7 * o.pct / 100).toFixed(1)} 125.7" transform="rotate(-90 24 24)"/></svg><b>${o.pct}</b><small>${o.label}</small></div></div>`;
+// More starts with the score of the day; the ring opens its details
+function moreTop() {
+  if (!S.profile && !S.workouts.length) return '';
+  const t = dayScore(dayKey()), y = dayScore(addDays(dayKey(), -1)), tg = S.profile ? targets(S.profile) : null, eat = dayTotals(dayKey());
+  const goal = S.routines.filter(r => r.day).length || 3, wk = S.workouts.filter(w => w.startedAt >= Date.now() - 7 * 864e5).length;
+  return dial(t.score / 100, `<b class="dial-n">${t.score}</b><span>Điểm hôm nay</span>`, { act: `data-act="openDay" data-k="${t.k}"` })
+    + `<div class="kv">${tg ? `<div><span>Đã ăn</span><b>${fmtNum(Math.round(eat.kcal))} / ${fmtNum(tg.kcal)} kcal</b></div>` : ''}<div><span>Buổi tập 7 ngày</span><b>${wk} / ${goal}</b></div><button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}, ${y.grade.toLowerCase()}</b></button></div>`;
 }
 function viewMore() {
   const wy = wrapYear(), ws = wrapStats(wy);
-  return `${ringCard()}${[0, 1].includes(new Date().getDay()) && S.workouts.length ? `<button class="next-meal" data-act="weekReport">${ic('chart')}<span class="grow"><b>Báo cáo tuần</b><small>Tổng kết tuần và dự đoán cân nặng tới Tết</small></span>${ic('chev')}</button>` : ''}<div class="card more-top" style="padding:4px 14px">${cloudCard()}<button class="lib-item" data-act="coachChat"><span class="ti-big">${ic('chat')}</span><span class="grow"><b>HLV AI</b><small>Hỏi về tập, ăn, ngủ · trả lời bằng số liệu của bạn</small></span><span class="chev">${ic('chev')}</span></button></div>${ws ? `<button class="yr-card" data-act="wrapped"><span class="grow"><small>${ws.n} buổi · ${tonnes(ws.vol)} đã nâng</small><b>Gym Log Wrapped ${wy}</b><em>Xem lại năm tập luyện của bạn</em></span><span class="yr-card-y">${String(wy).slice(2)}</span></button>` : ''}<div class="card" style="padding:4px 14px">${[['profile', 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`], ['history', 'calendar', 'Lịch sử', `Lịch từng ngày · ${S.workouts.length} buổi tập`], ['body', 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'], ['progress', 'chart', 'Tiến độ', 'Biểu đồ từng bài'], ['settings', 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']]
-    .map(([k, i, l, d]) => `<button class="lib-item" data-act="tab" data-tab="${k}"><span class="ti-big">${ic(i)}</span><div class="grow"><div>${l}</div><div class="muted small">${d}</div></div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${weekSummary()}`;
+  const row = ([attr, i, l, d]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow"><div>${l}</div><div class="muted small">${d}</div></div><span class="chev">${ic('chev')}</span></button>`;
+  const go = k => `data-act="tab" data-tab="${k}"`;
+  return `${moreTop()}<div class="lst">${[[go('library'), 'book', 'Thư viện bài tập', 'Cách tập, ảnh và cơ của từng bài'],
+    ...([0, 1].includes(new Date().getDay()) && S.workouts.length ? [['data-act="weekReport"', 'chart', 'Báo cáo tuần', 'Tổng kết tuần và dự đoán cân nặng tới Tết']] : []),
+    ['data-act="coachChat"', 'chat', 'HLV AI', 'Hỏi về tập, ăn, ngủ, trả lời bằng số liệu của bạn'],
+    [go('profile'), 'trophy', 'Hồ sơ', `Khối nạc, % mỡ, Big 3, huy hiệu ${Object.keys(S.badges || {}).length}/${BADGES.length}`],
+    [go('history'), 'calendar', 'Lịch sử', `${S.workouts.length} buổi tập`],
+    [go('body'), 'scale', 'Cơ thể', 'Cân nặng, vòng bụng, ảnh tiến độ'],
+    [go('progress'), 'chart', 'Tiến độ', 'Biểu đồ từng bài'],
+    ...(ws ? [['data-act="wrapped"', 'star', `Gym Log Wrapped ${wy}`, `${ws.n} buổi, ${tonnes(ws.vol)} đã nâng`]] : []),
+    [go('settings'), 'sliders', 'Cài đặt', 'Thời gian nghỉ, sao lưu']].map(row).join('')}${cloudCard()}</div>${weekSummary()}`;
 }
 
-const TABS = [['workout', 'barbell', 'Tập'], ['recovery', 'pulse', 'Phục hồi'], ['nutrition', 'apple', 'Thực đơn'], ['library', 'book', 'Thư viện'], ['more', 'grid', 'Thêm']];
+const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];
 const TITLES = { profile: 'Hồ sơ', vault: 'Kho ảnh body', workout: 'Tập luyện', recovery: 'Phục hồi cơ', nutrition: 'Thực đơn', library: 'Thư viện bài tập', more: 'Thêm', body: 'Cơ thể', history: 'Lịch sử', progress: 'Tiến độ', settings: 'Cài đặt', edit: 'Sửa buổi tập' };
-const SUB = ['history', 'progress', 'settings', 'body', 'vault', 'profile'];
+const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'profile'];
 function render() {
   document.body.classList.toggle('on-active', tab === 'workout' && !!S.active);
   document.body.classList.toggle('on-home', tab === 'workout' && !S.active);
   if (tab !== 'vault' && vault.key) vaultLock();
   $('#hdr').innerHTML = tab === 'workout' && S.active ? abar2()
-    : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
+    : tab === 'workout' ? homeHeader() : tab === 'recovery' ? dialHead('Phục hồi', '<span>Xoay để xem từng cơ</span>')
+    : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
     : `<h1>${SUB.includes(tab) ? `<button class="back" data-act="tab" data-tab="more" aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
-  $('#tabs').innerHTML = TABS.map(([k, i, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${ic(i)}${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
+  document.body.classList.toggle('dialed', !!main.querySelector('.dial')); dialKick();
 }
 

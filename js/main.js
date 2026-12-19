@@ -78,9 +78,8 @@ const A = {
   },
   restAdj: d => { restEnd += +d.d * 1000; restTotal = Math.max(1, restTotal + +d.d); if (restEnd <= Date.now()) stopRest(); else { persistRest(); tick(); } },
   restSkip: () => stopRest(),
-  restMin: d => { restMin = !!d.v; const ab = $('.abot'); if (ab) ab.outerHTML = abot(); },
+  restMin: d => { restMin = !!d.v; swapAbot(); },
   homePick: d => { homePick = +d.v; render(); },
-  pickRep: d => { S.active.exercises[+d.i].sets[+d.j].r = d.v; save(); render(); },
   cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
   finishWorkout: () => {
     const a = S.active;
@@ -481,15 +480,7 @@ const A = {
   delNap: d => { const l = napsOf(d.k).filter((_, i) => i !== +d.i); if (l.length) S.naps[d.k] = l; else delete S.naps[d.k]; save(); openNap(d.k); render(); },
   delSleep: d => { if (!confirm('Xóa lần ghi giấc ngủ này?')) return; delete S.sleep[d.k]; save(); closeSheet(); render(); },
   setSleepH: d => { S.settings.sleepH = +d.v; save(); render(); },
-  step: d => {
-    const ex = S.active.exercises[+d.i], j = +d.j, f = d.f, cardio = isCardio(ex.name);
-    const lb = f === 'w' && isLb(ex.name), sz = f === 'r' ? 1 : cardio ? .5 : lb ? 5 : exLoad(ex.name) === 'db' ? 1 : 2.5;
-    const shown = lb ? kgShow(ex.name, setVal(ex, j, f)) : setVal(ex, j, f);
-    const v = lb ? kgIn(ex.name, Math.max(0, Math.round((shown + +d.v * sz) * 10) / 10)) : Math.max(0, Math.round((shown + +d.v * sz) * 100) / 100);
-    ex.sets[j][f] = String(v);
-    if (f === 'w') for (let k = j + 1; k < ex.sets.length; k++) if (!ex.sets[k].done) ex.sets[k].w = String(v);
-    save(); render();
-  },
+  step: d => { stepSet(+d.i, +d.j, d.f, +d.v); save(); render(); },
   completeSet: () => {
     const { i, j } = openPos(); if (j < 0) return;
     const ex = S.active.exercises[i], s = ex.sets[j];

@@ -808,6 +808,20 @@ const T = {
       await ev(`vaultImportFile(_vt)`); ok(await ev(`vaultUnlock('1111')`), 'mở bằng mật khẩu của file'); eq(ev(`vault.items.length`), 1);
     } finally { await clear(); w.vdb = real; w.navigator.share = share; w.navigator.canShare = can; delete w._vt; ev(`vault.needsSetup = false; tab = 'workout'; render()`); }
   },
+  'Niu: việc nên làm, thử thách, cho ăn một lần mỗi ngày, lên cấp và đồ': async () => {
+    fresh(`S = defaults(); S.profile = { sex: 'm', age: 30, height: 170, weight: 70, act: 1.55, goal: 'keep' }; tab = 'workout'; render()`);
+    const ids = ev(`niuQuests().map(q => q.id)`); eq(ids.length, 3); eq(new Set(ids).size, 3); ok(ids.includes('protein'));
+    ev(`S.niu.q = { k: dayKey(), ids: ['water', 'weigh', 'sleep'] }; S.body = [{ id: 'b', t: Date.now(), w: 70 }]; S.sleep = { [dayKey()]: { bed: '23:00', wake: '07:00' } }`);
+    await ev(`A.niuFeed({}, document.createElement('button'))`); eq(ev(`niuApples()`), 0, 'chưa xong thì chưa được cho ăn');
+    ev(`openNiu(); S.water = { [dayKey()]: waterGoal() - 250 }; render()`); ok(ev(`$('.nb-feed').disabled`)); ev(`$('.nb-q[data-do="water"]').click()`); eq(ev(`$('.nb-feed').disabled`), false, 'trang tự cập nhật');
+    const xp = ev(`meLevel().xp`); await ev(`A.niuFeed({}, document.createElement('button'))`); await ev(`A.niuFeed({}, document.createElement('button'))`); eq(ev(`meLevel().xp`) - xp, 50, 'chỉ cộng một lần');
+    ok(ev(`$('.nb-fed') !== null`)); ev(`closeSheet()`);
+    ev(`S.niu.on = []; niuPut('band', true); niuPut('belt', true); niuPut('crown', true)`); eq(ev(`S.niu.on`), ['belt', 'crown'], 'mỗi chỗ một món');
+    ev(`S.niu.lv = 1; S.workouts = Array.from({ length: 20 }, (_, i) => ({ id: 'w' + i, name: 'x', startedAt: Date.now() - (i + 1) * 864e5, endedAt: Date.now() - (i + 1) * 864e5 + 1, prs: [], exercises: [] })); niuGrow()`); eq(ev(`S.niu.lv === meLevel().lv && S.niu.on.includes('band')`), true, 'lên cấp được đồ mới');
+    ok(ev(`niuJobs()[0][0]`) === 'exportData', 'lâu chưa sao lưu thì nhắc trước tiên');
+    ev(`pendingImport = hydrate({ workouts: [], routines: [], niu: { on: ['glass'], lv: 3, days: { '2026-01-01': 1 } } }); A.importMerge()`); eq(ev(`niuApples()`), 2, 'gộp bản sao lưu giữ đủ táo');
+    ev(`S.niu = 'hỏng'; render(); openNiu()`); ok(ev(`$('#niuPage') !== null`)); ev(`closeSheet(); S.settings.niu = false; render()`); eq(ev(`document.querySelectorAll('#main .niu').length`), 0); ev(`S.settings.niu = true`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

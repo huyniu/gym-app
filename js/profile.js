@@ -11,9 +11,9 @@ const meName = () => (me().name || '').trim();
 const meAva = cls => `<span class="ava ${cls}">${S.mePic ? `<img src="${esc(S.mePic)}" alt="">` : meName() ? esc(meName().split(/\s+/).pop().charAt(0).toUpperCase()) : ic('user')}</span>`;
 
 /* ---------- numbers ---------- */
-// Points: 100 a session, 50 a record, 100 a badge. Level n starts at 250·n·(n−1) points.
+// Points: 100 a session, 50 a record, 100 a badge, 50 an apple for Niu. Level n starts at 250·n·(n−1) points.
 function meLevel() {
-  const prs = S.workouts.reduce((a, w) => a + (w.prs || []).length, 0), xp = S.workouts.length * 100 + prs * 50 + Object.keys(S.badges || {}).length * 100;
+  const prs = S.workouts.reduce((a, w) => a + (w.prs || []).length, 0), xp = S.workouts.length * 100 + prs * 50 + Object.keys(S.badges || {}).length * 100 + niuApples() * 50;
   const lv = Math.max(1, Math.floor((1 + Math.sqrt(1 + xp / 62.5)) / 2)), from = 250 * lv * (lv - 1), to = 250 * lv * (lv + 1);
   return { xp, lv, p: (xp - from) / (to - from), left: to - xp };
 }
@@ -158,7 +158,7 @@ function openSetup() {
   const pick = (k, opts) => `<div class="me-o">${opts.map(([v, l, x]) => `<button class="${String(d[k]) === String(v) ? 'on' : ''}" data-act="meOpt" data-k="${k}" data-v="${v}"><b>${l}</b>${x ? `<small>${x}</small>` : ''}</button>`).join('')}</div>`;
   openSheet(`<div class="sheet-h"><h3>${['Về bạn', 'Mục tiêu', 'Lịch tập'][s]}</h3><button class="link" data-act="closeSheet">Để sau</button></div>
     <div class="sg-s me-st">${[0, 1, 2].map(i => `<i class="${i < s ? 'ok' : i === s ? 'cur' : ''}"></i>`).join('')}</div>
-    ${s === 0 ? meBody() : s === 1 ? `${pick('goal', [['cut', 'Giảm mỡ', 'Ăn ít hơn 450 kcal mỗi ngày'], ['keep', 'Giữ cân', 'Ăn vừa đủ'], ['bulk', 'Tăng cơ', 'Ăn thêm 300 kcal mỗi ngày']])}<h4>Đã tập bao lâu</h4>${meSeg('exp', Object.entries(ME_EXP))}`
+    ${niu(['hi', 'up', 'go'][s], 'n-e keep')}${s === 0 ? meBody() : s === 1 ? `${pick('goal', [['cut', 'Giảm mỡ', 'Ăn ít hơn 450 kcal mỗi ngày'], ['keep', 'Giữ cân', 'Ăn vừa đủ'], ['bulk', 'Tăng cơ', 'Ăn thêm 300 kcal mỗi ngày']])}<h4>Đã tập bao lâu</h4>${meSeg('exp', Object.entries(ME_EXP))}`
       : `<h4>Số buổi mỗi tuần</h4>${meSeg('days', [2, 3, 4, 5, 6].map(n => [n, n]))}<h4>Dụng cụ</h4>${meSeg('equip', Object.entries(ME_EQ))}<h4>Mỗi buổi</h4>${meSeg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}`}
     <div class="two">${s ? '<button class="cta line" data-act="setupStep" data-v="-1">Quay lại</button>' : ''}<button class="cta" data-act="setupStep" data-v="1">${s === 2 ? 'Xong' : 'Tiếp'}</button></div>`);
 }
@@ -219,7 +219,7 @@ const FIND = [
   ['Quét mã vạch', 'ma vach barcode san pham', 'data-act="scanOpen"', 'barcode'], ['Bữa tiếp ăn gì', 'goi y mon an', 'data-act="nextMeal"', 'bulb'], ['Nấu gì từ tủ lạnh', 'nau an nguyen lieu', 'data-act="ideas"', 'bulb'], ['Thực đơn tuần AI', 'thuc don 7 ngay', 'data-act="mealPlan"', 'calendar'], ['Mâm cơm gia đình', 'mam com', 'data-act="famOpen"', 'apple'], ['Đi chợ', 'mua do danh sach', 'data-act="groceryOpen"', 'check'],
   ['Ghi giấc ngủ', 'ngu dem qua', 'data-act="sleepLog"', 'moon'], ['Ngủ trưa', 'nap', 'data-act="napLog"', 'clock'], ['Uống nước', 'nuoc ly', 'data-act="water" data-v="250"', 'drop'],
   ['Tự chọn bài', 'buoi tap trong', 'data-act="startEmpty"', 'plus'], ['Tạo lịch tập', 'routine moi', 'data-act="newRoutine"', 'edit'], ['Lịch tập mẫu', 'template push pull legs', 'data-act="loadTemplate"', 'calendar'], ['AI tạo lịch tập', 'giao an', 'data-act="aiPlanOpen"', 'bolt'], ['Chu kỳ tập', 'chu ky giam tai tet', 'data-act="cycleOpen"', 'calendar'], ['HIIT', 'hen gio interval tabata', 'data-act="hiit"', 'clock'], ['Giãn cơ', 'gian co stretch', 'data-act="stretch"', 'pulse'], ['Đếm rep bằng camera', 'camera ai dem rep tu the', 'data-act="camOpen"', 'camera'], ['Tạ của phòng', 'banh ta thanh don plate dia ta nac may', 'data-act="plateCfg"', 'barbell'],
-  ['Cơ còn thiếu', 'co nho thieu phuc hoi', go('recovery'), 'pulse'], ['Cơ thể 3D', '3d co the', 'data-act="open3D"', 'cube'], ['HLV AI', 'hoi chat huan luyen vien', 'data-act="coachChat"', 'chat'],
+  ['Cơ còn thiếu', 'co nho thieu phuc hoi', go('recovery'), 'pulse'], ['Cơ thể 3D', '3d co the', 'data-act="open3D"', 'cube'], ['Niu', 'linh vat thu thach viec can lam', 'data-act="niuOpen"', 'star'], ['HLV AI', 'hoi chat huan luyen vien', 'data-act="coachChat"', 'chat'],
   ['Hồ sơ', 'ho so ca nhan ten anh cap huy hieu ky luc', go('profile'), 'trophy'], ['Số đo cơ thể', 'bap tay nguc dui vai', 'data-act="tapeOpen"', 'sliders'], ['Thêm mục tiêu', 'muc tieu', 'data-act="goalAdd"', 'trophy'], ['Ảnh body', 'kho anh mat khau', 'data-act="openVault"', 'camera'], ['Cơ thể', 'bieu do can nang mo', go('body'), 'scale'],
   ['Lịch sử tập', 'buoi da tap lich', go('history'), 'calendar'], ['Tiến độ từng bài', 'bieu do 1rm', go('progress'), 'chart'], ['Thư viện bài tập', 'bai tap ky thuat', go('library'), 'book'], ['Báo cáo tuần', 'tong ket tuan', 'data-act="weekReport"', 'chart'], ['Wrapped', 'tong ket nam', 'data-act="wrapped"', 'star'],
   ['Xuất dữ liệu', 'sao luu backup', 'data-act="exportData"', 'download'], ['Nhập dữ liệu', 'khoi phuc import', 'data-act="importData"', 'download'], ['Cài đặt', 'key ai thoi gian nghi am thanh', go('settings'), 'sliders'],

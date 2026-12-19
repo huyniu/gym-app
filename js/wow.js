@@ -1,6 +1,5 @@
 // Wow moments: record celebration mid-workout, full-screen workout summary with a share image,
 // a greeting that reads your readiness, and streak milestones. Classic script loaded after main.js.
-const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
 const STREAK_MILES = [3, 7, 14, 30, 50, 100, 150, 200, 300, 365];
 const STREAK_KEY = 'gymlog.streakSeen'; // per device: never touches the synced state
 const buzz = p => { try { navigator.vibrate?.(p); } catch (e) {} };
@@ -61,7 +60,7 @@ const wowAct = {
 function recordMoment(name, w, r, prevMax, kind) {
   buzz([30, 50, 30, 50, 120]);
   const up = prevMax > 0 ? w - prevMax : 0;
-  wowShow(`<div class="wow-trophy">${ic('trophy')}</div>
+  wowShow(`${niu('up', 'n-wow gold') || `<div class="wow-trophy">${ic('trophy')}</div>`}
     <div class="wow-k" style="color:var(--warn)">${kind === 'e1rm' ? 'Kỷ lục sức mạnh mới' : 'Kỷ lục mới'}</div>
     <div class="wow-big"><span data-count="${w}" data-dec="${w % 1 ? 1 : 0}">0</span><small> kg × ${r}</small></div>
     <div class="wow-sub">${esc(exTitle(name))}</div>
@@ -97,7 +96,7 @@ function workoutSummary(w) {
   const d = summaryData(w), [vv, vu] = tonsTxt(d.vol);
   buzz(d.prs.length ? [40, 60, 40, 60, 160] : [60]);
   const card = (k, html, c = '', i) => `<div class="wow-card" style="animation-delay:${.25 + i * .12}s"><small>${k}</small><b style="${c ? `color:${c}` : ''}">${html}</b></div>`;
-  wowShow(`<div class="wow-k">Xong buổi · ${d.min} phút</div>
+  wowShow(`${niu('go', 'n-wow sum')}<div class="wow-k">Xong buổi · ${d.min} phút</div>
     <div class="wow-title">${esc(w.name)}</div>
     <div class="wow-grid wow-keep">
       ${card('Khối lượng', `<span data-count="${vu === 'tấn' ? Math.round(d.vol / 100) / 10 : Math.round(d.vol)}" data-dec="${vu === 'tấn' ? 1 : 0}">0</span><small> ${vu}</small>`, 'var(--accent)', 0)}
@@ -148,7 +147,7 @@ if (!WOW_OFF) {
     const before = S.workouts[0]?.id;
     baseFinish(...args);
     const w = S.workouts[0];
-    if (w && w.id !== before && !S.active) { workoutSummary(w); streakCheck(); }
+    if (w && w.id !== before && !S.active) { workoutSummary(w); streakCheck(); niuGrow(); }
   };
 }
 
@@ -161,7 +160,7 @@ function streakCheck() {
   if (!hit || seen >= hit) return;
   buzz([20, 40, 20, 40, 20, 40, 200]);
   const next = STREAK_MILES.find(m => m > hit);
-  wowShow(`<div class="wow-flame">${ic('flame')}</div>
+  wowShow(`${niu('go', 'n-wow') || `<div class="wow-flame">${ic('flame')}</div>`}
     <div class="wow-big"><span data-count="${n}">0</span></div>
     <div class="wow-k" style="color:var(--orange)">ngày tập liên tiếp</div>
     <div class="wow-sub">${hit >= 100 ? 'Rất ít người đi được tới đây.' : hit >= 30 ? 'Không bỏ buổi nào. Đây đã là thói quen.' : hit >= 7 ? 'Không bỏ buổi nào. Giữ nhịp này nhé.' : 'Khởi đầu tốt. Đừng để đứt chuỗi.'}</div>

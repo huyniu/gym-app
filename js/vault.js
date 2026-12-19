@@ -23,7 +23,7 @@ let collageUrl = null;
 async function openCollage() {
   const weeks = [...new Set(vault.items.map(i => weekStart(i.t)))].sort((a, b) => a - b); if (weeks.length < 2) { toast('Cần ảnh của ít nhất 2 tuần'); return; }
   const [wa, wb] = vault.cmp || [weeks[0], weeks[weeks.length - 1]];
-  openSheet(`<div class="sheet-h"><h3>Ảnh trước – sau</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${ic('refresh')} Đang ghép ảnh…</div>`);
+  openSheet(`<div class="sheet-h"><h3>Ảnh trước – sau</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${niuBusy()}Đang ghép ảnh…</div>`);
   try {
     collageUrl = await buildCollage(Math.min(wa, wb), Math.max(wa, wb));
     openSheet(`<div class="sheet-h"><h3>Ảnh trước – sau</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -114,7 +114,7 @@ async function openSlider(wa, wb, pose) {
   const A = vault.items.filter(i => weekStart(i.t) === +wa && i.pose === pose).sort((a, b) => b.t - a.t)[0];
   const B = vault.items.filter(i => weekStart(i.t) === +wb && i.pose === pose).sort((a, b) => b.t - a.t)[0];
   if (!A || !B) { toast('Thiếu ảnh ở một trong hai tuần'); return; }
-  openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${ic('refresh')} Đang mở ảnh…</div>`);
+  openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${niuBusy()}Đang mở ảnh…</div>`);
   const [srcA, srcB] = await Promise.all([vaultFull(A.id), vaultFull(B.id)]);
   openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="slider-box" id="sliderBox" style="--pos:50%">
@@ -215,7 +215,7 @@ async function vaultImportFile(text, pw) {
 }
 function viewVault() {
   if (vault.err) return `<div class="card vault-lock"><div class="title">Chưa đọc được kho ảnh</div><div class="muted small" style="margin-bottom:12px">Ảnh vẫn còn trên máy. Thử lại, nếu không được thì đóng hẳn app rồi mở lại.</div><button class="btn primary big" data-act="vaultRetry">Thử lại</button></div>`;
-  if (vault.busy) return `<div class="empty">${ic('refresh')} Đang xử lý…</div>`;
+  if (vault.busy) return `<div class="empty">${niuBusy()}Đang xử lý…</div>`;
   if (!vault.key) {
     const setup = vault.needsSetup;
     return `<div class="card vault-lock">
@@ -243,7 +243,7 @@ function viewVault() {
       <button class="btn big mt" data-act="collage">${ic('camera')} Tạo ảnh ghép trước – sau</button>
       ${tlPoses().length ? `<button class="btn big mt" data-act="timelapse">${ic('play')} Video timelapse</button>` : ''}</div>` : ''}
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>
-      <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || '<div class="empty">Chưa có ảnh nào</div>'}
+      <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || `<div class="empty">${niu('hi', 'n-e keep')}Chưa có ảnh nào</div>`}
     ${foldCard('vbk', 'Sao lưu và mật khẩu', '', `<p class="muted small">Kho ảnh không nằm trong sao lưu thường, nhớ xuất riêng.</p>
       <div class="row gap mt"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất</button><button class="btn grow" data-act="vaultImportBtn">Nhập</button></div>
       <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu</button>`)}`;
@@ -356,7 +356,7 @@ function bodyRevCard() {
 }
 async function bodyReviewUI(w, id) {
   const key = vault.key; if (!key) return;
-  openSheet(`<div class="sheet-h"><h3>AI đang chấm body… <span class="ai-sec" data-t0="${Date.now()}"></span></h3></div><div class="empty">${ic('refresh')} Đang gửi ảnh và chờ AI soi từng vùng (10–40 giây)</div><div id="aiPart" class="ai-part"></div>`);
+  openSheet(`<div class="sheet-h"><h3>AI đang chấm body… <span class="ai-sec" data-t0="${Date.now()}"></span></h3></div><div class="empty">${niuBusy()}Đang gửi ảnh và chờ AI soi từng vùng (10–40 giây)</div><div id="aiPart" class="ai-part"></div>`);
   try {
     const pid = revPhoto(w, id)?.id;
     const r = await runBodyReview(w, txt => { const p = partialJSON(txt), box = $('#aiPart'); if (box && p?.summary) box.innerHTML = `${p.score != null ? `<div class="ai-part-i"><span class="grow">Điểm</span><b>${esc(p.score)}/100 · ${esc(p.verdict || '')}</b></div>` : ''}<p class="small">${esc(p.summary)}</p>`; }, pid), t = Date.now();

@@ -139,7 +139,7 @@ const A = {
   },
   reviewOpen: d => { aiWarm(); openReview(d.id); },
   aiReview: async d => {
-    const spin = `<div class="empty">${ic('refresh')} AI đang xem buổi tập… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`; $('#aiBox').innerHTML = spin;
+    const spin = `<div class="empty">${niuBusy()}AI đang xem buổi tập… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`; $('#aiBox').innerHTML = spin;
     const part = t => { const p = partialJSON(t), box = $('#aiBox'); if (box && p?.summary) box.innerHTML = aiReviewHtml({ ...p, nextSession: (p.nextSession || []).filter(n => n.advice) }) + spin; };
     try { const a = await aiReviewWorkout(d.id, part), w = S.workouts.find(x => x.id === d.id); if (w) { w.ai = a; save(); } if ($('#aiBox')) $('#aiBox').innerHTML = aiReviewHtml(a) + aiStamp(); }
     catch (e) { if ($('#aiBox')) $('#aiBox').innerHTML = `<div class="muted small" style="color:var(--danger);margin:10px 0">${esc(e.message)}</div><button class="btn big" data-act="aiReview" data-id="${d.id}">Thử lại</button>`; }
@@ -272,7 +272,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct,
+  ...meAct, ...niuActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -618,7 +618,7 @@ const A = {
   },
   openDay: d => { aiWarm(); openDay(d.k); },
   aiDay: async d => {
-    const spin = `<div class="empty">${ic('refresh')} AI đang chấm ngày… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`; $('#aiBox').innerHTML = spin;
+    const spin = `<div class="empty">${niuBusy()}AI đang chấm ngày… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`; $('#aiBox').innerHTML = spin;
     const part = t => { const p = partialJSON(t), box = $('#aiBox'); if (box && p?.verdict && p.summary) box.innerHTML = aiDayHtml(p) + spin; };
     try { const a = await aiReviewDay(d.k, part); S.dayAI = { ...(S.dayAI || {}), [d.k]: a }; save(); render(); if ($('#aiBox')) $('#aiBox').innerHTML = aiDayHtml(a) + aiStamp(); }
     catch (e) { if ($('#aiBox')) $('#aiBox').innerHTML = `<div class="muted small" style="color:var(--danger);margin:10px 0">${esc(e.message)}</div><button class="btn big" data-act="aiDay" data-k="${d.k}">Thử lại</button>`; }
@@ -781,6 +781,7 @@ const A = {
     if (d.vDays?.length) S.vDays = [...new Set([...(S.vDays || []), ...d.vDays])];
     if (d.badges) S.badges = { ...d.badges, ...(S.badges || {}) };
     S.settings = isNew ? { ...S.settings, ...(d.settings || {}) } : { ...(d.settings || {}), ...S.settings };
+    if (d.niu && typeof d.niu === 'object') { const days = { ...(d.niu.days || {}), ...niuData().days }, on = S.niu.on.length ? S.niu.on : d.niu.on; S.niu = { ...d.niu, ...S.niu, days, on, lv: null }; }
     if (d.me) S.me = { ...d.me, ...(S.me || {}) };
     const tids = new Set((S.tape || []).map(x => x.id)); if (d.tape?.length) S.tape = [...(S.tape || []), ...d.tape.filter(x => !tids.has(x.id))];
     if (d.quickRecent?.length) S.quickRecent = [...(S.quickRecent || []), ...d.quickRecent].filter((x, i, l) => l.findIndex(y => y.name === x.name && y.kcal === x.kcal && y.p === x.p) === i).slice(0, 6);

@@ -113,7 +113,7 @@ async function lookupBarcode(code) {
   const have = S.barcodes?.[code]; if (have) { openProduct(code, have); return; }
   if (!slot) slot = newSlot(foodDay);
   const keep = slot;
-  openSheet(`<div class="sheet-h"><h3>Mã ${esc(code)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${ic('refresh')} Đang tìm sản phẩm…</div>`);
+  openSheet(`<div class="sheet-h"><h3>Mã ${esc(code)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${niuBusy()}Đang tìm sản phẩm…</div>`);
   let p = null;
   if (navigator.onLine) {
     try {
@@ -207,7 +207,7 @@ async function runMealQueue() {
 function queueCard() {
   const q = S.mealQueue || []; if (!q.length) return '';
   const err = q[0].err && navigator.onLine ? q[0].err : '';
-  return `<div class="card queue-card"><div class="row gap"><span class="qt-ic">${ic('clock')}</span><span class="grow"><b>${q.length} bữa chờ AI tính</b>
+  return `<div class="card queue-card"><div class="row gap"><span class="qt-ic">${niuHead('', navigator.onLine ? 'idle' : 'tired') || ic('clock')}</span><span class="grow"><b>${q.length} bữa chờ AI tính</b>
       <small class="${err ? 'err' : ''}">${err ? esc(err) : 'Có mạng là app tự gửi và thêm vào nhật ký.'}</small></span>
       <button class="btn" data-act="queueRun" ${navigator.onLine ? '' : 'disabled'}>Gửi</button></div>
     <div class="qthumbs">${q.map(x => `<div class="qthumb"><img src="${x.img}" alt="Ảnh chờ tính"><span>${esc(x.slot.meal)} ${esc(x.slot.time)}</span>

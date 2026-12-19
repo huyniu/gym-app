@@ -73,7 +73,7 @@
     }
     return r;
   };
-  window.fxBeat = () => { const n = $('#abRest'); n?.animate([{ transform: 'scale(1.16)', color: '#7fb0ff' }, { transform: 'scale(1)', color: getComputedStyle(n).color }], { duration: 620, easing: OUT });
+  window.fxBeat = () => { $('.br')?.remove(); niuMood($('.n-rest'), 'go', 'up', 5e3); const n = $('#abRest'); n?.animate([{ transform: 'scale(1.16)', color: '#7fb0ff' }, { transform: 'scale(1)', color: getComputedStyle(n).color }], { duration: 620, easing: OUT });
     document.querySelector('.abot.full>.hero .hx.on')?.animate([{ opacity: .8 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' }); };
   // number wheels: every digit that changed rolls to its new value
   function wheel(inp, from, to) {
@@ -89,6 +89,7 @@
   }
 
   /* ---------- every page ---------- */
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; seen.unobserve(e.target); e.target.animate([{ opacity: 0, transform: 'translateY(26px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: OUT }); }), { rootMargin: '0px 0px -24px' });
   const numOf = t => { const m = /^-?[\d.]+(,\d+)?/.exec(t || ''); return m ? parseFloat(m[0].replace(/\./g, '').replace(',', '.')) : null; };
   function count(el, from, D = 700) {
     const n = el.firstChild, to = numOf(n?.textContent), end = n?.textContent; if (to == null || from == null || from === to) return;
@@ -102,13 +103,19 @@
     const same = viewNow() === view; view = viewNow();
     const wheels = {}, bars = {}, rows = new Set(), nums = same ? [...main.querySelectorAll(NUMS)].map(e => numOf(e.textContent)) : [];
     if (same) { main.querySelectorAll('.sg-n').forEach(n => { wheels[n.dataset.i + n.dataset.f + n.dataset.j] = n.value; }); main.querySelectorAll('.eatn-b i').forEach(i => { bars[i.className] = i.style.width; }); main.querySelectorAll('.fitem[data-id]').forEach(r => rows.add(r.dataset.id)); }
-    const day = foodDay, oks = same ? main.querySelectorAll('.sg-s .ok').length : 99, tabOn = $('#tabs .on'), from = tabOn && [tabOn.dataset.tab, tabOn.offsetLeft + tabOn.offsetWidth / 2, tabOn.offsetTop];
+    const day = foodDay, gap = same && tab === 'nutrition' && S.profile ? rows.size : -1, oks = same ? main.querySelectorAll('.sg-s .ok').length : 99, tabOn = $('#tabs .on'), from = tabOn && [tabOn.dataset.tab, tabOn.offsetLeft + tabOn.offsetWidth / 2, tabOn.offsetTop];
+    if (gap >= 0) { // a dish was just logged: Niu eats, and celebrates the moment the protein goal is reached
+      const d = dayTotals(day), tp = targets(S.profile).protein, n = (S.food[day] || []).length;
+      if (day === lastDay && n > lastN) { niuAte = Date.now(); if (lastP < tp && d.p >= tp) { niuWon = Date.now(); confetti(document.body, 90); } }
+    }
+    if (S.profile) { lastN = (S.food[day] || []).length; lastP = dayTotals(day).p; }
     base.apply(this, arguments); sink();
     main.querySelectorAll('.sg-n').forEach(n => { const o = wheels[n.dataset.i + n.dataset.f + n.dataset.j]; if (o != null && o !== n.value && o !== '' && n.value !== '') wheel(n, o, n.value); });
     main.querySelectorAll('.eatn-b i').forEach((i, k) => { const o = same ? bars[i.className] || '0%' : '0%'; if (o !== i.style.width) i.animate([{ width: o }, { width: i.style.width }], { duration: same ? 650 : 800, delay: same ? 0 : 120 + k * 90, easing: OUT, fill: 'backwards' }); });
     main.querySelectorAll(NUMS).forEach((e, k) => count(e, same ? nums[k] : 0));
     if (same && rows.size && day === lastDay) main.querySelectorAll('.fitem[data-id]').forEach(r => { if (!rows.has(r.dataset.id)) r.animate([{ opacity: 0, transform: 'translateX(-22px)', backgroundColor: 'rgba(61,130,255,.28)' }, { opacity: 1, transform: 'none', backgroundColor: 'rgba(61,130,255,.2)', offset: .45 }, { backgroundColor: 'rgba(61,130,255,0)' }], { duration: 1100, easing: OUT }); });
     lastDay = day;
+    seen.disconnect(); if (!same) for (const e of main.children) if (e.getBoundingClientRect().top > innerHeight) seen.observe(e);
     const ok = main.querySelectorAll('.sg-s .ok'); if (ok.length === oks + 1) { ok[oks].style.transformOrigin = '0 50%'; ok[oks].animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 480, easing: OUT }); }
     // the blue dot of the tab bar slides to the new tab
     const on = $('#tabs .on'); if (from && on && on.dataset.tab !== from[0]) {
@@ -117,7 +124,7 @@
       dot.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2}px) scale(${dx ? st : 1},${dx ? 1 : st})`, offset: .45 }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }).onfinish = () => { dot.remove(); on.classList.remove('mv'); };
     }
   };
-  let lastDay = foodDay;
+  let lastDay = foodDay, lastN = 0, lastP = 0;
 
   // a small dish photo grows into the large one of its sheet
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-act]'), i = b?.querySelector('img.fthumb'); tapImg = i ? { src: i.src, r: i.getBoundingClientRect(), t: performance.now() } : null; }, true);

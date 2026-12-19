@@ -477,7 +477,7 @@ function aiPlanClean(r) {
 async function aiPlanRun() {
   if (!hasKey()) { toast('Cần nhập key AI trong Cài đặt trước'); return; }
   const d = aiPlanDraft, p = S.profile, pool = aiPlanPool(), box = () => $('#aiPlanBox');
-  if (box()) box().innerHTML = `<div class="empty">${ic('refresh')} AI đang soạn giáo án… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
+  if (box()) box().innerHTML = `<div class="empty">${niuBusy()}AI đang soạn giáo án… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
   const recent = [...new Set(S.workouts.slice(0, 10).flatMap(w => w.exercises.map(e => e.name)))];
   const data = { daysPerWeek: d.days, allowedDays: AI_DAYS[d.days], minutesPerSession: d.min, equipment: AI_EQ[d.eq][0], focus: AI_FOCUS[d.focus],
     goal: p ? GOALS[p.goal][0] : 'chưa rõ', sex: p?.sex, age: p?.age, weightKg: p?.weight, painAreas: painNow(), experience: ME_EXP[me().exp], healthNotes: me().note || undefined, recentlyUsed: recent,

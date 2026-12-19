@@ -35,7 +35,7 @@ function openNextMeal() {
   openSheet(`<div class="sheet-h"><h3>Bữa tiếp ăn gì?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="nm-left"><div><b>${fmtNum(Math.max(0, r.K))}</b><small>kcal còn lại</small></div><div><b class="sky">${fmtNum(Math.max(0, r.P))}</b><small>g đạm còn thiếu</small></div></div>
     ${!r.full && r.meals > 1 ? `<div class="muted small" style="margin:-4px 0 10px;text-align:center">Bữa này nên khoảng ${fmtNum(Math.round(r.Km / 10) * 10)} kcal</div>` : ''}
-    ${r.full ? `<div class="empty">Đã gần đủ calo hôm nay.${r.P > 10 ? ' Còn thiếu đạm: 3 lòng trắng trứng hoặc 1 hũ sữa chua không đường.' : ' Đói thì ăn rau, dưa chuột, uống nước.'}</div>`
+    ${r.full ? `<div class="empty">${niu('go', 'n-e')}Đã gần đủ calo hôm nay.${r.P > 10 ? ' Còn thiếu đạm: 3 lòng trắng trứng hoặc 1 hũ sữa chua không đường.' : ' Đói thì ăn rau, dưa chuột, uống nước.'}</div>`
     : r.ideas.map((x, i) => `<div class="nm">
       <div class="nm-h">${x.dish ? foodThumb({ dish: x.dish }) : `<span class="fthumb ph">${ic('apple')}</span>`}<div class="grow"><small>${x.kind}</small><b>${esc(x.dish || x.items[0].base + (x.items[1]?.base && x.items[1].base !== 'Rau xanh luộc' ? ' + ' + x.items[1].base.toLowerCase() : ''))}</b></div>
         <div class="nm-k"><b>${fmtNum(Math.round(x.tot.kcal))}</b><small>${Math.round(x.tot.p)} g đạm</small></div></div>
@@ -211,7 +211,7 @@ function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
   const left = t.kcal - tot.kcal;
   const mac = [['Đạm', tot.p, t.protein, 4], ['Tinh bột', tot.c, t.carbs, 4], ['Béo', tot.f, t.fat, 9]], all = Math.max(t.kcal, mac.reduce((a, [, v, , k]) => a + v * k, 0));
-  return `<section class="eatn"><p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
+  return `<section class="eatn${niuOn() ? ' has-niu' : ''}">${niu(niuAt.food(), 'n-food-at', true)}<p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
     <div class="eatn-b" aria-hidden="true">${mac.map(([, v, , k], i) => v > 0 ? `<i class="m${i}" style="width:${(v * k / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
     <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
@@ -268,13 +268,13 @@ function renderMealSheet() {
     ${m.stage === 'note' ? `<input id="mealHint" placeholder="Ghi chú (tùy chọn): VD ăn nửa bát cơm" value="${esc(m.hint)}">
       <button class="btn primary big mt" data-act="mealAnalyze">${ic('bolt')} AI tính calo</button>
       <div class="muted small" style="margin-top:6px;text-align:center">Ảnh được gửi tới ${aiProv() === 'gemini' ? 'Google (Gemini)' : 'Anthropic (Claude) · khoảng 500đ/ảnh'} để phân tích</div>`
-    : m.stage === 'busy' ? `<div class="empty">${ic('refresh')} ${m.img ? 'AI đang xem ảnh…' : 'AI đang ước tính…'} <span class="ai-sec" data-t0="${Date.now()}"></span></div><div id="aiPart" class="ai-part"></div>`
+    : m.stage === 'busy' ? `<div class="empty">${niuBusy()}${m.img ? 'AI đang xem ảnh…' : 'AI đang ước tính…'} <span class="ai-sec" data-t0="${Date.now()}"></span></div><div id="aiPart" class="ai-part"></div>`
     : `${m.note ? `<div class="muted small" style="margin:10px 0">${esc(m.note)}</div>` : ''}${aiStamp()}
       <datalist id="dishNames">${[...DISHES.map(d => d[0]), ...Object.keys(FOODS)].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       ${m.items.map((it, i) => `<div class="mi2"><div class="row gap"><input class="mi-name grow" list="dishNames" data-mi="${i}" data-k="name" value="${esc(it.name)}" placeholder="Tên món"><button class="del" data-act="mealDel" data-i="${i}" aria-label="Bỏ">${ic('x')}</button></div>
         <div class="mi-row"><label>Gram<input inputmode="decimal" data-mi="${i}" data-k="grams" id="mig${i}" value="${fmtNum(Math.round(it.grams))}"></label>
           <label>Kcal<input inputmode="decimal" data-mi="${i}" data-k="kcal" id="mik${i}" value="${fmtNum(Math.round(it.kcal))}"></label>
-          <label>Đạm g<input inputmode="decimal" data-mi="${i}" data-k="protein" id="mip${i}" value="${fmtNum(Math.round(it.protein))}"></label></div></div>`).join('') || '<div class="empty">Không nhận ra món nào</div>'}
+          <label>Đạm g<input inputmode="decimal" data-mi="${i}" data-k="protein" id="mip${i}" value="${fmtNum(Math.round(it.protein))}"></label></div></div>`).join('') || `<div class="empty">${niu('tired', 'n-e')}Không nhận ra món nào</div>`}
       <button class="text-btn" data-act="mealAddItem" style="margin-top:4px">${ic('plus')} Thêm món AI bỏ sót</button>
       <div class="fam-tot"><span class="grow">Tổng</span><b id="mealTot">${fmtNum(Math.round(tot))} kcal · ${Math.round(m.items.reduce((a, i) => a + (i.protein || 0), 0))} g đạm</b></div>
       ${m.img || m.hint ? `<div class="mi-fix"><input id="mealFix" placeholder="Sai món? VD: là bún chả"><button class="btn" data-act="mealFix">${ic('bolt')} Tính lại</button></div>` : ''}
@@ -405,7 +405,7 @@ function renderFamily() {
   openSheet(`<div class="sheet-h"><h3>Mâm cơm gia đình</h3><button class="link" data-act="closeSheet">Hủy</button></div>
     ${m.img ? `<img class="meal-img" src="${m.img}" alt="Ảnh mâm cơm">` : ''}
     ${slotPicker()}
-    ${m.stage === 'busy' ? `<div class="empty">${ic('refresh')} AI đang nhận các món trên mâm… <span class="ai-sec" data-t0="${Date.now()}"></span></div><div id="aiPart" class="ai-part"></div>` : `
+    ${m.stage === 'busy' ? `<div class="empty">${niuBusy()}AI đang nhận các món trên mâm… <span class="ai-sec" data-t0="${Date.now()}"></span></div><div id="aiPart" class="ai-part"></div>` : `
       ${m.img ? (m.note ? `<div class="muted small" style="margin:8px 0">${esc(m.note)}</div>` : '') : `<button class="btn big mt" data-act="famSnap">${ic('camera')} Chụp mâm để AI nhận món</button>`}
       <div class="muted small" style="margin:12px 0 2px">Phần bạn đã ăn:</div>
       ${m.items.map(row).join('')}

@@ -21,7 +21,7 @@ const heroFlat = s => `<svg viewBox="10 0 180 396" class="hero-flat ${s.cam}"><g
   .map(([k, d]) => `<g fill="${s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
 
 // called after every render: fills the pictures that are not there yet
-function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); }
+function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); niuSettle(); }
 async function heroFillOne(el) {
   const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
   const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); };

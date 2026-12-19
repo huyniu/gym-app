@@ -37,7 +37,7 @@ const COACH_Q = ['Sao bài chính của mình chững lại?', 'Tuần này tậ
 let coachBusy = false;
 function openCoach() {
   const msgs = S.chat || [];
-  openSheet(`<div class="sheet-h"><h3>HLV AI</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  openSheet(`<div class="sheet-h"><h3 class="n-t">${niuHead()}HLV AI</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="chat" id="chatBox">${msgs.length ? msgs.map(m => `<div class="msg ${m.r}">${nl2br(m.x)}</div>`).join('')
       : '<div class="muted small" style="margin-bottom:8px">Hỏi về tập, ăn, ngủ. HLV đọc nhật ký của bạn để trả lời.</div>'}</div>
     <div class="chips wrap" style="margin:8px 0">${COACH_Q.map((q, i) => `<button class="chip" data-act="coachAsk" data-i="${i}">${esc(q)}</button>`).join('')}</div>
@@ -49,7 +49,7 @@ async function coachSend(q) {
   q = (q || '').trim(); if (!q || coachBusy) return;
   if (!hasKey()) { toast('Cần nhập key AI trong Cài đặt trước'); return; }
   coachBusy = true; S.chat = [...(S.chat || []), { r: 'u', x: q, t: Date.now() }].slice(-30); save(); openCoach();
-  const box = $('#chatBox'), out = document.createElement('div'); out.className = 'msg a'; out.innerHTML = `<span class="muted">${ic('refresh')} Đang đọc nhật ký của bạn…</span>`; box?.appendChild(out); if (box) box.scrollTop = box.scrollHeight;
+  const box = $('#chatBox'), out = document.createElement('div'); out.className = 'msg a'; out.innerHTML = `${niu('think', 'n-e s')}<span class="muted">${niuOn() ? '' : ic('refresh')} Đang đọc nhật ký của bạn…</span>`; box?.appendChild(out); if (box) box.scrollTop = box.scrollHeight;
   try {
     const hist = (S.chat || []).slice(-9, -1).map(m => `${m.r === 'u' ? 'Người tập' : 'HLV'}: ${m.x}`).join('\n');
     const r = await askAI({
@@ -92,7 +92,7 @@ async function ideaRun() {
   if (!hasKey()) { toast('Cần nhập key AI trong Cài đặt trước'); return; }
   ideas.q = ($('#ideaQ')?.value || '').trim();
   if (!ideas.q && !ideas.img) { toast('Gõ vài nguyên liệu hoặc chụp tủ lạnh'); return; }
-  ideas.busy = true; const box = $('#ideaBox'); if (box) box.innerHTML = `<div class="empty">${ic('refresh')} AI đang nghĩ món… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
+  ideas.busy = true; const box = $('#ideaBox'); if (box) box.innerHTML = `<div class="empty">${niuBusy()}AI đang nghĩ món… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
   const l = leftToday(), p = S.profile;
   try {
     const r = await askAI({
@@ -147,7 +147,7 @@ function openMealPlan() {
 async function mpRun() {
   if (!hasKey()) { toast('Cần nhập key AI trong Cài đặt trước'); return; }
   const p = S.profile, t = targets(p); mpDraft.busy = true;
-  const box = $('#mpBox'); if (box) box.innerHTML = `<div class="empty">${ic('refresh')} AI đang soạn 7 ngày… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
+  const box = $('#mpBox'); if (box) box.innerHTML = `<div class="empty">${niuBusy()}AI đang soạn 7 ngày… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
   const liked = [...new Set(Object.values(S.food || {}).flat().slice(-120).map(f => f.name))].slice(-40);
   try {
     const r = await askAI({

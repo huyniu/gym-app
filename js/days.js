@@ -105,13 +105,13 @@ function viewHistory() {
   return seg + (histMode === 'cal' ? viewCalendar() : viewHistoryList());
 }
 function viewHistoryList() {
-  if (!S.workouts.length) return '<div class="empty">Chưa có buổi tập nào.<br>Hoàn thành buổi tập đầu tiên để xem lịch sử.</div>';
+  if (!S.workouts.length) return `<div class="empty">${niu('hi', 'n-e keep')}Chưa có buổi tập nào.<br>Hoàn thành buổi tập đầu tiên để xem lịch sử.</div>`;
   return `<div class="hist-find"><input id="histQ" class="search" placeholder="Tìm buổi hoặc bài" value="${esc(histQ)}" autocomplete="off" autocorrect="off">
     <button class="chip ${histPR ? 'on' : ''}" data-act="histPR">Có kỷ lục</button></div><div id="histList">${histListHtml()}</div>`;
 }
 function histListHtml() {
   const list = histMatches();
-  if (!list.length) return `<div class="empty">Không có buổi nào khớp${histQ.trim() ? ` "${esc(histQ.trim())}"` : ''}${histPR ? ' có PR' : ''}.</div>`;
+  if (!list.length) return `<div class="empty">${niu('tired', 'n-e')}Không có buổi nào khớp${histQ.trim() ? ` "${esc(histQ.trim())}"` : ''}${histPR ? ' có PR' : ''}.</div>`;
   let lastMonth = '';
   return (histQ.trim() || histPR ? `<div class="muted small" style="margin:0 2px 8px">${list.length} buổi</div>` : '') + list.map(w => {
     const m = new Date(w.startedAt).toLocaleDateString('vi-VN', {month:'long', year:'numeric'});

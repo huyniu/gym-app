@@ -32,7 +32,7 @@ function weeklyVolumeChart() {
 const progRows = pts => `<div class="section-h"><h2>Các buổi gần đây</h2></div><div class="kv rows">${pts.slice().reverse().slice(0, 15).map(p => `<div><span>${esc(new Date(p.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }))}</span><b>${p.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, progEx)).join(', ')}</b></div>`).join('')}</div>`;
 function viewProgress() {
   const names = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].sort((a, b) => a.localeCompare(b));
-  if (!names.length) return '<div class="empty">Chưa có dữ liệu.<br>Tiến độ từng bài tập sẽ hiện ở đây sau khi bạn tập.</div>';
+  if (!names.length) return `<div class="empty">${niu('up', 'n-e')}Chưa có dữ liệu.<br>Tiến độ từng bài tập sẽ hiện ở đây sau khi bạn tập.</div>`;
   if (!names.includes(progEx)) progEx = names[0];
   const cardio = isCardio(progEx), timed = isTimed(progEx);
   const pts = S.workouts.filter(w => w.exercises.some(e => e.name === progEx)).map(w => {
@@ -126,6 +126,7 @@ function viewSettings() {
   return `<div class="fcs">
     ${foldCard('rest', 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
     ${foldCard('sound', 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
+    ${sw('niu', 'Linh vật Niu', on('niu'))}
     <button class="fc2-l" data-act="plateCfg"><span class="grow">Tạ của phòng</span><em>Thanh ${fmtNum(barKg())} kg, máy ${fmtNum(machineStep())} kg</em>${ic('chev')}</button>
     ${foldCard('event', 'Mục tiêu', esc(g.label), `<div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
         <label>Tên<input id="setGoalLabel" value="${esc(g.label)}" placeholder="Tết"></label>
@@ -190,7 +191,7 @@ function libList() {
   const q = fold(libQ.trim());
   const names = [...DEFAULT_EX, ...S.customEx.filter(n => !EX_MAP[n])]
     .filter(n => { const x = getEx(n); return (libGroup === 'all' || x?.g === libGroup) && exEquipMatch(n, libEquip) && exMatch(n, q); });
-  if (!names.length) return '<div class="empty">Không tìm thấy bài tập</div>';
+  if (!names.length) return `<div class="empty">${niu('tired', 'n-e')}Không tìm thấy bài tập</div>`;
   return `<div class="pick-list">${names.map(n => exRow(n, null, 'showEx')).join('')}</div>`;
 }
 function openExercise(name) {
@@ -240,7 +241,7 @@ function moreTop() {
 }
 function viewMore() {
   const wy = wrapYear(), ws = wrapStats(wy);
-  const row = ([attr, i, l]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`;
+  const row = ([attr, i, l]) => `<button class="lib-item" ${attr}><span class="ti-big">${l === 'HLV AI' && niuHead() || ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`;
   return `<input id="findQ" type="search" class="search find" placeholder="Tìm chức năng, bài tập" aria-label="Tìm chức năng, bài tập" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}<div class="lst"><button class="lib-item me-row" ${go('profile')}>${meAva('')}<div class="grow">${esc(meName() || 'Hồ sơ')}<small>Cấp ${meLevel().lv}</small></div><span class="chev">${ic('chev')}</span></button>${[[go('library'), 'book', 'Thư viện bài tập'],
     ...([0, 1].includes(new Date().getDay()) && S.workouts.length ? [['data-act="weekReport"', 'chart', 'Báo cáo tuần']] : []),
     ['data-act="coachChat"', 'chat', 'HLV AI'],

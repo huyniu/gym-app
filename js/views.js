@@ -229,12 +229,14 @@ function renderMuscleChooser() {
     ${d.p.length || d.s.length ? exRows(musNames(d.p.map(m => MUSCLES[m])) || 'Chưa chọn', musNames(d.s.map(m => MUSCLES[m])) || '<small>Chạm thêm lần nữa</small>') : '<div class="mc-hint">Chạm vào cơ bài này tập</div>'}`;
 }
 
-// More starts with the score of the day; the ring opens its details
+// More starts with the score of the day; tapping it opens the details
 function moreTop() {
   if (!S.profile && !S.workouts.length) return '';
-  const t = dayScore(dayKey()), y = dayScore(addDays(dayKey(), -1)), tg = S.profile ? targets(S.profile) : null, eat = dayTotals(dayKey());
-  return dial(t.score / 100, `<b class="dial-n">${t.score}</b><span>Điểm hôm nay</span>`, { act: `data-act="openDay" data-k="${t.k}"` })
-    + `<div class="kv">${tg ? `<div><span>Đã ăn</span><b>${fmtNum(Math.round(eat.kcal))} / ${fmtNum(tg.kcal)} kcal</b></div>` : ''}<button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}</b></button></div>`;
+  const t = dayScore(dayKey()), y = dayScore(addDays(dayKey(), -1)), all = t.parts.reduce((a, p) => a + p[2], 0), short = { 'Tập luyện': 'Tập', 'Ăn uống': 'Ăn', 'Giấc ngủ': 'Ngủ', 'Theo dõi': 'Ghi chép' };
+  return `<button class="eatn" data-act="openDay" data-k="${t.k}"><p>Điểm hôm nay</p><b>${t.score}</b><span>/ 100</span>
+    <div class="eatn-b" aria-hidden="true">${t.parts.map(([, v], i) => v > 0 ? `<i class="m${i}" style="width:${(v / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
+    <div class="eatn-m">${t.parts.map(([n, v, g], i) => `<div><i class="m${i}"></i>${short[n] || n}<b>${v}<small>/${g}</small></b></div>`).join('')}</div></button>
+    <div class="kv"><button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}</b></button></div>`;
 }
 function viewMore() {
   const wy = wrapYear(), ws = wrapStats(wy);
@@ -265,6 +267,6 @@ function render() {
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
-  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.dial')); dialKick();
+  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint();
 }
 

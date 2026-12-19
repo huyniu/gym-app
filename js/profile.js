@@ -76,8 +76,9 @@ function viewProfile() {
   const chg = (v, u) => v == null || Math.abs(v) < .05 ? '' : `${fmtSigned(Math.round(v * 10) / 10)}${u}`, bmi = p?.height && c.w ? c.w / (p.height / 100) ** 2 : 0;
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${(m[k] ?? '') === v ? 'on' : ''}" data-act="meSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const recRow = r => `<button data-act="meRec" data-n="${esc(r.n)}"><span class="grow">${esc(exTitle(r.n))}</span><b>${esc(fmtSet(r.s, r.n))}</b></button>`;
-  return `<section class="me">${dial(lv.p, `${meAva('big')}<em>${lv.lv}</em>`, { act: 'data-act="meEdit" aria-label="Sửa hồ sơ"' })}
-      <h1>${esc(meName() || 'Thêm tên của bạn')}</h1><p>Cấp ${lv.lv}, còn ${fmtNum(lv.left)} điểm ${tip('level')}</p>
+  return `<section class="me"><div class="me-h"><button class="me-av" data-act="meEdit" aria-label="Sửa hồ sơ">${meAva('big')}</button>
+      <div class="grow"><h1>${esc(meName() || 'Thêm tên của bạn')}</h1><p>Cấp ${lv.lv}, còn ${fmtNum(lv.left)} điểm ${tip('level')}</p></div></div>
+      <div class="me-lv" aria-hidden="true"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></div>
       <div class="two"><button class="cta line" data-act="meEdit">Sửa</button><button class="cta line" data-act="meShare">Chia sẻ</button></div></section>
     ${meStrip([[t.n, '', 'Buổi tập'], [tv, tu, 'Đã nâng'], [fmtNum(t.hours), 'giờ', 'Ở phòng tập'], [t.prs, '', 'Kỷ lục'], [t.streak, 'ngày', 'Chuỗi dài nhất'], [fmtNum(t.sets), '', 'Hiệp']])}
     ${meYear()}

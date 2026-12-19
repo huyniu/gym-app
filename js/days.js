@@ -84,7 +84,7 @@ function dayDetail(k) {
       <div class="row gap mt"><button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button><button class="btn" data-act="dayEditW" data-id="${w.id}">${ic('edit')} Sửa</button></div></div>`).join('')
     : '<div class="muted small">Không tập</div>');
   out += sec(`${ic('apple')} Ăn uống${food.length ? ` · ${fmtNum(Math.round(tot.kcal))} kcal · ${Math.round(tot.p)} g đạm` : ''}`,
-    (food.length ? foodGroups(food).replace(/<button class="del" data-act="delFood"[^>]*>[\s\S]*?<\/button>/g, '') : '<div class="muted small">Không ghi bữa nào</div>') +
+    (food.length ? foodGroups(food) : '<div class="muted small">Không ghi bữa nào</div>') +
     `<button class="text-btn" data-act="gotoFood" data-k="${k}">${food.length ? 'Sửa / thêm bữa ăn' : 'Ghi bù bữa ăn'}</button>`);
   const bodyBits = [
     sl ? `Ngủ <b>${fmtHM(sleepMin(sl))}</b> (${sl.bed}–${sl.wake})` : 'Không ghi giấc ngủ',

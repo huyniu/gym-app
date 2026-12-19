@@ -1,5 +1,7 @@
-// Home and the workout screen, both built around the ring in js/ring.js.
+// Home and the workout screen. Both show the 3D body from js/hero.js with the muscles of the workout or exercise lit up.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
+
+const dialHead = (title, right = '') => `<div class="dh"><b>${title}</b>${right}</div>`; // header of the main screens
 
 /* ---------- home ---------- */
 const mainMuscles = exs => [...new Set(exs.flatMap(e => isCardio(e.name) ? [] : getEx(e.name)?.p || []))];
@@ -12,9 +14,10 @@ function homeInfo() {
   const exs = r ? r.exercises : (SPLITS[/data-k="([^"]+)"/.exec(g.act)?.[1]]?.ex || []).map(name => ({ name, sets: 3 }));
   return { g, exs, other: picked && picked.id !== due, title: plainName(r ? r.name : g.title), act: r ? `data-act="startRoutine" data-id="${r.id}"` : g.act, min: estMinutes(exs) };
 }
+const heroNames = exs => { const m = mainMuscles(exs).slice(0, 3).map(x => MUSCLES[x]); return m.length ? capFirst(m.join(', ').toLowerCase()) + '. ' : ''; };
 function homeHeader() {
-  const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long' });
-  return dialHead(esc(d), `<div class="dh-me">${st >= 2 ? `<span>${st} ngày liền</span>` : ''}<button data-act="tab" data-tab="profile" aria-label="Hồ sơ">${meAva('')}</button></div>`);
+  const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long' }), o = recOverall();
+  return dialHead(esc(d), `${st >= 2 ? `<span class="dh-st">${st} ngày liền</span>` : ''}<div class="dh-me"><button class="dh-rd" data-act="tab" data-tab="recovery" aria-label="${o.label}, ${o.pct} phần trăm. Xem phục hồi">Sẵn sàng <b style="color:${o.color}">${o.pct}</b></button><button data-act="tab" data-tab="profile" aria-label="Hồ sơ">${meAva('')}</button></div>`);
 }
 function weekRow() {
   const st = schedState(), seq = schedSeq(), now = new Date(), dow = (now.getDay() + 6) % 7 + 1;
@@ -27,24 +30,18 @@ function weekRow() {
   }).join('')}</div>`;
 }
 function homeTop() {
-  const { g, exs, other, title, act, min } = homeInfo(), o = recOverall();
+  const { g, exs, other, title, act, min } = homeInfo();
   const say = other || g.k === 'Lịch hôm nay' ? '' : g.k;
-  return `<section class="hm">${dial(o.pct / 100, `<b class="dial-n">${o.pct}</b><span>${o.label}</span>`, { act: 'data-act="tab" data-tab="recovery" aria-label="Xem phục hồi"' })}
+  return `<section class="hm">${heroHtml(exs)}
     <div class="hm-t">${say ? `<p class="hm-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h1>
-      <p>${exs.length} bài, ${min} phút</p></div>
+      <p>${heroNames(exs)}${exs.length} bài, ${min} phút</p></div>
     ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>
     ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip ? `<div>${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}`;
 }
 
 /* ---------- the set on screen ---------- */
-// What the ring stands for: the weight, or the reps / seconds / minutes when the exercise has no weight
+// The big number: the weight, or the reps / seconds / minutes when the exercise has no weight
 const byRepEx = n => isCardio(n) || isTimed(n) || isBodyEx(n);
-function dialMax(name, v) {
-  let m = isCardio(name) ? 60 : isTimed(name) ? 120 : isBodyEx(name) ? 30 : { bb: 160, smith: 160, db: 40 }[exLoad(name)] || 100;
-  if (!byRepEx(name) && isLb(name)) m *= 2;
-  while (v > m) m *= 2;
-  return m;
-}
 function stepSet(i, j, f, n) {
   const ex = S.active.exercises[i], cardio = isCardio(ex.name);
   const lb = f === 'w' && isLb(ex.name), sz = f === 'r' ? 1 : cardio ? .5 : lb ? 5 : exLoad(ex.name) === 'db' ? 1 : 2.5;
@@ -59,17 +56,18 @@ const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmod
 const setBars = (ex, j) => `<div class="sg-s">${ex.sets.map((x, k) => `<i class="${x.done ? 'ok' : k === j ? 'cur' : ''}"></i>`).join('')}</div>`;
 function stage() {
   const a = S.active, { i, j } = openPos(), ex = a.exercises[i];
-  if (!ex) return `<section class="sg">${dial(0, '<b class="dial-n">0</b><span>bài tập</span>')}</section>`;
+  if (!ex) return `<section class="sg">${heroHtml([])}<div class="sg-w one"><b class="big-n">0</b><span>bài tập</span></div></section>`;
   if (j < 0) {
     const n = a.exercises.reduce((t, e) => t + e.sets.length, 0);
-    return `<section class="sg">${dial(1, `<b class="dial-n">${n}</b><span>hiệp, xong hết</span>`)}<p class="sg-l">Bấm Kết thúc để lưu</p><button class="btn big" data-act="addExercise">${ic('plus')} Tập thêm một bài</button></section>`;
+    return `<section class="sg">${heroHtml(a.exercises)}<div class="sg-w one"><b class="big-n">${n}</b><span>hiệp, xong hết</span></div><p class="sg-l">Bấm Kết thúc để lưu</p><button class="btn big" data-act="addExercise">${ic('plus')} Tập thêm một bài</button></section>`;
   }
   const s = ex.sets[j], cardio = isCardio(ex.name), timed = isTimed(ex.name), byRep = byRepEx(ex.name), f = byRep ? 'r' : 'w', step = timed ? 5 : 1;
   const r = setVal(ex, j, 'r'), v = byRep ? r : kgShow(ex.name, setVal(ex, j, 'w')), last = lastSets(ex.name), p = last && last[j];
   const pain = painHit(ex.name), note = S.exNotes?.[ex.name], wu = j === 0 && !cardio ? warmups(ex, i) : null, plates = !byRep && !isLb(ex.name) ? platesText(setVal(ex, j, 'w'), exLoad(ex.name)) : '';
   const type = (SET_TYPES[s.type || ''] || SET_TYPES[''])[1], run = holdRun && holdRun.i === i && holdRun.j === j;
   return `<section class="sg${a.pausedAt ? ' off' : ''}">
-    ${dial(v / dialMax(ex.name, v), `${numIn(i, j, f, v, byRep ? 'Số rep' : 'Mức tạ', 'dial-n')}<span>${cardio ? 'phút' : timed ? 'giây' : byRep ? 'rep' : wUnit(ex.name)}</span>`, { cls: 'turn', extra: stepBtn(i, j, f, -step, 'l') + stepBtn(i, j, f, step, 'r') })}
+    ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}
+    <div class="sg-w">${stepBtn(i, j, f, -step)}<label>${numIn(i, j, f, v, byRep ? 'Số rep' : 'Mức tạ', 'big-n')}<span>${cardio ? 'phút' : timed ? 'giây' : byRep ? 'rep' : wUnit(ex.name)}</span></label>${stepBtn(i, j, f, step)}</div>
     ${pain ? `<button class="sg-warn" data-act="exMenu" data-i="${i}">${esc(pain.area)} đang đau. ${pain.level === 'p' ? 'Nên đổi hoặc bỏ bài này.' : 'Tập nhẹ, đau thì dừng.'}</button>` : note ? `<button class="sg-warn soft" data-act="exNote" data-i="${i}">${esc(note)}</button>` : ''}
     ${!byRep ? `<div class="sg-r">${stepBtn(i, j, 'r', -1)}<label>${numIn(i, j, 'r', r, 'Số rep', 'rep')}<span>rep</span></label>${stepBtn(i, j, 'r', 1)}</div>`
       : timed ? `<button class="sg-hold${run ? ' on' : ''}" data-act="holdToggle" data-i="${i}" data-j="${j}">${run ? `Dừng ở <span id="holdVal">${fmtDur(holdSec() * 1000)}</span>` : 'Bấm giờ giữ'}</button>` : ''}
@@ -83,9 +81,34 @@ function restFull(ex, j) {
   const r = ex && j >= 0 ? setVal(ex, j, 'r') : 0, w = ex && j >= 0 ? kgShow(ex.name, setVal(ex, j, 'w')) : 0;
   const next = !ex || j < 0 ? '' : isCardio(ex.name) ? `${fmtNum(r)} phút` : isTimed(ex.name) ? `${fmtNum(r)} giây` : isBodyEx(ex.name) ? `${fmtNum(r)} rep` : `${fmtNum(w)} ${wUnit(ex.name)} × ${fmtNum(r)}`;
   return `<div class="abot full" data-state="rest">${dialHead('Nghỉ', '<button data-act="restMin" data-v="1">Xem bài tập</button>')}
-    ${dial(restPct() / 100, `<b class="dial-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b>`, { id: 'abRing' })}
+    ${heroHtml(ex ? [ex] : [], 'data-act="restMin" data-v="1" aria-label="Xem bài tập"')}
+    <div class="rs-t"><b class="big-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b><div class="rs-p"><i id="abRing" style="width:${restPct()}%"></i></div></div>
     <div class="rs-nx">${next ? `<b>${next}</b><p>${esc(exTitle(ex.name))}, ${j + 1}/${ex.sets.length}</p>` : '<b>Hết hiệp rồi</b>'}</div>
     <div class="rs-fb">${setFeedback() + rirChips()}</div>
     <div class="rs-b"><button data-act="restAdj" data-d="-15" aria-label="Bớt 15 giây">−15</button><button data-act="restAdj" data-d="15" aria-label="Thêm 15 giây">+15</button><button class="cta" data-act="restSkip">Tập tiếp</button></div></div>`;
 }
-const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { ab.outerHTML = abot(); dialKick(); } };
+const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { ab.outerHTML = abot(); heroFill(); } };
+
+/* ---------- sliding a finger across the big number changes it ---------- */
+(() => {
+  let run = null;
+  document.addEventListener('pointerdown', e => { const w = e.target.closest?.('.sg-w:not(.one)'); if (w && e.isPrimary) run = { w, id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; });
+  document.addEventListener('pointermove', e => {
+    if (!run || e.pointerId !== run.id || !S.active) return;
+    if (!run.on) {
+      const dx = Math.abs(e.clientX - run.x), dy = Math.abs(e.clientY - run.y);
+      if (dy > 12 && dy > dx) { run = null; return; }
+      if (dx < 12) return;
+      run.on = true; run.x = e.clientX; document.activeElement?.blur?.();
+      try { run.w.setPointerCapture(e.pointerId); } catch (er) { /* pointer already gone */ }
+    }
+    const n = Math.trunc((e.clientX - run.x) / 14); if (!n) return;
+    run.x += n * 14;
+    const inp = run.w.querySelector('.sg-n'), i = +inp.dataset.i, j = +inp.dataset.j;
+    const v = fmtNum(stepSet(i, j, inp.dataset.f, n * (isTimed(S.active.exercises[i].name) ? 5 : 1)));
+    inp.value = v; inp.style.setProperty('--len', v.length);
+    try { navigator.vibrate?.(4); } catch (er) { /* not supported */ }
+  });
+  const end = e => { if (!run || e.pointerId !== run.id) return; const m = run.on; run = null; if (m && S.active) { save(); render(); } };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();

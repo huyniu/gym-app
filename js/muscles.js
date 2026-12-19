@@ -162,8 +162,8 @@ function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
 }
 function recFrame(title, tipKey, fig, legend, sel, info, num) {
   return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
-    <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}${recSeg('recSide', recSide, [['front', 'Trước'], ['back', 'Sau']])}</div>
-    <div class="rc-fig">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button></div>${legend}
+    <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}</div>
+    <div class="rc-fig">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button>${legend}</div>
     <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
 const viewRecovery = () => (recMode === 'set' ? viewRecSets() : viewRecReady()) + painCard();
@@ -173,7 +173,7 @@ function viewRecSets() {
   const short = SUB_KEYS.filter(k => cur[k].n < min(k)), need = short.filter(k => gap(k) > 0).sort((a, b) => share(a) - share(b)); // need: still short once the whole week is done
   const sel = recSel || recFirst(need, short), from = Object.keys(cur[sel].from), big = weekSets(ws), over = Object.keys(SET_TARGET).filter(m => big[m].n > SET_TARGET[m][1]);
   return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? `${isNow ? 'Tuần này' : 'Tuần đó'} chưa tập` : short.length ? `${isNow ? 'Tuần này' : 'Tuần đó'} thiếu <em>${short.length} cơ</em>` : 'Đủ cả 32 cơ', 'sets',
-      subBody(k => subSetCol(cur[k].n, min(k)), sel), recLegend(['Chưa tập', 'Còn thiếu', 'Đủ'], k => subSetLv(cur[k].n, min(k))), sel,
+      recBody(k => subSetCol(cur[k].n, min(k)), sel), recLegend(['Chưa tập', 'Còn thiếu', 'Đủ'], k => subSetLv(cur[k].n, min(k))), sel,
       esc(from.slice(0, 2).map(exTitle).join(', ')), `<b style="color:${subSetCol(cur[sel].n, min(sel))}">${subNum(cur[sel].n)}</b><small> / ${min(sel)} hiệp</small>`)}
     ${isNow && need.length ? `<h2 class="rc-t">Còn thiếu</h2>${(recAll ? need : need.slice(0, 3)).map(k => recNeedRow(k, gap(k), subSetCol(cur[k].n, min(k)))).join('')}
       ${need.length > 3 ? `<button class="btn ghost big mt" data-act="recMore">${recAll ? 'Thu gọn' : `Xem cả ${need.length}`}</button>` : ''}` : ''}
@@ -187,7 +187,7 @@ function viewRecReady() {
   const rec = subRecovery(), big = recovery(), sl = lastNight(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
   const sel = recSel || recFirst(tired), r = rec[sel], go = REC_SPLIT.filter(([, ms]) => ms.every(m => big[m].pct >= 85)).map(([n]) => n);
   return `${recFrame(tired.length ? `<em>${tired.length} cơ</em> cần nghỉ` : 'Sẵn sàng tập', 'rec',
-      subBody(k => subRecCol(rec[k].pct), sel), recLegend(['Cần nghỉ', 'Đang hồi', 'Sẵn sàng'], k => subRecLv(rec[k].pct)), sel,
+      recBody(k => subRecCol(rec[k].pct), sel), recLegend(['Cần nghỉ', 'Đang hồi', 'Sẵn sàng'], k => subRecLv(rec[k].pct)), sel,
       r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : '', `<b style="color:${subRecCol(r.pct)}">${r.pct}</b><small>%</small>`)}
     <div class="kv"><div><span>Nên tập</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
       ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}</div>

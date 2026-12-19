@@ -401,7 +401,7 @@ function tick() {
   const hv = $('#holdVal'); if (hv && holdRun) hv.textContent = fmtDur(holdSec() * 1000);
   const ab = $('.abot');
   if (ab && S.active) { const want = S.active.pausedAt ? 'pause' : restEnd > Date.now() ? 'rest' : 'set';
-    if (ab.dataset.state !== want) swapAbot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); dialSet($('#abRing'), restPct() / 100); } }
+    if (ab.dataset.state !== want) swapAbot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); $('#abRing').style.width = restPct() + '%'; } }
   updateMediaSession();
   const bar = $('#rest');
   if (!restEnd || !S.active) { bar.hidden = true; document.body.classList.remove('has-rest'); return; }

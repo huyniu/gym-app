@@ -378,6 +378,26 @@ const T = {
     const h = ev(`exMuscles('Incline Dumbbell Press')`);
     ok(/Cơ chính<\/span><b>Ngực trên/.test(h), 'ngực trên là cơ chính'); ok(/Cơ phụ<\/span><b>[^<]*tay sau/i.test(h), 'tay sau là cơ phụ');
   },
+  'Trang Tập: hình cơ thể đúng góc, đúng cơ, không mạng vẫn có hình': () => {
+    fresh(); const sp = k => ev(`heroSpec(SPLITS.${k}.ex.map(name => ({ name })))`);
+    eq(['push', 'pull', 'legs'].map(k => [sp(k).cam, sp(k).back]), [['up', false], ['up', true], ['low', false]], 'góc nhìn');
+    ok(sp('push').main.includes('chestMid') && sp('pull').main.includes('lats') && sp('legs').main.includes('qO'), 'cơ chính sáng');
+    ok(ev(`heroKey(heroSpec([{ name: 'Squat' }])) !== heroKey(heroSpec([{ name: 'Bench Press' }]))`), 'mỗi nhóm cơ một ảnh');
+    ok(ev(`heroFlat(heroSpec([]))`).startsWith('<svg'), 'buổi trống không lỗi'); ok(ev(`!!document.querySelector('.hm .hero')`), 'có hình trên trang Tập');
+  },
+  'Bản đồ phục hồi 3D: tô đúng màu, chạm đúng cơ': () => {
+    fresh(); ev(`recMaps = null; recSide = 'front'; recSel = null; tab = 'recovery'; render()`); ok(ev(`!!document.querySelector('.rc-svg')`), 'chưa có hình 3D thì hiện hình phẳng');
+    ev(`(() => { const n = REC_W * REC_H, px = new Uint8ClampedArray(n * 4).fill(200), id = new Uint8Array(n); for (let y = 600; y < 620; y++) id.fill(2, y * REC_W + 300, y * REC_W + 320); const m = { px, id }; recMaps = { subs: ['trapUp', 'obl'], front: m, back: m }; render(); })()`);
+    eq(ev(`recAt(310 / REC_W, 610 / REC_H)`), 'obl', 'chạm trúng'); eq(ev(`recAt(334 / REC_W, 610 / REC_H)`), 'obl', 'chạm lệch một chút'); eq(ev(`recAt(.1, .1)`), null, 'chạm ra ngoài');
+    ok(ev(`(() => { recSel = 'chestMid'; render(); const d = document.querySelector('.rc-cv').getContext('2d').getImageData(310, 610, 1, 1).data; return d[0] > 1.5 * d[2]; })()`), 'chưa tập là màu đỏ');
+    ev(`recMaps = null; recMapsJob = null; recSel = null; tab = 'workout'; render()`);
+  },
+  'Màn đang tập: số lớn, nút tăng giảm và thanh nghỉ': () => {
+    fresh(); ev(`startFrom('T', [{ name: 'Bench Press', sets: 3 }]); closeSheet(); tab = 'workout'; S.active ||= null; render()`);
+    if (!ev(`!!S.active`)) return;
+    ok(ev(`!!document.querySelector('.sg > .hero') && !!document.querySelector('.sg-w .big-n')`), 'có hình và số lớn');
+    const a = ev(`+stepSet(0, 0, 'w', 0)`); eq(ev(`stepSet(0, 0, 'w', 2)`), a + 5, 'hai nấc là 5 kg'); ev(`S.active = null; render()`);
+  },
   'Cơ thể 3D: file model đủ 32 cơ, dữ liệu hợp lệ': async () => {
     const g = await ev(`loadBody3D().then(g => { const c = {}; for (const i of g.idx) { const k = g.subs[g.part[i]]; if (k) c[k] = (c[k] || 0) + 1; }
       let bad = 0; for (const i of g.idx) if (!(i < g.part.length)) bad++; for (const p of g.pos) if (!(Math.abs(p) < 1.02)) bad++;

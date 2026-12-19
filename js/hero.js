@@ -1,0 +1,129 @@
+// Pictures of the 3D body: the muscles of a workout or an exercise lit up (home, workout screen), and the recovery map (end of this file).
+// It is drawn once per set of muscles (three.js + lib/body3d.bin, after the page is on screen) and kept as an image in IndexedDB,
+// so opening the app only has to show a picture. Until it exists, or without network the first time, the flat figure is shown.
+// Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
+const HERO_V = 2, HERO_LOW = ['qR', 'qO', 'qT', 'ham', 'add', 'gMax', 'gMed', 'gas', 'sol'];
+const HERO_CAM = { up: [.435, .96], low: [-.37, 1.12], all: [-.07, 1.9] }; // centre height and visible height, in model units
+const heroUrl = new Map(); const heroJobs = new Map(); let heroLast = Promise.resolve();
+
+function heroSpec(exs) {
+  const on = {}; for (const e of exs) for (const [k, v] of Object.entries(exSubs(e.name) || {})) on[k] = Math.max(on[k] || 0, v);
+  const main = SUB_KEYS.filter(k => on[k] === 1), low = main.filter(k => HERO_LOW.includes(k)).length / (main.length || 1);
+  const only = (a, b) => main.filter(k => k in a && !(k in b)).length;
+  return { main, help: SUB_KEYS.filter(k => on[k] && on[k] < 1), back: only(SUB_BACK, SUB_FRONT) > only(SUB_FRONT, SUB_BACK), cam: exs.length === 1 ? 'fit' : low >= .75 ? 'low' : low <= .3 ? 'up' : 'all' };
+}
+const heroKey = s => `fig${HERO_V}:${s.cam}${s.back ? 'b' : 'f'}:${s.main.join()}:${s.help.join()}`;
+function heroHtml(exs, act = 'data-act="open3D" aria-label="Xem cơ thể 3D"') {
+  const s = heroSpec(exs), key = heroKey(s), url = heroUrl.get(key);
+  return `<button class="hero ${s.cam}" ${act} data-hero="${esc(JSON.stringify(s))}">${url ? `<img src="${url}" alt="">` : ''}</button>`;
+}
+const heroFlat = s => `<svg viewBox="10 0 180 396" class="hero-flat ${s.cam}"><g fill="#16191e">${subMir(SUB_OUT)}</g><g stroke="#08090b" stroke-width=".9">${Object.entries(s.back ? SUB_BACK : SUB_FRONT)
+  .map(([k, d]) => `<g fill="${s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
+
+// called after every render: fills the pictures that are not there yet
+function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); }
+async function heroFillOne(el) {
+  const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
+  const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); };
+  let blob = null; try { blob = await kvGet(key); } catch (e) { /* private mode */ }
+  if (blob) return show(blob);
+  put(heroFlat(s));
+  heroJobs.set(key, heroJobs.get(key) || (heroLast = heroLast.then(() => new Promise(r => setTimeout(r, 500))) // let the page and its animation finish first; one at a time
+    .then(() => [...document.querySelectorAll('.hero')].some(x => heroKey(JSON.parse(x.dataset.hero)) === key) ? heroDraw(s) : null) // already on another exercise
+    .then(b => { if (b) kvPut(key, b); return b; }).catch(() => null).finally(() => heroJobs.delete(key))));
+  blob = await heroJobs.get(key);
+  if (blob) show(blob); else if (el.isConnected) el.dataset.miss = 1;
+}
+function heroStage(T, g, W, H, back, turn, y, h) { // the lit scene shared by every picture
+  const cv = document.createElement('canvas'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); ren.setSize(W, H, false);
+  const scene = new T.Scene(), body = new T.Group(), geo = new T.BufferGeometry(), n = g.part.length, col = new Float32Array(n * 3);
+  scene.add(new T.HemisphereLight(0xdfe8ff, 0x14161c, 1.3));
+  for (const [c, i, x, y, z] of [[0xffffff, 2.6, 1.8, 2.2, 2.6], [0x6ea0ff, 3.2, -3, 1.2, -1.6], [0x6ea0ff, 2.4, 3, .6, -2]]) { const l = new T.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l); }
+  geo.setAttribute('position', new T.BufferAttribute(g.pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(g.nor, 3, true));
+  geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setIndex(new T.BufferAttribute(g.idx, 1));
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: T.DoubleSide }), mesh = new T.Mesh(geo, mat); mesh.position.z = -.07;
+  body.add(mesh); scene.add(body);
+  const cam = new T.PerspectiveCamera(24, W / H, .1, 20), look = (back, y, h) => { body.rotation.y = back ? Math.PI + turn : -turn; cam.position.set(0, y, h / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, y, 0); };
+  look(back, y, h);
+  const paint = pal => { for (let i = 0; i < n; i++) { const c = pal[g.part[i]], k = .3 + .7 * g.shade[i] / 255; col[i * 3] = c.r * k; col[i * 3 + 1] = c.g * k; col[i * 3 + 2] = c.b * k; } geo.attributes.color.needsUpdate = true; };
+  return { cv, ren, scene, geo, mesh, cam, look, paint, off() { geo.dispose(); mat.dispose(); ren.dispose(); ren.forceContextLoss(); if (!m3) body3d = null; } }; // off: give the memory back
+}
+// one exercise: the lit muscles sit in the upper half of the picture, the number covers the lower part
+function heroFit(g, main) {
+  let a = 9, b = -9; for (let i = 0; i < g.part.length; i++) if (main.includes(g.subs[g.part[i]])) { const y = g.pos[i * 3 + 1]; if (y < a) a = y; if (y > b) b = y; }
+  return a > b ? HERO_CAM.up : [Math.min(.435, (a + b) / 2 - .1), .96];
+}
+async function heroDraw(s) {
+  const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]), st = heroStage(T, g, 780, 1200, s.back, .38, ...(s.cam === 'fit' ? heroFit(g, s.main) : HERO_CAM[s.cam]));
+  st.paint(Array.from({ length: 40 }, (_, i) => { const k = g.subs[i]; return new T.Color(s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#2b477c' : k ? '#3a404b' : '#23272f'); }));
+  st.ren.render(st.scene, st.cam);
+  const blob = await new Promise(ok => st.cv.toBlob(ok, 'image/webp', .9)); // Safari gives PNG, also fine
+  st.off();
+  return blob;
+}
+
+/* ---------- recovery map ---------- */
+// The body is drawn once per side in plain light grey, together with the muscle of every pixel.
+// Colouring it for today, marking a muscle and finding the one under a finger then need no 3D at all.
+const REC_W = 660, REC_H = 1320, REC_KEY = 'recmap1';
+let recMaps = null, recMapsJob = null, recArgs = null;
+async function recDraw() {
+  const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]), st = heroStage(T, g, REC_W, REC_H, false, .2, -.04, 1.79), out = { subs: g.subs };
+  st.paint(Array.from({ length: 40 }, () => new T.Color(.6, .6, .6)));
+  const flat = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, vertexShader: 'in float part; flat out float p; void main(){ p = part; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'flat in float p; out vec4 c; void main(){ c = vec4((p + 1.) / 255., 0., 0., 1.); }' }), lit = st.mesh.material, rt = new T.WebGLRenderTarget(REC_W, REC_H);
+  st.geo.setAttribute('part', new T.BufferAttribute(Float32Array.from(g.part), 1));
+  for (const side of ['front', 'back']) {
+    st.look(side === 'back', -.04, 1.79); st.mesh.material = lit; st.ren.setRenderTarget(null); st.ren.render(st.scene, st.cam);
+    const img = await new Promise(ok => st.cv.toBlob(ok, 'image/webp', .92)), px = new Uint8Array(REC_W * REC_H * 4), id = new Uint8Array(REC_W * REC_H);
+    st.mesh.material = flat; st.ren.setRenderTarget(rt); st.ren.clear(); st.ren.render(st.scene, st.cam); st.ren.readRenderTargetPixels(rt, 0, 0, REC_W, REC_H, px);
+    for (let y = 0; y < REC_H; y++) for (let x = 0; x < REC_W; x++) id[y * REC_W + x] = px[((REC_H - 1 - y) * REC_W + x) * 4];
+    out[side] = { img, id };
+  }
+  st.mesh.material = lit; rt.dispose(); flat.dispose(); st.off();
+  return out;
+}
+async function recLoad() {
+  let d = null; try { d = await kvGet(REC_KEY); } catch (e) { /* private mode */ }
+  if (!d) { d = await recDraw(); kvPut(REC_KEY, d); }
+  const out = { subs: d.subs }, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = REC_W; c.height = REC_H;
+  for (const side of ['front', 'back']) {
+    const im = new Image(), u = URL.createObjectURL(d[side].img); im.src = u; await im.decode(); URL.revokeObjectURL(u);
+    x.clearRect(0, 0, REC_W, REC_H); x.drawImage(im, 0, 0); out[side] = { px: x.getImageData(0, 0, REC_W, REC_H).data, id: d[side].id };
+  }
+  return out;
+}
+// the figure of the recovery page: the 3D picture, or the flat one until it is ready
+function recBody(col, sel) {
+  recArgs = { col: Object.fromEntries(SUB_KEYS.map(k => [k, col(k)])), sel };
+  return recMaps ? `<canvas class="rc-cv" width="${REC_W}" height="${REC_H}" role="img" aria-label="${recSide === 'front' ? 'Mặt trước' : 'Mặt sau'} cơ thể"></canvas>` : subBody(col, sel);
+}
+function recPaint() { // called after every render
+  const fig = document.querySelector('.rc-fig'); if (!fig) return;
+  if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; const s = document.querySelector('.rc-svg'); if (s) { s.outerHTML = recBody(k => recArgs.col[k], recArgs.sel); recPaint(); } }).catch(() => { recMapsJob = null; }); return; }
+  const cv = fig.querySelector('.rc-cv'); if (!cv) return;
+  const { px, id } = recMaps[recSide], x = cv.getContext('2d'), out = x.createImageData(REC_W, REC_H), o = out.data, lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const rgb = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16)) / .6), tab = new Map();
+  const lut = c => { if (!tab.has(c)) tab.set(c, rgb(c).map(m => Uint8ClampedArray.from({ length: 256 }, (_, v) => { const l = lin(v) * m; return (l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055) * 255; }))); return tab.get(c); };
+  const pal = Array.from({ length: 256 }, (_, i) => { const k = i && recMaps.subs[i - 1]; return lut(recArgs.col[k] || '#2b303a'); }), me = recMaps.subs.indexOf(recArgs.sel) + 1, E = 3, n = id.length;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    if (!px[p + 3]) continue;
+    const t = id[i], l = pal[t]; o[p + 3] = px[p + 3];
+    if (me && t === me && (id[i - E] !== me || id[i + E] !== me || id[i - E * REC_W] !== me || id[i + E * REC_W] !== me)) { o[p] = o[p + 1] = o[p + 2] = 255; continue; }
+    o[p] = l[0][px[p]]; o[p + 1] = l[1][px[p + 1]]; o[p + 2] = l[2][px[p + 2]];
+  }
+  x.putImageData(out, 0, 0);
+}
+// muscle at a point of the picture (0–1), or the closest one nearby: some are only a few pixels wide
+function recAt(u, v, side = recSide) {
+  const { id } = recMaps[side], X = Math.round(u * REC_W), Y = Math.round(v * REC_H);
+  for (const r of [0, 8, 16, 26, 38]) for (let a = 0; a < (r ? 12 : 1); a++) {
+    const x = Math.round(X + r * Math.cos(a * Math.PI / 6)), y = Math.round(Y + r * Math.sin(a * Math.PI / 6)), k = x >= 0 && y >= 0 && x < REC_W && y < REC_H && id[y * REC_W + x] && recMaps.subs[id[y * REC_W + x] - 1];
+    if (k && SUBS[k]) return k;
+  }
+  return null;
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest?.('.rc-cv'); if (!c) return;
+  const b = c.getBoundingClientRect(), k = recAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); if (k) { recSel = k; render(); }
+});

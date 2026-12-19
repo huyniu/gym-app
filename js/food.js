@@ -165,9 +165,8 @@ function slotPicker() {
 }
 const mealOf = t => { const h = new Date(t).getHours(); return h < 10 ? 'Sáng' : h < 14 ? 'Trưa' : h < 17 ? 'Chiều' : 'Tối'; };
 function dayTotals(k) { return (S.food[k] || []).reduce((a, f) => ({ kcal: a.kcal + f.kcal, p: a.p + f.p, c: a.c + f.c, f: a.f + f.f }), { kcal: 0, p: 0, c: 0, f: 0 }); }
-function foodRow(f, thumb) {
-  return `<div class="fitem">${thumb ? foodThumb(f) : ''}<div class="grow fedit" data-act="foodEdit" data-id="${f.id}">${esc(f.name)}<small>${fmtNum(Math.round(f.kcal))} kcal${f.p ? ', ' + Math.round(f.p) + ' g đạm' : ''}</small></div>
-      <button class="del" data-act="delFood" data-id="${f.id}" aria-label="Xóa">${ic('x')}</button></div>`;
+function foodRow(f, thumb) { // tap to edit or delete
+  return `<button class="fitem" data-act="foodEdit" data-id="${f.id}">${thumb ? foodThumb(f) : ''}<span class="grow">${esc(f.name)}${f.p ? `<small>${Math.round(f.p)} g đạm</small>` : ''}</span><b>${fmtNum(Math.round(f.kcal))}</b></button>`;
 }
 function foodGroups(items) {
   const out = [], seen = new Set();
@@ -209,8 +208,10 @@ function foodHeader() {
 function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
   const left = t.kcal - tot.kcal;
-  return `${dial(tot.kcal / t.kcal, `<b class="dial-n">${fmtNum(Math.abs(Math.round(left)))}</b><span>${left >= 0 ? 'kcal còn lại' : 'kcal vượt'}</span>`)}
-  <div class="mac">${[['Đạm', tot.p, t.protein], ['Tinh bột', tot.c, t.carbs], ['Béo', tot.f, t.fat]].map(([n, v, g]) => `<div><b>${Math.round(v)}<small>/${g} g</small></b><i><u style="width:${Math.min(100, v / g * 100)}%"></u></i><span>${n}</span></div>`).join('')}</div>
+  const mac = [['Đạm', tot.p, t.protein, 4], ['Tinh bột', tot.c, t.carbs, 4], ['Béo', tot.f, t.fat, 9]], all = Math.max(t.kcal, mac.reduce((a, [, v, , k]) => a + v * k, 0));
+  return `<section class="eatn"><p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
+    <div class="eatn-b" aria-hidden="true">${mac.map(([, v, , k], i) => v > 0 ? `<i class="m${i}" style="width:${(v * k / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
+    <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
   <div class="pills">${[['nextMeal', 'bulb', 'Gợi ý bữa tiếp'], ['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['ideas', 'apple', 'Nấu gì'], ['mealPlan', 'calendar', 'Thực đơn tuần'], ['famOpen', 'apple', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu']].map(([a, i, l]) => `<button data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>
   ${queueCard()}

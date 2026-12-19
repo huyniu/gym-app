@@ -1180,3 +1180,10 @@ button.eatn{display:block;width:100%;text-align:left;padding-top:4px}button.eatn
   .act-l .sg>.hero,.act-l .abot.full>.hero{position:relative;inset:auto;grid-column:1;grid-row:1/6;width:34vw;height:calc(100svh - var(--hd) - 16px)}.act-l .sg>.sg-w,.act-l .sg>.sg-r{margin:0}.sg-w .sg-n{font-size:72px!important}.act-l .sg>.sg-w.one{justify-content:center}
   .act-l .abot.full{grid-template:var(--hd) auto auto auto auto/34vw 1fr;align-content:center}.act-l .abot.full>.hero{grid-row:2/6}.rc-fig{height:calc(100svh - 130px)}
 }
+/* which muscles an exercise trains, wherever it is in the list */
+.ec-hb small.ec-mu{font-size:14px;color:var(--text);opacity:.82;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-w{display:flex;align-items:center;gap:16px;margin:2px 0 14px}.ec-w .hero{position:relative;flex:none;width:150px;height:170px;padding:0;overflow:hidden;border:0;border-radius:18px;background:#0d0f13}.ec-w .hero img{top:0}.ec-w .hero-flat{top:8px}
+.ec-w>div{min-width:0;font-size:15px;line-height:1.4}.ec-w span{display:block;color:var(--muted);font-size:14px}.ec-w b{display:block;font-size:17px;margin-bottom:10px}.ec-w p{margin:0}
+.sg>.hero{touch-action:pan-y}.sg>.sg-go{position:absolute;z-index:2;top:32%;width:48px;height:56px;display:grid;place-items:center;padding:0;font-size:22px;color:var(--text);opacity:.75}.sg-go.l{left:-14px}.sg-go.r{right:-14px}
+.act-r .ec{scroll-margin-top:calc(env(safe-area-inset-top) + var(--hd) + 6px)}
+@media (orientation:landscape) and (max-height:600px){.act-l{position:relative!important;top:0!important}.act-l .sg>.sg-go{grid-column:1/2;grid-row:1/6;top:40%}.act-l .sg>.sg-go.l{left:-14px}.act-l .sg>.sg-go.r{left:auto;right:-14px}}

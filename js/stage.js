@@ -54,6 +54,10 @@ function stepSet(i, j, f, n) {
 const stepBtn = (i, j, f, v, cls = '') => `<button class="stp ${cls}" data-act="step" data-i="${i}" data-j="${j}" data-f="${f}" data-v="${v}" aria-label="${v < 0 ? 'Bớt' : 'Thêm'} ${f === 'w' ? 'tạ' : 'rep'}">${ic(v < 0 ? 'minus' : 'plus')}</button>`;
 const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtNum(val))}" style="--len:${fmtNum(val).length}" aria-label="${label}">`;
 const setBars = (ex, j) => `<div class="sg-s">${ex.sets.map((x, k) => `<i class="${x.done ? 'ok' : k === j ? 'cur' : ''}"></i>`).join('')}</div>`;
+// the next exercise with sets left, in either direction
+function exNext(i, d) { const a = S.active.exercises; for (let k = i + d; a[k]; k += d) if (a[k].sets.some(s => !s.done)) return k; return -1; }
+const exGoBtn = (i, d) => { const k = exNext(i, d); return k < 0 ? '' : `<button class="sg-go ${d < 0 ? 'l' : 'r'}" data-act="exGo" data-d="${d}" aria-label="${d < 0 ? 'Bài trước' : 'Bài sau'}: ${esc(exTitle(S.active.exercises[k].name))}">${ic(d < 0 ? 'back' : 'chev')}</button>`; };
+function exGo(d) { const k = S.active ? exNext(openPos().i, d) : -1; if (k >= 0) { focusEx = k; render(); } }
 function stage() {
   const a = S.active, { i, j } = openPos(), ex = a.exercises[i];
   if (!ex) return `<section class="sg">${heroHtml([])}<div class="sg-w one"><b class="big-n">0</b><span>bài tập</span></div></section>`;
@@ -66,7 +70,7 @@ function stage() {
   const pain = painHit(ex.name), note = S.exNotes?.[ex.name], wu = j === 0 && !cardio ? warmups(ex, i) : null, plates = !byRep && !isLb(ex.name) ? platesText(setVal(ex, j, 'w'), exLoad(ex.name)) : '';
   const type = (SET_TYPES[s.type || ''] || SET_TYPES[''])[1], run = holdRun && holdRun.i === i && holdRun.j === j;
   return `<section class="sg${a.pausedAt ? ' off' : ''}">
-    ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}
+    ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}${exGoBtn(i, -1)}${exGoBtn(i, 1)}
     <div class="sg-w">${stepBtn(i, j, f, -step)}<label>${numIn(i, j, f, v, byRep ? 'Số rep' : 'Mức tạ', 'big-n')}<span>${cardio ? 'phút' : timed ? 'giây' : byRep ? 'rep' : wUnit(ex.name)}</span></label>${stepBtn(i, j, f, step)}</div>
     ${pain ? `<button class="sg-warn" data-act="exMenu" data-i="${i}">${esc(pain.area)} đang đau. ${pain.level === 'p' ? 'Nên đổi hoặc bỏ bài này.' : 'Tập nhẹ, đau thì dừng.'}</button>` : note ? `<button class="sg-warn soft" data-act="exNote" data-i="${i}">${esc(note)}</button>` : ''}
     ${!byRep ? `<div class="sg-r">${stepBtn(i, j, 'r', -1)}<label>${numIn(i, j, 'r', r, 'Số rep', 'rep')}<span>rep</span></label>${stepBtn(i, j, 'r', 1)}</div>`
@@ -111,4 +115,16 @@ const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { a
   });
   const end = e => { if (!run || e.pointerId !== run.id) return; const m = run.on; run = null; if (m && S.active) { save(); render(); } };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
+
+/* ---------- swiping the picture goes to the next or previous exercise ---------- */
+(() => {
+  let run = null, at = 0;
+  document.addEventListener('pointerdown', e => { if (e.isPrimary) run = e.target.closest?.('.sg>.hero') ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener('pointerup', e => {
+    if (!run || e.pointerId !== run.id) return; const dx = e.clientX - run.x, dy = e.clientY - run.y; run = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) { at = Date.now(); exGo(dx < 0 ? 1 : -1); }
+  });
+  document.addEventListener('pointercancel', () => { run = null; });
+  document.addEventListener('click', e => { if (Date.now() - at < 350 && e.target.closest?.('.sg')) { e.stopPropagation(); e.preventDefault(); } }, true); // the swipe is not a tap
 })();

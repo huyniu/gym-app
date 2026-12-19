@@ -595,6 +595,7 @@ const A = {
     for (let k = 0; k < ex.sets.length; k++) if (!ex.sets[k].done) ex.sets[k].w = String(d.w);
     save(); render(); toast(`Các hiệp sau: ${fmtNum(+d.w)} kg`);
   },
+  exGo: d => exGo(+d.d),
   focusEx: d => { focusEx = +d.i; render(); requestAnimationFrame(() => $('#ex' + d.i)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); },
   bump: d => {
     const ex = target().exercises[+d.i], cur = ex.sets.findIndex(s => !s.done); if (cur < 0) return;

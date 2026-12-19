@@ -398,6 +398,13 @@ const T = {
     ok(ev(`!!document.querySelector('.sg > .hero') && !!document.querySelector('.sg-w .big-n')`), 'có hình và số lớn');
     const a = ev(`+stepSet(0, 0, 'w', 0)`); eq(ev(`stepSet(0, 0, 'w', 2)`), a + 5, 'hai nấc là 5 kg'); ev(`S.active = null; render()`);
   },
+  'Đang tập: xem cơ của mọi bài tại chỗ, chuyển bài từ hình': () => {
+    fresh(); ev(`S.active = { name: 'T', startedAt: Date.now(), exercises: ['Bench Press', 'Lat Pulldown', 'Squat'].map(name => ({ name, sets: [{ w: '', r: '', done: false }] })) }; render()`);
+    eq(ev(`document.querySelectorAll('.act-r .ec-mu').length`), 3, 'bài nào cũng ghi nhóm cơ');
+    ev(`A.focusEx({ i: '1' })`); ok(ev(`/xô/i.test(document.querySelector('#ex1 .ec-w b').textContent) && !!document.querySelector('#ex1 .ec-w .hero')`), 'mở bài 2 thấy hình và tên cơ');
+    ev(`S.active.exercises[1].sets[0].done = true; focusEx = 0; render(); exGo(1)`); eq(ev(`focusEx`), 2, 'bỏ qua bài đã xong');
+    ok(ev(`!document.querySelector('.sg-go.r') && !!document.querySelector('.sg-go.l')`), 'bài cuối không còn mũi tên phải'); ev(`S.active = null; focusEx = null; render()`);
+  },
   'Cơ thể 3D: file model đủ 32 cơ, dữ liệu hợp lệ': async () => {
     const g = await ev(`loadBody3D().then(g => { const c = {}; for (const i of g.idx) { const k = g.subs[g.part[i]]; if (k) c[k] = (c[k] || 0) + 1; }
       let bad = 0; for (const i of g.idx) if (!(i < g.part.length)) bad++; for (const p of g.pos) if (!(Math.abs(p) < 1.02)) bad++;

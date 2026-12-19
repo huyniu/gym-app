@@ -148,11 +148,16 @@ function setVal(ex, j, f) {
 function abar2() {
   const a = S.active, { i, j } = openPos(), ex = a.exercises[i];
   return `<div class="dh"><div class="grow">${ex && j >= 0 ? `<button class="dh-ex" data-act="showEx" data-name="${esc(ex.name)}"><b>${esc(exTitle(ex.name))}</b></button>` : `<b>${esc(a.name)}</b>`}
-    <button class="dh-t" data-act="pauseWorkout" aria-label="${a.pausedAt ? 'Tiếp tục' : 'Tạm dừng'}"><span id="elapsed">${fmtDur(activeMs(a))}</span>${ic(a.pausedAt ? 'play' : 'pause')}</button></div>
+    <button class="dh-t" data-act="pauseWorkout" aria-label="${a.pausedAt ? 'Tiếp tục' : 'Tạm dừng'}">${ex && j >= 0 ? `Bài ${i + 1}/${a.exercises.length}&ensp;` : ''}<span id="elapsed">${fmtDur(activeMs(a))}</span>${ic(a.pausedAt ? 'play' : 'pause')}</button></div>
     <button data-act="finishWorkout">Kết thúc</button></div>`;
 }
 let holdRun = null; // { i, j, start }
 const holdSec = () => holdRun ? Math.max(0, Math.floor((Date.now() - holdRun.start) / 1000)) : 0;
+// where the exercise lands: the same 3D picture as at the top of the screen, next to the names of the muscles
+function exWhere(name) {
+  const on = exSubs(name) || {}, names = t => musNames(SUB_KEYS.filter(k => t(on[k])).map(k => SUBS[k][1].replace(',', ''))), main = names(v => v === 1), help = names(v => v && v < 1);
+  return main ? `<div class="ec-w">${heroHtml([{ name }], `data-act="showEx" data-name="${esc(name)}" aria-label="Xem cách tập"`)}<div><span>Cơ chính</span><b>${main}</b>${help ? `<span>Cơ phụ</span><p>${help}</p>` : ''}</div></div>` : '';
+}
 function exCard2(ex, i, curI) {
   const cardio = isCardio(ex.name), timed = isTimed(ex.name), body = isBodyEx(ex.name), n = ex.sets.filter(s => s.done).length, all = n === ex.sets.length;
   const pain = painHit(ex.name), open = i === curI || exAllOpen, cur = ex.sets.findIndex(s => !s.done), last = lastSets(ex.name), hint = ex.reps ? weightHint(ex.name, ex.reps) : null;
@@ -164,10 +169,11 @@ function exCard2(ex, i, curI) {
   const typeTag = s => { const tp = SET_TYPES[s.type || ''] || SET_TYPES['']; return tp[0] ? `<b class="stype ${s.type}">${tp[0]}</b>` : ''; };
   return `<div class="ec ${st[0]}${open ? ' open' : ''}${ex.ss ? ' in-ss' : ''}" id="ex${i}">
     <div class="ec-h"><button class="ec-hb" data-act="focusEx" data-i="${i}">${exPic(ex.name)}
-      <span class="grow"><b>${esc(exTitle(ex.name))}</b>
+      <span class="grow"><b>${esc(exTitle(ex.name))}</b>${cardio ? '' : `<small class="ec-mu">${musNames(mainMuscles([ex]).map(m => MUSCLES[m]))}</small>`}
         <span class="ec-meta">${all || (n && i !== curI) ? `<em class="st ${st[0]}">${st[1]}</em>` : ''}${ssTag}${pain ? `<em class="st pain">Đau ${esc(pain.area.toLowerCase())}</em>` : ''}${n}/${ex.sets.length} hiệp${ex.reps ? ` · ${esc(ex.reps)}` : ''}${!cardio ? ` <span class="rest-c">${ic('clock')}${fmtRest(ex.rest || S.settings.rest)}</span>` : ''}</span></span></button>
       <button class="icon" data-act="exMenu" data-i="${i}" aria-label="Tùy chọn">⋯</button></div>
     ${open ? `<div class="ec-b">
+      ${cardio ? '' : exWhere(ex.name)}
       ${note ? `<button class="ex-pnote" data-act="exNote" data-i="${i}">${ic('edit')}<span>${esc(note)}</span></button>` : ''}
       ${pain && !all ? `<div class="pain-w">${ic('info')}<span class="grow">${pain.level === 'p' ? `Bài này dồn lực vào ${esc(pain.area.toLowerCase())} đang đau${swapCandidates(ex.name).length ? '.' : ', không có bài thay an toàn: nên bỏ hôm nay.'}` : `Bài này có dùng tới ${esc(pain.area.toLowerCase())}: tập nhẹ, đau thì dừng.`}</span>${pain.level === 'p' ? (swapCandidates(ex.name).length ? `<button class="btn" data-act="exSwap" data-i="${i}">Đổi bài</button>` : `<button class="btn" data-act="exRemove" data-i="${i}">Bỏ bài</button>`) : ''}</div>` : ''}
       ${hint || (exLoad(ex.name) && !body) ? `<div class="ec-note">${hint ? `<span class="up-pill${hint.up ? '' : ' hold'}">${ic(hint.up ? 'up' : 'minus')} ${hint.up ? 'Lên' : hint.down ? 'Giảm' : 'Giữ'} ${fmtNum(kgShow(ex.name, hint.w))} ${wUnit(ex.name)}</span>` : ''}${exLoad(ex.name) && !body ? `<span>${lb ? LOAD_NOTE[exLoad(ex.name)].replace(/^kg/, 'lb') : LOAD_NOTE[exLoad(ex.name)]}</span>` : ''}</div>` : ''}

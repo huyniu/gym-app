@@ -10,7 +10,7 @@ const A = {
   tab: d => {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
     homePick = null; if (SUB.includes(d.tab) && !d.back && tab !== 'edit' && tab !== d.tab) backFrom[d.tab] = tab;
-    document.body.classList.remove('finding'); tab = d.tab; render(); window.scrollTo(0, 0);
+    document.body.classList.remove('finding'); if (d.tab === 'progress' && !d.back) progEx = null; tab = d.tab; render(); window.scrollTo(0, 0);
   },
   editWorkout: d => {
     const w = S.workouts.find(x => x.id === d.id); if (!w) return;
@@ -405,6 +405,8 @@ const A = {
   skipAdj: () => { S.adjAt = Date.now(); save(); render(); },
   resetAdj: () => { if (confirm('Bỏ phần điều chỉnh calo, quay về mức tính theo công thức?')) { delete S.profile.adj; S.adjAt = Date.now(); save(); render(); } },
   setAi: d => { S.settings.ai = d.v; save(); render(); },
+  progOpen: d => { progTop = window.scrollY; progIn = true; progEx = d.n; render(); window.scrollTo(0, 0); },
+  progAll: () => { progEx = null; render(); window.scrollTo(0, progTop); },
   progPick: () => openProgPicker(),
   progSet: d => { progEx = d.name; closeSheet(); render(); window.scrollTo(0, 0); },
   extraSet: d => {

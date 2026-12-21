@@ -909,8 +909,16 @@ const T = {
     fresh(`S.workouts = []; S.body = []; tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.tl').length`), 6, 'chưa tập thì không có ô tuần'); ok(!/undefined|NaN|Infinity/.test(ev(`document.querySelector('.tls').textContent`)));
     ev(`S.workouts = [{ id: 'n', name: 'A', startedAt: Date.now() - 1000, endedAt: Date.now(), prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 80, r: 1 }] }] }, { id: 'o', name: 'A', startedAt: weekStart() - 6048e5 + 36e5, endedAt: weekStart() - 6048e5 + 72e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 70, r: 1 }] }] }]; S.body = [{ id: 'a', t: Date.now() - 10 * 864e5, w: 70 }, { id: 'b', t: Date.now(), w: 69 }]; render()`);
     const t = ev(`[...document.querySelectorAll('.tl')].map(e => e.textContent.replace(/\\s+/g, ' '))`); eq(t.length, 7);
-    ok(t[1].includes('80kg') && t[1].includes('Tuần trước 1 buổi, 70 kg'), t[1]); ok(t[2].includes('2buổi, 4 tuần'), t[2]); ok(t[3].includes('80kg 1RM') && t[3].includes('+10'), t[3]); ok(t[4].includes('69kg') && t[4].includes('−1 kg, 10 ngày'), t[4]); ok(t[5].startsWith('Thư viện1/'), t[5]);
-    ev(`document.querySelector('[data-act="moreLift"]').click()`); eq(ev(`[tab, progEx, backFrom.progress]`), ['progress', 'Bench Press', 'more']); ev(`tab = 'workout'; render()`);
+    ok(t[1].includes('80kg') && t[1].includes('Tuần trước 1 buổi, 70 kg'), t[1]); ok(t[2].includes('2buổi, 4 tuần'), t[2]); ok(t[3].includes('1bài') && t[3].includes('Mới tập'), t[3]); ok(t[4].includes('69kg') && t[4].includes('−1 kg, 10 ngày'), t[4]); ok(t[5].startsWith('Thư viện1/'), t[5]);
+    ev(`tab = 'workout'; render()`);
+  },
+  'Tiến độ: mọi bài chia nhóm lên, đứng, tụt': () => {
+    const days = [40, 30, 20, 10, 5, 2], W = { 'Bench Press': [60, 62, 64, 66, 68, 70], 'Lat Pulldown': [60, 60, 60, 60, 60, 60], 'Bicep Curl': [30, 30, 28, 26, 25, 25] };
+    fresh(`S.workouts = [${days.map((d, i) => workout('w' + i, d, [...Object.entries(W).map(([name, l]) => ({ name, sets: [{ w: l[i], r: 1 }] })), ...(i > 4 ? [{ name: 'Leg Press', sets: [{ w: 100, r: 1 }] }, { name: 'Treadmill Walk', sets: [{ w: 2, r: 30 }] }, { name: 'Plank', sets: [{ w: 0, r: 45 }] }] : [])])).join(',')}, ${workout('old', 90, [{ name: 'Squat', sets: [{ w: 50, r: 1 }] }])}]; progEx = null; tab = 'more'; render()`);
+    eq(ev(`Object.fromEntries(liftTrends().map(x => [x.n, [x.k, x.u, round1(x.d), x.stay]]))`), { Squat: ['old', 'kg', 0, 0], 'Bench Press': ['up', 'kg', 10, 0], 'Lat Pulldown': ['flat', 'kg', 0, 5], 'Bicep Curl': ['down', 'kg', -5, 0], 'Leg Press': ['new', 'kg', 0, 0], 'Treadmill Walk': ['cardio', 'phút', 0, 0], Plank: ['new', 'giây', 0, 0] });
+    ev(`document.querySelector('.tl[data-tab="progress"]').click()`); eq(ev(`[tab, progEx, document.querySelector('.td h1').textContent]`), ['progress', null, '1 bài đang lên']); eq(ev(`document.querySelector('.td-r').dataset.n`), 'Bicep Curl', 'bài tụt nằm đầu'); eq(ev(`document.querySelectorAll('.td-r').length`), 7);
+    ev(`document.querySelector('.td-r').click()`); eq(ev(`[progEx, !!document.querySelector('.prog-cur')]`), ['Bicep Curl', true]); ev(`document.querySelector('#hdr .back').click()`); eq(ev(`[tab, progEx]`), ['progress', null], 'quay lại danh sách');
+    ev(`document.querySelector('#hdr .back').click()`); eq(ev(`tab`), 'more'); ev(`A.meRec({ n: 'Bench Press' })`); ev(`document.querySelector('#hdr .back').click()`); eq(ev(`tab`), 'profile'); ev(`tab = 'workout'; render()`);
   },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();

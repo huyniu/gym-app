@@ -1,7 +1,7 @@
 // Remaining screens (progress, settings, recovery, library, more), headers and render().
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-let progMetric = 'best';
+let progMetric = 'best', progIn = false, progTop = 0; // progIn: the lift was opened from the list of all lifts, progTop: how far that list was scrolled
 // Exercise picker for the progress page: picture, names, sessions and best weight; most recent first.
 function openProgPicker() {
   openSheet(`<div class="sheet-h"><h3>Chọn bài</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -45,7 +45,7 @@ function progRows(pts) {
 function viewProgress() {
   const names = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].sort((a, b) => a.localeCompare(b));
   if (!names.length) return `<div class="empty">${niu('up', 'n-e')}Chưa có dữ liệu.<br>Tiến độ từng bài tập sẽ hiện ở đây sau khi bạn tập.</div>`;
-  if (!names.includes(progEx)) progEx = names[0];
+  if (!names.includes(progEx)) { progEx = null; return progAll(); }
   const cardio = isCardio(progEx), timed = isTimed(progEx);
   const pts = S.workouts.filter(w => w.exercises.some(e => e.name === progEx)).map(w => {
     const e = w.exercises.find(e => e.name === progEx), ws = workSets(e.sets);
@@ -76,7 +76,6 @@ function viewProgress() {
         <div class="seg">${Object.entries(mLbl).map(([k, [l]]) => `<button class="${mKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${l}</button>`).join('')}</div>
         ${chart(recent.map(p => p[mKey]), recent.map(p => dMon(p.t)), { unit: mLbl[mKey][2], t: recent.map(p => p.t) })}
       </div>
-      ${weeklyVolumeChart()}
     ${progRows(pts)}`;
   }
   if (timed) {
@@ -93,7 +92,6 @@ function viewProgress() {
         <div class="seg"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
         ${chart(recent.map(p => p[tKey]), recent.map(p => dMon(p.t)), { unit: ' giây', t: recent.map(p => p.t) })}
       </div>
-      ${weeklyVolumeChart()}
     ${progRows(pts)}`;
   }
   const sKey = ['best', 'maxW', 'vol'].includes(progMetric) ? progMetric : 'best';
@@ -112,7 +110,6 @@ function viewProgress() {
       </div>
       ${chart(recent.map(p => round1(p[sKey])), recent.map(p => dMon(p.t)), { unit: ' kg', t: recent.map(p => p.t), next: sKey === 'best' ? liftNext(recent, 'best') : null })}
     </div>
-    ${weeklyVolumeChart()}
     ${progRows(pts)}`;
 }
 
@@ -271,7 +268,7 @@ function render() {
   $('#hdr').innerHTML = tab === 'workout' && S.active ? abar2()
     : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
     : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
-    : `<h1>${SUB.includes(tab) ? `<button class="back" data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}" aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
+    : `<h1>${SUB.includes(tab) ? `<button class="back" ${tab === 'progress' && progEx && progIn ? 'data-act="progAll"' : `data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}"`} aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');

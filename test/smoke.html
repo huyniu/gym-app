@@ -78,6 +78,7 @@ const T = {
     await sleep(400);
     ok(ev(`document.querySelector('#sheetPanel').innerText.includes('Chấm bài')`), 'không hiện chấm bài');
     ev(`closeSheet(); A.completeSet(); stopRest(); A.finishWorkout();`);
+    eq(ev(`document.querySelectorAll('.wow-sum').length`), 1, 'tập xong mở một trang'); ev(`document.querySelector('.wow').remove(); wowQ.length = 0;`);
     eq(ev(`S.active`), null, 'chưa kết thúc');
     eq(ev(`S.workouts[0].exercises.map(e => e.name + ':' + e.sets.length)`), ['Bench Press:2', 'Push-up:1']);
     eq(ev(`S.workouts[0].exercises[0].sets[0]`), { w: 60, r: 10, rir: 2 });
@@ -466,9 +467,9 @@ const T = {
     eq(ev(`weightHint('Lateral Raise', '12–20')`), { w: 2.5, up: true });
   },
   'Đánh giá buổi tập: tên tiếng Việt, mỗi bài một dòng và mức tạ buổi sau': () => {
-    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; openReview('a')`);
-    const t = ev(`document.querySelector('#sheetPanel').textContent`);
-    ok(t.includes('60×10, 60×10') && t.includes('Lên 62,5 kg'), t); ok(!/Bench Press|Squat/.test(t), 'không còn tên tiếng Anh'); ev(`closeSheet()`);
+    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 10 }, { w: 60, r: 10 }] }])}]; S.workouts[0].plan = [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Squat', sets: 2, reps: '8–10' }]; A.reviewOpen({ id: 'a' })`);
+    const t = ev(`document.querySelector('.su').textContent`);
+    ok(t.includes('60×10') && t.includes('lên 62,5 kg'), t); ok(!/Bench Press|Squat/.test(t), 'không còn tên tiếng Anh'); ev(`document.querySelector('.wow').remove(); wowQ.length = 0;`);
   },
   'Cơ thể 3D: file model đủ 32 cơ, dữ liệu hợp lệ': async () => {
     const g = await ev(`loadBody3D().then(g => { const c = {}; for (const i of g.idx) { const k = g.subs[g.part[i]]; if (k) c[k] = (c[k] || 0) + 1; }
@@ -842,7 +843,7 @@ const T = {
     eq(set([[0, B(50, 8), { ready: { level: 2 } }], [3, B(70, 9)]]).bad, false, 'hôm mệt');
     eq(set([[0, B(50, 8)], [3, B(70, 9)]], 'S.deload = { from: Date.now() - 864e5, until: Date.now() + 6 * 864e5 }').bad, false, 'tuần giảm tải');
     eq(set([[0, B(50, 8)], [3, B(70, 9)]], "S.pain = [{ area: 'Ngực' }]").bad, false, 'đang đau');
-    ev("S.pain = []; openReview('w0')"); ok(ev("$('.rq-h b').textContent.length > 10")); ev('closeSheet()'); eq(ev('niuRoast(S.workouts[0]).say === niuRoast(S.workouts[0]).say'), true);
+    ev("S.pain = []; A.reviewOpen({ id: 'w0' })"); ok(ev("$('.su-q .grow').textContent.length > 10")); ev("$('.wow').remove(); wowQ.length = 0"); eq(ev('niuRoast(S.workouts[0]).say === niuRoast(S.workouts[0]).say'), true);
     ok(ev("(openReady('A', [{ name: 'Bench Press', sets: 3, reps: '8–10' }], {}), $('.rq-o') !== null)")); ev('closeSheet()');
   },
   'Nhật ký của Niu: kể đúng từng ngày, không mắng oan, lưu được ảnh': async () => {
@@ -889,7 +890,10 @@ const T = {
     ev(`S.workouts.unshift(${JSON.stringify(mk('c', 0.1, [{ w: 20, r: 10, type: 'w' }, { w: 45, r: 9 }, { w: 52.5, r: 6 }], [P]))});`);
     const r = ev(`sumRows(S.workouts[0])[0]`); eq(r.txt, 'Kỷ lục mới'); eq(r.k, 2, 'đúng ô kỷ lục'); eq(ev(`sumRows(S.workouts[2])[0].txt`), 'Lần đầu'); ok(ev(`sumRows(S.workouts[1])[0].txt`).includes('%'));
     eq(ev(`sumNums(S.workouts[0], summaryData(S.workouts[0]))[1][0]`), '2', 'không tính hiệp khởi động');
-    ev(`workoutSummary(S.workouts[0])`); eq(ev(`document.querySelectorAll('.su-e .sc').length`), 3); eq(ev(`document.querySelectorAll('.su-e .rec').length`), 1); ev(`document.querySelector('.wow').remove(); wowQ.length = 0;`);
+    ev(`openSheet('<p id="day">x</p>'); workPage(S.workouts[0])`); eq(ev(`$('#sheet').hidden`), true, 'bảng cũ phải cất đi'); eq(ev(`document.querySelectorAll('.su-e .sc').length`), 3); eq(ev(`document.querySelectorAll('.su-e .rec').length`), 1);
+    eq(ev(`document.querySelectorAll('.su-v button').length`), 3); eq(ev(`document.querySelectorAll('.wow').length`), 1); ev(`document.querySelector('.su-v button').click()`); eq(ev(`document.querySelector('.wow').sumW.id`), 'a', 'chạm cột mở buổi đó'); eq(ev(`document.querySelectorAll('.su-x').length`), 0, 'buổi cũ không nói buổi sau');
+    ev(`document.querySelector('[data-wow=close]').click()`); await sleep(400); eq(ev(`!!document.querySelector('.wow')`), false); eq(ev(`!$('#sheet').hidden && !!$('#day')`), true, 'bảng cũ phải hiện lại'); ev(`closeSheet()`);
+    ev(`workPage(S.workouts[0], { offer: true })`); eq(ev(`document.querySelectorAll('[data-act=saveOffer]').length`), 1); ev(`document.querySelector('[data-wow=edit]').click()`); eq(ev(`tab + editW.id`), 'editc'); await sleep(400); ev(`editW = null; tab = 'workout'; render();`);
     const c = await ev(`summaryImage(S.workouts[0]).then(c => c.width + 'x' + c.height)`); eq(c, '1080x1920');
   },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {

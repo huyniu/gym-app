@@ -330,27 +330,6 @@ function reviewWorkout(w) {
   return { score, grade, items, completion };
 }
 const REV_IC = { pr: ['trophy', 'var(--warn)'], up: ['up', 'var(--accent)'], ok: ['check', 'var(--ok)'], warn: ['info', 'var(--danger)'], info: ['pulse', 'var(--muted)'] };
-// one row per exercise: what was done, and the weight for next time (the same one the next workout will suggest)
-function reviewRow(w, e) {
-  const cardio = isCardio(e.name), timed = isTimed(e.name), reps = w.plan?.find(p => p.name === e.name)?.reps;
-  const latest = S.workouts.find(x => x.exercises.some(y => y.name === e.name)) === w; // an old workout says nothing about next time
-  const done = e.sets.map(s => cardio ? `${s.r} phút` : timed ? `${s.r} giây` : s.w ? `${fmtNum(kgShow(e.name, s.w))}×${s.r}` : `${s.r} rep`).join(', ');
-  return `<button class="rw" data-act="showEx" data-name="${esc(e.name)}"><b>${esc(exTitle(e.name))}</b><small>${done}</small>${latest && reps && !cardio && !timed ? hintPill(e.name, weightHint(e.name, reps)) : ''}</button>`;
-}
-function openReview(id, offerRoutine) {
-  const w = S.workouts.find(x => x.id === id); if (!w) return;
-  const r = reviewWorkout(w), a = w.ai, notes = r.items.filter(i => i[2] !== 'row' && (!niuOn() || i[0] === 'info')), lit = heroSpec(w.exercises).main.length, [vol, unit] = tonsTxt(volume(w));
-  openSheet(`<div class="sheet-h"><h3>${esc(w.name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="rv${lit ? '' : ' flat'}">${lit ? heroHtml(w.exercises, 'tabindex="-1" aria-hidden="true"') : ''}<div class="rv-s"><b>${r.score}</b><span>${r.grade}</span></div></div>
-    <div class="stats"><div class="stat"><b>${Math.round((w.endedAt - w.startedAt) / 6e4)}</b><span>Phút</span></div><div class="stat"><b>${w.exercises.reduce((n, e) => n + workSets(e.sets).length, 0)}</b><span>Hiệp</span></div><div class="stat"><b>${vol}<small>${unit}</small></b><span>Đã nâng</span></div></div>
-    ${niuRoastCard(w)}${notes.length ? revList(notes, 'rv') : ''}
-    <div class="rws">${w.exercises.map(e => reviewRow(w, e)).join('')}</div>
-    <button class="btn big mt" data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ 5 phút</button>
-    <div id="aiBox">${a ? aiReviewHtml(a) + `<button class="text-btn" data-act="aiReview" data-id="${w.id}">${ic('refresh')} Nhận xét lại</button>` : `<button class="btn big mt" data-act="aiReview" data-id="${w.id}">${ic('bolt')} AI nhận xét chi tiết</button>
-      <div class="muted small" style="margin-top:6px;text-align:center">${!hasKey() ? 'Cần nhập API key trong Cài đặt' : aiProv() === 'gemini' ? '' : 'Khoảng 750đ/lần'}</div>`}</div>
-    ${offerRoutine ? `<button class="btn big mt" data-act="saveOffer">${ic('edit')} Lưu vào lịch tập</button>` : ''}`,
-    () => { routineOffer = null; });
-}
 function aiReviewHtml(a) {
   const list = (h, xs) => xs?.length ? `<h4>${h}</h4><ul class="tips">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const vc = { 'Đạt': 'var(--ok)', 'Tạm': 'var(--warn)', 'Không đạt': 'var(--danger)' }[a.verdict];

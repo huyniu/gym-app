@@ -53,6 +53,11 @@ function wowNext() {
 }
 const wowAct = {
   close: (b, close) => close(),
+  work: b => { // another workout of the same kind: the page stays, only what it shows changes
+    const el = b.closest('.wow'), w = S.workouts.find(x => x.id === b.dataset.id); if (!w || w === el.sumW) return;
+    el.sumW = w; el.querySelector('.wow-in').innerHTML = workHtml(w); heroFill(); coSum(); el.querySelector('.su-v .on')?.focus({ preventScroll: true });
+  },
+  edit: (b, close) => { b.closest('.wow').gone = true; close(); A.dayEditW({ id: b.dataset.id }); },
   more: b => { b.setAttribute('aria-expanded', b.closest('.su-q').classList.toggle('open')); },
   share: async (b) => { b.disabled = true; try { await shareSummary(b.dataset.id); } finally { b.disabled = false; } },
 };
@@ -85,8 +90,9 @@ if (!WOW_OFF) {
 }
 
 /* ---------- 2. workout summary ---------- */
+const sameKind = (x, w) => w.routineId ? x.routineId === w.routineId : x.name === w.name;
 function summaryData(w) {
-  const prev = S.workouts.find(x => x.id !== w.id && x.startedAt < w.startedAt && (w.routineId ? x.routineId === w.routineId : x.name === w.name));
+  const prev = S.workouts.find(x => x.id !== w.id && x.startedAt < w.startedAt && sameKind(x, w));
   const vol = volume(w), pv = prev ? volume(prev) : 0;
   const sets = w.exercises.reduce((a, e) => a + workSets(e.sets).length, 0);
   const mus = [...new Set(w.exercises.flatMap(e => getEx(e.name)?.p || []))].map(m => MUSCLES[m]).filter(Boolean);
@@ -105,18 +111,39 @@ const sumDate = w => { const s = new Date(w.startedAt).toLocaleDateString('vi-VN
 const sumTitle = w => String(w.name).split('·').pop().trim() || w.name;
 function sumNums(w, d) { // three numbers: [value, unit, label, colour]
   const [vv, vu] = tonsTxt(d.vol);
-  return [d.vol > 0 ? [vv, vu, 'Khối lượng', ''] : [String(w.exercises.length), '', 'Bài tập', ''], [String(d.sets), '', 'Hiệp', ''], d.diff == null ? ['Lần đầu', '', 'Buổi này', ''] : [fmtSigned(d.diff) + '%', '', 'So với lần trước', d.diff > 0 ? '#4ec98a' : '']];
+  return [d.vol > 0 ? [vv, vu, 'Khối lượng', ''] : [String(w.exercises.length), '', 'Bài tập', ''], [String(d.sets), '', 'Hiệp', ''], d.diff == null ? ['Lần đầu', '', 'Buổi này', ''] : [d.diff ? fmtSigned(d.diff) + '%' : 'Bằng', '', 'So với lần trước', d.diff > 0 ? '#4ec98a' : '']];
 }
-function workoutSummary(w) {
-  const d = summaryData(w), q = niuOn() ? niuRoast(w) : null, lit = heroSpec(w.exercises).main.length, more = q ? [...q.more.map(x => `<p>${esc(x)}</p>`), niuFix(q)].join('') : '';
-  buzz(q?.bad ? [90, 50, 90] : d.prs.length ? [40, 60, 40, 60, 160] : [60]);
-  wowShow(`<div class="su wow-keep${lit ? '' : ' flat'}">${lit ? `<div class="su-b${heroSpec(w.exercises).cam === 'up' ? '' : ' fit'}">${heroHtml(w.exercises, 'tabindex="-1" aria-hidden="true"')}</div>` : ''}
-    <div class="su-c"><h1>${esc(sumTitle(w))}</h1><p class="su-d">${esc(sumDate(w))}, ${d.min} phút</p>
+// Volume of the workouts of the same kind around this one, every bar opens its workout
+function workBars(w) {
+  const all = S.workouts.filter(x => sameKind(x, w)).sort((a, b) => a.startedAt - b.startedAt), i = all.findIndex(x => x.id === w.id), from = Math.max(0, Math.min(i - 4, all.length - 8)), l = all.slice(from, from + 8), v = l.map(volume), mx = Math.max(...v);
+  if (l.length < 2 || !(mx > 0)) return '';
+  const u = mx >= 1000 ? 1000 : 1, dm = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; }, end = from + l.length === all.length;
+  return `<div class="su-v"><p><span>${end ? `${l.length} buổi ${esc(sumTitle(w))} gần nhất` : `Các buổi ${esc(sumTitle(w))}`}</span><em>Khối lượng, ${u > 1 ? 'tấn' : 'kg'}</em></p><div>${l.map((x, k) => { const on = x.id === w.id; return `<button data-wow="work" data-id="${esc(x.id)}" class="${on ? 'on' : ''}" aria-label="Buổi ${dm(x.startedAt)}, ${tonsTxt(v[k]).join(' ')}"${on ? ' aria-current="true"' : ''}>${on || k === 0 || k === l.length - 1 ? fmtNum(u > 1 ? round1(v[k] / u) : Math.round(v[k])) : ''}<i style="height:${Math.max(3, Math.round(v[k] / mx * 50))}px"></i>${dm(x.startedAt)}</button>`; }).join('')}</div></div>`;
+}
+function workNext(w, e) { // the weight for next time, only while this is still the latest time the exercise was done
+  const reps = w.plan?.find(p => p.name === e.name)?.reps; if (!reps || isCardio(e.name) || isTimed(e.name) || S.workouts.find(x => x.exercises.some(y => y.name === e.name)) !== w) return '';
+  const h = weightHint(e.name, reps); return h && h.w > 0 ? `<span class="su-x">Buổi sau: ${h.up ? 'lên' : h.down ? 'giảm còn' : 'giữ'} ${fmtNum(kgShow(e.name, h.w))} ${wUnit(e.name)}${h.reps ? `, cố ${h.reps} rep` : ''}</span>` : '';
+}
+function workHtml(w, offer) {
+  const d = summaryData(w), q = niuOn() ? niuRoast(w) : null, s = heroSpec(w.exercises), lit = s.main.length, rev = reviewWorkout(w), a = w.ai, last = !S.workouts.some(x => x.startedAt > w.startedAt && sameKind(x, w)); // advice for next time makes no sense once next time has been
+  const notes = rev.items.filter(i => i[2] !== 'row' && (!q || i[0] === 'info')), list = notes.length ? revList(notes, 'rv') : '', more = q ? q.more.map(x => `<p>${esc(x)}</p>`).join('') + (last ? niuFix(q) : '') + list : '';
+  return `<div class="su wow-keep${lit ? '' : ' flat'}">${lit ? `<div class="su-b${s.cam === 'up' ? '' : ' fit'}">${heroHtml(w.exercises, 'tabindex="-1" aria-hidden="true"')}</div>` : ''}
+    <div class="su-c"><div class="su-h"><div><h1>${esc(sumTitle(w))}</h1><p class="su-d">${esc(sumDate(w))}, ${d.min} phút</p></div><div class="su-s"><b>${rev.score}</b>điểm</div></div>
     <div class="su-n">${sumNums(w, d).map(([v, u, l, c]) => `<div><b${c ? ` style="color:${c}"` : ''}${v.length > 6 ? ' class="s"' : ''}>${esc(v)}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`).join('')}</div>
-    ${q ? `<div class="su-q"><button data-wow="more" aria-expanded="false">${niu(q.mood, 'su-niu')}<span class="grow">${esc(q.say)}</span>${more ? ic('chev') : ''}</button>${more ? `<div>${more}</div>` : ''}</div>` : ''}
-    ${sumRows(w).map(r => `<div class="su-e"><p><span>${esc(exTitle(r.e.name))}</span><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div></div>`).join('')}</div>
-    <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">Lưu ảnh</button><button class="cta" data-wow="close">Xong</button></div></div>`,
-  { cls: 'wow-sum' + (q?.bad ? ' mad' : ''), burst: d.prs.length > 0, onOpen: el => { el.sumW = w; heroFill(); coSum(); } });
+    ${workBars(w)}${q ? `<div class="su-q"><button data-wow="more" aria-expanded="false">${niu(q.mood, 'su-niu')}<span class="grow">${esc(q.say)}</span>${more ? ic('chev') : ''}</button>${more ? `<div>${more}</div>` : ''}</div>` : list}
+    ${sumRows(w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div>${workNext(w, r.e)}</div>`).join('')}
+    <div class="su-a">${offer ? `<button data-act="saveOffer">${ic('plus')} Lưu vào lịch tập</button>` : ''}<button data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ<em>${Math.round(stretchesFor(musclesOf(w)).reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0) / 60)} phút</em></button><button data-wow="edit" data-id="${w.id}">${ic('edit')} Sửa buổi này</button>
+      <div id="aiBoxW">${a ? aiReviewHtml(a) : ''}<button data-act="aiReview" data-id="${w.id}">${ic('bolt')} ${a ? 'AI nhận xét lại' : 'AI nhận xét chi tiết'}${hasKey() ? aiProv() === 'gemini' ? '' : '<em>khoảng 750đ</em>' : '<em>cần API key</em>'}</button></div></div></div>
+    <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">Lưu ảnh</button><button class="cta" data-wow="close">Xong</button></div></div>`;
+}
+// The page of one workout: right after finishing (done) and when an old one is opened. It lies under the sheets,
+// so a sheet that was open is put away first and comes back afterwards
+function workPage(w, { done = false, offer = false } = {}) {
+  const q = done && niuOn() ? niuRoast(w) : null, prs = (w.prs || []).length; let back = null, page = null;
+  if (done) buzz(q?.bad ? [90, 50, 90] : prs ? [40, 60, 40, 60, 160] : [60]);
+  wowShow(workHtml(w, offer), { cls: 'wow-sum' + (q?.bad ? ' mad' : ''), burst: done && prs > 0,
+    onOpen: el => { page = el; el.sumW = w; if (!$('#sheet').hidden) { back = $('#sheetPanel').firstElementChild; $('#sheet').hidden = true; } heroFill(); coSum(); },
+    onClose: () => { if (back?.isConnected && !page.gone) $('#sheet').hidden = false; } });
 }
 // 1080×1920 story image of a workout in the look of the summary page: the lit body, the numbers, the sets
 async function summaryImage(w) {
@@ -156,7 +183,7 @@ if (!WOW_OFF) {
     const before = S.workouts[0]?.id;
     baseFinish(...args);
     const w = S.workouts[0];
-    if (w && w.id !== before && !S.active) { workoutSummary(w); streakCheck(); niuGrow(); }
+    if (w && w.id !== before && !S.active) { streakCheck(); niuGrow(); }
   };
 }
 

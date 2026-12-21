@@ -95,12 +95,11 @@ const A = {
       ...(note ? { note } : {}), plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
     S.workouts.unshift(w); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake();
     tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0);
-    toast(prs.length ? `Kỷ lục mới: ${prs.map(exTitle).join(', ')}` : 'Đã lưu buổi tập');
-    // Show the review; when not started from a routine, it also offers to save it as one.
+    // Show the workout page; when not started from a routine, it also offers to save it as one.
     const plan = a.exercises.map(e => ({ name: e.name, sets: e.sets.length }));
     const offer = !a.routineId && !S.routines.some(r => r.name.toLowerCase() === w.name.toLowerCase());
     routineOffer = offer ? { name: w.name, exercises: plan } : null;
-    setTimeout(() => openReview(w.id, offer), 500);
+    workPage(w, { done: true, offer });
   },
   saveOffer: () => { if (!routineOffer) return; draft = { id: null, ...routineOffer }; routineOffer = null; renderRoutineSheet(); },
   histMode: d => { histMode = d.v === 'list' ? 'list' : 'cal'; if (d.v !== 'list') calMode = d.v; render(); },
@@ -137,12 +136,12 @@ const A = {
       exercises: t.ex.map(([name, sets, reps, rest]) => ({ name, sets, reps, ...(rest ? { rest } : {}) })) }));
     save(); closeSheet(); render(); toast(`Đã nạp lịch ${tpl.list.length} buổi`);
   },
-  reviewOpen: d => { aiWarm(); openReview(d.id); },
+  reviewOpen: d => { const w = S.workouts.find(x => x.id === d.id); if (w) { aiWarm(); workPage(w); } },
   aiReview: async d => {
-    const spin = `<div class="empty">${niuBusy()}AI đang xem buổi tập… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`; $('#aiBox').innerHTML = spin;
-    const part = t => { const p = partialJSON(t), box = $('#aiBox'); if (box && p?.summary) box.innerHTML = aiReviewHtml({ ...p, nextSession: (p.nextSession || []).filter(n => n.advice) }) + spin; };
-    try { const a = await aiReviewWorkout(d.id, part), w = S.workouts.find(x => x.id === d.id); if (w) { w.ai = a; save(); } if ($('#aiBox')) $('#aiBox').innerHTML = aiReviewHtml(a) + aiStamp(); }
-    catch (e) { if ($('#aiBox')) $('#aiBox').innerHTML = `<div class="muted small" style="color:var(--danger);margin:10px 0">${esc(e.message)}</div><button class="btn big" data-act="aiReview" data-id="${d.id}">Thử lại</button>`; }
+    const spin = `<div class="empty">${niuBusy()}AI đang xem buổi tập… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`; $('#aiBoxW').innerHTML = spin;
+    const part = t => { const p = partialJSON(t), box = $('#aiBoxW'); if (box && p?.summary) box.innerHTML = aiReviewHtml({ ...p, nextSession: (p.nextSession || []).filter(n => n.advice) }) + spin; };
+    try { const a = await aiReviewWorkout(d.id, part), w = S.workouts.find(x => x.id === d.id); if (w) { w.ai = a; save(); } if ($('#aiBoxW')) $('#aiBoxW').innerHTML = aiReviewHtml(a) + aiStamp(); }
+    catch (e) { if ($('#aiBoxW')) $('#aiBoxW').innerHTML = `<div class="muted small" style="color:var(--danger);margin:10px 0">${esc(e.message)}</div><button class="btn big" data-act="aiReview" data-id="${d.id}">Thử lại</button>`; }
   },
   foodDay: d => { const t = new Date(foodDay + 'T12:00'); t.setDate(t.getDate() + +d.d); const k = dayKey(t); if (k <= dayKey()) { foodDay = k; render(); } },
   foodEdit: d => openFoodEdit(d.id),

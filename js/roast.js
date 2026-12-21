@@ -68,7 +68,6 @@ function niuRoast(w) {
 /* ---------- on screen ---------- */
 // the words come out one by one
 const niuFix = r => r.fix ? `<div class="rq-f"><small>Buổi sau</small><b>${esc(r.fix)}</b></div>` : '';
-const niuRoastCard = w => { if (!niuOn()) return ''; const r = niuRoast(w); return `<div class="rq"><div class="rq-h">${niuHead('', r.bad ? 'mad' : 'idle')}<b>${esc(r.say)}</b></div>${r.more.map(x => `<p>${esc(x)}</p>`).join('')}${niuFix(r)}</div>`; };
 // what Niu ordered after the last session of this routine, shown again before it starts
 function niuOrder(routineId, name) {
   const w = niuOn() && S.workouts.find(x => routineId ? x.routineId === routineId : x.name === name), f = w && niuRoast(w).fix; return f ? `<div class="rq-o">${niuHead()}<span><small>Niu dặn lần trước</small><b>${esc(f)}</b></span></div>` : '';

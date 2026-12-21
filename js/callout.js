@@ -74,6 +74,22 @@ function coHome() {
   coDraw(hm, items, 'home' + h.dataset.hero, { L: wide, R: right, w: hm.clientWidth < 330 ? 78 : CO_W, l: [50, h.offsetTop + H * .5], r: [50, h.offsetTop + H * .5], up: s.cam === 'up' ? 100 : 40, wait: .9 });
 }
 
+/* ---------- the summary of a workout: sets done, gold where a record fell ---------- */
+function coSumItems(w, W, H, ox = 0, oy = 0) { // in pixels of a box W × H filled by the picture from the top
+  const s = heroSpec(w.exercises), cam = HERO_CAM[s.cam], n = {}, gold = new Set(); if (!cam) return [];
+  for (const e of w.exercises) for (const [k, v] of Object.entries(exSubs(e.name) || {})) if (v === 1) { n[k] = (n[k] || 0) + workSets(e.sets).length; if ((w.prs || []).includes(e.name)) gold.add(k); }
+  const z = s.cam === 'up' ? Math.max(W / 780, H / 1200) : H / 1200, pw = 780 * z, ph = 1200 * z, turn = s.back ? Math.PI + .38 : -.38, dist = cam[1] / 2 / CO_T;
+  const at = p => { const q = coAt(p, turn, cam[0], dist, .65), x = (W - pw) / 2 + q.u * pw; return { x: ox + x, y: oy + q.v * ph, f: q.f, left: x < W / 2 }; };
+  const l = Object.keys(n).filter(k => n[k] && (CO_PT[k] || []).some(p => { const q = at(p); return q.f > .25 && q.y < oy + H * .84 && q.x > ox + 8 && q.x < ox + W - 8; })).sort((a, b) => gold.has(b) - gold.has(a) || n[b] - n[a]), a = l[0], b = l.find(k => SUBS[k][2] !== SUBS[a][2]) || l[1];
+  return coSides([a, b].filter(Boolean).map(k => ({ k, num: subNum(n[k]), of: ' hiệp', col: gold.has(k) ? '#f2b544' : '#8fb8ff' })), at);
+}
+function coSum() {
+  const b = document.querySelector('.su-b'), w = b?.closest('.wow')?.sumW; if (!b?.querySelector('img') || !w) return;
+  const im = b.querySelector('img'), W = b.clientWidth, H = im.clientHeight, top = im.offsetTop, lim = [top + Math.max(70, H * .2), top + H * .68]; coDraw(b, coSumItems(w, W, H, 0, top), 'sum' + w.id, { L: 18, R: W - 18, w: W < 330 ? 78 : CO_W, l: lim, r: lim, up: 76, wait: .5 });
+}
+
+addEventListener('resize', () => requestAnimationFrame(coSum));
+
 /* ---------- the body that turns ---------- */
 // The numbers keep their place, only the lines follow the muscle. One that turns away fades out and makes room for another
 function coSpin(host) {

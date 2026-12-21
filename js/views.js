@@ -30,7 +30,18 @@ function weeklyVolumeChart() {
   if (vals.length < 2) return '';
   return foldCard('pvol', 'Khối lượng mỗi tuần', fmtNum(Math.round(vals[vals.length - 1] / 100) / 10) + ' tấn', chart(vals, labels, { unit: ' kg', open, diff: false }));
 }
-const progRows = pts => `<div class="section-h"><h2>Các buổi gần đây</h2></div><div class="kv rows">${pts.slice().reverse().slice(0, 15).map(p => `<div><span>${esc(new Date(p.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }))}</span><b>${p.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, progEx)).join(', ')}</b></div>`).join('')}</div>`;
+// One set = one cell. rec: this set beat everything before it
+function setCell(s, name, rec, cls = '') {
+  const cardio = isCardio(name), timed = isTimed(name), w = num(s.w), W = fmtNum(kgShow(name, w)), tag = s.type ? `<i>${esc(s.type.toUpperCase())}</i>` : '';
+  const [a, b] = cardio ? [`${fmtNum(s.r)}`, `phút${w ? `, ${fmtNum(w)} km` : ''}`] : timed ? [fmtNum(s.r), `giây${w ? `, ${W} ${wUnit(name)}` : ''}`] : w ? [W + (isLb(name) ? ' lb' : ''), '×' + s.r] : [fmtNum(s.r), 'rep'];
+  return `<span class="sc${rec ? ' rec' : ''}${s.type === 'w' ? ' wu' : ''}${cls ? ' ' + cls : ''}"><b>${a}</b><small>${b}${tag}</small></span>`;
+}
+function progRows(pts) {
+  let top = 0; const plain = isCardio(progEx) || isTimed(progEx);
+  const rows = pts.map((p, i) => { const v = p.sets.map(s => s.type === 'w' ? 0 : plain ? num(s.r) : e1rm(num(s.w), num(s.r)) || num(s.r) / 1e3), m = Math.max(0, ...v), hit = i && m > top + 1e-6 ? v.indexOf(m) : -1; top = Math.max(top, m); return { p, hit }; }).reverse().slice(0, 15);
+  const n = Math.max(1, ...rows.map(r => Math.min(5, r.p.sets.length)));
+  return `<div class="section-h"><h2>Các buổi gần đây</h2>${rows.some(r => r.hit >= 0) ? '<span class="sc-k">Kỷ lục mới</span>' : ''}</div><div class="scs${n > 3 ? ' many' : ''}" style="--n:${n}">${n > 1 ? `<div class="sc-h"><span>Hiệp</span>${Array.from({ length: n }, (_, k) => `<span>${k + 1}</span>`).join('')}</div>` : ''}${rows.map(({ p, hit }) => `<div><time>${dMon(p.t)}</time><div>${p.sets.map((s, k) => setCell(s, progEx, k === hit)).join('')}</div></div>`).join('')}</div>`;
+}
 function viewProgress() {
   const names = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].sort((a, b) => a.localeCompare(b));
   if (!names.length) return `<div class="empty">${niu('up', 'n-e')}Chưa có dữ liệu.<br>Tiến độ từng bài tập sẽ hiện ở đây sau khi bạn tập.</div>`;
@@ -269,6 +280,6 @@ function render() {
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
-  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); restDial();
+  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); restDial(); rulerSettle();
 }
 

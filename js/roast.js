@@ -67,7 +67,6 @@ function niuRoast(w) {
 
 /* ---------- on screen ---------- */
 // the words come out one by one
-const niuWords = t => t.split(' ').map((x, i) => `<i style="animation-delay:${(.35 + i * .055).toFixed(2)}s">${esc(x)}</i>`).join(' ');
 const niuFix = r => r.fix ? `<div class="rq-f"><small>Buổi sau</small><b>${esc(r.fix)}</b></div>` : '';
 const niuRoastCard = w => { if (!niuOn()) return ''; const r = niuRoast(w); return `<div class="rq"><div class="rq-h">${niuHead('', r.bad ? 'mad' : 'idle')}<b>${esc(r.say)}</b></div>${r.more.map(x => `<p>${esc(x)}</p>`).join('')}${niuFix(r)}</div>`; };
 // what Niu ordered after the last session of this routine, shown again before it starts

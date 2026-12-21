@@ -59,8 +59,35 @@ function putWeight(ex, j, w) { // this set and the ones still to do
   return kgShow(ex.name, w);
 }
 const stepBtn = (i, j, f, v, cls = '') => `<button class="stp ${cls}" data-act="step" data-i="${i}" data-j="${j}" data-f="${f}" data-v="${v}" aria-label="${v < 0 ? 'Bớt' : 'Thêm'} ${f === 'w' ? 'tạ' : 'rep'}">${ic(v < 0 ? 'minus' : 'plus')}</button>`;
-const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtNum(val))}" style="--len:${fmtNum(val).length}" aria-label="${label}">`;
-const setBars = (ex, j) => `<div class="sg-s">${ex.sets.map((x, k) => `<i class="${x.done ? 'ok' : k === j ? 'cur' : ''}"></i>`).join('')}</div>`;
+const numLen = t => t.length - (/[.,]/.test(t) ? .5 : 0); // a comma is half as wide as a digit
+const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtNum(val))}" style="--len:${numLen(fmtNum(val))}" aria-label="${label}">`;
+// the sets of this exercise as cells, with last time above each: done, the one on screen, still to do
+function setRow(ex, j, last) {
+  const n = ex.sets.length;
+  return `<div class="sx${n > 3 ? ' many' : ''}" style="--n:${Math.min(6, n)}">${ex.sets.map((s, k) => { const p = last?.[k]; return `<div><small>${p ? (k || n > 3 ? '' : 'Trước ') + (isCardio(ex.name) || isTimed(ex.name) ? fmtNum(p.r) : esc(fmtSet(p, ex.name)).replace('×', '<wbr>×')) : '&nbsp;'}</small>${setCell({ w: setVal(ex, k, 'w'), r: setVal(ex, k, 'r'), type: s.type }, ex.name, false, s.done ? 'ok' : k === j ? 'cur' : 'no')}</div>`; }).join('')}</div>`;
+}
+// The ruler under the weight: the chosen weight is always in the middle, last time and the record are marks on it
+function ruler(ex, j, last) {
+  const show = w => kgShow(ex.name, w), done = ex.sets.filter((s, k) => k !== j && s.done && s.type !== 'w').map(s => num(s.w)), l = last?.[j]?.w || last?.[last.length - 1]?.w || 0, b = Math.max(bestOf(ex.name).maxW, 0), best = b ? Math.max(b, ...done) : 0;
+  const v = show(setVal(ex, j, 'w')), ref = Math.max(show(best), show(l)) || v || 20, [px, t, T] = ref < 16 ? [15, 1, 5] : ref < 90 ? [7.2, 2.5, 10] : [4, 5, 20], end = Math.ceil((Math.max(ref, v) * 1.6 + 60) / T) * T;
+  let a = '', c = '', n = ''; for (let k = 0; k <= end; k += t) { const x = (k * px + .5).toFixed(1); if (k % T === 0) { c += `M${x} 30V14`; n += `<text x="${x}" y="10">${k}</text>`; } else a += `M${x} 30V${T === 10 && k % 5 ? 24 : 20}`; }
+  const mark = (c, k, s) => k > 0 ? `<span class="rl-m ${c}" data-k="${k}">${s}</span>` : '';
+  return `<div class="rl" data-v="${v}" data-px="${px}" data-id="${ex.name}:${j}" data-l="${show(l)}" data-b="${show(best)}" aria-hidden="true"><svg width="${end * px + 2}" height="32"><path d="${a}"/><path class="T" d="${c}"/>${n}</svg><i class="rl-f"></i><i class="rl-p"></i>${l && Math.abs(l - best) < .01 ? mark('b', show(best), 'Trước, kỷ lục') : mark('l', show(l), 'Trước') + mark('b', show(best), 'Kỷ lục')}</div>`;
+}
+function rulerSet(el, v) {
+  const px = +el.dataset.px, W = el.clientWidth, best = +el.dataset.b, last = +el.dataset.l, up = best > 0 && v > best + .01, ms = [...el.querySelectorAll('.rl-m')], q = c => el.querySelector(c); el.dataset.v = v;
+  q('svg').style.transform = `translateX(${(W / 2 - v * px).toFixed(1)}px)`; const f = last && v > last ? Math.min(W / 2, (v - last) * px) : 0; q('.rl-f').style.width = f.toFixed(1) + 'px';
+  const pos = ms.map(m => (+m.dataset.k - v) * px), near = ms.length === 2 && Math.abs(pos[0] - pos[1]) < 54;
+  ms.forEach((m, i) => { const lim = W / 2 - 34, x = Math.max(-lim, Math.min(lim, pos[i])), off = Math.abs(pos[i]) > W / 2 - 8; m.style.transform = `translateX(${x.toFixed(1)}px)`; m.classList.toggle('off', off); m.classList.toggle('toL', near && pos[i] < pos[1 - i]); m.classList.toggle('toR', near && pos[i] > pos[1 - i]); });
+  el.classList.toggle('up', up); const sg = el.closest('.sg'), g = sg?.querySelector('.sg-goal'); sg?.querySelector('.sg-w')?.classList.toggle('up', up);
+  if (g) g.textContent = up ? `Hơn kỷ lục ${fmtNum(round1(v - best))} ${sg.querySelector('.sg-w label span').textContent}` : g.dataset.g;
+}
+let rulerWas = {};
+function rulerSettle() { // called after every render: slides on from where the ruler stood before
+  const el = document.querySelector('.rl'); if (!el) { rulerWas = {}; return; }
+  const v = +el.dataset.v, id = el.dataset.id; el.classList.add('still'); rulerSet(el, rulerWas.id === id ? rulerWas.v : v); el.offsetWidth; el.classList.remove('still'); if (rulerWas.id === id && rulerWas.v !== v) rulerSet(el, v); rulerWas = { id, v };
+}
+addEventListener('resize', () => rulerSettle());
 // the next exercise with sets left, in either direction
 function exNext(i, d) { const a = S.active.exercises; for (let k = i + d; a[k]; k += d) if (a[k].sets.some(s => !s.done)) return k; return -1; }
 const exGoBtn = (i, d) => { const k = exNext(i, d); return k < 0 ? '' : `<button class="sg-go ${d < 0 ? 'l' : 'r'}" data-act="exGo" data-d="${d}" aria-label="${d < 0 ? 'Bài trước' : 'Bài sau'}: ${esc(exTitle(S.active.exercises[k].name))}">${ic(d < 0 ? 'back' : 'chev')}</button>`; };
@@ -73,18 +100,19 @@ function stage() {
     return `<section class="sg">${heroHtml(a.exercises)}<div class="sg-w one"><b class="big-n">${n}</b><span>hiệp, xong hết</span></div><p class="sg-l">Bấm Kết thúc để lưu</p><button class="btn big" data-act="addExercise">${ic('plus')} Tập thêm một bài</button></section>`;
   }
   const s = ex.sets[j], cardio = isCardio(ex.name), timed = isTimed(ex.name), byRep = byRepEx(ex.name), f = byRep ? 'r' : 'w', step = timed ? 5 : 1;
-  const r = setVal(ex, j, 'r'), v = byRep ? r : kgShow(ex.name, setVal(ex, j, 'w')), last = lastSets(ex.name), p = last && last[j];
+  const r = setVal(ex, j, 'r'), v = byRep ? r : kgShow(ex.name, setVal(ex, j, 'w')), last = lastSets(ex.name);
   const pain = painHit(ex.name), note = S.exNotes?.[ex.name], wu = j === 0 && !cardio ? warmups(ex, i) : null, plates = !byRep && !isLb(ex.name) ? platesText(setVal(ex, j, 'w'), exLoad(ex.name)) : '';
   const goal = !byRep && ex.reps ? weightHint(ex.name, ex.reps) : null;
   const type = (SET_TYPES[s.type || ''] || SET_TYPES[''])[1], run = holdRun && holdRun.i === i && holdRun.j === j;
   return `<section class="sg${a.pausedAt ? ' off' : ''}">
     ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}${exGoBtn(i, -1)}${exGoBtn(i, 1)}
     <div class="sg-w">${stepBtn(i, j, f, -step)}<label>${numIn(i, j, f, v, byRep ? 'Số rep' : 'Mức tạ', 'big-n')}<span>${cardio ? 'phút' : timed ? 'giây' : byRep ? 'rep' : wUnit(ex.name)}</span></label>${stepBtn(i, j, f, step)}</div>
+    ${byRep ? '' : ruler(ex, j, last)}
     ${pain ? `<button class="sg-warn" data-act="exMenu" data-i="${i}">${esc(pain.area)} đang đau. ${pain.level === 'p' ? 'Nên đổi hoặc bỏ bài này.' : 'Tập nhẹ, đau thì dừng.'}</button>` : note ? `<button class="sg-warn soft" data-act="exNote" data-i="${i}">${esc(note)}</button>` : ''}
     ${!byRep ? `<div class="sg-r">${stepBtn(i, j, 'r', -1)}<label>${numIn(i, j, 'r', r, 'Số rep', 'rep')}<span>rep</span></label>${stepBtn(i, j, 'r', 1)}</div>`
       : timed ? `<button class="sg-hold${run ? ' on' : ''}" data-act="holdToggle" data-i="${i}" data-j="${j}">${run ? `Dừng ở <span id="holdVal">${fmtDur(holdSec() * 1000)}</span>` : 'Bấm giờ giữ'}</button>` : ''}
-    <div class="sg-l">${goal?.reps ? `<b class="sg-goal">Cố ${goal.reps} rep mỗi hiệp, đủ thì lên ${fmtNum(kgShow(ex.name, goal.next))} ${wUnit(ex.name)}</b>` : ''}${p ? `<span>Lần trước ${esc(fmtSet(p, ex.name))}</span>` : ''}${wu?.length ? `<span>Khởi động ${wu.map(([x, y]) => `${fmtNum(kgShow(ex.name, x))}×${y}`).join(', ')}</span>` : plates ? `<button data-act="plateCfg">${plates}</button>` : ''}${!cardio && s.type ? `<button data-act="cycleSetType" data-i="${i}" data-j="${j}">Hiệp ${type.toLowerCase()}</button>` : ''}</div>
-    ${setBars(ex, j)}</section>`;
+    <div class="sg-l">${byRep ? '' : (g => `<b class="sg-goal" data-g="${g}">${g}</b>`)(goal?.reps ? `Cố ${goal.reps} rep mỗi hiệp, đủ thì lên ${fmtNum(kgShow(ex.name, goal.next))} ${wUnit(ex.name)}` : '')}${wu?.length ? `<span>Khởi động ${wu.map(([x, y]) => `${fmtNum(kgShow(ex.name, x))}×${y}`).join(', ')}</span>` : plates ? `<button data-act="plateCfg">${plates}</button>` : ''}${!cardio && s.type ? `<button data-act="cycleSetType" data-i="${i}" data-j="${j}">Hiệp ${type.toLowerCase()}</button>` : ''}</div>
+    ${setRow(ex, j, last)}</section>`;
 }
 
 /* ---------- resting ---------- */
@@ -123,7 +151,7 @@ const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { a
     run.x += n * 14;
     const inp = run.w.querySelector('.sg-n'), i = +inp.dataset.i, j = +inp.dataset.j;
     const v = fmtNum(stepSet(i, j, inp.dataset.f, n * (isTimed(S.active.exercises[i].name) ? 5 : 1)));
-    inp.value = v; inp.style.setProperty('--len', v.length);
+    inp.value = v; inp.style.setProperty('--len', numLen(v)); const rl = document.querySelector('.rl'), c = document.querySelector('.sx .cur b'); if (c) c.textContent = v; if (rl) { rulerSet(rl, num(v)); rulerWas.v = num(v); }
     try { navigator.vibrate?.(4); } catch (er) { /* not supported */ }
   });
   const end = e => { if (!run || e.pointerId !== run.id) return; const m = run.on; run = null; if (m && S.active) { save(); render(); } };

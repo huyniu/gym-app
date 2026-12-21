@@ -30,15 +30,15 @@ function confetti(host, n = 140) {
 
 /* ---------- one overlay layer, queued so moments never stack ---------- */
 const wowQ = [];
-function wowShow(html, { cls = '', auto = 0, onClose, burst = false } = {}) {
-  wowQ.push({ html, cls, auto, onClose, burst });
+function wowShow(html, { cls = '', auto = 0, onClose, onOpen, burst = false } = {}) {
+  wowQ.push({ html, cls, auto, onClose, onOpen, burst });
   if (wowQ.length === 1) wowNext();
 }
 function wowNext() {
   const m = wowQ[0]; if (!m) return;
   const el = document.createElement('div');
   el.id = 'wow'; el.className = 'wow ' + m.cls; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.innerHTML = `<div class="wow-in">${m.html}</div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); m.onOpen?.(el);
   if (m.burst) setTimeout(() => confetti(el), 120);
   const close = () => {
     if (!el.isConnected) return; clearTimeout(t); el.classList.add('out');
@@ -53,6 +53,7 @@ function wowNext() {
 }
 const wowAct = {
   close: (b, close) => close(),
+  more: b => { b.setAttribute('aria-expanded', b.closest('.su-q').classList.toggle('open')); },
   share: async (b) => { b.disabled = true; try { await shareSummary(b.dataset.id); } finally { b.disabled = false; } },
 };
 
@@ -92,52 +93,60 @@ function summaryData(w) {
   return { vol, pv, diff: pv ? Math.round((vol - pv) / pv * 100) : null, sets, mus, min: Math.round((w.endedAt - w.startedAt) / 6e4), prs: w.prs || [] };
 }
 const tonsTxt = v => v >= 1000 ? [fmtNum(Math.round(v / 100) / 10), 'tấn'] : [fmtNum(Math.round(v)), 'kg'];
-function workoutSummary(w) {
-  const d = summaryData(w), [vv, vu] = tonsTxt(d.vol), q = niuOn() ? niuRoast(w) : null;
-  buzz(q?.bad ? [90, 50, 90] : d.prs.length ? [40, 60, 40, 60, 160] : [60]);
-  const card = (k, html, c = '', i) => `<div class="wow-card" style="animation-delay:${.25 + i * .12}s"><small>${k}</small><b style="${c ? `color:${c}` : ''}">${html}</b></div>`;
-  wowShow(`${q ? `${niu(q.mood, 'n-wow sum')}<div class="rq-say">${niuWords(q.say)}</div>` : ''}<div class="wow-k">Xong buổi · ${d.min} phút</div>
-    <div class="wow-title">${esc(w.name)}</div>
-    <div class="wow-grid wow-keep">
-      ${card('Khối lượng', `<span data-count="${vu === 'tấn' ? Math.round(d.vol / 100) / 10 : Math.round(d.vol)}" data-dec="${vu === 'tấn' ? 1 : 0}">0</span><small> ${vu}</small>`, 'var(--accent)', 0)}
-      ${card('Hiệp', `<span data-count="${d.sets}">0</span>`, '', 1)}
-      ${card('Kỷ lục', `<span data-count="${d.prs.length}">0</span><small> mới</small>`, d.prs.length ? 'var(--warn)' : '', 2)}
-      ${card('So với lần trước', d.diff == null ? 'Lần đầu' : `${d.diff >= 0 ? '+' : '−'}${Math.abs(d.diff)}%`, d.diff == null ? '' : d.diff >= 0 ? 'var(--ok)' : 'var(--orange)', 3)}
-    </div>
-    ${d.prs.length ? `<div class="wow-prs wow-keep" style="animation-delay:.8s">${ic('trophy')} ${d.prs.map(n => esc(exTitle(n))).join(' · ')}</div>` : ''}
-    ${q ? niuFix(q) : ''}${!q && d.mus.length ? `<div class="wow-mus wow-keep" style="animation-delay:.9s">${d.mus.slice(0, 8).map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
-    <div class="wow-btns wow-keep"><button class="btn" data-wow="share" data-id="${w.id}">${ic('download')} Ảnh tổng kết</button><button class="btn primary" data-wow="close">Xong</button></div>`,
-  { cls: 'wow-sum' + (q ? ' has-rq' : '') + (q?.bad ? ' mad' : ''), burst: d.prs.length > 0 });
-}
-// 1080×1920 story image of a workout, drawn on a canvas
-function summaryImage(w) {
-  const d = summaryData(w), c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const x = c.getContext('2d'), F = (s, wt = 800) => `${wt} ${s}px -apple-system, "SF Pro Display", Inter, sans-serif`;
-  x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1920);
-  const g = x.createRadialGradient(540, 80, 40, 540, 80, 900); g.addColorStop(0, 'rgba(61,130,255,.34)'); g.addColorStop(1, 'rgba(61,130,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1100);
-  x.fillStyle = '#8e8e93'; x.font = F(40, 600); x.fillText(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }) + ` · ${d.min} phút`, 90, 230);
-  x.fillStyle = '#fff'; x.font = F(104); let title = w.name; while (x.measureText(title).width > 900 && title.length > 4) title = title.slice(0, -2) + '…'; x.fillText(title, 90, 360);
-  const [vv, vu] = tonsTxt(d.vol), stats = [['Khối lượng', vv, vu, '#3d82ff'], ['Hiệp', String(d.sets), '', '#fff'], ['Kỷ lục mới', String(d.prs.length), '', d.prs.length ? '#ffd60a' : '#fff'], ['So với lần trước', d.diff == null ? '—' : `${d.diff >= 0 ? '+' : '−'}${Math.abs(d.diff)}%`, '', d.diff == null ? '#fff' : d.diff >= 0 ? '#30d158' : '#ff9f0a']];
-  stats.forEach(([k, v, u, col], i) => {
-    const cx = 90 + (i % 2) * 460, cy = 470 + (i / 2 | 0) * 330;
-    x.fillStyle = '#1c1c1e'; x.beginPath(); x.roundRect(cx, cy, 440, 300, 44); x.fill();
-    x.fillStyle = '#8e8e93'; x.font = F(38, 600); x.fillText(k, cx + 44, cy + 84);
-    x.fillStyle = col; x.font = F(120); x.fillText(v, cx + 40, cy + 230); if (u) { const tw = x.measureText(v).width; x.fillStyle = '#8e8e93'; x.font = F(48, 700); x.fillText(' ' + u, cx + 40 + tw, cy + 230); }
+// every exercise with its sets and what it did against the time before
+function sumRows(w) {
+  return w.exercises.map(e => {
+    const plain = isCardio(e.name) || isTimed(e.name), p = prevSession(e.name, w.startedAt), rec = (w.prs || []).includes(e.name), ws = workSets(e.sets), top = l => plain ? l.reduce((a, s) => a + num(s.r), 0) : Math.max(0, ...l.map(s => e1rm(num(s.w), num(s.r)) || num(s.r)));
+    const a = top(ws), b = p ? top(workSets(p.sets)) : 0, d = b ? Math.round((a - b) / b * 100) : null, mx = Math.max(0, ...ws.map(s => num(s.w)));
+    return { e, rec, k: rec ? e.sets.findIndex(s => s.type !== 'w' && num(s.w) === mx) : -1, txt: rec ? 'Kỷ lục mới' : d == null ? 'Lần đầu' : !d ? 'Bằng' : fmtSigned(d) + '%', cls: rec ? 'r' : d > 0 ? 'g' : '' };
   });
-  let y = 1220;
-  const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 4 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
-  x.fillStyle = '#ffd60a'; x.font = F(44, 700);
-  for (const n of d.prs.slice(0, 3)) { x.fillText(fit('🏆 ' + exTitle(n), 900), 90, y); y += 68; }
-  if (d.prs.length) y += 30;
-  x.fillStyle = '#8e8e93'; x.font = F(38, 600); if (d.mus.length) x.fillText('Đã tập', 90, y); y += 92;
-  x.font = F(40, 700); let lx = 90;
-  for (const m of d.mus.slice(0, 9)) { const tw = x.measureText(m).width + 64; if (lx + tw > 990) { lx = 90; y += 96; } x.fillStyle = '#1c1c1e'; x.beginPath(); x.roundRect(lx, y - 52, tw, 76, 38); x.fill(); x.fillStyle = '#fff'; x.fillText(m, lx + 32, y); lx += tw + 16; }
-  x.fillStyle = '#3d82ff'; x.font = F(54); x.fillText('Gym Log', 90, 1810);
+}
+const sumDate = w => { const s = new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
+const sumTitle = w => String(w.name).split('·').pop().trim() || w.name;
+function sumNums(w, d) { // three numbers: [value, unit, label, colour]
+  const [vv, vu] = tonsTxt(d.vol);
+  return [d.vol > 0 ? [vv, vu, 'Khối lượng', ''] : [String(w.exercises.length), '', 'Bài tập', ''], [String(d.sets), '', 'Hiệp', ''], d.diff == null ? ['Lần đầu', '', 'Buổi này', ''] : [fmtSigned(d.diff) + '%', '', 'So với lần trước', d.diff > 0 ? '#4ec98a' : '']];
+}
+function workoutSummary(w) {
+  const d = summaryData(w), q = niuOn() ? niuRoast(w) : null, lit = heroSpec(w.exercises).main.length, more = q ? [...q.more.map(x => `<p>${esc(x)}</p>`), niuFix(q)].join('') : '';
+  buzz(q?.bad ? [90, 50, 90] : d.prs.length ? [40, 60, 40, 60, 160] : [60]);
+  wowShow(`<div class="su wow-keep${lit ? '' : ' flat'}">${lit ? `<div class="su-b${heroSpec(w.exercises).cam === 'up' ? '' : ' fit'}">${heroHtml(w.exercises, 'tabindex="-1" aria-hidden="true"')}</div>` : ''}
+    <div class="su-c"><h1>${esc(sumTitle(w))}</h1><p class="su-d">${esc(sumDate(w))}, ${d.min} phút</p>
+    <div class="su-n">${sumNums(w, d).map(([v, u, l, c]) => `<div><b${c ? ` style="color:${c}"` : ''}${v.length > 6 ? ' class="s"' : ''}>${esc(v)}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`).join('')}</div>
+    ${q ? `<div class="su-q"><button data-wow="more" aria-expanded="false">${niu(q.mood, 'su-niu')}<span class="grow">${esc(q.say)}</span>${more ? ic('chev') : ''}</button>${more ? `<div>${more}</div>` : ''}</div>` : ''}
+    ${sumRows(w).map(r => `<div class="su-e"><p><span>${esc(exTitle(r.e.name))}</span><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div></div>`).join('')}</div>
+    <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">Lưu ảnh</button><button class="cta" data-wow="close">Xong</button></div></div>`,
+  { cls: 'wow-sum' + (q?.bad ? ' mad' : ''), burst: d.prs.length > 0, onOpen: el => { el.sumW = w; heroFill(); coSum(); } });
+}
+// 1080×1920 story image of a workout in the look of the summary page: the lit body, the numbers, the sets
+async function summaryImage(w) {
+  const d = summaryData(w), c = document.createElement('canvas'); c.width = 1080; c.height = 1920; await document.fonts?.ready;
+  const x = c.getContext('2d'), F = (s, wt = 500) => `${wt} ${s}px Geist, -apple-system, "SF Pro Display", sans-serif`, MUT = '#8f949e', GOLD = '#f2b544';
+  const T = (t, X, Y, f, col, al = 'left') => { x.font = f; x.fillStyle = col; x.textAlign = al; x.fillText(t, X, Y); return x.measureText(t).width; }, fit = (t, f, max) => { x.font = f; if (x.measureText(t).width <= max) return t; while (t.length > 3 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t.trimEnd() + '…'; };
+  x.fillStyle = '#08090b'; x.fillRect(0, 0, 1080, 1920);
+  const s = heroSpec(w.exercises), blob = s.main.length ? await heroJobs.get(heroKey(s)) || await kvGet(heroKey(s)).catch(() => null) : null; let y = 250;
+  if (blob) { // the body fills the upper part and sinks into the dark
+    const im = new Image(), u = URL.createObjectURL(blob); im.src = u; await im.decode(); URL.revokeObjectURL(u); const up = { up: -70, low: 0 }[s.cam] ?? 60, iw = s.cam === 'up' ? 1080 : 960 * im.width / im.height; x.save(); x.beginPath(); x.rect(0, 0, 1080, 960); x.clip(); x.drawImage(im, (1080 - iw) / 2, up, iw, iw * im.height / im.width); x.restore();
+    const g = x.createLinearGradient(0, 600, 0, 960); g.addColorStop(0, 'rgba(8,9,11,0)'); g.addColorStop(1, '#08090b'); x.fillStyle = g; x.fillRect(0, 600, 1080, 360); y = 915;
+    for (const q of coSumItems(w, 1080, 960, 0, up)) { // the same lines as on the page
+      const l = q.side === 'l', X = l ? 64 : 1016, k = l ? 320 : 760, Y = Math.max(230, Math.min(620, q.y - 200)); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(k, Y); x.lineTo(X, Y); x.stroke();
+      x.fillStyle = q.col; x.globalAlpha = .3; x.beginPath(); x.arc(q.x, q.y, 19, 0, 7); x.fill(); x.globalAlpha = 1; x.fillStyle = '#fff'; x.beginPath(); x.arc(q.x, q.y, 7, 0, 7); x.fill();
+      const nm = SUBS[q.k][1].split(/(?<=,) /); nm.forEach((t, i) => T(fit(t, F(34, 400), 330), X, Y - 84 - (nm.length - 1 - i) * 42, F(34, 400), '#c9ced8', l ? 'left' : 'right')); x.font = F(34, 400); const uw = x.measureText(' hiệp').width; if (l) { const nw = T(q.num, X, Y - 18, F(66, 400), q.col); T(' hiệp', X + nw, Y - 18, F(34, 400), MUT); } else { T(' hiệp', X, Y - 18, F(34, 400), MUT, 'right'); T(q.num, X - uw, Y - 18, F(66, 400), q.col, 'right'); }
+    }
+  }
+  T(fit(sumTitle(w), F(118), 950), 64, y, F(118), '#f4f5f7'); T(`${sumDate(w)}, ${d.min} phút`, 66, y + 66, F(40, 400), MUT); y += 210;
+  sumNums(w, d).forEach(([v, u, l, col], i) => { const X = 64 + i * 325, f = F(v.length > 6 ? 58 : 92, 400), nw = T(v, X, y, f, col || '#f4f5f7'); if (u) T(u, X + nw + 10, y, F(40, 400), MUT); T(l, X, y + 54, F(36, 400), MUT); }); y += 150;
+  const rows = sumRows(w), room = Math.floor((1790 - y) / 158), list = rows.length > room ? rows.slice(0, room) : rows;
+  for (const r of list) {
+    x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(64, y - 44, 952, 2); T(r.txt, 1016, y + 4, F(34, 400), { r: GOLD, g: '#4ec98a' }[r.cls] || MUT, 'right'); T(fit(exTitle(r.e.name), F(38), 690), 64, y + 4, F(38), '#f4f5f7');
+    const cells = r.e.sets.slice(0, 5), n = Math.max(3, cells.length), cw = (952 - (n - 1) * 14) / n; cells.forEach((s, k) => { const X = 64 + k * (cw + 14), hit = k === r.k; x.fillStyle = hit ? 'rgba(242,181,68,.16)' : '#14161b'; x.beginPath(); x.roundRect(X, y + 24, cw, 70, 20); x.fill(); if (hit) { x.strokeStyle = 'rgba(242,181,68,.6)'; x.lineWidth = 2.5; x.stroke(); } T(fit(fmtSet(s, r.e.name), F(34), cw - 16), X + cw / 2, y + 71, F(34), hit ? GOLD : '#f4f5f7', 'center'); }); y += 158;
+  }
+  T('Gym Log', 64, 1862, F(40), '#6ba0ff'); if (rows.length > list.length) T(`và ${rows.length - list.length} bài nữa`, 1016, 1862, F(34, 400), MUT, 'right');
   return c;
 }
 async function shareSummary(id) {
   const w = S.workouts.find(x => x.id === id); if (!w) return;
-  const blob = await new Promise(r => summaryImage(w).toBlob(r, 'image/png')), file = new File([blob], 'gym-log-buoi-tap.png', { type: 'image/png' });
+  const cv = await summaryImage(w), blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], 'gym-log-buoi-tap.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }

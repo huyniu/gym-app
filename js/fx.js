@@ -104,7 +104,7 @@
     const same = viewNow() === view; view = viewNow();
     const wheels = {}, bars = {}, rows = new Set(), nums = same ? [...main.querySelectorAll(NUMS)].map(e => numOf(e.textContent)) : [];
     if (same) { main.querySelectorAll('.sg-n').forEach(n => { wheels[n.dataset.i + n.dataset.f + n.dataset.j] = n.value; }); main.querySelectorAll('.eatn-b i').forEach(i => { bars[i.className] = i.style.width; }); main.querySelectorAll('.fitem[data-id]').forEach(r => rows.add(r.dataset.id)); }
-    const day = foodDay, gap = same && tab === 'nutrition' && S.profile ? rows.size : -1, oks = same ? main.querySelectorAll('.sg-s .ok').length : 99;
+    const day = foodDay, gap = same && tab === 'nutrition' && S.profile ? rows.size : -1, oks = same ? main.querySelectorAll('.sx .ok').length : 99;
     if (gap >= 0) { // a dish was just logged: Niu eats, and celebrates the moment the protein goal is reached
       const d = dayTotals(day), tp = targets(S.profile).protein, n = (S.food[day] || []).length;
       if (day === lastDay && n > lastN) { niuAte = Date.now(); if (lastP < tp && d.p >= tp) { niuWon = Date.now(); confetti(document.body, 90); } }
@@ -117,7 +117,7 @@
     if (same && rows.size && day === lastDay) main.querySelectorAll('.fitem[data-id]').forEach(r => { if (!rows.has(r.dataset.id)) r.animate([{ opacity: 0, transform: 'translateX(-22px)', backgroundColor: 'rgba(61,130,255,.28)' }, { opacity: 1, transform: 'none', backgroundColor: 'rgba(61,130,255,.2)', offset: .45 }, { backgroundColor: 'rgba(61,130,255,0)' }], { duration: 1100, easing: OUT }); });
     lastDay = day;
     seen.disconnect(); if (!same) for (const e of main.children) if (e.getBoundingClientRect().top > innerHeight) seen.observe(e);
-    const ok = main.querySelectorAll('.sg-s .ok'); if (ok.length === oks + 1) { ok[oks].style.transformOrigin = '0 50%'; ok[oks].animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 480, easing: OUT }); }
+    const ok = main.querySelectorAll('.sx .ok'); if (ok.length === oks + 1) { ok[oks].animate([{ transform: 'scale(.8)' }, { transform: 'none' }], { duration: 480, easing: SPRING }); }
   };
   let lastDay = foodDay, lastN = 0, lastP = 0;
 

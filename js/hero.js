@@ -24,7 +24,7 @@ const heroFlat = s => `<svg viewBox="10 0 180 396" class="hero-flat ${s.cam}"><g
 function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }
 async function heroFillOne(el) {
   const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
-  const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); };
+  const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); if (el.closest('.su-b')) coSum(); };
   let blob = null; try { blob = await kvGet(key); } catch (e) { /* private mode */ }
   if (blob) return show(blob);
   put(heroFlat(s));

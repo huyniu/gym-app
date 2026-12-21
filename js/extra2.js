@@ -196,23 +196,13 @@ function forecast() {
   });
   return { label: gd.label, days: Math.ceil((T - now) / 864e5), weight, lifts };
 }
-function forecastSvg(w) {
-  const W = 320, H = 130, pad = 6, xs = [...w.pts.map(p => p[0]), w.tw], x0 = Math.min(...xs), x1 = w.tw;
-  const ys = [...w.pts.map(p => p[1]), w.at + w.pm, w.at - w.pm], y0 = Math.min(...ys) - .3, y1 = Math.max(...ys) + .3;
-  const X = x => pad + (x - x0) / (x1 - x0) * (W - 2 * pad), Y = y => H - pad - (y - y0) / (y1 - y0) * (H - 2 * pad);
-  const steps = 24, band = Array.from({ length: steps + 1 }, (_, i) => 0 + (w.tw * i) / steps);
-  const up = band.map(x => `${X(x)},${Y(w.fit.at(x) + w.fit.band(x))}`), dn = band.map(x => `${X(x)},${Y(w.fit.at(x) - w.fit.band(x))}`).reverse();
-  return `<svg viewBox="0 0 ${W} ${H}" class="fc-svg"><polygon points="${[...up, ...dn].join(' ')}" fill="var(--accent)" opacity=".14"/>
-    <line x1="${X(x0)}" y1="${Y(w.fit.at(x0))}" x2="${X(0)}" y2="${Y(w.fit.at(0))}" stroke="var(--muted)" stroke-width="1.5"/>
-    <line x1="${X(0)}" y1="${Y(w.fit.at(0))}" x2="${X(w.tw)}" y2="${Y(w.at)}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>
-    ${w.pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.5" fill="#fff"/>`).join('')}
-    <circle cx="${X(w.tw)}" cy="${Y(w.at)}" r="4" fill="var(--accent)"/><line x1="${X(0)}" y1="${pad}" x2="${X(0)}" y2="${H - pad}" stroke="var(--line)" stroke-dasharray="2 3"/></svg>`;
-}
+// the weight chart looks at most four weeks ahead, the forecast card all the way to the goal
+const weightNext = () => { const w = forecast()?.weight; if (!w) return null; const x = Math.min(4, w.tw); return { t: Date.now() + x * 7 * 864e5, v: round1(w.fit.at(x)), pm: round1(Math.max(.3, w.fit.band(x))) }; };
+const forecastSvg = w => { const now = Date.now(), t = w.pts.map(p => now + p[0] * 7 * 864e5); return chart(w.pts.map(p => p[1]), t.map(dMon), { unit: ' kg', t, next: { t: now + w.tw * 7 * 864e5, v: w.at, pm: w.pm }, at: 'next' }); };
 function forecastCard() {
   const f = forecast(); if (!f || (!f.weight && !f.lifts.length)) return '';
   return foldCard('bfc', 'Dự báo đến ' + esc(f.label), f.weight ? fmtNum(f.weight.at) + ' kg' : '', `<div class="fc">
-    ${f.weight ? `<div class="fc-big"><b>${fmtNum(f.weight.at)}</b><span>± ${fmtNum(f.weight.pm)} kg</span></div>
-      <div class="muted small">Hiện ~${fmtNum(f.weight.now)} kg, ${f.weight.perWeek > 0 ? '+' : ''}${fmtNum(f.weight.perWeek)} kg/tuần</div>${forecastSvg(f.weight)}`
+    ${f.weight ? `${forecastSvg(f.weight)}<div class="muted small">Đang ${f.weight.perWeek > 0 ? '+' : f.weight.perWeek < 0 ? '−' : ''}${fmtNum(Math.abs(f.weight.perWeek))} kg mỗi tuần</div>`
       : '<div class="muted small mt">Cân ít nhất 4 lần trong 10 ngày để có dự báo cân nặng.</div>'}
     ${f.lifts.length ? `<h4 style="margin:12px 0 4px">Sức mạnh (1RM ước tính)</h4>${f.lifts.map(l => `<div class="fc-l"><span class="grow">${esc(exTitle(l.n))}</span><span class="muted">${l.now}</span><b>→ ${l.at} kg</b><em>± ${l.pm}</em></div>`).join('')}` : ''}
   </div>`);

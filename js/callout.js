@@ -53,12 +53,12 @@ function coSides(items, at) { // at(point) -> { x, y, f, left } of a point in th
 }
 
 /* ---------- the recovery page ---------- */
-function coRec() { // called after the figure is painted
+function coRec(wait = 0) { // called after the figure is painted
   const fig = document.querySelector('.rc-fig'), cv = fig?.querySelector('.rc-cv'); if (!cv) return;
   const W = fig.clientWidth, H = fig.clientHeight, cw = cv.offsetWidth, cx = cv.offsetLeft, cy = cv.offsetTop, back = recSide === 'back', turn = back ? Math.PI + .2 : -.2, dist = 1.79 / 2 / CO_T;
   const at = p => { const q = coAt(p, turn, -.04, dist, .5); return { x: cx + q.u * cw, y: cy + q.v * H, f: q.f, left: q.u < .5 }; }, small = W < 330 || H < 330;
   const items = coSides(coItems(SUB_KEYS.filter(k => (CO_PT[k] || []).some(p => at(p).f > .25)), recSel, small ? 2 : 3), at);
-  coDraw(fig, items, ['rec', recMode, recSide, setsWeek, items.map(q => q.k)].join(), { L: 0, R: W, w: small ? 76 : CO_W, l: [48, H - 178], r: [H < 330 ? 96 : 108, H - 80] });
+  coDraw(fig, items, ['rec', recMode, recSide, setsWeek, items.map(q => q.k)].join(), { L: 0, R: W, w: small ? 76 : CO_W, l: [48, H - 178], r: [H < 330 ? 96 : 108, H - 80], wait });
 }
 
 /* ---------- home: the sets of today's workout ---------- */

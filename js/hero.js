@@ -112,7 +112,8 @@ function recPaint() { // called after every render
     if (me && t === me && (id[i - E] !== me || id[i + E] !== me || id[i - E * REC_W] !== me || id[i + E * REC_W] !== me)) { o[p] = o[p + 1] = o[p + 2] = 255; continue; }
     o[p] = l[0][px[p]]; o[p + 1] = l[1][px[p + 1]]; o[p + 2] = l[2][px[p + 2]];
   }
-  x.putImageData(out, 0, 0); coRec();
+  x.putImageData(out, 0, 0);
+  coRec(recScan(fig, cv, () => { const q = x.createImageData(REC_W, REC_H), w = q.data, l = lut('#2b303a'); for (let p = 0; p < w.length; p += 4) if (px[p + 3]) { w[p] = l[0][px[p]]; w[p + 1] = l[1][px[p + 1]]; w[p + 2] = l[2][px[p + 2]]; w[p + 3] = px[p + 3]; } return q; }));
 }
 // muscle at a point of the picture (0–1), or the closest one nearby: some are only a few pixels wide
 function recAt(u, v, side = recSide) {

@@ -1,0 +1,104 @@
+// The measuring instruments: one style for every chart, the 24-hour strip of a day, the dial of the rest timer.
+// Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
+
+/* ---------- charts ---------- */
+// A round step so that about three lines cover the range
+function niceStep(r) { const p = 10 ** Math.floor(Math.log10(r / 3)), m = r / 3 / p; return p * (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10); }
+const labNum = v => fmtNum(Math.round(v * 100) / 100), dMon = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
+// opts: unit; t: times of the points (true distances between them); avg: a second, quieter line; band: [from, to, name] target zone;
+// next: { t, v, pm } prediction, dashed; open: the last value is not final yet; bars + sub: columns, sub = the part on top;
+// lo / hi: fixed ends of the scale; fmt: own text for a value; diff: false hides the change; at: 'next' shows the prediction first
+function chart(vals, labels, opts = {}) {
+  if (!vals.length) return '';
+  const { t, avg, band, next, open, bars, sub, unit = '', fmt } = opts, n = vals.length, W = 320, H = 168, T = 10, B = H - 24;
+  const all = [...vals, ...(avg || []).filter(v => v != null), ...(next ? [next.v - next.pm, next.v + next.pm] : []), ...(bars ? [0] : [])];
+  let mn = opts.lo ?? Math.min(...all), mx = opts.hi ?? Math.max(...all, ...(bars && band ? [band[0] * 1.1] : [])); if (mx - mn < 1e-9) { const e = Math.max(1, Math.abs(mx) * .05); mn -= e; mx += e; }
+  const st = niceStep(mx - mn); mn = opts.lo ?? Math.floor(mn / st + 1e-9) * st; mx = opts.hi ?? Math.ceil(mx / st - 1e-9) * st;
+  const ticks = []; for (let v = mn; v <= mx + st * .01; v += st) ticks.push(Math.round(v * 1000) / 1000);
+  const R = W - Math.max(...ticks.map(v => labNum(v).length)) * 6.2 - 8, L = 7, t0 = t?.[0], t1 = next ? next.t : t?.[n - 1], bw = (R - L) / n;
+  const x = i => bars ? L + (i + .5) * bw : n === 1 && !next ? (L + R) / 2 : t && t1 > t0 ? L + (t[i] - t0) / (t1 - t0) * (R - L) : L + i * (R - L) / Math.max(1, n - 1);
+  const y = v => B - (Math.max(mn, Math.min(mx, v)) - mn) / (mx - mn) * (B - T), f = v => v.toFixed(1), id = 'cg' + (++chartN);
+  const pts = vals.map((v, i) => [x(i), y(v)]), solid = open && n > 2 ? pts.slice(0, -1) : pts, line = bars ? '' : smoothPath(solid), end = pts[n - 1];
+  const diff = v => opts.diff === false || n < 2 ? '' : fmtSigned(v - vals[0]) + unit;
+  const data = vals.map((v, i) => [+f(x(i)), +f(y(v)), (labels[i] || '') + (open && i === n - 1 ? ', chưa hết' : ''), fmt ? fmt(v, i) : labNum(v), fmt ? '' : unit, i ? diff(v) : '']);
+  if (next) data.push([R, +f(y(next.v)), 'Dự đoán ' + dMon(next.t), labNum(next.v), `± ${labNum(next.pm)}${unit}`, diff(next.v)]);
+  const home = next && opts.at !== 'next' ? n - 1 : data.length - 1, h = data[home], ax = (v, a, tx) => `<text x="${f(v)}" y="${H - 4}" text-anchor="${a}">${esc(tx)}</text>`;
+  const leg = [avg ? '<i class="av"></i>Trung bình 7 lần' : '', band ? `<i class="bd"></i>${esc(band[2])}` : '', next ? '<i class="nx"></i>Dự đoán' : '', sub?.some(Boolean) ? '<i class="nap"></i>Ngủ trưa' : ''].filter(Boolean);
+  return `<div class="chart-wrap lab"><div class="lab-h">${labHead(h)}</div><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ, ${esc(h[2])}: ${esc(h[3] + h[4])}" data-home="${home}" data-pts='${esc(JSON.stringify(data))}'>
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d82ff" stop-opacity=".2"/><stop offset="1" stop-color="#3d82ff" stop-opacity="0"/></linearGradient></defs>
+    ${band ? `<rect class="lab-b" x="${L}" width="${f(R - L)}" y="${f(y(band[1]))}" height="${f(Math.max(0, y(band[0]) - y(band[1])))}"/><path class="lab-bl" d="M${L} ${f(y(band[0]))}H${f(R)}"/>` : ''}
+    <path class="lab-g" d="${ticks.map(v => `M${L} ${f(y(v))}H${f(R + 3)}`).join('')}"/>${ticks.map(v => `<text x="${W}" y="${f(y(v) + 3.6)}" text-anchor="end">${labNum(v)}</text>`).join('')}
+    ${bars ? vals.map((v, i) => { const s = sub?.[i] || 0, w = Math.max(3, Math.min(12, bw - 5)); return (v - s > 0 ? `<rect class="ch-bar" x="${f(x(i) - w / 2)}" width="${f(w)}" y="${f(y(v - s))}" height="${f(B - y(v - s))}" rx="1.5"/>` : '') + (s ? `<rect class="ch-bar nap" x="${f(x(i) - w / 2)}" width="${f(w)}" y="${f(y(v))}" height="${f(y(v - s) - y(v))}" rx="1.5"/>` : ''); }).join('')
+      : `<path class="lab-x" d="${pts.map(p => `M${f(p[0])} ${B}v4`).join('')}"/>
+    ${solid.length > 1 ? `<path class="ch-area" d="${line}L${f(solid[solid.length - 1][0])},${B}L${f(solid[0][0])},${B}Z" fill="url(#${id})"/>` : ''}
+    ${next ? `<path class="lab-fan" d="M${f(end[0])} ${f(end[1])}L${f(R)} ${f(y(next.v + next.pm))}V${f(y(next.v - next.pm))}Z"/><path class="lab-nx" d="M${f(end[0])} ${f(end[1])}L${f(R)} ${f(y(next.v))}"/><circle class="lab-o" cx="${f(R)}" cy="${f(y(next.v))}" r="3.5"/>` : ''}
+    ${solid !== pts ? `<path class="lab-nx" d="M${f(pts[n - 2][0])} ${f(pts[n - 2][1])}L${f(end[0])} ${f(end[1])}"/>` : ''}
+    ${avg ? `<path class="lab-av" d="${smoothPath(avg.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean))}"/>` : ''}
+    <path class="ch-line" d="${line}" pathLength="1"/>${n > 20 ? '' : `<path class="lab-d" d="${pts.map(p => `M${f(p[0])} ${f(p[1])}h.01`).join('')}"/>`}<circle class="${solid !== pts ? 'lab-o' : 'lab-e'}" cx="${f(end[0])}" cy="${f(end[1])}" r="4"/>`}
+    <g class="ch-scrub" display="none"><line y1="${T - 4}" y2="${B + 4}"/><circle r="5"/></g>
+    ${ax(bars ? x(0) - bw / 2 + 2 : L, 'start', labels[0] || '')}${next ? ax(R, 'end', dMon(next.t)) : n > 1 ? ax(R, 'end', labels[n - 1] || '') : ''}
+  </svg>${leg.length ? `<div class="lab-l">${leg.map(l => `<span>${l}</span>`).join('')}</div>` : ''}</div>`;
+}
+const labHead = ([, , l, v, u, d]) => `<b>${esc(v)}<small>${esc(u)}</small></b><span>${esc(l)}${d ? `<em>${esc(d)}</em>` : ''}</span>`;
+// Where a lift is going: a straight line through the last ten weeks, at most 2% a week, two weeks ahead
+function liftNext(ps, key) {
+  const W = 7 * 864e5, last = ps[ps.length - 1], l = ps.filter(p => p[key] > 0 && p.t > last.t - 70 * 864e5).map(p => [(p.t - last.t) / W, p[key]]);
+  if (l.length < 4 || l[0][0] > -1.4 || Date.now() - last.t > 21 * 864e5) return null;
+  const f = fitLine(l), cur = last[key], k = Math.max(-.02 * cur, Math.min(.02 * cur, f.k));
+  return { t: last.t + 2 * W, v: round1(cur + k * 2), pm: round1(Math.max(cur * .02, Math.min(cur * .1, f.band(2)))) };
+}
+
+/* ---------- the 24 hours of a day ---------- */
+// Everything with a time on day k, in minutes from midnight: sleep, nap, workouts, meals (dishes close together are one meal)
+function dayLine(k) {
+  const t0 = dayStart(k), m = t => (t - t0) / 6e4, out = { sleep: [], nap: [], work: [], meals: [] }, sl = S.sleep?.[k], nx = S.sleep?.[addDays(k, 1)];
+  if (sl) { const b = hm2m(sl.bed), w = hm2m(sl.wake); out.sleep.push([b < w ? b : 0, w]); }
+  if (nx && hm2m(nx.bed) > hm2m(nx.wake)) out.sleep.push([hm2m(nx.bed), 1440]);
+  for (const n of napsOf(k)) out.nap.push([hm2m(n.s), Math.max(hm2m(n.s) + 5, hm2m(n.e))]);
+  for (const w of trainedOn(k)) out.work.push([m(w.startedAt), Math.min(1440, m(w.endedAt))]);
+  if (S.active && k === dayKey(S.active.startedAt)) out.work.push([m(S.active.startedAt), Math.min(1440, m(Date.now()))]);
+  for (const f of [...(S.food[k] || [])].sort((a, b) => a.t - b.t)) { const a = Math.max(0, Math.min(1439, m(f.t))), l = out.meals[out.meals.length - 1]; if (l && a - l.to <= 30) { l.to = a; l.kcal += f.kcal; } else out.meals.push({ at: a, to: a, kcal: f.kcal }); }
+  out.work.sort((a, b) => a[0] - b[0]);
+  // the distances that matter: last meal before the workout, first one after it, last meal before bed
+  const g = [], w0 = out.work[0], w1 = out.work[out.work.length - 1], bed = nx ? hm2m(nx.bed) + (hm2m(nx.bed) < 720 ? 1440 : 0) : null, last = out.meals[out.meals.length - 1];
+  if (w0) { const b = out.meals.filter(x => x.at <= w0[0]).pop(), a = out.meals.find(x => x.at >= w1[1]); if (b) g.push(['Ăn trước tập', w0[0] - b.to]); if (a) g.push(['Ăn sau tập', a.at - w1[1]]); }
+  if (last && bed != null && bed > last.to) g.push(['Bữa cuối tới ngủ', bed - last.to]);
+  return { ...out, gaps: g };
+}
+function dayStrip(k, act = '') {
+  const d = dayLine(k); if (!d.meals.length && !d.work.length && !d.sleep.length) return '';
+  const p = v => (v / 14.4).toFixed(2), blk = (c, l) => l.map(([a, b]) => `<i class="${c}" style="left:${p(a)}%;width:${p(Math.max(6, b - a))}%"></i>`).join(''), T = v => m2hm(Math.round(v)), now = k === dayKey() ? (Date.now() - dayStart(k)) / 6e4 : null;
+  const say = [...d.sleep.map(([a, b]) => `ngủ ${T(a)} đến ${b >= 1440 ? '24:00' : T(b)}`), ...d.nap.map(([a]) => `ngủ trưa ${T(a)}`), ...d.meals.map(x => `ăn ${T(x.at)}`), ...d.work.map(([a, b]) => `tập ${T(a)} đến ${T(b)}`)].join(', ');
+  const tag = act ? 'button' : 'div';
+  return `<${tag} class="d24" ${act || 'role="img"'} aria-label="24 giờ: ${esc(say)}"><span class="d24-t">${blk('sl', d.sleep)}${blk('sl np', d.nap)}${blk('wk', d.work)}${d.meals.map(x => `<i class="ml" style="left:${p((x.at + x.to) / 2)}%;--z:${Math.round(8 + Math.min(1, x.kcal / 900) * 10)}px"></i>`).join('')}${now != null ? `<i class="nw" style="left:${p(now)}%"></i>` : ''}</span>
+    <span class="d24-x">${[0, 6, 12, 18, 24].map(h => `<i style="left:${h / .24}%">${h}</i>`).join('')}</span>
+    <span class="d24-l">${[['sl', 'Ngủ', d.sleep], ['ml', 'Ăn', d.meals], ['wk', 'Tập', d.work]].filter(q => q[2].length).map(([c, l]) => `<span><i class="${c}"></i>${l}</span>`).join('')}</span>
+    ${d.gaps.length ? `<span class="d24-g">${d.gaps.map(([l, v]) => `<span><b>${v < 60 ? Math.round(v) + ' phút' : fmtHM(v)}</b>${l}</span>`).join('')}</span>` : ''}</${tag}>`;
+}
+
+/* ---------- the dial of the rest timer ---------- */
+// One tick for a second (two or five when the rest is long). Lit ticks = what is left; the outer mark = the planned rest, when time was added
+let dialKey = '';
+function dialTicks(from, to, step, total) {
+  let d = ''; for (let s = Math.ceil(from / step - 1e-6) * step; s < to - .01; s += step) { const a = s / total * 2 * Math.PI, big = s % (step * 5) === 0, r = big ? 84 : 89, c = Math.sin(a), e = -Math.cos(a); d += `M${(100 + r * c).toFixed(2)} ${(100 + r * e).toFixed(2)}L${(100 + 96 * c).toFixed(2)} ${(100 + 96 * e).toFixed(2)}`; }
+  return d;
+}
+const restDialHtml = () => `<svg class="dial" id="abDial" viewBox="0 0 200 200" aria-hidden="true"><path class="d0"/><path class="d1"/><path class="d2"/><path class="dm" d="M100 -1l-4 -7h8z"/><path class="dh2" d="M100 1V20"/></svg>`;
+function restDial() {
+  const el = $('#abDial'); if (!el) { dialKey = ''; return; }
+  const total = Math.max(1, restTotal), left = Math.max(0, (restEnd - Date.now()) / 1000), gone = Math.max(0, Math.min(total, total - left)), step = total <= 120 ? 1 : total <= 240 ? 2 : 5, plan = S.active?.restPlan || total, q = c => el.querySelector(c);
+  if (!q('.d0').getAttribute('d') || el._t !== total) { el._t = total; el._s = null; q('.d0').setAttribute('d', dialTicks(0, total, step, total)); q('.dm').style.transform = `rotate(${plan < total ? plan / total * 360 : 0}deg)`; }
+  const s = Math.ceil(gone); if (el._s !== s) { el._s = s; const hot = Math.max(0, total - 10); q('.d1').setAttribute('d', s < hot ? dialTicks(s, hot, step, total) : ''); q('.d2').setAttribute('d', dialTicks(Math.max(s, hot), total, step, total)); }
+  q('.dh2').style.transform = `rotate(${(gone / total * 360).toFixed(2)}deg)`;
+}
+
+/* ---------- the scan of the recovery page ---------- */
+// Once a day, the first time the body is on screen: a line of light runs from head to foot and the colours come up behind it
+function recScan(fig, cv, grey) {
+  if (S.scanShown === dayKey() || niuStill() || document.hidden) return 0;
+  S.scanShown = dayKey(); save(); const c = document.createElement('canvas'), bar = document.createElement('i'), D = 1150, o = { duration: D, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both' };
+  c.width = cv.width; c.height = cv.height; c.className = 'rc-cv rc-gr'; c.getContext('2d').putImageData(grey(), 0, 0); c.style.left = cv.offsetLeft + 'px'; c.style.top = cv.offsetTop + 'px'; bar.className = 'rc-ln'; bar.style.left = cv.offsetLeft - 14 + 'px'; bar.style.width = cv.offsetWidth + 28 + 'px'; bar.style.top = cv.offsetTop + 'px';
+  fig.append(c, bar); c.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(100% 0 0 0)' }], o).onfinish = () => { c.remove(); bar.remove(); };
+  bar.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: .06 }, { opacity: 1, offset: .92 }, { transform: `translateY(${cv.offsetHeight}px)`, opacity: 0 }], o);
+  return D / 1000;
+}

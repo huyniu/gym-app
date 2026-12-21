@@ -41,17 +41,20 @@
     const pts = JSON.parse(svg.dataset.pts), r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
     const x = (e.clientX - r.left) / r.width * vb.width;
     let best = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - x) < Math.abs(pts[best][0] - x)) best = i; });
-    const [px, py, label, val] = pts[best], g = svg.querySelector('.ch-scrub');
+    const [px, py] = pts[best], g = svg.querySelector('.ch-scrub');
     g.removeAttribute('display');
     g.querySelector('line').setAttribute('x1', px); g.querySelector('line').setAttribute('x2', px);
     g.querySelector('circle').setAttribute('cx', px); g.querySelector('circle').setAttribute('cy', py);
-    const tip = svg.closest('.chart-wrap').querySelector('.chart-tip');
-    tip.innerHTML = `<b>${val}</b> · ${label}`; tip.classList.add('on');
+    svg.closest('.lab').querySelector('.lab-h').innerHTML = labHead(pts[best]);
     if (best !== svg._last && navigator.vibrate && e.pointerType === 'touch') { try { navigator.vibrate(4); } catch (er) {} }
     svg._last = best;
   }
   document.addEventListener('pointerdown', e => { const svg = e.target.closest?.('svg.chart'); if (svg?.dataset.pts) { try { svg.setPointerCapture(e.pointerId); } catch (er) { /* pointer already gone */ } scrub(e); } });
   document.addEventListener('pointermove', e => { const svg = e.target.closest?.('svg.chart'); if (svg?.dataset.pts && (e.pointerType === 'mouse' || svg.hasPointerCapture?.(e.pointerId))) scrub(e); });
+  // the finger is gone: back to the latest value
+  const rest = e => { const svg = e.target.closest?.('svg.chart'); if (!svg?.dataset.pts || (e.type === 'pointerout' && (e.pointerType !== 'mouse' || svg.contains(e.relatedTarget)))) return; if (e.type === 'pointerup' && e.pointerType === 'mouse') return;
+    svg.querySelector('.ch-scrub').setAttribute('display', 'none'); svg._last = null; svg.closest('.lab').querySelector('.lab-h').innerHTML = labHead(JSON.parse(svg.dataset.pts)[+svg.dataset.home]); };
+  for (const t of ['pointerup', 'pointercancel', 'pointerout']) document.addEventListener(t, rest);
 
   // Pull a sheet down to close it; swipe from the left edge to go back
   const panel = document.getElementById('sheetPanel'), keep = 'canvas,svg,input,select,textarea,.slider-box,[data-nodrag]';

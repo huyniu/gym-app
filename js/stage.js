@@ -99,12 +99,12 @@ function restFull(ex, j) {
   const next = !ex || j < 0 ? '' : isCardio(ex.name) ? `${fmtNum(r)} phút` : isTimed(ex.name) ? `${fmtNum(r)} giây` : isBodyEx(ex.name) ? `${fmtNum(r)} rep` : `${fmtNum(w)} ${wUnit(ex.name)} × ${fmtNum(r)}`;
   return `<div class="abot full" data-state="rest">${dialHead('Nghỉ', '<button data-act="restMin" data-v="1">Xem bài tập</button>')}
     ${heroHtml(ex ? [ex] : [], 'data-act="restMin" data-v="1" aria-label="Xem bài tập"')}
-    ${niu(restTotal >= 40 && restEnd - Date.now() > 12e3 ? 'calm' : 'idle', 'n-rest', true)}<div class="rs-t">${restBreath()}<b class="big-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b><div class="rs-p"><i id="abRing" style="width:${restPct()}%"></i></div></div>
+    ${niu(restTotal >= 40 && restEnd - Date.now() > 12e3 ? 'calm' : 'idle', 'n-rest', true)}<div class="rs-t">${restDialHtml()}${restBreath()}<b class="big-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b></div>
     <div class="rs-nx">${next ? `<b>${next}</b><p>${esc(exTitle(ex.name))}, ${j + 1}/${ex.sets.length}</p>` : '<b>Hết hiệp rồi</b>'}</div>
     <div class="rs-fb">${setFeedback() + rirChips()}</div>
     <div class="rs-b"><button data-act="restAdj" data-d="-15" aria-label="Bớt 15 giây">−15</button><button data-act="restAdj" data-d="15" aria-label="Thêm 15 giây">+15</button><button class="cta" data-act="restSkip">Tập tiếp</button></div></div>`;
 }
-const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { ab.outerHTML = abot(); heroFill(); } };
+const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { ab.outerHTML = abot(); heroFill(); restDial(); } };
 
 /* ---------- sliding a finger across the big number changes it ---------- */
 (() => {

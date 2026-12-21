@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2027.10.0';
+const APP_VERSION = '2027.11.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -312,46 +312,14 @@ const exTitle = n => EX_VI[n] || n;
 function exThumbSm(name) { const src = exImg(name, 0); return src ? `<img src="${src}" alt="" loading="lazy">` : `<span class="ph">${ic('barbell')}</span>`; }
 const scoreCol = s => s >= 70 ? 'var(--ok)' : s >= 50 ? 'var(--warn)' : 'var(--danger)';
 let chartN = 0;
-// Smooth curve through the points (Catmull-Rom turned into cubic Béziers, clamped so it never overshoots the range)
+// Smooth curve through the points that never rises or dips between two of them (monotone cubic)
 function smoothPath(p) {
-  if (p.length < 3) return p.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1)).join('');
-  const lo = Math.min(...p.map(q => q[1])), hi = Math.max(...p.map(q => q[1])), cl = v => Math.max(lo, Math.min(hi, v));
-  let d = 'M' + p[0][0].toFixed(1) + ',' + p[0][1].toFixed(1);
-  for (let i = 0; i < p.length - 1; i++) {
-    const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2, t = 6;
-    d += `C${(p1[0] + (p2[0] - p0[0]) / t).toFixed(1)},${cl(p1[1] + (p2[1] - p0[1]) / t).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / t).toFixed(1)},${cl(p2[1] - (p3[1] - p1[1]) / t).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  return d;
+  const f = v => v.toFixed(1), n = p.length;
+  if (n < 3) return p.map(([x, y], i) => (i ? 'L' : 'M') + f(x) + ',' + f(y)).join('');
+  const dx = i => p[i + 1][0] - p[i][0] || 1e-6, k = i => (p[i + 1][1] - p[i][1]) / dx(i);
+  const m = p.map((_, i) => { if (!i) return k(0); if (i === n - 1) return k(n - 2); const a = k(i - 1), b = k(i), u = dx(i - 1), v = dx(i); return a * b <= 0 ? 0 : 3 * (u + v) / ((2 * v + u) / a + (v + 2 * u) / b); });
+  return 'M' + f(p[0][0]) + ',' + f(p[0][1]) + p.slice(1).map(([x, y], i) => { const h = dx(i) / 3; return `C${f(p[i][0] + h)},${f(p[i][1] + m[i] * h)} ${f(x - h)},${f(y - m[i + 1] * h)} ${f(x)},${f(y)}`; }).join('');
 }
-function chart(vals, labels, opts = {}) {
-  const W = 320, H = 164, P = 24, PB = 38; // bottom pad keeps the min label clear of the date labels
-  if (!vals.length) return '';
-  const all = opts.avg ? [...vals, ...opts.avg.filter(v => v != null)] : vals;
-  const mn = Math.min(...all), mx = Math.max(...all), rng = (mx - mn) || 1;
-  const x = i => vals.length === 1 ? W / 2 : P + i * (W - 2 * P) / (vals.length - 1);
-  const y = v => mx === mn ? (H - PB + P) / 2 : H - PB - (v - mn) / rng * (H - P - PB);
-  const unit = opts.unit || '', id = 'cg' + (++chartN), pts = vals.map((v, i) => [x(i), y(v)]);
-  const line = smoothPath(pts), area = line + `L${pts[pts.length - 1][0].toFixed(1)},${H - PB + 6}L${pts[0][0].toFixed(1)},${H - PB + 6}Z`;
-  const avgP = opts.avg ? opts.avg.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean) : [];
-  const data = vals.map((v, i) => [+x(i).toFixed(1), +y(v).toFixed(1), labels[i] || '', fmtNum(Math.round(v * 100) / 100) + unit]);
-  const [lx, ly] = pts[pts.length - 1];
-  return `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ tiến độ" data-pts='${esc(JSON.stringify(data))}'>
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d82ff" stop-opacity=".32"/><stop offset="1" stop-color="#3d82ff" stop-opacity="0"/></linearGradient></defs>
-    <line x1="${P}" x2="${W - P}" y1="${y(mx)}" y2="${y(mx)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 4"/>
-    <line x1="${P}" x2="${W - P}" y1="${y(mn)}" y2="${y(mn)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 4"/>
-    <text x="${W - P}" y="${y(mx) - 6}" fill="#8e8e93" font-size="11" text-anchor="end">${fmtNum(Math.round(mx * 10) / 10)}${esc(unit)}</text>
-    ${mx !== mn ? `<text x="${W - P}" y="${y(mn) + 14}" fill="#8e8e93" font-size="11" text-anchor="end">${fmtNum(Math.round(mn * 10) / 10)}${esc(unit)}</text>` : ''}
-    ${vals.length > 1 ? `<path class="ch-area" d="${area}" fill="url(#${id})"/>` : ''}
-    ${avgP.length > 1 ? `<path d="${smoothPath(avgP)}" fill="none" stroke="#8f949e" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/>` : ''}
-    <path class="ch-line" d="${line}" pathLength="1" fill="none" stroke="#3d82ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-    ${vals.map((v, i) => `<circle class="ch-pt" data-act="chartPt" data-l="${esc(labels[i] || '')}" data-v="${fmtNum(Math.round(v * 100) / 100)}${esc(unit)}" cx="${x(i)}" cy="${y(v)}" r="${vals.length > 14 ? 0 : 3}" fill="#3d82ff"/>`).join('')}
-    <circle cx="${lx}" cy="${ly}" r="5" fill="#3d82ff" stroke="#08090b" stroke-width="2.5"/>
-    <g class="ch-scrub" display="none"><line y1="${P - 6}" y2="${H - PB + 6}" stroke="rgba(255,255,255,.35)" stroke-width="1"/><circle r="6" fill="#fff" stroke="#3d82ff" stroke-width="3"/></g>
-    <text x="${P}" y="${H - 4}" fill="#8e8e93" font-size="11">${esc(labels[0])}</text>
-    ${vals.length > 1 ? `<text x="${W - P}" y="${H - 4}" fill="#8e8e93" font-size="11" text-anchor="end">${esc(labels[labels.length - 1])}</text>` : ''}
-  </svg><div class="chart-tip muted small">${opts.avg ? '<span style="color:#8f949e">--- Trung bình 7 ngày</span>' : ''}</div></div>`;
-}
-
 const parseReps = s => { const m = String(s || '').match(/(\d+)\s*[–-]\s*(\d+)/) || String(s || '').match(/(\d+)/); return m ? [+m[1], +(m[2] || m[1])] : null; };
 const LOWER = ['quads', 'hamstrings', 'glutes', 'adductors', 'lowerBack'];
 const weightStep = name => (getEx(name)?.p || []).some(m => LOWER.includes(m)) ? 5 : 2.5;

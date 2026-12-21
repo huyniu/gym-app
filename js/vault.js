@@ -351,7 +351,7 @@ function bodyRevCard() {
     ${bp === 'review' ? `<button class="btn primary big mt" data-act="bodyReview" data-w="${w}" data-id="${S.vLastAdd?.w === w ? S.vLastAdd.id : ''}">${ic('bolt')} Chấm ngay</button>`
       : r && !bp ? `<button class="btn mt" data-act="bodyRevView" data-w="${w}">Xem chi tiết</button>` : ''}
     ${(() => { const ws = Object.keys(vault.reviews || {}).map(Number).filter(x => vault.reviews[x].photoQuality !== 'Chụp lại').sort((a, b) => a - b);
-      return ws.length >= 2 ? `<div class="mt">${chart(ws.map(x => vault.reviews[x].score), ws.map(x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })))}</div>` : ''; })()}
+      return ws.length >= 2 ? `<div class="mt">${chart(ws.map(x => vault.reviews[x].score), ws.map(x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { t: ws.map(Number), diff: false })}</div>` : ''; })()}
   </div>`;
 }
 async function bodyReviewUI(w, id) {

@@ -271,7 +271,7 @@ function viewBody() {
     <div class="mac me-n bd-n">${[['Cân nặng', lastW?.w, 'kg', ws, 'w'], ['Vòng bụng', lastWa?.waist, 'cm', wa, 'waist'], ['Mỡ', bfs.length ? Math.round(bfs[bfs.length - 1].bf * 10) / 10 : null, '%', bfs, 'bf']].map(([l, v, u, xs, k]) => `<div><b>${v ? fmtNum(v) : '—'}<small>${v ? u : ''}</small></b><span>${l}</span>${change(xs, k)}</div>`).join('')}</div>
     <div class="two"><button class="cta" data-act="weighOpen">Ghi cân</button><button class="cta line" data-act="openVault">Ảnh body</button></div>
     ${photoNote ? `<p class="bd-p">${photoNote}</p>` : ''}
-    ${charts.length ? `<div class="pl">${charts.length > 1 ? `<div class="seg">${charts.map(([k, l]) => `<button class="${ch[0] === k ? 'on' : ''}" data-act="bodyCh" data-v="${k}">${l}</button>`).join('')}</div>` : ''}${chart(ch[2].map(b => b[ch[3]]), ch[2].map(b => dm(b.t)), { unit: ch[4], avg: ch[0] === 'w' ? wAvg : null })}</div>` : ''}
+    ${charts.length ? `<div class="pl">${charts.length > 1 ? `<div class="seg">${charts.map(([k, l]) => `<button class="${ch[0] === k ? 'on' : ''}" data-act="bodyCh" data-v="${k}">${l}</button>`).join('')}</div>` : ''}${chart(ch[2].map(b => b[ch[3]]), ch[2].map(b => dm(b.t)), { unit: ch[4], t: ch[2].map(b => b.t), avg: ch[0] === 'w' && wAvg.length > 3 ? wAvg : null, next: ch[0] === 'w' ? weightNext() : null })}</div>` : ''}
     ${adviceCard(false)}
     <div class="fcs">${foldCard('bform', 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
         <label>Cân nặng (kg)<input id="bW" inputmode="decimal" placeholder="${lastW ? esc(fmtNum(lastW.w)) : '72'}"></label>
@@ -359,19 +359,9 @@ function sleepSection() {
       <div class="row gap mt"><button class="btn grow" data-act="sleepLog" data-k="${dayKey()}">${ic('moon')} ${lastNight() ? 'Sửa đêm qua' : 'Ghi đêm qua'}</button>
       <button class="btn grow" data-act="napLog" data-k="${dayKey()}">${ic('clock')} ${napMin(dayKey()) ? `Trưa ${napMin(dayKey())}p` : 'Ngủ trưa'}</button></div>`);
 }
-// 14 days of sleep as stacked bars: night (lime) + counted nap (blue), dashed line at the goal.
+// 14 days of sleep: night, with the counted nap on top; the zone starts at the goal
 function sleepBars(days) {
-  const W = 320, H = 150, P = 20, g = sleepGoal().h, n = days.length, bw = (W - 2 * P) / n;
-  const tot = days.map(k => (S.sleep?.[k] ? sleepMin(S.sleep[k]) : 0) / 60 + Math.min(napMin(k), NAP_CAP) / 60);
-  const mx = Math.max(g + 1, ...tot), y = h => H - P - h / mx * (H - 2 * P), lbl = k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ giờ ngủ 14 ngày">
-    <line x1="${P}" x2="${W - P}" y1="${y(g)}" y2="${y(g)}" stroke="#8b93a3" stroke-dasharray="3 4"/>
-    <text x="${W - P}" y="${y(g) - 5}" fill="#8b93a3" font-size="11" text-anchor="end">${fmtNum(g)}h</text>
-    ${days.map((k, i) => { const nt = (S.sleep?.[k] ? sleepMin(S.sleep[k]) : 0) / 60, np = Math.min(napMin(k), NAP_CAP) / 60, x = (P + i * bw + 2).toFixed(1), w = (bw - 4).toFixed(1);
-      return (nt ? `<rect x="${x}" y="${y(nt)}" width="${w}" height="${(y(0) - y(nt)).toFixed(1)}" rx="2" fill="#3d82ff"/>` : '') +
-        (np ? `<rect x="${x}" y="${y(nt + np)}" width="${w}" height="${(y(nt) - y(nt + np)).toFixed(1)}" rx="2" fill="#f2b544"/>` : ''); }).join('')}
-    <text x="${P}" y="${H - 4}" fill="#8b93a3" font-size="11">${esc(lbl(days[0]))}</text>
-    <text x="${W - P}" y="${H - 4}" fill="#8b93a3" font-size="11" text-anchor="end">${esc(lbl(days[n - 1]))}</text>
-  </svg>${days.some(k => napMin(k)) ? '<div class="muted small"><span style="color:#3d82ff">■</span> đêm <span style="color:#f2b544">■</span> ngủ trưa</div>' : ''}`;
+  const g = sleepGoal().h, nap = days.map(k => Math.min(napMin(k), NAP_CAP) / 60), tot = days.map((k, i) => (S.sleep?.[k] ? sleepMin(S.sleep[k]) : 0) / 60 + nap[i]);
+  return chart(tot, days.map(k => dMon(dayStart(k))), { bars: true, sub: nap, band: [g, 24, `Từ ${fmtNum(g)} giờ`], fmt: v => v ? fmtHM(v * 60) : 'Không ghi', diff: false });
 }
 

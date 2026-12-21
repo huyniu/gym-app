@@ -869,6 +869,16 @@ const T = {
       const o = [...b.querySelectorAll('button')].map(x => [x.dataset.k, parseFloat(x.style.top)]); b.remove(); return o; })()`);
     ok(r.length >= 2); for (let i = 1; i < r.length; i++) ok(r[i][1] - r[i - 1][1] >= 63.9, 'các nhãn không đè nhau');
   },
+  'Biểu đồ, dải 24 giờ và mặt đồng hồ nghỉ': () => {
+    fresh(); const P = h => ev(`(() => { const d = document.createElement('div'); d.innerHTML = ${h}; const s = d.querySelector('svg.chart'); return { pts: JSON.parse(s.dataset.pts), head: d.querySelector('.lab-h b').textContent, bad: /NaN|undefined|Infinity/.test(d.innerHTML), nx: !!d.querySelector('.lab-fan'), bd: !!d.querySelector('.lab-b') }; })()`);
+    let c = P(`chart([70, 72.5, 71], ['1/1', '2/1', '3/1'], { unit: ' kg' })`); eq(c.head, '71 kg'); eq(c.pts.length, 3); eq(c.bad, false); ok(c.pts[1][1] < c.pts[2][1] && c.pts[2][1] < c.pts[0][1]);
+    for (const h of [`chart([5], ['1/1'])`, `chart([0, 0], ['a', 'b'], { unit: ' kg' })`, `chart([0, 7, 0], ['a', 'b', 'c'], { bars: true, sub: [0, 1, 0], band: [7.5, 24, 'x'] })`]) eq(P(h).bad, false, h);
+    c = P(`chart([70, 69], ['1/1', '8/1'], { unit: ' kg', t: [0, 7 * 864e5], next: { t: 14 * 864e5, v: 68, pm: .5 }, at: 'next' })`); ok(c.nx); eq(c.head, '68± 0,5 kg'); ok(Math.abs(c.pts[1][0] * 2 - c.pts[0][0] - c.pts[2][0]) < .3, 'khoảng cách theo ngày thật');
+    const d = ev(`(() => { const k = addDays(dayKey(), -1), t = dayStart(k); S.sleep = { [k]: { bed: '23:30', wake: '07:00' }, [dayKey()]: { bed: '23:00', wake: '06:30' } };
+      S.food[k] = [[7, 300], [7.2, 200], [16, 500], [19.5, 700]].map(([h, c], i) => ({ id: 'q' + i, t: t + h * 36e5, name: 'x', g: 1, kcal: c, p: 1, c: 1, f: 1 })); S.workouts = [{ id: 'z', name: 'A', startedAt: t + 17.5 * 36e5, endedAt: t + 18.5 * 36e5, exercises: [] }]; return dayLine(k); })()`);
+    eq(d.sleep.map(x => x.join('-')).join(), '0-420,1380-1440'); eq(d.meals.length, 3); eq(d.gaps.map(g => g[1]).join(), '90,60,210'); eq(ev(`dayStrip(addDays(dayKey(), -40))`), '');
+    eq(ev(`(dialTicks(0, 90, 1, 90).match(/M/g) || []).length`), 90); eq(ev(`(dialTicks(80, 90, 1, 90).match(/M/g) || []).length`), 10);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

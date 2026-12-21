@@ -26,8 +26,9 @@ function weeklyVolumeChart() {
     vals.push(Math.round(wsList.reduce((a, w) => a + volume(w), 0)));
     labels.push(new Date(ws).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }));
   }
+  const open = vals[vals.length - 1] > 0; if (!open) { vals.pop(); labels.pop(); } // nothing yet this week: the line ends with last week
   if (vals.length < 2) return '';
-  return foldCard('pvol', 'Khối lượng mỗi tuần', fmtNum(Math.round(vals[vals.length - 1] / 100) / 10) + ' tấn', chart(vals, labels, { unit: ' kg' }));
+  return foldCard('pvol', 'Khối lượng mỗi tuần', fmtNum(Math.round(vals[vals.length - 1] / 100) / 10) + ' tấn', chart(vals, labels, { unit: ' kg', open, diff: false }));
 }
 const progRows = pts => `<div class="section-h"><h2>Các buổi gần đây</h2></div><div class="kv rows">${pts.slice().reverse().slice(0, 15).map(p => `<div><span>${esc(new Date(p.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' }))}</span><b>${p.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, progEx)).join(', ')}</b></div>`).join('')}</div>`;
 function viewProgress() {
@@ -62,7 +63,7 @@ function viewProgress() {
       </div>
       <div class="pl">
         <div class="seg">${Object.entries(mLbl).map(([k, [l]]) => `<button class="${mKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${l}</button>`).join('')}</div>
-        ${chart(recent.map(p => p[mKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })), { unit: mLbl[mKey][2] })}
+        ${chart(recent.map(p => p[mKey]), recent.map(p => dMon(p.t)), { unit: mLbl[mKey][2], t: recent.map(p => p.t) })}
       </div>
       ${weeklyVolumeChart()}
     ${progRows(pts)}`;
@@ -79,7 +80,7 @@ function viewProgress() {
       </div>
       <div class="pl">
         <div class="seg"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
-        ${chart(recent.map(p => p[tKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })), { unit: 's' })}
+        ${chart(recent.map(p => p[tKey]), recent.map(p => dMon(p.t)), { unit: ' giây', t: recent.map(p => p.t) })}
       </div>
       ${weeklyVolumeChart()}
     ${progRows(pts)}`;
@@ -98,7 +99,7 @@ function viewProgress() {
       <div class="seg">
         ${Object.keys(metricLabel).map(k => `<button class="${sKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${{best:'1RM',maxW:'Tạ max',vol:'Khối lượng'}[k]}</button>`).join('')}
       </div>
-      ${chart(recent.map(p => p[sKey]), recent.map(p => new Date(p.t).toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit'})), { unit: ' kg' })}
+      ${chart(recent.map(p => round1(p[sKey])), recent.map(p => dMon(p.t)), { unit: ' kg', t: recent.map(p => p.t), next: sKey === 'best' ? liftNext(recent, 'best') : null })}
     </div>
     ${weeklyVolumeChart()}
     ${progRows(pts)}`;
@@ -268,6 +269,6 @@ function render() {
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
-  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint();
+  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); restDial();
 }
 

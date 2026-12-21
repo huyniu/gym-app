@@ -201,6 +201,7 @@ function openDay(k) {
   openSheet(`<div class="sheet-h"><h3>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="score"><div class="ring" style="--p:${d.score}"><b>${d.score}</b></div><div class="grow"><div class="title">${d.grade}</div>
       ${d.parts.map(([n, v, m]) => `<div class="dpart"><span>${n}</span><div class="bar thin"><i style="width:${v / m * 100}%;background:${recColor(v / m * 100)}"></i></div><b>${v}/${m}</b></div>`).join('')}</div></div>
+    ${dayStrip(k)}
     ${revList(d.items, 'rvd')}
     ${dayDetail(k)}
     ${d.todo.length ? `<div class="todo">${d.todo.map(x => `<button class="btn" data-act="${x.act}" ${x.id ? `data-id="${x.id}"` : ''} ${x.k ? `data-k="${x.k}"` : ''} ${x.tab ? `data-tab="${x.tab}"` : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}
@@ -253,6 +254,6 @@ function scoreChart() {
   const days = []; for (let i = 29; i >= 1; i--) { const k = addDays(dayKey(), -i); if (dayStart(k) + 864e5 > first) days.push(k); }
   if (days.length < 2) return '';
   const sc = days.map(k => dayScore(k).score), avg = Math.round(sc.reduce((a, b) => a + b, 0) / sc.length);
-  return foldCard('bscore', 'Điểm mỗi ngày', avg + '/100', `${chart(sc, days.map(k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })))}`);
+  return foldCard('bscore', 'Điểm mỗi ngày', avg + '/100', `${chart(sc, days.map(k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { lo: 0, hi: 100, band: [70, 100, 'Từ 70 điểm'], diff: false })}`);
 }
 

@@ -217,6 +217,7 @@ function foodLogCard(t) {
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
   <div class="pills">${[['nextMeal', 'bulb', 'Gợi ý bữa tiếp'], ['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['ideas', 'apple', 'Nấu gì'], ['mealPlan', 'calendar', 'Thực đơn tuần'], ['famOpen', 'apple', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu']].map(([a, i, l]) => `<button data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>
   ${queueCard()}
+  ${dayStrip(foodDay, `data-act="openDay" data-k="${foodDay}"`)}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="meal-card">
     <div class="mh"><span>Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
     ${foodGroups(it)}</div>` : ''; }).join('')}

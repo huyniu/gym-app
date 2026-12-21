@@ -402,16 +402,15 @@ function updateMediaSession() {
 }
 function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function persistRest() { if (S.active) { S.active.restEnd = restEnd; S.active.restTotal = restTotal; save(); } }
-function startRest(sec) { restMin = false; restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; persistRest(); tick(); }
+function startRest(sec) { restMin = false; restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; if (S.active) S.active.restPlan = sec; persistRest(); tick(); }
 function stopRest() { restEnd = 0; lastPip = 0; persistRest(); tick(); }
-const restPct = () => restTotal ? Math.max(0, Math.min(100, (restEnd - Date.now()) / (restTotal * 1000) * 100)).toFixed(1) : 0;
 function tick() {
   document.querySelectorAll('.ai-sec').forEach(s => { s.textContent = Math.floor((Date.now() - +s.dataset.t0) / 1000) + ' giây'; });
   const el = $('#elapsed'); if (el && S.active) el.textContent = fmtDur(activeMs(S.active));
   const hv = $('#holdVal'); if (hv && holdRun) hv.textContent = fmtDur(holdSec() * 1000);
   const ab = $('.abot');
   if (ab && S.active) { const want = S.active.pausedAt ? 'pause' : restEnd > Date.now() ? 'rest' : 'set';
-    if (ab.dataset.state !== want) swapAbot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); $('#abRing').style.width = restPct() + '%'; } }
+    if (ab.dataset.state !== want) swapAbot(); else if (want === 'rest') { $('#abRest').textContent = fmtDur(restEnd - Date.now() + 999); restDial(); } }
   updateMediaSession();
   const bar = $('#rest');
   if (!restEnd || !S.active) { bar.hidden = true; document.body.classList.remove('has-rest'); return; }

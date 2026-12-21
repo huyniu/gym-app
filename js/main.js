@@ -563,10 +563,6 @@ const A = {
   },
   toggleSetting: d => { S.settings[d.k] = !(S.settings[d.k] ?? (d.k !== 'mediaSession')); save(); render(); },
   testBeep: () => { beep(); toast('Đã phát tiếng bíp'); },
-  chartPt: (d, b) => {
-    const wrap = b.closest('.chart-wrap');
-    if (wrap) wrap.querySelector('.chart-tip').innerHTML = `<b>${esc(d.l)}</b>: <span class="lime">${esc(d.v)}</span>`;
-  },
   nextMeal: () => openNextMeal(),
   nextMealAdd: d => {
     const x = nextIdeas?.ideas[+d.i]; if (!x) return;

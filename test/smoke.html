@@ -367,7 +367,7 @@ const T = {
   },
   'Hiệp khởi động không tính vào set tập, PR hay chấm điểm': () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 40, r: 10, type: 'w' }, { w: 60, r: 8 }, { w: 60, r: 8 }] }])}]`);
-    eq(ev(`weekSets(weekStart()).chest.n`), 2, 'chỉ tính 2 set chính');
+    eq(ev(`weekSets(weekStart(S.workouts[0].startedAt)).chest.n`), 2, 'chỉ tính 2 set chính');
     eq(ev(`bestOf('Bench Press').maxW`), 60, 'PR bỏ qua warmup');
     fresh(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Bench Press', reps: '8–10', planSets: 2, sets: [{ w: '40', r: '10', type: 'w', done: true }, { w: '60', r: '10', done: true }, { w: '60', r: '10', done: true }] }] }`);
     eq(ev(`setGrade(S.active.exercises[0], 0)`), null, 'không chấm điểm warmup');

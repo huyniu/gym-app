@@ -103,7 +103,7 @@
     const same = viewNow() === view; view = viewNow();
     const wheels = {}, bars = {}, rows = new Set(), nums = same ? [...main.querySelectorAll(NUMS)].map(e => numOf(e.textContent)) : [];
     if (same) { main.querySelectorAll('.sg-n').forEach(n => { wheels[n.dataset.i + n.dataset.f + n.dataset.j] = n.value; }); main.querySelectorAll('.eatn-b i').forEach(i => { bars[i.className] = i.style.width; }); main.querySelectorAll('.fitem[data-id]').forEach(r => rows.add(r.dataset.id)); }
-    const day = foodDay, gap = same && tab === 'nutrition' && S.profile ? rows.size : -1, oks = same ? main.querySelectorAll('.sg-s .ok').length : 99, tabOn = $('#tabs .on'), from = tabOn && [tabOn.dataset.tab, tabOn.offsetLeft + tabOn.offsetWidth / 2, tabOn.offsetTop];
+    const day = foodDay, gap = same && tab === 'nutrition' && S.profile ? rows.size : -1, oks = same ? main.querySelectorAll('.sg-s .ok').length : 99;
     if (gap >= 0) { // a dish was just logged: Niu eats, and celebrates the moment the protein goal is reached
       const d = dayTotals(day), tp = targets(S.profile).protein, n = (S.food[day] || []).length;
       if (day === lastDay && n > lastN) { niuAte = Date.now(); if (lastP < tp && d.p >= tp) { niuWon = Date.now(); confetti(document.body, 90); } }
@@ -117,12 +117,6 @@
     lastDay = day;
     seen.disconnect(); if (!same) for (const e of main.children) if (e.getBoundingClientRect().top > innerHeight) seen.observe(e);
     const ok = main.querySelectorAll('.sg-s .ok'); if (ok.length === oks + 1) { ok[oks].style.transformOrigin = '0 50%'; ok[oks].animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 480, easing: OUT }); }
-    // the blue dot of the tab bar slides to the new tab
-    const on = $('#tabs .on'); if (from && on && on.dataset.tab !== from[0]) {
-      const x = on.offsetLeft + on.offsetWidth / 2, y = on.offsetTop, dot = document.createElement('i'), dx = from[1] - x, dy = from[2] - y, st = 1 + Math.min(7, Math.abs(dx || dy) / 22);
-      dot.className = 'tab-dot'; dot.style.left = x + 'px'; dot.style.top = y + parseFloat(getComputedStyle(on, '::before').top) + 'px'; on.classList.add('mv'); $('#tabs').append(dot);
-      dot.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx / 2}px,${dy / 2}px) scale(${dx ? st : 1},${dx ? 1 : st})`, offset: .45 }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)' }).onfinish = () => { dot.remove(); on.classList.remove('mv'); };
-    }
   };
   let lastDay = foodDay, lastN = 0, lastP = 0;
 

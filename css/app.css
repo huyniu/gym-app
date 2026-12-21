@@ -1102,7 +1102,6 @@ details>summary.muted{padding:11px 0}.sg-n.rep{min-width:44px}
 #abRest{display:inline-block}.rs-p i{transition:width .26s linear}
 @keyframes goR{from{opacity:0;transform:translateX(34px)}}@keyframes goL{from{opacity:0;transform:translateX(-34px)}}
 #main.enter.go-r>*{animation-name:goR}#main.enter.go-l>*{animation-name:goL}body.entering main{overflow-x:clip}
-nav#tabs button.mv::before{opacity:0}.tab-dot{position:absolute;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--accent);pointer-events:none}
 .dish-big{height:190px;margin-bottom:14px}.dish-big img{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px}.fx-fly{position:fixed;z-index:240;object-fit:cover;transform-origin:0 0;pointer-events:none}@media (max-height:600px){.dish-big{height:120px}}
 .cta,.btn,.stp,.pills button,.wkb button,.seg button,.chip{transition:transform .38s cubic-bezier(.2,1.9,.4,1),background-color .2s}.cta:active,.btn:active,.stp:active,.pills button:active,.wkb button:active,.seg button:active,.chip:active{transform:scale(.94);transition-duration:.08s}.stp:active{transform:scale(.86)}.hm .cta:active{transform:scale(.97)}
 #toast.show{transition:opacity .2s,transform .42s cubic-bezier(.2,1.6,.4,1)}#toast .ic{width:18px;height:18px;margin-right:7px;vertical-align:-4px;color:var(--accent)}#toast .tn{display:inline-block;font-weight:inherit}
@@ -1172,3 +1171,28 @@ button.nd-p:active{transform:scale(.98)}.nd-p.w{grid-column:1/-1;min-height:182p
 .nd-in{width:100%;border:0;color:var(--text);text-align:left;margin:14px 0 0}.nb-dia{margin-top:20px}
 @media (max-width:350px){.niu.nd-n{width:88px}.nd-p.w .nd-n{width:98px}.nd-p:not(.w) .nd-b{font-size:14px}}
 @media (prefers-reduced-motion:reduce){.nd *{animation:none!important}.nd-p{animation:none}}
+/* Liquid glass (js/glass.js). Only what floats above the page is glass: tab bar, header buttons, sheets, messages. What is read stays plain.
+   Real blur is kept to a few surfaces; small controls only borrow the light edge, which costs nothing. */
+:root{--nav:72px;--rim:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 0 .5px rgba(255,255,255,.16),inset 0 -1px 1px rgba(255,255,255,.07);--glass:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 45%,rgba(255,255,255,.08));--fog:blur(22px) saturate(1.9) brightness(1.08)}
+nav#tabs{left:14px;right:14px;bottom:max(10px,calc(env(safe-area-inset-bottom) - 10px));max-width:calc(var(--frame) - 28px);padding:4px;border-radius:31px;background:var(--glass),rgba(24,28,36,.5);backdrop-filter:var(--fog);-webkit-backdrop-filter:var(--fog);box-shadow:var(--rim),0 10px 34px rgba(0,0,0,.5);touch-action:none;user-select:none;-webkit-user-select:none}
+nav#tabs button{height:54px;font-size:15px;color:#c3c8d2;border-radius:27px}nav#tabs button.on{color:transparent}nav#tabs button.on::before{display:none}nav#tabs .dot{top:7px;z-index:3}
+.lens,.lens i{position:absolute;font-style:normal;pointer-events:none}.lens{left:0;top:0;z-index:2;transform:translate(var(--x),var(--y));border-radius:27px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07) 50%,rgba(255,255,255,.14)),rgba(52,60,78,.86);box-shadow:var(--rim),0 4px 14px rgba(0,0,0,.35)}
+.lens-m{inset:0;scale:1.07;transition:scale .25s}.lens-t{left:0;top:0;transform:translate(calc(var(--x)*-1),calc(var(--y)*-1))}.lens-t i{display:grid;place-items:center;font-size:15px;font-weight:500;color:#fff;white-space:nowrap}
+.lens.sl,.lens.sl .lens-t{transition:transform .46s cubic-bezier(.3,1.25,.4,1)}.lens.held{scale:1.1 1.16;transition:scale .22s cubic-bezier(.2,1.6,.4,1)}.lens.held .lens-m{scale:1.2}
+/* the page fades out below the bar and under the header */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(8,9,11,.82) 78%);pointer-events:none;z-index:7}
+header{background:none;pointer-events:none}header>*{pointer-events:auto}header::before{content:"";position:absolute;inset:0 0 -26px;z-index:-1;pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(rgba(8,9,11,.9) 55%,rgba(8,9,11,.3));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);-webkit-mask:linear-gradient(#000 66%,transparent);mask:linear-gradient(#000 66%,transparent)}
+body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
+.dh-rd,.dh-nav,.dh-me .ava{background:var(--glass),rgba(24,28,36,.45);backdrop-filter:var(--fog);-webkit-backdrop-filter:var(--fog);box-shadow:var(--rim)}.dh-rd{color:#c3c8d2}.dh-nav{border-radius:22px}.dh-nav button:last-child{margin-right:0}
+/* sheets and messages */
+.sheet-panel{background:linear-gradient(180deg,rgba(150,185,255,.1),rgba(150,185,255,.03) 160px),rgba(13,16,23,.76);backdrop-filter:blur(34px) saturate(1.8);-webkit-backdrop-filter:blur(34px) saturate(1.8);border-radius:34px 34px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 .5px rgba(255,255,255,.12)}
+.sheet-bg{background:rgba(0,0,0,.42);backdrop-filter:none;-webkit-backdrop-filter:none}.sheet-panel::before{background:rgba(255,255,255,.34)}
+.sheet-panel .btn,.sheet-panel input,.sheet-panel select,.sheet-panel textarea,.sheet-panel .seg{background-color:rgba(255,255,255,.085)}
+#toast{background:var(--glass),rgba(28,33,43,.62);backdrop-filter:var(--fog);-webkit-backdrop-filter:var(--fog);box-shadow:var(--rim),0 10px 30px rgba(0,0,0,.45)}
+#rest{background:var(--glass),rgba(24,28,36,.55);backdrop-filter:var(--fog);-webkit-backdrop-filter:var(--fog);border:0;box-shadow:var(--rim),0 10px 30px rgba(0,0,0,.45)}
+/* controls: the edge of glass, without blur */
+.cta:not(.line):not(.quiet),.btn.primary,.sheet-panel .btn.primary{background:radial-gradient(circle at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,var(--lit,0)),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 48%,rgba(255,255,255,.1)),var(--pri);box-shadow:var(--rim),0 8px 26px rgba(47,107,255,.28)}
+.cta.quiet,.cta.line,.stp,.pills button:not(.on),.btn:not(.primary),.chip:not(.on),.rs-b button:not(.cta){background:radial-gradient(circle at var(--gx,50%) var(--gy,-60%),rgba(255,255,255,var(--lit,0)),transparent 70%),var(--glass);box-shadow:var(--rim);border-color:transparent}.lit{--lit:.3}
+.seg{background-color:rgba(255,255,255,.07);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}.seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 50%,rgba(255,255,255,.1)),var(--pri);box-shadow:var(--rim)}
+@media (orientation:landscape) and (max-height:600px){:root{--nav:54px}nav#tabs{left:0;right:auto;bottom:0;max-width:none;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom) calc(6px + env(safe-area-inset-left))}nav#tabs button,.lens-t i{font-size:14px}body::after{display:none}}
+@media (prefers-reduced-transparency:reduce){nav#tabs,#toast,#rest,.dh-rd,.dh-nav,.dh-me .ava{background:#1c2028;backdrop-filter:none;-webkit-backdrop-filter:none}.sheet-panel{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}

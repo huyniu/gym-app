@@ -1,22 +1,6 @@
 // Home screen, weekly schedule, active workout screen, routines, rest timer, starting a session.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-function weekSummary() {
-  if (!S.workouts.length) return '';
-  const now = Date.now(), within = (a, b) => S.workouts.filter(w => w.startedAt >= now - a * 864e5 && w.startedAt < now - b * 864e5);
-  const ws = within(7, 0), prev = within(14, 7);
-  const kg = ws.reduce((a, w) => a + volume(w), 0), pkg = prev.reduce((a, w) => a + volume(w), 0);
-  const mins = Math.round(ws.reduce((a, w) => a + (w.endedAt - w.startedAt), 0) / 6e4), goal = S.routines.filter(r => r.day).length;
-  const kgFmt = v => v >= 1000 ? [fmtNum(Math.round(v / 100) / 10), 'tấn'] : [fmtNum(Math.round(v)), 'kg'];
-  const [kv, ku] = kgFmt(kg), diff = kg - pkg, [dv, du] = kgFmt(Math.abs(diff));
-  return `<div class="section-h"><h2 class="hs">${ic('chart')} 7 ngày qua</h2></div>
-  <div class="card stats-card"><div class="stats">
-    <div class="stat"><b class="lime">${ws.length}${goal ? `<small>/ ${goal}</small>` : ''}</b><span>Buổi tập</span></div>
-    <div class="stat"><b>${kv}<small>${ku}</small></b><span>Khối lượng</span>${prev.length ? `<em class="${diff >= 0 ? 'lime' : ''}">${diff >= 0 ? '+' : '−'}${dv} ${du}</em>` : ''}</div>
-    <div class="stat"><b>${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}</b><span>Thời gian</span></div>
-  </div></div>`;
-}
-
 // Pick what to train today: today's scheduled routine, else the most recovered routine, else a ready split.
 function homeSuggestion() {
   const r = recovery();

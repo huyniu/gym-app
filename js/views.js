@@ -252,16 +252,11 @@ function moreTop() {
     <div class="kv"><button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}</b></button></div>`;
 }
 function viewMore() {
-  const wy = wrapYear(), ws = wrapStats(wy);
-  const row = ([attr, i, l]) => `<button class="lib-item" ${attr}><span class="ti-big">${l === 'HLV AI' && niuHead() || ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`;
-  return `<input id="findQ" type="search" class="search find" placeholder="Tìm chức năng, bài tập" aria-label="Tìm chức năng, bài tập" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}<div class="lst"><button class="lib-item me-row" ${go('profile')}>${meAva('')}<div class="grow">${esc(meName() || 'Hồ sơ')}<small>Cấp ${meLevel().lv}</small></div><span class="chev">${ic('chev')}</span></button>${[[go('library'), 'book', 'Thư viện bài tập'],
-    ...([0, 1].includes(new Date().getDay()) && S.workouts.length ? [['data-act="weekReport"', 'chart', 'Báo cáo tuần']] : []),
-    ['data-act="coachChat"', 'chat', 'HLV AI'],
-    [go('history'), 'calendar', 'Lịch sử'],
-    [go('body'), 'scale', 'Cơ thể'],
-    [go('progress'), 'chart', 'Tiến độ'],
-    ...(ws ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
-    [go('settings'), 'sliders', 'Cài đặt']].map(row).join('')}</div>${weekSummary()}</div>`;
+  const wy = wrapYear(), row = ([attr, i, l, r]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div>${r ? `<small>${r}</small>` : ''}<span class="chev">${ic('chev')}</span></button>`;
+  const bk = daysAgo(S.lastBackup);
+  return `<input id="findQ" type="search" class="search find" placeholder="Tìm chức năng, bài tập" aria-label="Tìm chức năng, bài tập" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}${moreTiles()}<div class="lst">${[
+    ...(wrapStats(wy) ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
+    [go('settings'), 'sliders', 'Cài đặt', S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;
 }
 
 const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];

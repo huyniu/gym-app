@@ -905,6 +905,13 @@ const T = {
     ev(`recSel = 'chestMid'; render()`); ok(ev(`document.querySelector('.tw p').textContent`).includes('12 hiệp')); ok(ev(`!!document.querySelector('.tw-b u')`), 'thiếu vạch mức cần');
     ev(`twGo(11)`); eq(ev(`setsWeek`), null, 'về tuần này'); ev(`recSel = null; tab = 'workout'; render()`);
   },
+  'Thêm: các ô có số thật': () => {
+    fresh(`S.workouts = []; S.body = []; tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.tl').length`), 6, 'chưa tập thì không có ô tuần'); ok(!/undefined|NaN|Infinity/.test(ev(`document.querySelector('.tls').textContent`)));
+    ev(`S.workouts = [{ id: 'n', name: 'A', startedAt: Date.now() - 1000, endedAt: Date.now(), prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 80, r: 1 }] }] }, { id: 'o', name: 'A', startedAt: weekStart() - 6048e5 + 36e5, endedAt: weekStart() - 6048e5 + 72e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 70, r: 1 }] }] }]; S.body = [{ id: 'a', t: Date.now() - 10 * 864e5, w: 70 }, { id: 'b', t: Date.now(), w: 69 }]; render()`);
+    const t = ev(`[...document.querySelectorAll('.tl')].map(e => e.textContent.replace(/\\s+/g, ' '))`); eq(t.length, 7);
+    ok(t[1].includes('80kg') && t[1].includes('Tuần trước 1 buổi, 70 kg'), t[1]); ok(t[2].includes('2buổi, 4 tuần'), t[2]); ok(t[3].includes('80kg 1RM') && t[3].includes('+10'), t[3]); ok(t[4].includes('69kg') && t[4].includes('−1 kg, 10 ngày'), t[4]); ok(t[5].startsWith('Thư viện1/'), t[5]);
+    ev(`document.querySelector('[data-act="moreLift"]').click()`); eq(ev(`[tab, progEx, backFrom.progress]`), ['progress', 'Bench Press', 'more']); ev(`tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

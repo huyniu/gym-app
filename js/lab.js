@@ -150,3 +150,46 @@ function twGo(to) { // slides to a week and stays there
   document.addEventListener('pointerup', end(true)); document.addEventListener('pointercancel', end(false));
   document.addEventListener('keydown', e => { const b = e.target.closest?.('.tw-b'), d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!b || !d) return; e.preventDefault(); const to = +b.getAttribute('aria-valuenow') - 1 + d; if (to >= 0 && to < TW_N) { twGo(to); setTimeout(() => document.querySelector('.tw-b')?.focus({ preventScroll: true }), 760); } });
 })();
+
+/* ---------- tiles of the page "Thêm" ---------- */
+// Each tile opens a page and already shows its latest number with a small picture of the data
+const tileUp = '<span class="tl-g" aria-hidden="true">' + ic('chev') + '</span>';
+const tileKg = v => v >= 1000 ? [fmtNum(Math.round(v / 100) / 10), 'tấn'] : [fmtNum(Math.round(v)), 'kg'];
+function tile(act, name, num, unit, foot, pic = '', cls = '') {
+  return `<button class="tl ${cls}" ${act}><span class="tl-h">${name}${tileUp}</span><b class="tl-n${num === '' ? ' no' : ''}">${num === '' ? 'Chưa có' : num}${unit ? `<small>${unit}</small>` : ''}</b>${pic}<span class="tl-f">${foot}</span></button>`;
+}
+function tileLine(v, t) { // the last point is marked; points stand at their true distance in time
+  if (v.length < 2) return '<span class="tl-p"></span>';
+  const mn = Math.min(...v), r = Math.max(...v) - mn, t0 = t[0], tr = t[t.length - 1] - t0 || 1, p = v.map((y, i) => [4 + (t[i] - t0) / tr * 122, r ? 36 - (y - mn) / r * 30 : 21]), e = p[p.length - 1];
+  return `<svg class="tl-p" viewBox="0 0 132 42" aria-hidden="true"><path d="${smoothPath(p)}"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="4"/></svg>`;
+}
+// The lift for the tile: the one trained most in the last eight weeks, by estimated 1RM
+function tileLift() {
+  const from = Date.now() - 56 * 864e5, n = {};
+  for (const w of S.workouts) if (w.startedAt >= from) for (const x of new Set(w.exercises.map(e => e.name))) if (!isCardio(x) && !isTimed(x)) n[x] = (n[x] || 0) + 1;
+  const all = Object.keys(n).map(x => ({ n: x, k: n[x], pts: S.workouts.filter(w => w.startedAt >= from).map(w => ({ t: w.startedAt, v: Math.max(0, ...w.exercises.filter(e => e.name === x).flatMap(e => workSets(e.sets).map(s => e1rm(num(s.w), s.r)))) })).filter(p => p.v > 0).sort((a, b) => a.t - b.t) })).filter(x => x.pts.length);
+  return all.sort((a, b) => b.pts.length - a.pts.length || b.pts[b.pts.length - 1].v - a.pts[a.pts.length - 1].v)[0] || null;
+}
+function weekTile() { // the seven days of this week next to the same days of last week, by weight lifted
+  const ws = weekStart(), pw = weekStart(ws - 36e5), day = (s, i) => { const d = new Date(s); d.setDate(d.getDate() + i); return dayKey(d); }, sum = l => l.reduce((a, w) => a + volume(w), 0);
+  const cur = Array.from({ length: 7 }, (_, i) => trainedOn(day(ws, i))), old = Array.from({ length: 7 }, (_, i) => trainedOn(day(pw, i))), now = cur.flat(), was = old.flat(), mx = Math.max(1, ...[...cur, ...old].map(sum));
+  const goal = S.routines.filter(r => r.day).length, mins = Math.round(now.reduce((a, w) => a + (w.endedAt - w.startedAt), 0) / 6e4), [kv, ku] = tileKg(sum(now)), [ov, ou] = tileKg(sum(was)), td = (new Date().getDay() + 6) % 7;
+  const bar = (l, c) => `<i class="${c}" style="height:${l.length ? Math.max(4, Math.round(sum(l) / mx * 46)) : 0}px"></i>`;
+  return `<button class="tl w" data-act="weekReport"><span class="tl-h">Tuần này${tileUp}</span>
+    <span class="tl-3"><span><b class="tl-n">${now.length}${goal ? `<small>/${goal}</small>` : ''}</b>buổi</span><span><b class="tl-n">${kv}<small>${ku}</small></b>đã nâng</span><span><b class="tl-n">${fmtHM(mins)}</b>tập</span></span>
+    <span class="tl-w" aria-hidden="true">${cur.map((l, i) => `<span class="${i === td ? 'on' : ''}"><span>${bar(old[i], 'o')}${bar(l, '')}</span>${i < 6 ? 'T' + (i + 2) : 'CN'}</span>`).join('')}</span>${was.length ? `<span class="tl-f"><i class="o"></i>Tuần trước ${was.length} buổi, ${ov} ${ou}</span>` : ''}</button>`;
+}
+function moreTiles() {
+  const lv = meLevel(), ws = weekStart(), days = Array.from({ length: 28 }, (_, i) => { const d = new Date(ws); d.setDate(d.getDate() - 21 + i); return dayKey(d); }), hit = days.map(k => trainedOn(k).length), today = dayKey(), lastW = S.workouts.length ? Math.max(...S.workouts.map(w => w.startedAt)) : 0;
+  const dn = lastW ? Math.round((dayStart(today) - dayStart(dayKey(lastW))) / 864e5) : 0, L = tileLift(), lp = L ? L.pts.slice(-14) : [], le = lp[lp.length - 1], ld = L && lp.length > 1 ? round1(kgShow(L.n, le.v) - kgShow(L.n, lp[0].v)) : 0;
+  const bl = bodyLog().filter(b => b.w), b1 = bl[bl.length - 1], bs = b1 ? bl.filter(b => b.t >= b1.t - 30 * 864e5) : [], bd = b1 ? round1(b1.w - bs[0].w) : 0, bAgo = b1 ? daysAgo(b1.t) : 0;
+  const seen = []; for (const w of [...S.workouts].sort((a, b) => b.startedAt - a.startedAt)) for (const e of w.exercises) if (!seen.includes(e.name)) seen.push(e.name);
+  const lib = allExercises(), done = seen.filter(n => lib.includes(n)).length, pics = [...new Set([...seen, ...lib])].filter(n => exImg(n, 0)).slice(0, 3);
+  return `<div class="tls"><button class="tl w me" ${go('profile')}>${meAva('')}<span class="grow"><b>${esc(meName() || 'Hồ sơ')}</b><small>Cấp ${lv.lv}</small><span class="tl-x"><i style="width:${Math.round(Math.max(0, Math.min(1, lv.p)) * 100)}%"></i></span></span>${tileUp}</button>
+    ${S.workouts.length ? weekTile() : ''}
+    ${tile(go('history'), 'Lịch sử', S.workouts.length ? hit.reduce((a, n) => a + n, 0) : '', S.workouts.length ? 'buổi, 4 tuần' : '', lastW ? dn > 1 ? `Lần cuối ${dn} ngày trước` : dn === 1 ? 'Hôm qua có tập' : 'Hôm nay đã tập' : '', `<span class="tl-p tl-d" aria-hidden="true">${days.map((k, i) => `<i class="${hit[i] ? 'on' : k > today ? 'nx' : ''}${k === today ? ' td' : ''}"></i>`).join('')}</span>`)}
+    ${tile(L ? `data-act="moreLift" data-n="${esc(L.n)}"` : go('progress'), 'Tiến độ', L ? fmtNum(round1(kgShow(L.n, le.v))) : '', L ? wUnit(L.n) + ' 1RM' : '', L ? `<em>${esc(exTitle(L.n))}</em>${ld ? `<u>${fmtSigned(ld)}</u>` : ''}` : '', tileLine(lp.map(p => p.v), lp.map(p => p.t)))}
+    ${tile(go('body'), 'Cơ thể', b1 ? fmtNum(b1.w) : '', b1 ? 'kg' : '', b1 ? bAgo > 14 ? `Cân ${bAgo} ngày trước` : bs.length > 1 ? `${bd ? fmtSigned(bd) + ' kg' : 'Giữ nguyên'}, ${Math.max(1, Math.round((b1.t - bs[0].t) / 864e5))} ngày` : 'Lần cân đầu' : '', tileLine(bs.map(b => b.w), bs.map(b => b.t)))}
+    ${tile(go('library'), 'Thư viện', done || lib.length, done ? `/${lib.length} bài` : 'bài', done ? 'Đã tập' : '', `<span class="tl-p tl-i" aria-hidden="true">${pics.map(exThumbSm).join('')}</span>`)}
+    <button class="tl w ai" data-act="coachChat">${niuHead() || `<span class="ti-big">${ic('chat')}</span>`}<b class="grow">HLV AI</b>${tileUp}</button></div>`;
+}

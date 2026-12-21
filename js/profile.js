@@ -261,6 +261,7 @@ const meAct = {
   mePic: () => $('#meFile').click(),
   mePicDel: () => { meRead(); delete S.mePic; save(); openMe(); render(); },
   meSet: d => { setMe({ [d.k]: d.k === 'min' ? +d.v : d.v }); render(); },
+  moreLift: d => { progEx = d.n; backFrom.progress = 'more'; tab = 'progress'; render(); window.scrollTo(0, 0); },
   meRec: d => { progEx = d.n; backFrom.progress = 'profile'; tab = 'progress'; render(); window.scrollTo(0, 0); },
   meShare: async () => {
     const blob = await meCard(), file = new File([blob], 'gym-log-ho-so.png', { type: 'image/png' });

@@ -102,3 +102,51 @@ function recScan(fig, cv, grey) {
   bar.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: .06 }, { opacity: 1, offset: .92 }, { transform: `translateY(${cv.offsetHeight}px)`, opacity: 0 }], o);
   return D / 1000;
 }
+
+/* ---------- 12 weeks under the body of the recovery page ---------- */
+// One bar per week: how many muscles got enough sets, or the sets of the muscle that was tapped. A finger that slides
+// over the bars colours the body for the week under it; between two weeks the colours blend
+const TW_N = 12;
+const twWeeks = () => Array.from({ length: TW_N }, (_, i) => weekStart() - (TW_N - 1 - i) * 7 * 864e5);
+const twDay = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
+function weekStrip(ws) {
+  const l = twWeeks(), first = S.workouts.length ? weekStart(Math.min(...S.workouts.map(w => w.startedAt))) : Infinity; if (first >= l[TW_N - 1]) return ''; // nothing to compare yet
+  const sel = recSel, all = l.map(weekSubs), v = all.map(x => sel ? x[sel].n : SUB_KEYS.filter(k => x[k].n >= SUBS[k][3]).length), min = sel ? SUBS[sel][3] : 32, mx = Math.max(min, ...v), on = Math.max(0, l.indexOf(ws)), px = n => Math.round(n / mx * 56);
+  return `<div class="tw"><p><b>${sel ? SUBS[sel][1] : 'Số cơ tập đủ'}</b><em>${sel ? `${subNum(v[on])} hiệp, cần ${min}` : `${v[on]}/32 cơ`}</em></p>
+    <div class="tw-b" style="--p:${on}" role="slider" tabindex="0" aria-label="Tuần" aria-valuemin="1" aria-valuemax="${TW_N}" aria-valuenow="${on + 1}" aria-valuetext="Tuần ${twDay(l[on])}, ${sel ? subNum(v[on]) + ' hiệp' : v[on] + ' trên 32 cơ'}">${v.map((n, i) => `<i class="${i === on ? 'on' : ''}${!all[i] || SUB_KEYS.some(k => all[i][k].n) || l[i] < first || i === TW_N - 1 ? '' : ' z'}" style="height:${l[i] < first ? 0 : Math.max(3, px(n))}px"></i>`).join('')}${sel ? `<u style="bottom:${px(min)}px"></u>` : ''}<span class="tw-k"></span></div>
+    <div class="tw-l" aria-hidden="true">${l.map((t, i) => `<span class="${i === on ? 'on' : ''}">${i === on || (i % 2 && Math.abs(i - on) > 1) ? twDay(t) : ''}</span>`).join('')}</div></div>`;
+}
+let twRun = null; // the finger on the bars, or the slide that follows it: { p: place 0–11, at: week shown, lv: the state of every muscle per week }
+function twPaint(p) { // colours for a place between two weeks. Close to a week its own colours stand still
+  const a = Math.floor(p), b = Math.min(TW_N - 1, a + 1), f = Math.max(0, Math.min(1, (p - a - .2) / .6)), cv = document.querySelector('.rc-cv'), mixed = {};
+  document.querySelector('.tw-b')?.style.setProperty('--p', p.toFixed(3)); const lv = twRun.lv;
+  if (!cv || !recMaps) { document.querySelectorAll('.rc-svg .rc-m').forEach(g => g.setAttribute('fill', REC_COL[lv[Math.round(p)][g.dataset.k]])); return; }
+  const lut = k => { const x = lv[a][k], y = lv[b][k]; if (x === y || !f) return recLut(REC_COL[x]); return mixed[x + '' + y] ||= recLut(REC_COL[x]).map((c, i) => { const d = recLut(REC_COL[y])[i]; return c.map((v, j) => v + (d[j] - v) * f); }); };
+  cv.getContext('2d').putImageData(recFill(lut, recSel), 0, 0);
+}
+function twTexts(i) { // title, counts and the line of the muscle for another week, without touching the body or the finger
+  if (i === twRun.at) return; twRun.at = i; const ws = twWeeks()[i]; setsWeek = ws >= weekStart() ? null : ws;
+  const t = document.createElement('template'); t.innerHTML = viewRecSets();
+  for (const q of ['.rc h1', '.rc-lg', '.tw p', '.tw-l', '.rc-tip']) { const a = document.querySelector(q), b = t.content.querySelector(q); if (a && b) a.innerHTML = b.innerHTML; }
+  document.querySelectorAll('.tw-b i').forEach((e, k) => e.classList.toggle('on', k === i)); try { navigator.vibrate?.(4); } catch (e) { /* not supported */ }
+}
+function twStart() { const l = twWeeks().map(weekSubs), on = Math.max(0, twWeeks().indexOf(setsWeek ?? weekStart())); twRun = { p: on, at: on, lv: l.map(x => Object.fromEntries(SUB_KEYS.map(k => [k, subSetLv(x[k].n, SUBS[k][3])]))) }; document.querySelector('.rc-fig')?.classList.add('drag'); }
+function twGo(to) { // slides to a week and stays there
+  if (!twRun) twStart(); const run = twRun, from = run.p, t0 = performance.now(), D = niuStill() ? 0 : Math.min(700, 180 + Math.abs(to - from) * 90);
+  const step = now => { if (twRun !== run || !document.querySelector('.tw-b')) return; const k = D ? Math.min(1, Math.max(0, now - t0) / D) : 1; run.p = from + (to - from) * (1 - (1 - k) ** 3); twPaint(run.p); twTexts(Math.round(run.p)); if (k < 1) requestAnimationFrame(step); else { twRun = null; render(); } };
+  D ? requestAnimationFrame(step) : step(t0);
+}
+(() => {
+  let run = null, ask = 0;
+  const place = e => { const r = run.b.getBoundingClientRect(); return Math.max(0, Math.min(TW_N - 1, (e.clientX - r.left + 2.5) / (r.width + 5) * TW_N - .5)); };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.tw')?.querySelector('.tw-b'); if (b && e.isPrimary) run = { b, id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; });
+  document.addEventListener('pointermove', e => {
+    if (!run || e.pointerId !== run.id) return;
+    if (!run.on) { const dx = Math.abs(e.clientX - run.x), dy = Math.abs(e.clientY - run.y); if (dy > 10 && dy > dx) { run = null; return; } if (dx < 6) return; run.on = true; twStart(); try { run.b.setPointerCapture(e.pointerId); } catch (er) { /* pointer already gone */ } }
+    if (!twRun) return; twRun.p = place(e); if (ask) return; // at most one picture per frame
+    ask = requestAnimationFrame(() => { ask = 0; if (!twRun || !document.querySelector('.tw-b')) return; twPaint(twRun.p); twTexts(Math.round(twRun.p)); });
+  });
+  const end = tap => e => { if (!run || e.pointerId !== run.id) return; const r = run, to = Math.round(place(e)); run = null; if (r.on) twGo(Math.round(twRun?.p ?? to)); else if (tap && r.b.isConnected) twGo(to); };
+  document.addEventListener('pointerup', end(true)); document.addEventListener('pointercancel', end(false));
+  document.addEventListener('keydown', e => { const b = e.target.closest?.('.tw-b'), d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!b || !d) return; e.preventDefault(); const to = +b.getAttribute('aria-valuenow') - 1 + d; if (to >= 0 && to < TW_N) { twGo(to); setTimeout(() => document.querySelector('.tw-b')?.focus({ preventScroll: true }), 760); } });
+})();

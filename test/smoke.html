@@ -896,6 +896,15 @@ const T = {
     ev(`workPage(S.workouts[0], { offer: true })`); eq(ev(`document.querySelectorAll('[data-act=saveOffer]').length`), 1); ev(`document.querySelector('[data-wow=edit]').click()`); eq(ev(`tab + editW.id`), 'editc'); await sleep(400); ev(`editW = null; tab = 'workout'; render();`);
     const c = await ev(`summaryImage(S.workouts[0]).then(c => c.width + 'x' + c.height)`); eq(c, '1080x1920');
   },
+  'Phục hồi: thanh 12 tuần': () => {
+    const wk = n => `(weekStart() - ${n} * 6048e5 + 36e5)`, w = (id, n, sets) => `{ id: '${id}', name: 'A', startedAt: ${wk(n)}, endedAt: ${wk(n)} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(Array.from({ length: sets }, () => ({ w: 60, r: 8 })))} }] }`;
+    fresh(`recMode = 'set'; setsWeek = null; recSel = null; recSide = 'front'; tab = 'recovery'; S.workouts = [${w('n', 0, 2)}]`); eq(ev(`!!document.querySelector('.tw')`), false, 'tuần đầu tiên chưa cần thanh');
+    ev(`S.workouts = [${w('n', 0, 2)}, ${w('b', 3, 12)}, ${w('c', 5, 3)}]; render()`); const bars = () => ev(`[...document.querySelectorAll('.tw-b i')].map(e => [e.className.trim(), parseInt(e.style.height)])`);
+    let b = bars(); eq(b.length, 12); eq(b[11][0], 'on'); eq(b[7][0], 'z', 'tuần nghỉ giữa chừng'); eq(b[2], ['', 0], 'trước buổi đầu tiên thì trống'); ok(ev(`document.querySelector('.rc h1').textContent`).startsWith('Tuần này'));
+    ev(`twGo(8)`); eq(ev(`setsWeek === weekStart() - 3 * 6048e5`), true); eq(bars()[8][0], 'on'); ok(ev(`document.querySelector('.rc h1').textContent.includes(twDay(setsWeek))`)); eq(ev(`twRun`), null);
+    ev(`recSel = 'chestMid'; render()`); ok(ev(`document.querySelector('.tw p').textContent`).includes('12 hiệp')); ok(ev(`!!document.querySelector('.tw-b u')`), 'thiếu vạch mức cần');
+    ev(`twGo(11)`); eq(ev(`setsWeek`), null, 'về tuần này'); ev(`recSel = null; tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

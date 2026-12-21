@@ -143,11 +143,7 @@ function subAt(x, y) {
   }
   return null;
 }
-function recHeader() {
-  if (recMode === 'rec') return dialHead('Phục hồi');
-  const ws = setsWeek ?? weekStart(), now = ws === weekStart(), first = S.workouts.length ? weekStart(Math.min(...S.workouts.map(w => w.startedAt))) : ws;
-  return dialHead('Phục hồi', `<div class="dh-nav"><button data-act="setsNav" data-v="-1" ${ws > first ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button><span>${now ? 'Tuần này' : 'Tuần ' + new Date(ws).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span><button data-act="setsNav" data-v="1" ${now ? 'disabled' : ''} aria-label="Tuần sau">${ic('chev')}</button></div>`);
-}
+const recHeader = () => dialHead('Phục hồi');
 const recSeg = (act, v, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
 // the colour key doubles as the count of muscles in each state
 const recLegend = (names, lv) => `<div class="rc-lg">${names.map((l, i) => `<span><b style="color:${REC_COL[i]}">${SUB_KEYS.filter(k => lv(k) === i).length}</b><i style="background:${REC_COL[i]}"></i>${l}</span>`).join('')}</div>`;
@@ -160,10 +156,10 @@ function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
   return foldCard('subs', 'Cả 32 cơ', '', SUB_GROUPS.map(([g, ks]) => `<div class="rc-g"><b>${g}</b><div>${ks.map(k => { const [p, c, t] = cell(k);
     return `<button data-act="subPick" data-k="${k}" data-up="1"><i><u style="width:${p}%;background:${c}"></u></i><span>${SUBS[k][0]}</span><em>${t}</em></button>`; }).join('')}</div></div>`).join(''), 'bare');
 }
-function recFrame(title, tipKey, fig, legend, sel, info, num) {
+function recFrame(title, tipKey, fig, legend, sel, info, num, strip = '') {
   return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
     <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}</div>
-    <div class="rc-fig">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button>${legend}</div>
+    <div class="rc-fig${strip ? ' s' : ''}">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button>${legend}</div>${strip}
     <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
 const viewRecovery = () => (recMode === 'set' ? viewRecSets() : viewRecReady()) + painCard();
@@ -172,9 +168,10 @@ function viewRecSets() {
   const share = k => (cur[k].n + ahead[k]) / min(k), gap = k => min(k) - cur[k].n - ahead[k];
   const short = SUB_KEYS.filter(k => cur[k].n < min(k)), need = short.filter(k => gap(k) > 0).sort((a, b) => share(a) - share(b)); // need: still short once the whole week is done
   const sel = recSel || recFirst(need, short), from = Object.keys(cur[sel].from), big = weekSets(ws), over = Object.keys(SET_TARGET).filter(m => big[m].n > SET_TARGET[m][1]);
-  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? `${isNow ? 'Tuần này' : 'Tuần đó'} chưa tập` : short.length ? `${isNow ? 'Tuần này' : 'Tuần đó'} thiếu <em>${short.length} cơ</em>` : 'Đủ cả 32 cơ', 'sets',
+  const name = isNow ? 'Tuần này' : 'Tuần ' + twDay(ws);
+  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? name + ' chưa tập' : short.length ? `${name} thiếu <em>${short.length} cơ</em>` : name + ' đủ cả 32 cơ', 'sets',
       recBody(k => subSetCol(cur[k].n, min(k)), sel), recLegend(['Chưa tập', 'Còn thiếu', 'Đủ'], k => subSetLv(cur[k].n, min(k))), sel,
-      esc(from.slice(0, 2).map(exTitle).join(', ')), `<b style="color:${subSetCol(cur[sel].n, min(sel))}">${subNum(cur[sel].n)}</b><small> / ${min(sel)} hiệp</small>`)}
+      esc(from.slice(0, 2).map(exTitle).join(', ')), `<b style="color:${subSetCol(cur[sel].n, min(sel))}">${subNum(cur[sel].n)}</b><small> / ${min(sel)} hiệp</small>`, weekStrip(ws))}
     ${isNow && need.length ? `<h2 class="rc-t">Còn thiếu</h2>${(recAll ? need : need.slice(0, 3)).map(k => recNeedRow(k, gap(k), subSetCol(cur[k].n, min(k)))).join('')}
       ${need.length > 3 ? `<button class="btn ghost big mt" data-act="recMore">${recAll ? 'Thu gọn' : `Xem cả ${need.length}`}</button>` : ''}` : ''}
     ${over.length ? `<div class="kv"><div><span>Tập quá nhiều</span><b>${over.slice(0, 3).map(m => `${MUSCLES[m]} ${subNum(big[m].n)}/${SET_TARGET[m][1]}`).join(', ')}</b></div></div>` : ''}

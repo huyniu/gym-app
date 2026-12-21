@@ -114,7 +114,6 @@ const A = {
   calDay: d => openDay(d.k),
   calWeek: d => { calW = (calW ?? weekStart()) + +d.v * 7 * 864e5; if (calW >= weekStart()) calW = null; render(); },
   dayEditW: d => { closeSheet(); A.editWorkout(d); },
-  setsNav: d => { setsWeek = (setsWeek ?? weekStart()) + +d.v * 7 * 864e5; if (setsWeek >= weekStart()) setsWeek = null; render(); },
   recMode: d => { recMode = d.v; recSel = null; render(); },
   recMore: () => { recAll = !recAll; render(); },
   subPick: d => pickSub(d.k, d.up),

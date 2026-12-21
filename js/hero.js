@@ -98,22 +98,29 @@ function recBody(col, sel) {
   recArgs = { col: Object.fromEntries(SUB_KEYS.map(k => [k, col(k)])), sel };
   return recMaps ? `<canvas class="rc-cv" width="${REC_W}" height="${REC_H}" role="img" aria-label="${recSide === 'front' ? 'Mặt trước' : 'Mặt sau'} cơ thể"></canvas>` : subBody(col, sel);
 }
+// one table per colour: what each shade of the grey picture turns into
+const recLuts = new Map(), REC_GREY = '#2b303a';
+function recLut(c) {
+  if (!recLuts.has(c)) { const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+    recLuts.set(c, [1, 3, 5].map(i => { const m = lin(parseInt(c.slice(i, i + 2), 16)) / .6; return Uint8ClampedArray.from({ length: 256 }, (_, v) => { const l = lin(v) * m; return (l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055) * 255; }); })); }
+  return recLuts.get(c);
+}
+// Paints the body: lut(muscle) gives its table. The pixels that are not empty are listed once, so this is fast enough to follow a finger
+function recFill(lut, sel) {
+  const m = recMaps[recSide], { px, id } = m;
+  if (!m.at) { const at = []; m.img = new ImageData(REC_W, REC_H); for (let i = 0; i < id.length; i++) if (px[i * 4 + 3]) { at.push(i); m.img.data[i * 4 + 3] = px[i * 4 + 3]; } m.at = Uint32Array.from(at); }
+  const o = m.img.data, at = m.at, pal = Array.from({ length: 256 }, (_, i) => { const k = i && recMaps.subs[i - 1]; return k && lut(k) || recLut(REC_GREY); }), r = pal.map(l => l[0]), g = pal.map(l => l[1]), b = pal.map(l => l[2]);
+  for (let j = 0; j < at.length; j++) { const i = at[j], p = i * 4, t = id[i]; o[p] = r[t][px[p]]; o[p + 1] = g[t][px[p + 1]]; o[p + 2] = b[t][px[p + 2]]; }
+  const me = recMaps.subs.indexOf(sel) + 1, E = 3;
+  if (me) for (let j = 0; j < at.length; j++) { const i = at[j]; if (id[i] === me && (id[i - E] !== me || id[i + E] !== me || id[i - E * REC_W] !== me || id[i + E * REC_W] !== me)) o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = 255; }
+  return m.img;
+}
 function recPaint() { // called after every render
   const fig = document.querySelector('.rc-fig'); if (!fig) return;
   if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; const s = document.querySelector('.rc-svg'); if (s) { s.outerHTML = recBody(k => recArgs.col[k], recArgs.sel); recPaint(); } }).catch(() => { recMapsJob = null; }); return; }
   const cv = fig.querySelector('.rc-cv'); if (!cv) return;
-  const { px, id } = recMaps[recSide], x = cv.getContext('2d'), out = x.createImageData(REC_W, REC_H), o = out.data, lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-  const rgb = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16)) / .6), tab = new Map();
-  const lut = c => { if (!tab.has(c)) tab.set(c, rgb(c).map(m => Uint8ClampedArray.from({ length: 256 }, (_, v) => { const l = lin(v) * m; return (l <= .0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - .055) * 255; }))); return tab.get(c); };
-  const pal = Array.from({ length: 256 }, (_, i) => { const k = i && recMaps.subs[i - 1]; return lut(recArgs.col[k] || '#2b303a'); }), me = recMaps.subs.indexOf(recArgs.sel) + 1, E = 3, n = id.length;
-  for (let i = 0, p = 0; i < n; i++, p += 4) {
-    if (!px[p + 3]) continue;
-    const t = id[i], l = pal[t]; o[p + 3] = px[p + 3];
-    if (me && t === me && (id[i - E] !== me || id[i + E] !== me || id[i - E * REC_W] !== me || id[i + E * REC_W] !== me)) { o[p] = o[p + 1] = o[p + 2] = 255; continue; }
-    o[p] = l[0][px[p]]; o[p + 1] = l[1][px[p + 1]]; o[p + 2] = l[2][px[p + 2]];
-  }
-  x.putImageData(out, 0, 0);
-  coRec(recScan(fig, cv, () => { const q = x.createImageData(REC_W, REC_H), w = q.data, l = lut('#2b303a'); for (let p = 0; p < w.length; p += 4) if (px[p + 3]) { w[p] = l[0][px[p]]; w[p + 1] = l[1][px[p + 1]]; w[p + 2] = l[2][px[p + 2]]; w[p + 3] = px[p + 3]; } return q; }));
+  cv.getContext('2d').putImageData(recFill(k => recLut(recArgs.col[k] || REC_GREY), recArgs.sel), 0, 0);
+  coRec(recScan(fig, cv, () => recFill(() => null)));
 }
 // muscle at a point of the picture (0–1), or the closest one nearby: some are only a few pixels wide
 function recAt(u, v, side = recSide) {

@@ -61,6 +61,8 @@ function build3D(T, g, el) {
     for (let i = 0; i < n; i++) { const c = pal[g.part[i]], s = .3 + .7 * g.shade[i] / 255; col[i * 3] = c.r * s; col[i * 3 + 1] = c.g * s; col[i * 3 + 2] = c.b * s; }
     geo.attributes.color.needsUpdate = true; geo.setDrawRange(0, deep ? g.base : g.idx.length); dirty = true;
   };
+  const lines = coSpin(el);
+  const tell = () => lines.set(deep ? [] : coItems(SUB_KEYS.filter(k => CO_PT[k]), sel, 12));
   const place = () => {
     // fit the whole body (1.72 tall) between the top bar and the bottom panel
     const free = Math.max(120, H - top - bot), full = Math.max(1.8 * H / free, .8 / cam.aspect), y0 = -.042 - (bot - top) / 2 / H * full, lim = .9 * (1 - 1 / zoom); pan = Math.max(-lim, Math.min(lim, pan));
@@ -73,12 +75,12 @@ function build3D(T, g, el) {
     const ready = r.lastH == null ? 'Chưa tập' : r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : 'Sẵn sàng', done = `${subNum(week[sel].n)}/${s[3]}`;
     t.innerHTML = `<button data-act="subOpen" data-k="${sel}"><span class="grow"><b>${s[1]}</b><small>${sets ? `${r.pct}%, ${ready.toLowerCase()}` : `${ready}, tuần này ${done} hiệp`}</small></span><em style="color:${colOf(sel)}">${sets ? `${done}<i> hiệp</i>` : r.pct + '%'}</em>${ic('chev')}</button>`;
   };
-  const pick = k => { sel = k === sel ? null : k; paint(); tip(); };
+  const pick = k => { sel = k === sel ? null : k; paint(); tip(); tell(); };
   const face = y => { auto = false; vel = 0; goal = y + Math.round((rotY - y) / (2 * Math.PI)) * 2 * Math.PI; };
   const marks = () => { const f = Math.cos(rotY) >= 0; el.querySelector('[data-m3="front"]').classList.toggle('on', f); el.querySelector('[data-m3="back"]').classList.toggle('on', !f); };
   m3.act = a => {
     if (a === 'front') face(0); else if (a === 'back') face(Math.PI);
-    else if (a === 'deep') { deep = !deep; const b = el.querySelector('.m3-deep'); b.classList.toggle('on', deep); b.setAttribute('aria-pressed', deep); sel = null; paint(); tip(); }
+    else if (a === 'deep') { deep = !deep; const b = el.querySelector('.m3-deep'); b.classList.toggle('on', deep); b.setAttribute('aria-pressed', deep); sel = null; paint(); tip(); tell(); }
   };
   m3.pick = pick; m3.state = () => ({ sel, deep, rotY, zoom });
 
@@ -106,9 +108,9 @@ function build3D(T, g, el) {
     if (auto) { rotY += .004 * dt; dirty = true; }
     else if (goal != null) { rotY += (goal - rotY) * (still ? 1 : 1 - Math.pow(.86, dt)); tilt *= still ? 0 : Math.pow(.86, dt); if (Math.abs(goal - rotY) < .002) { rotY = goal; goal = null; } dirty = true; }
     else if (!pts.size && Math.abs(vel) > .0004) { rotY += vel * dt; vel *= Math.pow(.93, dt); dirty = true; }
-    if (dirty) { dirty = false; body.rotation.set(tilt, rotY, 0); marks(); ren.render(scene, cam); }
+    if (dirty) { dirty = false; body.rotation.set(tilt, rotY, 0); marks(); ren.render(scene, cam); if (lines.tick({ turn: rotY, tilt, y: cam.position.y, dist: cam.position.z, W, H, lo: top + 58, hi: H - bot - 60 }, W > H && H < 480 ? 2 : 3)) dirty = true; }
     m3.raf = requestAnimationFrame(loop);
   };
-  size(); paint(); loop(t0);
+  size(); paint(); tell(); loop(t0);
 }
 function close3D() { if (!m3) return; m3.run = false; cancelAnimationFrame(m3.raf); try { m3.off?.(); } catch (e) {} m3.el.remove(); m3 = null; document.body.classList.remove('on-m3'); }

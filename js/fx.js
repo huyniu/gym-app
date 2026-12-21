@@ -51,6 +51,7 @@
     const h = tab === 'workout' && !S.active && document.querySelector('.hm>.hero'); if (!h || innerWidth > innerHeight) return;
     const y = Math.max(0, Math.min(500, scrollY)); if (!y && !h.style.translate) return;
     h.style.translate = `0 ${(y * .38).toFixed(1)}px`; h.style.scale = (1 - y / 4200).toFixed(4); h.style.opacity = Math.max(.25, 1 - y / 620).toFixed(3);
+    const co = h.parentNode.querySelector(':scope>.co'); if (co) { co.style.translate = h.style.translate; co.style.opacity = Math.max(0, 1 - y / 260).toFixed(3); }
   }
   addEventListener('scroll', () => { raf = raf || requestAnimationFrame(() => { raf = 0; sink(); }); }, { passive: true });
 

@@ -858,6 +858,17 @@ const T = {
     const b = await ev('diaryImage(W)'); ok(b && b.size > 20000, 'ảnh ' + b?.size); ev("A.diaryNav({ v: 1 })"); ok(ev("$('.nd-nav b') !== null")); ev('closeSheet()');
     fresh(''); ev('openDiary()'); ok(ev("$('#sheetPanel').textContent.includes('Chưa có gì để kể')")); ev('closeSheet()');
   },
+  'Đường chỉ số liệu: đúng cơ, không cắt nhau, chạm được': () => {
+    fresh(); ev(`recMode = 'set'; setsWeek = null; recSel = null;`);
+    eq(ev(`Object.keys(CO_PT).filter(k => !SUBS[k]).length`), 0); ok(ev(`Object.keys(CO_PT).length`) >= 30);
+    // seen from the front the chest faces us, from the back the lats do; the head is above the feet
+    eq(ev(`coAt(CO_PT.chestMid[0], 0, 0, 4, .5).f > .5 && coAt(CO_PT.chestMid[0], Math.PI, 0, 4, .5).f < 0`), true); eq(ev(`coAt(CO_PT.trapUp[0], 0, 0, 4, .5).v < coAt(CO_PT.sol[0], 0, 0, 4, .5).v`), true);
+    const a = ev(`coItems(SUB_KEYS, null, 3)`); eq(a.length, 3); eq(new Set(a.map(q => ev(`SUBS['${q.k}'][2]`))).size, 3, 'mỗi nhóm cơ một số'); eq(ev(`coItems(SUB_KEYS, 'lats', 3).map(q => q.k).join()`), 'lats');
+    const r = ev(`(() => { const b = document.createElement('div'); b.style.cssText = 'position:relative;width:354px;height:540px'; document.body.append(b);
+      coDraw(b, [{ k: 'abUp', side: 'l', x: 150, y: 300 }, { k: 'obl', side: 'l', x: 130, y: 250 }, { k: 'lats', side: 'l', x: 120, y: 200 }].map(q => ({ ...q, num: '1', of: '/5 hiệp', col: '#ff4d4f' })).filter(q => SUBS[q.k]), 't', { L: 0, R: 354, w: 92, l: [48, 360], r: [108, 460] });
+      const o = [...b.querySelectorAll('button')].map(x => [x.dataset.k, parseFloat(x.style.top)]); b.remove(); return o; })()`);
+    ok(r.length >= 2); for (let i = 1; i < r.length; i++) ok(r[i][1] - r[i - 1][1] >= 63.9, 'các nhãn không đè nhau');
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -21,10 +21,10 @@ const heroFlat = s => `<svg viewBox="10 0 180 396" class="hero-flat ${s.cam}"><g
   .map(([k, d]) => `<g fill="${s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
 
 // called after every render: fills the pictures that are not there yet
-function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); niuSettle(); }
+function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }
 async function heroFillOne(el) {
   const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
-  const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); };
+  const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); };
   let blob = null; try { blob = await kvGet(key); } catch (e) { /* private mode */ }
   if (blob) return show(blob);
   put(heroFlat(s));
@@ -112,7 +112,7 @@ function recPaint() { // called after every render
     if (me && t === me && (id[i - E] !== me || id[i + E] !== me || id[i - E * REC_W] !== me || id[i + E * REC_W] !== me)) { o[p] = o[p + 1] = o[p + 2] = 255; continue; }
     o[p] = l[0][px[p]]; o[p + 1] = l[1][px[p + 1]]; o[p + 2] = l[2][px[p + 2]];
   }
-  x.putImageData(out, 0, 0);
+  x.putImageData(out, 0, 0); coRec();
 }
 // muscle at a point of the picture (0–1), or the closest one nearby: some are only a few pixels wide
 function recAt(u, v, side = recSide) {
@@ -125,5 +125,5 @@ function recAt(u, v, side = recSide) {
 }
 document.addEventListener('click', e => {
   const c = e.target.closest?.('.rc-cv'); if (!c) return;
-  const b = c.getBoundingClientRect(), k = recAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); if (k) { recSel = k; render(); }
+  const b = c.getBoundingClientRect(), k = recAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); if (k) { recSel = k === recSel ? null : k; render(); } // a second tap: back to the muscles that lack the most
 });

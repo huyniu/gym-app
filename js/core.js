@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2027.12.9';
+const APP_VERSION = '2027.12.10';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -196,6 +196,25 @@ function writeState() {
 function save() {
   prunePhotos(S.photos); mediaSave(); writeState();
   if (typeof queueBadges === 'function') queueBadges();
+}
+// Copies kept on this phone: one a day for a week, plus one right before an import or a return to an older copy.
+// They help against a wrong tap or a wrong file, not against deleting the app. Meal photos are left out
+const SNAPS = 'snaps', hasLog = s => !!(s.workouts?.length || s.routines?.length || s.body?.length || Object.keys(s.food || {}).length);
+let snapJob = Promise.resolve();
+const snapList = async () => { try { return await kvGet(SNAPS) || []; } catch (e) { return []; } };
+function snapTake(why = '') { // why: '' the daily one
+  if (!window.indexedDB || !stateReady || !hasLog(S)) return Promise.resolve(false);
+  const { photos, mealQueue, ...slim } = S, x = { t: Date.now(), why, n: S.workouts.length, txt: JSON.stringify(slim) };
+  return snapJob = snapJob.catch(() => {}).then(async () => {
+    const l = await kvGet(SNAPS) || []; if (!why && l.some(q => !q.why && dayKey(q.t) === dayKey(x.t))) return false; // an unreadable list throws: it is never written over
+    const all = [x, ...l]; return kvPut(SNAPS, [...all.filter(q => !q.why).slice(0, 7), ...all.filter(q => q.why).slice(0, 2)].sort((a, b) => b.t - a.t));
+  }).catch(() => false);
+}
+async function snapBack(t) {
+  const x = (await snapList()).find(q => q.t === t); if (!x) { toast('Không còn bản lưu này'); return false; }
+  let d; try { d = hydrate(JSON.parse(x.txt)); } catch (e) { toast('Bản lưu bị hỏng'); return false; }
+  if (hasLog(S) && !await snapTake('Trước khi quay lại')) { toast('Chưa giữ được bản hiện tại nên chưa quay lại', 4000); return false; }
+  const { photos, mealQueue } = S; S = { ...d, photos: photos || {}, mealQueue: mealQueue || [], active: null }; restEnd = 0; save(); return true;
 }
 try { localStorage.removeItem('gymlog.cloud'); } catch (e) { /* left over from the removed account feature */ }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

@@ -116,7 +116,12 @@ function viewProgress() {
 }
 
 // Settings: how much this app keeps on the phone (app data in localStorage + photos/cache reported by the browser).
+async function fillSnaps() {
+  const l = await snapList(), el = $('#snapBox'); if (!el) return;
+  el.innerHTML = l.length ? `<h4>Bản lưu trong máy</h4>${l.map(x => `<button class="fc2-l" data-act="snapBack" data-t="${x.t}"><span class="grow">${esc(x.why || capFirst(dayLabel(dayKey(x.t))))}<small>${x.why ? fmtDate(x.t) + ', ' : ''}${hhmm(x.t)}, ${x.n} buổi</small></span><em>Quay lại</em></button>`).join('')}<div class="muted small mt">App tự lưu mỗi ngày, giữ 7 bản. Xóa app là mất cả các bản này, nên vẫn cần Xuất.</div>` : '';
+}
 async function fillStorage() {
+  fillSnaps();
   const el = $('#storeUse'); if (!el) return;
   let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('gymlog')) ls += (k.length + (localStorage.getItem(k) || '').length) * 2; }
   const mb = b => b >= 1048576 ? fmtNum(Math.round(b / 104857.6) / 10) + ' MB' : fmtNum(Math.max(1, Math.round(b / 1024))) + ' KB';
@@ -157,7 +162,7 @@ function viewSettings() {
         <li><b>Thời gian trong ngày</b>: 23:55, hằng ngày, <b>Chạy ngay lập tức</b>.</li>
         <li>Thêm tác vụ <b>Hiển thị thông báo</b> rồi bấm Xong.</li></ol>`)}
     ${foldCard('backup', 'Sao lưu', S.lastBackup ? agoText((Date.now() - S.lastBackup) / 36e5) : 'Chưa có', `<div class="row gap"><button class="btn grow" data-act="exportData">Xuất</button><button class="btn grow" data-act="importData">Nhập</button>${tip('backup')}</div>
-      <button class="btn big mt" data-act="exportCsv">Xuất CSV</button><div class="muted small mt">Ảnh body sao lưu riêng trong kho ảnh.</div><div class="muted small" id="storeUse">Đang tính dung lượng…</div>`)}${(setTimeout(fillStorage, 0), '')}
+      <button class="btn big mt" data-act="exportCsv">Xuất CSV</button><div class="muted small mt">Ảnh body sao lưu riêng trong kho ảnh.</div><div class="muted small" id="storeUse">Đang tính dung lượng…</div><div id="snapBox"></div>`)}${(setTimeout(fillStorage, 0), '')}
     ${foldCard('install', 'Cài lên iPhone', '', '<div class="muted">Mở bằng Safari, bấm <b>Chia sẻ</b>, chọn <b>Thêm vào MH chính</b>.</div>')}
     ${foldCard('credit', 'Nguồn ảnh', '', `<div class="muted small">Ảnh bài tập: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:var(--accent)">free-exercise-db</a> (Unlicense). Hình cơ thể 3D: <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" style="color:var(--accent)">human-muscle-rig</a> © 2026 Robin Neubauer, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY 4.0</a>, dựng từ <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" style="color:var(--accent)">BodyParts3D</a> © The Database Center for Life Science, CC BY 4.0; đã lược bớt và tô màu lại. Ảnh món ăn đã thu nhỏ và cắt vuông:</div>
         ${[...new Map(Object.entries(DISH_SRC).map(([n, x]) => [x[0], [n, x]])).values()].map(([n, [file, who, lic, licUrl, page]]) =>

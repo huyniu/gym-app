@@ -591,7 +591,8 @@ const A = {
   readyGo: () => readyGo(false),
   readySkip: () => readyGo(true),
   goalAdd: () => { goalDraft = null; openGoalAdd(); },
-  goalKind: d => { goalDraft.kind = d.v; openGoalAdd(); },
+  goalKind: d => { goalDraft.kind = d.v; goalDraft.t = null; openGoalAdd(); },
+  goalStep: d => { const g = goalDraft; g.t = goalStepTo(g, g.t || goalNow(g) || 0, +d.v); $('#goalT').value = fmtNum(g.t); goalVerdict(); },
   goalSave: () => {
     const g = goalDraft, t = num($('#goalT').value), cur = goalNow({ kind: g.kind, ex: g.ex });
     if (!(t > 0)) { toast('Nhập con số mục tiêu'); return; }
@@ -750,6 +751,7 @@ const A = {
   },
   importMerge: () => {
     const d = pendingImport; pendingImport = null; if (!d) return;
+    snapTake('Trước khi nhập file'); // the copy is taken at once, only writing it goes on in the background
     const isNew = !S.workouts.length && !S.profile; // a new phone: the settings of the file win
     const ids = new Set(S.workouts.map(w => w.id)), add = d.workouts.filter(w => !ids.has(w.id));
     S.workouts = [...S.workouts, ...add].sort((a, b) => b.startedAt - a.startedAt);
@@ -791,13 +793,15 @@ const A = {
     for (const k of ['mePic', 'mealPlan', 'mealPlanDone', 'schedAt', 'adjAt', 'chat', 'wrapSeen']) if (S[k] == null && d[k] != null) S[k] = d[k];
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${add.length} buổi tập mới`);
   },
-  importReplace: () => {
+  importReplace: async () => {
     const d = pendingImport; if (!d || !confirm('Thay thế TOÀN BỘ dữ liệu hiện tại bằng file này?')) return; pendingImport = null;
+    await snapTake('Trước khi nhập file');
     S = hydrate(d); restEnd = 0;
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast('Đã nhập dữ liệu');
   },
   importData: () => $('#importFile').click(),
-  clearAll: () => { if (confirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác. Kho ảnh body vẫn giữ nguyên.') && confirm('Chắc chắn chứ?')) { S = defaults(); restEnd = 0; save(); render(); toast('Đã xóa'); } },
+  clearAll: () => { if (confirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác. Kho ảnh body vẫn giữ nguyên.') && confirm('Chắc chắn chứ?')) { S = defaults(); restEnd = 0; save(); snapJob = snapJob.catch(() => {}).then(() => kvPut(SNAPS, [])); render(); toast('Đã xóa'); } },
+  snapBack: async d => { if (hasLog(S) && !confirm(`Quay lại bản lưu ${fmtDate(+d.t)}, ${hhmm(+d.t)}? Bản hiện tại được giữ lại trong danh sách.`)) return; if (await snapBack(+d.t)) { sheetOnClose = null; closeSheet(); render(); toast('Đã quay lại bản lưu'); } },
 };
 
 document.addEventListener('click', e => {
@@ -829,7 +833,9 @@ document.addEventListener('input', e => {
   else if (t.id === 'mfQ') renderManualList(t.value);
   else if (t.id === 'progQ') renderProgList(t.value);
   else if (t.id === 'calcW' || t.id === 'calcR') calcOut();
-  else if (t.id === 'goalEx' && goalDraft) { goalDraft.ex = t.value; openGoalAdd(); }
+  else if (t.id === 'goalEx' && goalDraft) { goalDraft.ex = t.value; goalDraft.t = null; openGoalAdd(); }
+  else if (t.id === 'goalT' && goalDraft) { goalDraft.t = num(t.value) || null; goalVerdict(); }
+  else if (t.id === 'shBed' || t.id === 'shWake') sleepLive();
   else if (t.id === 'setBed' && t.value) { S.settings.sleepBed = t.value; save(); }
   else if (t.id === 'setSupps') { S.settings.supps = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8); save(); }
   else if ((t.id === 'vCmpA' || t.id === 'vCmpB') && vault.key) { vault.cmp = [+$('#vCmpA').value, +$('#vCmpB').value]; render(); }
@@ -913,6 +919,12 @@ $('#importFile').addEventListener('change', async e => {
 });
 
 render(); tick(); requestWake(); mediaLoaded = stateLoad().then(mediaLoad);
+// once a day a copy of everything; an empty app with copies still there offers the latest one
+if (!TEST) mediaLoaded.then(async () => {
+  if (hasLog(S)) return setTimeout(snapTake, 3000);
+  const x = stateReady && (await snapList()).find(q => q.n); if (!x || hasLog(S)) return;
+  openSheet(`<div class="sheet-h"><h3>Dữ liệu đang trống</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="muted">Trong máy còn bản lưu ${fmtDate(x.t)}, có ${x.n} buổi tập.</p><button class="btn primary big mt" data-act="snapBack" data-t="${x.t}">Lấy lại dữ liệu</button>`);
+}).catch(() => {});
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());

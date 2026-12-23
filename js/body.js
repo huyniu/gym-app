@@ -100,25 +100,37 @@ function goalStatus(g) {
 function goalsCard() {
   const gs = S.goals || [], gd = goalDeadline();
   return `<div class="section-h"><h2>Mục tiêu tới ${esc(gd.label)}</h2>${gs.length ? `<button class="link" data-act="goalAdd">${ic('plus')} Thêm</button>` : ''}</div>
-    ${gs.length ? `<div class="card">${gs.map(g => { const s = goalStatus(g), [lbl, u] = GOAL_KIND[g.kind];
-      return `<div class="goal"><div class="row"><b class="grow">${g.kind === 'lift' ? esc(exTitle(g.ex)) : lbl}: ${fmtNum(g.target)} ${u}</b><button class="del" data-act="goalDel" data-id="${g.id}" aria-label="Xóa">${ic('x')}</button></div>
-        <div class="bar thin"><i style="width:${s.pct}%;background:${s.done || s.ok ? 'var(--ok)' : 'var(--warn)'}"></i></div>
-        <div class="small muted">Hiện tại ${s.cur != null ? fmtNum(Math.round(s.cur * 10) / 10) + ' ' + u : '—'} · bắt đầu ${fmtNum(g.start)} ${u}</div><div class="small" style="color:${s.done || s.ok ? 'var(--ok)' : 'var(--warn)'};margin-top:2px">${s.txt}</div></div>`; }).join('')}</div>`
+    ${gs.length ? `<div class="gls">${gs.map(g => { const s = goalStatus(g), [lbl, u] = GOAL_KIND[g.kind], good = s.done || s.ok, r = v => fmtNum(Math.round(v * 10) / 10);
+      return `<div class="gl${good ? ' ok' : ''}"><p><span>${g.kind === 'lift' ? esc(exTitle(g.ex)) : lbl}</span><button class="del" data-act="goalDel" data-id="${g.id}" aria-label="Xóa">${ic('x')}</button></p>
+        <b>${s.cur != null ? r(s.cur) : '—'}<small>/ ${fmtNum(g.target)} ${u}</small></b><i><u style="width:${s.pct}%"></u></i><em>${s.txt}</em></div>`; }).join('')}</div>`
     : `<button class="next-meal" data-act="goalAdd">${ic('trophy')}<span class="grow"><b>Đặt mục tiêu</b></span>${ic('chev')}</button>`}`;
 }
 let goalDraft = null;
+// a target that can be reached: today's pace until the date, on a weight this gym has
+function goalSuggest(g) {
+  const cur = goalNow(g); if (cur == null) return null;
+  const weeks = Math.max(1, (new Date(goalDeadline().date + 'T00:00') - Date.now()) / (7 * 864e5)), r = goalRate(g);
+  if (g.kind === 'lift') { const at = Math.min(cur * 1.15, cur + Math.min(r || 0, weightStep(g.ex) / 2) * weeks), v = nearLoad(g.ex, at); return Math.max(nextLoad(g.ex, cur), v > at ? nextLoad(g.ex, v, -1) : v); }
+  const lose = Math.min(cur * .1, (r < 0 ? -r : .4) * weeks), v = Math.ceil((cur - lose) * 2) / 2;
+  return v < cur ? v : v - .5;
+}
+const goalStepTo = (g, v, d) => g.kind === 'lift' ? nextLoad(g.ex, v, d) : Math.max(0, Math.round((v + d * .5) * 2) / 2);
+function goalVerdict() {
+  const g = goalDraft, cur = goalNow(g), el = $('#goalV'); if (!el) return;
+  const s = g.t > 0 && cur != null ? goalStatus({ ...g, target: g.t, start: cur }) : null;
+  el.textContent = cur == null ? 'Chưa có số liệu' : !s ? '' : s.done ? 'Bạn đã đạt mức này' : s.txt; el.className = 'gl-v' + (s && !s.done ? s.ok ? ' ok' : ' no' : '');
+}
 function openGoalAdd() {
-  goalDraft = goalDraft || { kind: 'lift', ex: 'Bench Press' };
-  const gd = goalDeadline();
-  const done = [...new Set(S.workouts.flatMap(w => w.exercises.map(e => e.name)))].filter(n => !isCardio(n) && EX_LOAD[n] !== 'body');
-  const lifts = [...new Set(['Bench Press', 'Squat', 'Deadlift', 'Overhead Press', ...done])];
-  const g = goalDraft, cur = goalNow({ kind: g.kind, ex: g.ex }), u = GOAL_KIND[g.kind][1];
+  const top = liftTrends().filter(x => x.u === 'kg' || x.u === 'lb').sort((a, b) => b.p.length - a.p.length).map(x => x.n);
+  goalDraft = goalDraft || { kind: 'lift', ex: top[0] || 'Bench Press' };
+  const gd = goalDeadline(), lifts = [...new Set([...top, 'Bench Press', 'Squat', 'Deadlift', 'Overhead Press'])], g = goalDraft, cur = goalNow(g), u = GOAL_KIND[g.kind][1]; g.t ??= goalSuggest(g);
   openSheet(`<div class="sheet-h"><h3>Mục tiêu tới ${esc(gd.label)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="seg" style="margin-bottom:10px">${Object.entries(GOAL_KIND).map(([k, [l]]) => `<button class="${g.kind === k ? 'on' : ''}" data-act="goalKind" data-v="${k}">${l}</button>`).join('')}</div>
-    ${g.kind === 'lift' ? `<select id="goalEx" style="margin-bottom:10px">${lifts.map(n => `<option value="${esc(n)}" ${n === g.ex ? 'selected' : ''}>${esc(exTitle(n))}</option>`).join('')}</select>` : ''}
-    <div class="small" style="margin-bottom:8px">Hiện tại: <b>${cur != null ? fmtNum(Math.round(cur * 10) / 10) + ' ' + u : 'chưa có số liệu'}</b>${g.kind === 'lift' ? ' (tạ nặng nhất từng làm)' : ''}</div>
-    <label class="small">Mục tiêu (${u})<input id="goalT" inputmode="decimal" placeholder="${cur != null ? esc(fmtNum(Math.round(cur * (GOAL_KIND[g.kind][2] > 0 ? 1.1 : .95)))) : ''}"></label>
+    ${g.kind === 'lift' ? `<select id="goalEx" aria-label="Bài tập">${lifts.map(n => `<option value="${esc(n)}" ${n === g.ex ? 'selected' : ''}>${esc(exTitle(n))}</option>`).join('')}</select>` : ''}
+    <div class="wg gl-w"><button class="stp" data-act="goalStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="goalT" inputmode="decimal" value="${g.t != null ? esc(fmtNum(g.t)) : ''}" placeholder="0" aria-label="Mục tiêu"><span>${u}</span></label><button class="stp" data-act="goalStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
+    <div class="gl-c">${cur != null ? `Hiện tại ${fmtNum(Math.round(cur * 10) / 10)} ${u}` : ''}</div><div id="goalV" class="gl-v" aria-live="polite"></div>
     <button class="btn primary big mt" data-act="goalSave">Lưu mục tiêu</button>`);
+  goalVerdict();
 }
 function navyBF(waist, neck, hip) {
   const p = S.profile; if (!p || !waist || !neck || waist <= neck) return null;
@@ -336,8 +348,15 @@ function openSleep(k) {
   const e = S.sleep?.[k];
   openSheet(`<div class="sheet-h"><h3>Giấc ngủ đêm trước</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small" style="margin-bottom:4px">Sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}.</div>
+    <div class="sl-d"><b id="slH"></b><span id="slT"></span></div>
     ${sleepInputs(k, 'sh')}
     ${e ? `<button class="text-btn" data-act="delSleep" data-k="${k}">Xóa lần ghi này</button>` : ''}`);
+  sleepLive();
+}
+function sleepLive() {
+  const bed = $('#shBed')?.value, wake = $('#shWake')?.value, h = $('#slH'); if (!h) return;
+  const m = bed && wake ? sleepMin({ bed, wake }) : 0, ok = m >= 60 && m <= 960, miss = Math.round(sleepGoal().h * 60 - m); h.textContent = m ? fmtHM(m) : '—';
+  $('#slT').textContent = !m ? '' : !ok ? 'Kiểm tra lại giờ' : miss > 5 ? `Thiếu ${miss < 60 ? miss + ' phút' : fmtHM(miss)}` : 'Đủ giấc'; $('#slT').style.color = ok && miss <= 5 ? 'var(--ok)' : 'var(--warn)';
 }
 function openNap(k) {
   const today = k === dayKey(), list = napsOf(k), m = napMin(k), bad = napBad(k);

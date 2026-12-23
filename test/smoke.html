@@ -962,6 +962,22 @@ const T = {
     eq(ev(`planShort().filter(k => planFix(k)).length`), 0, 'thêm mãi thì phải đủ'); ok(ev(`S.routines.every(r => new Set(r.exercises.map(e => e.name)).size === r.exercises.length)`), 'không trùng bài');
     ev(`closeSheet(); tab = 'profile'; render()`); eq(ev(`document.querySelector('#main').textContent.includes('Chưa tập')`), false); ev(`tab = 'workout'; render()`);
   },
+  'Bản lưu mỗi ngày: chụp, quay lại, không đè bản cũ': async () => {
+    await ev(`kvPut(SNAPS, [])`);
+    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Squat', sets: [{ w: 80, r: 5 }] }])}]; S.photos = { p: { t: Date.now(), src: 'data:x' } }`);
+    eq(await ev(`snapTake()`), true); eq(await ev(`snapTake()`), false, 'mỗi ngày một bản'); ok(!(await ev(`snapList()`))[0].txt.includes('data:x'), 'không kèm ảnh');
+    const t = (await ev(`snapList()`))[0].t; ev(`S.workouts = []; S.body = [{ id: 'z', t: Date.now(), w: 70 }]; save()`); await sleep(5);
+    eq(await ev(`snapBack(${t})`), true); eq(ev(`[S.workouts.length, S.photos.p.src]`), [1, 'data:x']);
+    const l = await ev(`snapList()`); eq(l.length, 2); eq(l[0].why, 'Trước khi quay lại'); eq(await ev(`snapBack(${l[0].t})`), true); eq(ev(`[S.workouts.length, S.body.length]`), [0, 1], 'quay lại được cả hai chiều');
+    ev(`S = defaults()`); eq(await ev(`snapTake()`), false, 'app trống thì không lưu');
+    await ev(`kvPut(SNAPS, Array.from({ length: 7 }, (_, i) => ({ t: Date.now() - (i + 1) * 864e5, why: '', n: 1, txt: '{}' })))`); ev(`S.workouts = [${workout('b', 1, [{ name: 'Squat', sets: [{ w: 80, r: 5 }] }])}]`); await ev(`snapTake()`); eq((await ev(`snapList()`)).length, 7); await ev(`kvPut(SNAPS, [])`);
+  },
+  'Đặt mục tiêu: gợi ý mức, tăng giảm, báo kịp hay không': () => {
+    fresh(`S.workouts = [${[1, 8, 15, 22].map((d, i) => workout('g' + i, d, [{ name: 'Lat Pulldown', sets: [{ w: 60 - i * 2.5, r: 8 }] }])).join()}]; tab = 'profile'; render(); A.goalAdd()`);
+    eq(ev(`goalDraft.ex`), 'Lat Pulldown'); const t0 = ev(`goalDraft.t`); ok(t0 > 60 && t0 <= 75, 'gợi ý ' + t0); ok(ev(`document.querySelector('#goalV').textContent`).startsWith('Kịp'), 'mức gợi ý phải kịp'); ev(`A.goalStep({ v: '1' })`); ok(ev(`goalDraft.t`) > t0); ok(ev(`document.querySelector('#goalV').textContent`).length > 5);
+    ev(`A.goalSave()`); eq(ev(`[S.goals.length, document.querySelectorAll('.gl').length]`), [1, 1]); ev(`A.goalAdd(); A.goalKind({ v: 'waist' })`); eq(ev(`document.querySelector('#goalV').textContent`), 'Chưa có số liệu');
+    ev(`openSleep(dayKey()); document.querySelector('#shBed').value = '23:00'; document.querySelector('#shWake').value = '06:00'; sleepLive()`); eq(ev(`document.querySelector('#slH').textContent`), ev(`fmtHM(420)`)); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

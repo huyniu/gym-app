@@ -31,22 +31,32 @@ function weekReport(ws) {
     wNow, wPrev, rev, prs: wos.reduce((a, w) => a + (w.prs || []).length, 0) };
 }
 let reportWeek = null;
+// The seven days side by side: sets, calories, protein, sleep. Blue = the day reached its goal
+function weekGrid(r) {
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(r.ws); d.setDate(d.getDate() + i); return dayKey(d); }), today = dayKey(), t = r.t, off = 'var(--warn)';
+  const sets = days.map(k => trainedOn(k).reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e.sets).length, 0), 0)), food = days.map(k => (S.food[k] || []).length ? dayTotals(k) : null), sl = days.map(k => S.sleep?.[k] ? sleepMin(S.sleep[k]) : 0);
+  const row = (name, v, goal, ok, val, bad) => { const mx = goal || Math.max(1, ...v); return `<div class="wkg-r"><span>${name}</span>${v.map((x, i) => `<i class="${days[i] > today ? 'nx' : x && ok(x) ? 'ok' : ''}">${x ? `<u style="height:${Math.round(Math.max(.12, Math.min(1, x / mx)) * 100)}%"></u>` : ''}</i>`).join('')}<b${bad ? ` style="color:${off}"` : ''}>${val}</b></div>`; };
+  return `<div class="wkg"><div class="wkg-r wkg-h"><span></span>${days.map((k, i) => `<em class="${k === today ? 'on' : ''}">${i < 6 ? 'T' + (i + 2) : 'CN'}</em>`).join('')}<b></b></div>
+    ${row('Tập', sets, 0, () => true, `${r.setsTotal}<small> hiệp</small>`)}
+    ${row('Calo', food.map(f => f ? f.kcal : 0), t?.kcal, x => !t || Math.abs(x - t.kcal) <= t.kcal * .1, r.kcal == null ? '—' : `${fmtNum(Math.round(r.kcal))}${t ? `<small>/${fmtNum(t.kcal)}</small>` : ''}`, t && r.kcal != null && Math.abs(r.kcal - t.kcal) > t.kcal * .1)}
+    ${row('Đạm', food.map(f => f ? f.p : 0), t?.protein, x => !t || x >= t.protein * .9, r.prot == null ? '—' : `${Math.round(r.prot)}<small>${t ? '/' + t.protein : ''} g</small>`, t && r.prot != null && r.prot < t.protein * .9)}
+    ${row('Ngủ', sl, 480, x => x >= 420, r.sleep == null ? '—' : fmtHM(r.sleep), r.sleep != null && r.sleep < 420)}</div>`;
+}
 function openWeekReport(ws) {
   reportWeek = ws = ws ?? (new Date().getDay() === 1 ? weekStart() - 7 * 864e5 : weekStart());
   const r = weekReport(ws), pj = tetProjection(), lbl = x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
-  const line = (ok, label, val) => `<div class="wr-l"><span class="wr-dot" style="background:${ok == null ? 'var(--muted)' : ok ? 'var(--ok)' : 'var(--danger)'}"></span><span class="grow">${label}</span><b>${val}</b></div>`;
-  const t = r.t;
+  const line = (ok, label, val) => `<div class="wr-l"><span class="grow">${label}</span><b${ok === false ? ' style="color:var(--warn)"' : ''}>${val}</b></div>`; // amber: below the goal
+  const over = ws < weekStart(), best = [...new Set(S.workouts.filter(w => w.startedAt >= ws && w.startedAt < ws + 7 * 864e5).flatMap(w => w.prs || []))]; // a week that is still running is not judged on its workouts and muscles
   openSheet(`<div class="sheet-h"><h3>Tuần ${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="wr-top"><div><b style="color:${r.score == null ? 'var(--muted)' : scoreCol(r.score)}">${r.score ?? '—'}</b><small>Điểm</small></div>
       <div><b>${r.wos}${r.plan ? `<small>/${r.plan}</small>` : ''}</b><small>Buổi tập</small></div><div><b>${r.prs}</b><small>Kỷ lục</small></div></div>
+    ${weekGrid(r)}
     <div class="wr-sec">
-      ${line(r.plan ? r.wos >= r.plan : r.wos >= 3, 'Buổi tập', `${r.wos}${r.plan ? '/' + r.plan : ''} · ${r.setsTotal} hiệp`)}
-      ${line(!r.short.length, 'Nhóm cơ đủ hiệp', r.short.length ? 'thiếu ' + r.short.slice(0, 3).map(m => MUSCLES[m]).join(', ') + (r.short.length > 3 ? ` +${r.short.length - 3}` : '') : 'đủ hết')}
-      ${line(t && r.kcal != null ? Math.abs(r.kcal - t.kcal) / t.kcal <= .1 : null, 'Calo mỗi ngày', r.kcal != null ? `${fmtNum(Math.round(r.kcal))}${t ? ' / ' + fmtNum(t.kcal) : ''}` : 'không ghi')}
-      ${line(t && r.prot != null ? r.prot >= t.protein * .9 : null, 'Đạm mỗi ngày', r.prot != null ? `${Math.round(r.prot)}${t ? ' / ' + t.protein : ''} g` : '—')}
-      ${line(r.sleep != null ? r.sleep >= 420 : null, 'Ngủ mỗi đêm', r.sleep != null ? `${fmtHM(r.sleep)} (${r.nights} đêm)` : 'không ghi')}
-      ${line(r.wNow != null && r.wPrev != null ? (S.profile?.goal === 'bulk' ? r.wNow > r.wPrev : r.wNow <= r.wPrev) : null, 'Cân nặng', r.wNow != null ? `${fmtNum(Math.round(r.wNow * 10) / 10)} kg${r.wPrev != null ? ` (${fmtSigned(Math.round((r.wNow - r.wPrev) * 10) / 10)})` : ''}` : 'chưa đủ 3 lần cân')}
-      ${r.rev && !r.rev.retake ? line(r.rev.score >= 60, 'AI chấm body', `${r.rev.score}/100 · ${esc(r.rev.verdict)}`) : ''}
+      ${over && r.plan && r.wos < r.plan ? line(false, 'Buổi còn thiếu', r.plan - r.wos) : ''}
+      ${line(r.short.length && over ? false : null, over ? 'Cơ thiếu hiệp' : 'Cơ còn thiếu', r.short.length ? r.short.slice(0, 3).map(m => MUSCLES[m]).join(', ') + (r.short.length > 3 ? ` và ${r.short.length - 3} cơ nữa` : '') : 'Đủ hết')}
+      ${best.length ? line(null, 'Kỷ lục', best.slice(0, 2).map(n => esc(exTitle(n))).join(', ') + (best.length > 2 ? ` và ${best.length - 2} bài nữa` : '')) : ''}
+      ${line(r.wNow != null && r.wPrev != null ? (S.profile?.goal === 'bulk' ? r.wNow > r.wPrev : r.wNow <= r.wPrev) : null, 'Cân nặng', r.wNow != null ? `${fmtNum(Math.round(r.wNow * 10) / 10)} kg${r.wPrev != null ? ` (${fmtSigned(Math.round((r.wNow - r.wPrev) * 10) / 10)})` : ''}` : 'Chưa đủ 3 lần cân')}
+      ${r.rev && !r.rev.retake ? line(r.rev.score >= 60, 'AI chấm body', `${r.rev.score}/100, ${esc(r.rev.verdict).toLowerCase()}`) : ''}
       ${(S.goals || []).map(g => { const s = goalStatus(g); return line(s.done || s.ok ? true : s.cur == null ? null : false, `Mục tiêu ${g.kind === 'lift' ? esc(exTitle(g.ex)) : GOAL_KIND[g.kind][0].toLowerCase()} ${fmtNum(g.target)}`, esc(s.txt)); }).join('')}
     </div>
     <div class="wr-pj">${pj ? `<div class="muted small">Dự đoán tới ${esc(pj.label)} (${fmtNum(Math.round(pj.weeks))} tuần nữa) nếu giữ nhịp ${fmtSigned(Math.round(pj.perWeek * 100) / 100)} kg/tuần:</div>

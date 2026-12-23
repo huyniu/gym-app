@@ -70,7 +70,11 @@ function viewCalendar() {
       <button class="icon" data-act="calNav" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Tháng sau">${ic('chev')}</button></div>
     <div class="c2-w">${DOW_VI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>
     <div class="c2-g">${'<span></span>'.repeat(lead)}${days.map((k, i) => cell(k, i + 1)).join('')}</div>
-  </div>${statCards(days)}`;
+  </div>${statCards(days)}${monthList(days)}`;
+}
+function monthList(days) {
+  const l = days.flatMap(trainedOn).sort((a, b) => b.startedAt - a.startedAt), kg = v => tileKg(v).join(' '); if (!l.length) return '';
+  return `<div class="mo"><p><b>Buổi tập</b><span>Tổng ${kg(l.reduce((a, w) => a + volume(w), 0))}</span></p>${l.slice(0, 4).map(w => `<button data-act="reviewOpen" data-id="${w.id}"><span class="grow">${esc(plainName(w.name))}<small>${esc(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}</small></span><em>${kg(volume(w))}</em>${ic('chev')}</button>`).join('')}${l.length > 4 ? `<button data-act="histMode" data-v="list"><span class="grow">Tất cả các buổi</span>${ic('chev')}</button>` : ''}</div>`;
 }
 // Everything logged on day k, read-only (edit buttons lead to the normal screens).
 function dayDetail(k) {

@@ -935,6 +935,14 @@ const T = {
     eq(ev(`(c => [c.bicL, c.lats, c.bicS === REC_GREY])(libCols())`), ['#3d82ff', '#2b303a', true]); ev(`SUB_KEYS.forEach(k => { A.libSub({ k }); if (!document.querySelector('#libList [data-name]')) throw new Error('cơ chưa có bài: ' + k); })`);
     ev(`A.libSub({ k: 'chestMid' })`); eq(ev(`[...document.querySelectorAll('.chip[data-act="libSub"]')].map(e => e.dataset.k)`), ['chestUp', 'chestMid', 'chestLow'], 'cơ bên cạnh'); ev(`A.libGroup({ g: 'all' })`); eq(ev(`[libSub, !!document.querySelector('.lb-h')]`), [null, false]); ev(`tab = 'workout'; render()`);
   },
+  'Báo cáo tuần, buổi trong tháng, tiến độ trong bảng bài tập': () => {
+    const at = (id, t, w) => `{ id: '${id}', name: 'Buổi ${id}', startedAt: ${t}, endedAt: ${t} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: ${w}, r: 5 }] }] }`;
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.routines = [1, 2, 3].map(d => ({ id: 'r' + d, name: 'A', day: d, exercises: [] })); S.workouts = [${at('n', 'Date.now() - 1000', 60)}, ${at('o', 'weekStart() - 6048e5 + 36e5', 50)}]; tab = 'history'; histMode = 'cal'; calMode = 'month'; calM = null; render()`);
+    ok(ev(`document.querySelectorAll('.mo [data-act="reviewOpen"]').length`) >= 1 && ev(`document.querySelector('.mo').textContent`).includes('300 kg'), 'buổi trong tháng');
+    ev(`openWeekReport(weekStart())`); let t = ev(`document.querySelector('#sheetPanel').textContent`); ok(!t.includes('Buổi còn thiếu') && t.includes('Cơ còn thiếu') && !/undefined|NaN/.test(t), 'tuần chưa hết thì chưa chê: ' + t); eq(ev(`document.querySelectorAll('.wkg-r:not(.wkg-h) i').length`), 28);
+    ev(`openWeekReport(weekStart() - 6048e5)`); t = ev(`document.querySelector('#sheetPanel').textContent`); ok(/Buổi còn thiếu/.test(t), t); eq(ev(`[...document.querySelectorAll('.wkg-r')][1].querySelectorAll('i.ok').length`), 1);
+    ev(`openExercise('Bench Press'); document.querySelector('.xh').click()`); eq(ev(`[tab, progEx, document.querySelector('#sheet').hidden]`), ['progress', 'Bench Press', true]); ev(`document.querySelector('#hdr .back').click()`); eq(ev(`tab`), 'history'); ev(`tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

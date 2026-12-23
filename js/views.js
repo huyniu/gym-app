@@ -219,6 +219,12 @@ function libList() {
   if (!names.length) return `<div class="empty">${niu('tired', 'n-e')}Không tìm thấy bài tập</div>`;
   return `<div class="pick-list">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx')).join('')}</div>`;
 }
+// the lift's own line, a way to its progress page. Not while a workout is being edited or its page lies on top: leaving would lose the place
+function exHistory(name) {
+  const x = tab !== 'edit' && !document.querySelector('.wow-sum') && liftTrends().find(q => q.n === name); if (!x) return '';
+  const sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : agoText((Date.now() - x.p[x.p.length - 1].t) / 36e5);
+  return `<button class="td-r xh ${x.k}" data-act="exProg" data-n="${esc(name)}"><span>${TREND[x.k] || 'Tiến độ'}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${fmtNum(round1(x.now))}<i>${x.u}${x.u === 'kg' || x.u === 'lb' ? ' 1RM' : ''}</i><small>${sub}</small></b></button>`;
+}
 function openExercise(name) {
   const x = getEx(name);
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' hướng dẫn kỹ thuật');
@@ -229,6 +235,7 @@ function openExercise(name) {
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
     ${x?.p.length ? exWhere(name, 'tabindex="-1" aria-hidden="true"') || exMuscles(name) : ''}
+    ${exHistory(name)}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu</a>
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}

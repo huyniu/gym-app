@@ -113,6 +113,25 @@ function focusIndex() {
 }
 let exAllOpen = false;
 const activeMs = a => Date.now() - a.startedAt - (a.pausedMs || 0) - (a.pausedAt ? Date.now() - a.pausedAt : 0);
+// A session nobody ended: 40 minutes after the last ticked set the clock no longer counts.
+const IDLE = 40 * 6e4, idleMs = a => Date.now() - (a.lastAt || a.startedAt);
+const sessionMs = a => a.lastAt && idleMs(a) > IDLE ? Math.min(activeMs(a), (a.lastMs || 0) + 6e4) : activeMs(a);
+const resumeAt = (a, ms) => { const now = Date.now(); a.pausedAt = null; a.pausedMs = now - a.startedAt - ms; a.lastAt = now; a.lastMs = ms; a.restLeft = 0; restEnd = 0; holdRun = null; }; // the clock goes on from ms
+function askOpen() {
+  const a = S.active; if (!a || idleMs(a) <= IDLE || !$('#sheet').hidden || document.getElementById('wow')) return false;
+  const n = a.exercises.reduce((k, e) => k + e.sets.filter(s => s.done).length, 0), t = a.lastAt || a.startedAt, day = dayKey(t) === dayKey() ? '' : ' ' + dayLabel(dayKey(t)).toLowerCase();
+  openSheet(`<div class="sheet-h"><h3>Buổi tập còn mở</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <p class="muted">${esc(plainName(a.name))}. ${n ? `${n} hiệp đã xong, hiệp cuối lúc ${hhmm(t)}${day}.` : `Bắt đầu lúc ${hhmm(t)}${day}, chưa có hiệp nào.`}</p>
+    ${n ? `<button class="btn primary big mt" data-act="finishWorkout" data-force="1">Kết thúc${a.lastAt ? ' lúc ' + hhmm(t) : ''}</button><button class="btn big mt" data-act="goOn">Tập tiếp</button>` : '<button class="btn primary big mt" data-act="goOn">Tập tiếp</button><button class="btn big mt" data-act="cancelWorkout">Bỏ buổi này</button>'}`);
+  return true;
+}
+// The workout just ended can be opened again for 3 hours, unless another one is running or it was edited since.
+const canReopen = w => !S.active && S.lastActive?.id === w.id && Date.now() - S.lastActive.t < 3 * 36e5;
+function reopenWorkout(id) {
+  const w = S.workouts.find(x => x.id === id); if (!w || !canReopen(w)) { toast('Không mở lại được buổi này'); return; }
+  const x = S.lastActive; S.workouts = S.workouts.filter(y => y !== w); S.active = JSON.parse(x.txt); S.lastActive = null; resumeAt(S.active, x.ms);
+  focusEx = null; openId = null; closeSheet(); save(); requestWake(); tab = 'workout'; render(); window.scrollTo(0, 0); toast('Tập tiếp nào');
+}
 // current exercise and set: the tapped one, else the first unfinished set
 function activePos() {
   const a = S.active, i = focusIndex(), ex = a.exercises[i];

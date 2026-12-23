@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2027.12.11';
+const APP_VERSION = '2027.12.12';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -353,6 +353,11 @@ const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullY
 const hhmm = t => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
 const TET = '2027-02-06'; // default goal date
 const goalDeadline = () => ({ date: S.settings?.goalDate || TET, label: (S.settings?.goalLabel || 'Tết').trim() || 'Tết' });
+// a jump of 8% or more within a month is most likely a typo
+function oddBody(k, v, t = Date.now()) {
+  const p = bodyLog().filter(b => b[k] && Math.abs(b.t - t) < 30 * 864e5 && dayKey(b.t) !== dayKey(t)).pop(), u = k === 'w' ? 'kg' : 'cm';
+  return !!p && Math.abs(v - p[k]) / p[k] >= .08 && !confirm(`${fmtNum(v)} ${u}, lần trước ${fmtNum(p[k])} ${u}. Có đúng không?`);
+}
 const bodyLog = () => [...(S.body || [])].sort((a, b) => a.t - b.t);
 const daysAgo = t => t ? Math.floor((Date.now() - t) / 864e5) : null;
 const fmtSigned = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(v * 100) / 100));

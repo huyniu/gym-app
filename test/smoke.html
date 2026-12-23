@@ -991,6 +991,23 @@ const T = {
     ev(`openSwap(0)`); const first = ev(`document.querySelector('.swap-row').textContent`); ok(first.includes('60×8') && first.includes('5 ngày'), first);
     ev(`swapTo(0, 'Bench Press')`); eq(ev(`S.active.exercises[0].name`), 'Bench Press'); ev(`toastUndo()`); eq(ev(`S.active.exercises[0].name`), 'Dumbbell Bench Press'); ev(`S.active = null; render()`);
   },
+  'Quên kết thúc buổi tập: tính tới hiệp cuối, mở lại được': async () => {
+    const act = (last, ms) => `S.active = { name: 'Đẩy', startedAt: Date.now() - 10 * 36e5, ${last ? `lastAt: Date.now() - ${last}, lastMs: ${ms}, ` : ''}exercises: [{ name: 'Bench Press', sets: [{ w: '60', r: '8', done: ${!!last} }, { w: '', r: '', done: false }] }] }`;
+    fresh(act(9 * 36e5, 50 * 6e4)); ok(ev(`askOpen()`), 'phải hỏi'); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('1 hiệp đã xong'));
+    ev(`document.querySelector('[data-force]').click()`); eq(ev(`[S.active, Math.round((S.workouts[0].endedAt - S.workouts[0].startedAt) / 6e4)]`), [null, 51]);
+    ok(ev(`!!document.querySelector('.wow-sum [data-wow="reopen"]')`), 'có nút tập tiếp'); ev(`document.querySelector('.wow-sum [data-wow="reopen"]').click()`); await sleep(400);
+    eq(ev(`[S.workouts.length, S.active.exercises[0].sets[0].done, Math.round(activeMs(S.active) / 6e4), wowQ.length]`), [0, true, 51, 0]);
+    ok(!ev(`askOpen()`), 'mới mở lại thì không hỏi'); fresh(act(0)); ok(ev(`askOpen()`)); ev(`A.goOn()`); ok(ev(`activeMs(S.active)`) < 5000, 'đồng hồ chạy lại từ đầu'); ev(`S.active = null; render()`);
+  },
+  'Gõ nhầm số: hỏi lại mức tạ, số rep và cân nặng lạ': () => {
+    const w = frame.contentWindow, real = w.confirm; let q = []; w.confirm = t => { q.push(t); return false; };
+    try {
+      fresh(`S.workouts = [${workout('t1', 3, [{ name: 'Bench Press', sets: [{ w: 80, r: 8 }] }])}]; S.body = [{ id: 'b', t: Date.now() - 3 * 864e5, w: 72 }]; startFrom('Đẩy', [{ name: 'Bench Press', sets: 2 }])`);
+      const put = (kg, r) => ev(`Object.assign(S.active.exercises[0].sets[0], { w: '${kg}', r: '${r}', done: false }); A.toggleSet({ i: '0', j: '0' }); S.active.exercises[0].sets[0].done`);
+      eq([put(800, 8), put(140, 8), put(80, 108)], [false, false, false]); eq(q.length, 3); eq(put(85, 8), true); eq(q.length, 3);
+      eq(ev(`[oddBody('w', 82), oddBody('w', 71), oddBody('w', 73.5)]`), [true, false, false]);
+    } finally { w.confirm = real; ev(`S.active = null; restEnd = 0; document.querySelector('.wow')?.remove(); wowQ.length = 0; closeSheet(); render()`); }
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

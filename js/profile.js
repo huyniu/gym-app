@@ -272,7 +272,7 @@ const meAct = {
   setupStep: d => { meRead(); const s = meDraft.step, v = +d.v; if (v > 0 && s === 0) { const bad = meCheck(meDraft, true); if (bad) { toast(bad); return; } } if (v > 0 && s === 2) return setupDone(); meDraft.step = s + v; openSetup(); },
   weighOpen: d => openWeigh(d.k || 'w'),
   weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtIn(weigh.v); },
-  weighSave: () => { const { k, v } = weigh, [lo, hi] = k === 'w' ? [30, 250] : [40, 200]; if (!(v >= lo && v <= hi)) { toast('Kiểm tra lại con số'); return; } logBody({ [k]: v }); save(); closeSheet(); render(); toast(`Đã ghi ${fmtNum(v)} ${k === 'w' ? 'kg' : 'cm'}`); },
+  weighSave: () => { const { k, v } = weigh, [lo, hi] = k === 'w' ? [30, 250] : [40, 200]; if (!(v >= lo && v <= hi)) { toast('Kiểm tra lại con số'); return; } if (oddBody(k, v)) return; logBody({ [k]: v }); save(); closeSheet(); render(); toast(`Đã ghi ${fmtNum(v)} ${k === 'w' ? 'kg' : 'cm'}`); },
   tapeOpen: () => openTape(),
   tapeSave: () => {
     const xs = [...document.querySelectorAll('[data-tape]')].map(i => [i.dataset.tape, num(i.value)]).filter(([, v]) => v); if (!xs.length) { toast('Nhập ít nhất một số đo'); return; }

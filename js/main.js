@@ -31,6 +31,7 @@ const A = {
       ...(note ? { note } : {}), ...(editW.plan ? { plan: editW.plan } : {}), ...(editW.routineId ? { routineId: editW.routineId } : {}),
       ...(editW.ai ? { ai: editW.ai } : {}), ...(editW.ready ? { ready: editW.ready } : {}), ...(editW.quick ? { quick: true } : {}), ...(editW.easy ? { easy: true } : {}) };
     S.workouts = (S.workouts.some(x => x.id === w.id) ? S.workouts.map(x => x.id === w.id ? w : x) : [...S.workouts, w]).sort((a, b) => b.startedAt - a.startedAt);
+    if (S.lastActive?.id === w.id) S.lastActive = null; // reopening would lose the edit
     recomputePRs(); save(); editW = null; tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0); toast('Đã lưu thay đổi');
   },
   delSetAt: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.splice(+d.j, 1); render(); } else toast('Mỗi bài cần ít nhất 1 hiệp (hoặc xóa cả bài)'); },
@@ -52,8 +53,9 @@ const A = {
       if (s.r === '' && p) s.r = String(p.r);
       if (s.r === '' || num(s.r) <= 0) { toast(isCardio(ex.name) ? 'Nhập số phút trước nhé' : isTimed(ex.name) ? 'Nhập số giây trước nhé' : 'Nhập số reps trước nhé'); return; }
       const w = num(s.w), maxW = bestOf(ex.name).maxW;
-      if (!isCardio(ex.name) && !isTimed(ex.name) && s.type !== 'w' && (w > 300 || (maxW > 0 && w > maxW * 3)) && !confirm(`${fmtNum(w)} kg cho ${ex.name}${maxW ? ` (cao nhất trước đây ${fmtNum(maxW)} kg)` : ''}. Có đúng không?`)) return;
-      s.done = true; S.active.lastSet = { i, j }; s.g = setGrade(ex, j)?.score;
+      if (!isCardio(ex.name) && !isTimed(ex.name) && s.type !== 'w' && (w > 300 && w > maxW || (maxW > 0 && w > maxW * 1.6 && w > maxW + 10)) && !confirm(`${fmtNum(w)} kg cho ${exTitle(ex.name)}${maxW ? ` (cao nhất trước đây ${fmtNum(maxW)} kg)` : ''}. Có đúng không?`)) return;
+      if (!isCardio(ex.name) && !isTimed(ex.name) && num(s.r) > 100 && !confirm(`${fmtNum(num(s.r))} reps cho ${exTitle(ex.name)}. Có đúng không?`)) return;
+      s.done = true; S.active.lastAt = Date.now(); S.active.lastMs = activeMs(S.active); S.active.lastSet = { i, j }; s.g = setGrade(ex, j)?.score;
       // Superset: if another exercise in the same superset still needs this round, jump to it without resting yet.
       let jumped = false;
       if (ex.ss) {
@@ -82,17 +84,20 @@ const A = {
   restSkip: () => stopRest(),
   restMin: d => { restMin = !!d.v; swapAbot(); },
   homePick: d => { homePick = +d.v; render(); },
-  cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
-  finishWorkout: () => {
-    const a = S.active;
+  cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { closeSheet(); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
+  goOn: () => { const a = S.active; if (!a) return; resumeAt(a, a.lastMs || 0); closeSheet(); save(); requestWake(); tab = 'workout'; render(); },
+  reopen: d => { reopenWorkout(d.id); },
+  finishWorkout: d => {
+    const a = S.active; if (!a) return;
     const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}) })), ...(e.skipped ? { skipped: true } : {}), ...(e.ss ? { ss: e.ss } : {}) })).filter(e => e.sets.length);
     if (!exs.length) { if (confirm('Chưa có hiệp nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } return; }
     const left = a.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sets.filter(s => !s.done).length), 0);
-    if (left && !confirm(`Còn ${left} hiệp chưa tập. Kết thúc luôn?`)) return;
+    if (left && !d?.force && !confirm(`Còn ${left} hiệp chưa tập. Kết thúc luôn?`)) return;
     const prs = exs.filter(e => { const b = bestOf(e.name), ws = workSets(e.sets); return !isCardio(e.name) && !isTimed(e.name) && ws.length && b.maxW > 0 && Math.max(...ws.map(s => s.w)) > b.maxW; }).map(e => e.name);
-    const note = (a.note || '').trim();
-    const w = { id: uid(), name: a.name.trim() || 'Buổi tập', startedAt: a.startedAt, endedAt: a.startedAt + activeMs(a), exercises: exs, prs,
+    const note = (a.note || '').trim(), ms = Math.max(6e4, sessionMs(a)), cut = activeMs(a) - ms > 6e4; if (d?.force) closeSheet();
+    const w = { id: uid(), name: a.name.trim() || 'Buổi tập', startedAt: a.startedAt, endedAt: a.startedAt + ms, exercises: exs, prs,
       ...(note ? { note } : {}), plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.deload ? { easy: true } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
+    S.lastActive = { id: w.id, t: Date.now(), ms, txt: JSON.stringify(a) }; if (cut) setTimeout(() => toast(`Tính thời gian tới hiệp cuối: ${Math.round(ms / 6e4)} phút`, 4000), 900);
     S.workouts.unshift(w); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake();
     tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0);
     // Show the workout page; when not started from a routine, it also offers to save it as one.
@@ -382,6 +387,7 @@ const A = {
     const dk = $('#bDate')?.value || dayKey();
     const okNeck = neck >= 20 && neck <= 70, okHip = hip >= 50 && hip <= 200;
     if (!(w >= 30 && w <= 250) && !(waist >= 40 && waist <= 200) && !okNeck && !okHip) { toast('Nhập cân nặng (kg) hoặc số đo (cm)'); return; }
+    const at = dk === dayKey() ? Date.now() : dayStart(dk) + 8 * 36e5; if (w >= 30 && w <= 250 && oddBody('w', w, at) || waist >= 40 && waist <= 200 && oddBody('waist', waist, at)) return;
     S.body = S.body || [];
     let b = S.body.find(x => dayKey(x.t) === dk);
     if (!b) { b = { id: uid(), t: dk === dayKey() ? Date.now() : dayStart(dk) + 8 * 36e5 }; S.body.push(b); }
@@ -929,7 +935,8 @@ if (!TEST) mediaLoaded.then(async () => {
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runMealQueue(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runMealQueue(); if (!TEST) askOpen(); } });
+if (!TEST) mediaLoaded.then(() => setTimeout(askOpen, 1200)).catch(() => {});
 // iOS: after the keyboard closes, fixed bars (tabs, rest timer) can stay where the keyboard's top edge was
 // until the page scrolls. A one-pixel scroll puts them back at the bottom.
 const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);

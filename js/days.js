@@ -132,7 +132,7 @@ function histListHtml() {
         ${w.note ? `<div class="muted small" style="margin-bottom:6px">${esc(w.note)}</div>` : ''}
         ${exCells(w)}
         <div class="row gap mt" style="flex-wrap:wrap">
-          <button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button>
+          ${canReopen(w) ? `<button class="btn" data-act="reopen" data-id="${w.id}">${ic('play')} Tập tiếp</button>` : ''}<button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button>
           <button class="btn" data-act="editWorkout" data-id="${w.id}">${ic('edit')} Sửa</button>
           <button class="btn" data-act="repeatWorkout" data-id="${w.id}">Tập lại</button>
           <button class="btn" data-act="histToRoutine" data-id="${w.id}">Lưu làm lịch</button>

@@ -92,6 +92,7 @@ function viewProgress() {
         <div class="seg"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
         ${chart(recent.map(p => p[tKey]), recent.map(p => dMon(p.t)), { unit: ' giây', t: recent.map(p => p.t) })}
       </div>
+      ${liftAdvice(progEx)}
     ${progRows(pts)}`;
   }
   const sKey = ['best', 'maxW', 'vol'].includes(progMetric) ? progMetric : 'best';

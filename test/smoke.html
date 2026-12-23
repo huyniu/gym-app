@@ -925,7 +925,8 @@ const T = {
     fresh(`S.workouts = [${[[50, 2, ', easy: true'], [50, 4, ', ready: { level: 2 }'], [60, 8], [60, 13], [60, 18], [60, 23], [60, 28]].map(a => L(...a)).join(',')}]; S.pain = []; tab = 'progress'; progEx = 'Bench Press'; render()`);
     eq(ev(`(x => [x.k, x.p.length])(liftTrends()[0])`), ['flat', 5], 'buổi nhẹ không kéo bài xuống'); let t = ev(`document.querySelector('.lad').textContent`); ok(t.includes('Đứng yên 4 buổi') && t.includes('Buổi sau') && t.includes('Ngực'), t);
     ev(`S.pain = [{ area: 'Vai' }]; render()`); t = ev(`document.querySelector('.lad').textContent`); ok(t.includes('Đang đau vai') && !t.includes('Buổi sau'), t);
-    ev(`S.pain = []; S.workouts = S.workouts.slice(0, 1); render()`); eq(ev(`document.querySelector('.lad')`), null, 'bài mới tập thì chưa khuyên'); ev(`progEx = null; tab = 'workout'; render()`);
+    ev(`S.pain = []; S.workouts = S.workouts.slice(0, 1); render()`); eq(ev(`document.querySelector('.lad')`), null, 'bài mới tập thì chưa khuyên');
+    for (const [n, w, r, want] of [['Bench Press', 60, 8, 'Giữ 60 kg, cố 9 rep'], ['Pull-up', 0, 10, 'Cố 11 rep'], ['Plank', 0, 60, 'Giữ 65 giây']]) { ev(`S.workouts = [${[2, 6, 10, 14, 18].map(a => workout('n' + a, a, [{ name: n, sets: [{ w, r }] }])).join(',')}]; progEx = '${n}'; render()`); t = ev(`document.querySelector('.lad').textContent`); ok(t.includes(want), t); } ev(`progEx = null; tab = 'workout'; render()`);
   },
   'Thư viện: chạm cơ để chọn bài': () => {
     fresh(`S.workouts = [${workout('a', 2, [{ name: 'Incline Dumbbell Curl', sets: [{ w: 10, r: 10 }] }])}]; libQ = ''; libEquip = 'all'; libGroup = 'legs'; tab = 'library'; render()`);

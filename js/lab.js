@@ -167,8 +167,10 @@ function tileLine(v, t) { // the last point is marked; points stand at their tru
 // k: up (0.5% above), down (3% below), flat, new (under 4 sessions), old (not trained in 8 weeks), cardio. u: unit of the numbers. Light sessions are left out
 function liftTrends() {
   const from = Date.now() - 56 * 864e5, by = {}, top = l => Math.max(...l.map(x => x.v));
-  for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) for (const n of new Set(w.exercises.map(e => e.name))) (by[n] ||= []).push({ t: w.startedAt, easy: easyDay(w), s: w.exercises.filter(e => e.name === n).flatMap(e => workSets(e.sets)) });
+  for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) { // of the older workouts only the latest one of each lift is needed
+    const x = { t: w.startedAt, easy: w.startedAt >= from && easyDay(w) }; for (const n of new Set(w.exercises.map(e => e.name))) { const y = { ...x, w }; if (x.t < from) by[n] = [y]; else (by[n] ||= []).push(y); } }
   return Object.entries(by).map(([n, all]) => {
+    for (const y of all) y.s = y.w.exercises.filter(e => e.name === n).flatMap(e => workSets(e.sets));
     const near = all.filter(x => x.t >= from), full = near.filter(x => !x.easy), l = full.length ? full : near.length ? near : all.slice(-1), cardio = isCardio(n), timed = isTimed(n), kg = !cardio && !timed && l.some(x => x.s.some(s => e1rm(num(s.w), num(s.r)) > 0));
     const val = x => cardio ? x.s.reduce((a, s) => a + num(s.r), 0) : Math.max(0, ...x.s.map(s => kg ? kgShow(n, e1rm(num(s.w), num(s.r))) : num(s.r)));
     const p = l.map(x => ({ t: x.t, v: val(x) })).filter(x => x.v > 0); if (!p.length) return null;
@@ -185,6 +187,9 @@ function liftAdvice(name) {
   else {
     const reps = S.routines.flatMap(r => r.exercises).find(e => e.name === name)?.reps || S.workouts.find(w => w.plan?.some(p => p.name === name))?.plan.find(p => p.name === name).reps, h = reps && weightHint(name, reps);
     if (h && h.w > 0) rows.push(['Buổi sau', h.up ? 'Lên ' + kg(h.w) : h.down ? 'Giảm còn ' + kg(h.w) : `Giữ ${kg(h.w)}, ${h.reps ? `cố ${h.reps} rep` : 'thêm 1 rep'}`]);
+    else if (x.u === 'giây') rows.push(['Buổi sau', `Giữ ${fmtNum(x.now + 5)} giây`]);
+    else if (x.u === 'rep') rows.push(['Buổi sau', `Cố ${fmtNum(x.now + 1)} rep`]);
+    else { const l = lastSets(name) || [], m = Math.max(0, ...l.map(s => num(s.w))), r = Math.max(0, ...l.filter(s => num(s.w) === m).map(s => num(s.r))); if (m && r) rows.push(['Buổi sau', `Giữ ${kg(m)}, cố ${r + 1} rep`]); }
     const why = [], first = Math.min(...S.workouts.map(w => w.startedAt)), wk = [1, 2, 3].map(i => weekStart(weekStart() - i * 7 * 864e5 + 36e5 * 12)).filter(t => t + 7 * 864e5 > first).map(weekSubs), n28 = x.p.filter(p => p.t > Date.now() - 28 * 864e5).length;
     if (wk.length) { const low = Object.entries(exSubs(name)).filter(([, v]) => v === 1).map(([k]) => [k, wk.reduce((a, w) => a + w[k].n, 0) / wk.length]).filter(([k, n]) => n < SUBS[k][3]).sort((a, b) => a[1] / SUBS[a[0]][3] - b[1] / SUBS[b[0]][3])[0]; if (low) why.push(`${SUBS[low[0]][1]} mới ${subNum(low[1])}/${SUBS[low[0]][3]} hiệp mỗi tuần`); }
     if (n28 < 4) why.push(`Chỉ ${n28} buổi trong 4 tuần`);

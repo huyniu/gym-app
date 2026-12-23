@@ -29,7 +29,7 @@ const A = {
     const note = (editW.note || '').trim();
     const w = { id: editW.id, name: editW.name.trim() || 'Buổi tập', startedAt: editW.startedAt, endedAt: editW.startedAt + dur * 6e4, exercises: exs,
       ...(note ? { note } : {}), ...(editW.plan ? { plan: editW.plan } : {}), ...(editW.routineId ? { routineId: editW.routineId } : {}),
-      ...(editW.ai ? { ai: editW.ai } : {}), ...(editW.ready ? { ready: editW.ready } : {}), ...(editW.quick ? { quick: true } : {}) };
+      ...(editW.ai ? { ai: editW.ai } : {}), ...(editW.ready ? { ready: editW.ready } : {}), ...(editW.quick ? { quick: true } : {}), ...(editW.easy ? { easy: true } : {}) };
     S.workouts = (S.workouts.some(x => x.id === w.id) ? S.workouts.map(x => x.id === w.id ? w : x) : [...S.workouts, w]).sort((a, b) => b.startedAt - a.startedAt);
     recomputePRs(); save(); editW = null; tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0); toast('Đã lưu thay đổi');
   },
@@ -92,7 +92,7 @@ const A = {
     const prs = exs.filter(e => { const b = bestOf(e.name), ws = workSets(e.sets); return !isCardio(e.name) && !isTimed(e.name) && ws.length && b.maxW > 0 && Math.max(...ws.map(s => s.w)) > b.maxW; }).map(e => e.name);
     const note = (a.note || '').trim();
     const w = { id: uid(), name: a.name.trim() || 'Buổi tập', startedAt: a.startedAt, endedAt: a.startedAt + activeMs(a), exercises: exs, prs,
-      ...(note ? { note } : {}), plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
+      ...(note ? { note } : {}), plan: a.exercises.map(e => ({ name: e.name, sets: e.sets.length, ...(e.reps ? { reps: e.reps } : {}) })), ...(a.routineId ? { routineId: a.routineId } : {}), ...(a.deload ? { easy: true } : {}), ...(a.ready ? { ready: a.ready } : {}), ...(a.quick ? { quick: true } : {}) };
     S.workouts.unshift(w); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake();
     tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0);
     // Show the workout page; when not started from a routine, it also offers to save it as one.
@@ -688,7 +688,9 @@ const A = {
     S.customEx = S.customEx.filter(x => x !== d.name); delete S.exMeta[d.name]; save(); closeSheet(); render(); toast('Đã xóa bài tập');
   },
   showEx: d => openExercise(d.name),
-  libGroup: d => { libGroup = d.g; render(); },
+  libGroup: d => { libGroup = d.g; libSub = null; render(); },
+  libSub: d => { libSub = d.k || null; libGroup = 'all'; render(); },
+  libTap: (d, el, e) => { const k = subAt(e.clientX, e.clientY); if (k) A.libSub({ k: k === libSub ? '' : k }); },
   libEquip: d => { libEquip = d.eq; render(); },
   pickGroup: d => { pickGroup = d.g; renderPick($('#pickQ').value); },
   pickEquip: d => { pickEquip = d.eq; renderPick($('#pickQ').value); },
@@ -849,7 +851,7 @@ document.addEventListener('input', e => {
     } else { const k = d.k, v = num(t.value); if (k === 'kcal' && it.kcal > 0) { const f = v / it.kcal; it.carbs *= f; it.fat *= f; } it[k] = v; if (it.grams > 0) it.per[k] = v / it.grams; }
     $('#mealTot').textContent = `${fmtNum(Math.round(mealDraft.items.reduce((a, i) => a + (i.kcal || 0), 0)))} kcal · ${Math.round(mealDraft.items.reduce((a, i) => a + (i.protein || 0), 0))} g đạm`;
   }
-  else if (t.id === 'libQ') { libQ = t.value; $('#libList').innerHTML = libList(); }
+  else if (t.id === 'libQ') { libQ = t.value; $('.lb').hidden = !!libQ.trim(); $('#libList').innerHTML = libList(); if (libSub) $('#lbN').textContent = libNames().length + ' bài'; }
   else if (pDraft && { pAge: 'age', pHeight: 'height', pWeight: 'weight', pAct: 'act' }[t.id]) pDraft[{ pAge: 'age', pHeight: 'height', pWeight: 'weight', pAct: 'act' }[t.id]] = t.value;
 });
 document.addEventListener('change', e => {

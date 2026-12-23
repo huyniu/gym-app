@@ -102,7 +102,7 @@ function warmups(ex, i) {
 
 function swapCandidates(name) {
   const x = getEx(name); if (!x) return [];
-  const used = new Set(S.active.exercises.map(e => e.name));
+  const used = new Set((S.active?.exercises || []).map(e => e.name));
   return EX_DB.map(e => getEx(e[0])).filter(y => y && y.name !== name && !used.has(y.name) && !isCardio(y.name) && y.p.some(m => x.p.includes(m)) && painHit(y.name)?.level !== 'p')
     .map(y => ({ n: y.name, s: 3 * y.p.filter(m => x.p.includes(m)).length + (y.s || []).filter(m => (x.s || []).includes(m)).length - y.p.filter(m => !x.p.includes(m)).length + (exImg(y.name, 0) ? .5 : 0) + (name.split(' ').slice(-1)[0] === y.name.split(' ').slice(-1)[0] ? 2 : 0) }))
     .sort((a, b) => b.s - a.s).slice(0, 8).map(o => o.n);
@@ -161,6 +161,8 @@ function rirChips() {
   return `<div class="rir"><span>Còn sức mấy rep?</span><div>${RIR.map(([v, l]) => `<button class="${s.rir === v ? 'on' : ''}" data-act="setRir" data-v="${v}">${l}</button>`).join('')}</div></div>`;
 }
 
+// A session meant to be light: a deload week, or one started tired. Its weights say nothing about strength
+const easyDay = w => !!(w.easy || w.ready?.level > 0 || (S.deload && w.startedAt < S.deload.until && w.startedAt >= (S.deload.from || S.deload.until - 7 * 864e5)) || cycleNow(w.startedAt)?.ph === 'dl');
 const deloadOn = () => S.deload && Date.now() < S.deload.until;
 function deloadCheck() {
   if (cycleNow() || deloadOn() || (S.deloadSnooze && Date.now() - S.deloadSnooze < 14 * 864e5) || S.workouts.length < 8) return null;

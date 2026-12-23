@@ -106,8 +106,8 @@ function recLut(c) {
   return recLuts.get(c);
 }
 // Paints the body: lut(muscle) gives its table. The pixels that are not empty are listed once, so this is fast enough to follow a finger
-function recFill(lut, sel) {
-  const m = recMaps[recSide], { px, id } = m;
+function recFill(lut, sel, side = recSide) {
+  const m = recMaps[side], { px, id } = m;
   if (!m.at) { const at = []; m.img = new ImageData(REC_W, REC_H); for (let i = 0; i < id.length; i++) if (px[i * 4 + 3]) { at.push(i); m.img.data[i * 4 + 3] = px[i * 4 + 3]; } m.at = Uint32Array.from(at); }
   const o = m.img.data, at = m.at, pal = Array.from({ length: 256 }, (_, i) => { const k = i && recMaps.subs[i - 1]; return k && lut(k) || recLut(REC_GREY); }), r = pal.map(l => l[0]), g = pal.map(l => l[1]), b = pal.map(l => l[2]);
   for (let j = 0; j < at.length; j++) { const i = at[j], p = i * 4, t = id[i]; o[p] = r[t][px[p]]; o[p + 1] = g[t][px[p + 1]]; o[p + 2] = b[t][px[p + 2]]; }
@@ -122,6 +122,12 @@ function recPaint() { // called after every render
   cv.getContext('2d').putImageData(recFill(k => recLut(recArgs.col[k] || REC_GREY), recArgs.sel), 0, 0);
   coRec(recScan(fig, cv, () => recFill(() => null)));
 }
+// the two small bodies of the exercise library: front and back side by side
+function libPaint() {
+  const box = document.querySelector('.lb'); if (!box) return;
+  if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; recPaint(); }).catch(() => { recMapsJob = null; }); recMapsJob.then(() => { const b = document.querySelector('.lb'); if (recMaps && b?.querySelector('.ex-body')) { b.outerHTML = libBody(); libPaint(); } }); return; }
+  const col = libCols(); box.querySelectorAll('.lb-cv').forEach(c => c.getContext('2d').putImageData(recFill(k => recLut(col[k]), libSub, c.dataset.side), 0, 0));
+}
 // muscle at a point of the picture (0–1), or the closest one nearby: some are only a few pixels wide
 function recAt(u, v, side = recSide) {
   const { id } = recMaps[side], X = Math.round(u * REC_W), Y = Math.round(v * REC_H);
@@ -132,6 +138,7 @@ function recAt(u, v, side = recSide) {
   return null;
 }
 document.addEventListener('click', e => {
+  const l = e.target.closest?.('.lb-cv'); if (l) { const b = l.getBoundingClientRect(), k = recAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, l.dataset.side); if (k) A.libSub({ k: k === libSub ? '' : k }); return; }
   const c = e.target.closest?.('.rc-cv'); if (!c) return;
   const b = c.getBoundingClientRect(), k = recAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); if (k) { recSel = k === recSel ? null : k; render(); } // a second tap: back to the muscles that lack the most
 });

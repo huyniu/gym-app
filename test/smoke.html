@@ -920,6 +920,20 @@ const T = {
     ev(`document.querySelector('.td-r').click()`); eq(ev(`[progEx, !!document.querySelector('.prog-cur')]`), ['Bicep Curl', true]); ev(`document.querySelector('#hdr .back').click()`); eq(ev(`[tab, progEx]`), ['progress', null], 'quay lại danh sách');
     ev(`document.querySelector('#hdr .back').click()`); eq(ev(`tab`), 'more'); ev(`A.meRec({ n: 'Bench Press' })`); ev(`document.querySelector('#hdr .back').click()`); eq(ev(`tab`), 'profile'); ev(`tab = 'workout'; render()`);
   },
+  'Tiến độ: bỏ qua buổi nhẹ, lời khuyên cho bài đứng yên': () => {
+    const L = (w, ago, x = '') => workout('d' + ago, ago, [{ name: 'Bench Press', sets: [{ w, r: 8 }, { w, r: 8 }] }]).replace(/ }$/, `${x}, plan: [{ name: 'Bench Press', sets: 2, reps: '8–10' }] }`);
+    fresh(`S.workouts = [${[[50, 2, ', easy: true'], [50, 4, ', ready: { level: 2 }'], [60, 8], [60, 13], [60, 18], [60, 23], [60, 28]].map(a => L(...a)).join(',')}]; S.pain = []; tab = 'progress'; progEx = 'Bench Press'; render()`);
+    eq(ev(`(x => [x.k, x.p.length])(liftTrends()[0])`), ['flat', 5], 'buổi nhẹ không kéo bài xuống'); let t = ev(`document.querySelector('.lad').textContent`); ok(t.includes('Đứng yên 4 buổi') && t.includes('Buổi sau') && t.includes('Ngực'), t);
+    ev(`S.pain = [{ area: 'Vai' }]; render()`); t = ev(`document.querySelector('.lad').textContent`); ok(t.includes('Đang đau vai') && !t.includes('Buổi sau'), t);
+    ev(`S.pain = []; S.workouts = S.workouts.slice(0, 1); render()`); eq(ev(`document.querySelector('.lad')`), null, 'bài mới tập thì chưa khuyên'); ev(`progEx = null; tab = 'workout'; render()`);
+  },
+  'Thư viện: chạm cơ để chọn bài': () => {
+    fresh(`S.workouts = [${workout('a', 2, [{ name: 'Incline Dumbbell Curl', sets: [{ w: 10, r: 10 }] }])}]; libQ = ''; libEquip = 'all'; libGroup = 'legs'; tab = 'library'; render()`);
+    ev(`A.libSub({ k: 'bicL' })`); const n = ev(`[...document.querySelectorAll('#libList [data-name]')].map(e => e.dataset.name)`);
+    eq(n[0], 'Incline Dumbbell Curl', 'bài từng tập nằm đầu'); ok(n.length > 2 && ev(`(l => l.every(x => exSubs(x).bicL === 1))`)(n), 'chỉ gồm bài trúng cơ'); ok(ev(`document.querySelector('.lb-h').textContent`).includes(n.length + ' bài'));
+    eq(ev(`(c => [c.bicL, c.lats, c.bicS === REC_GREY])(libCols())`), ['#3d82ff', '#2b303a', true]); ev(`SUB_KEYS.forEach(k => { A.libSub({ k }); if (!document.querySelector('#libList [data-name]')) throw new Error('cơ chưa có bài: ' + k); })`);
+    ev(`A.libSub({ k: 'chestMid' })`); eq(ev(`[...document.querySelectorAll('.chip[data-act="libSub"]')].map(e => e.dataset.k)`), ['chestUp', 'chestMid', 'chestLow'], 'cơ bên cạnh'); ev(`A.libGroup({ g: 'all' })`); eq(ev(`[libSub, !!document.querySelector('.lb-h')]`), [null, false]); ev(`tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -110,6 +110,7 @@ function viewProgress() {
       </div>
       ${chart(recent.map(p => round1(p[sKey])), recent.map(p => dMon(p.t)), { unit: ' kg', t: recent.map(p => p.t), next: sKey === 'best' ? liftNext(recent, 'best') : null })}
     </div>
+    ${liftAdvice(progEx)}
     ${progRows(pts)}`;
 }
 
@@ -189,19 +190,33 @@ function openMuscle(m) {
     ${suggest.length ? `<h4>Bài tập gợi ý</h4><div class="chips wrap">${suggest.map(n => `<button class="chip" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}</button>`).join('')}</div>` : ''}`);
 }
 
-let libGroup = 'all', libEquip = 'all', libQ = '';
+let libGroup = 'all', libEquip = 'all', libQ = '', libSub = null; // libSub: the small muscle chosen on the body
+// blue: chosen, dark blue: trained directly in the last four weeks
+function libCols() {
+  const near = new Set(S.workouts.filter(w => w.startedAt >= Date.now() - 28 * 864e5).flatMap(w => w.exercises.map(e => e.name))), on = new Set([...near].flatMap(n => Object.entries(exSubs(n)).filter(x => x[1] === 1).map(x => x[0])));
+  return Object.fromEntries(SUB_KEYS.map(k => [k, k === libSub ? '#3d82ff' : on.has(k) ? '#2d4a80' : REC_GREY]));
+}
+function libBody() {
+  const col = libCols();
+  return `<div class="lb"${libQ.trim() ? ' hidden' : ''}>${recMaps ? ['front', 'back'].map(s => `<canvas class="lb-cv" data-side="${s}" width="${REC_W}" height="${REC_H}" role="img" aria-label="${s === 'front' ? 'Mặt trước' : 'Mặt sau'}, chạm vào cơ để chọn bài"></canvas>`).join('') : exFig(k => k === libSub ? 1 : col[k] !== REC_GREY ? .5 : 0, ' data-act="libTap"')}${libSub ? '' : `<p>Chạm vào cơ để chọn bài${S.workouts.length ? '<span><i></i>Tập trong 4 tuần qua</span>' : ''}</p>`}</div>`;
+}
 function viewLibrary() {
-  return `<input class="search" id="libQ" placeholder="Tìm bài tập…" value="${esc(libQ)}" autocomplete="off" autocorrect="off">
-    <div class="chips">${[['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${libGroup === k ? 'on' : ''}" data-act="libGroup" data-g="${k}">${l}</button>`).join('')}</div>
+  return `<input class="search" id="libQ" placeholder="Tìm bài tập…" value="${esc(libQ)}" autocomplete="off" autocorrect="off">${libBody()}${libSub ? `<div class="lb-h"><b>${SUBS[libSub][1]}</b><span id="lbN">${libNames().length} bài</span><button class="link" data-act="libSub" data-k="">Bỏ chọn</button></div>` : ''}
+    <div class="chips">${libSub ? SUB_GROUPS.find(g => g[1].includes(libSub))[1].map(k => `<button class="chip ${k === libSub ? 'on' : ''}" data-act="libSub" data-k="${k}">${SUBS[k][0]}</button>`).join('') // muscles next to it: some are too small to hit on the body
+      : [['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${libGroup === k ? 'on' : ''}" data-act="libGroup" data-g="${k}">${l}</button>`).join('')}</div>
     <div class="chips" style="margin-top:-6px">${EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${libEquip === k ? 'on' : ''}" data-act="libEquip" data-eq="${k}">${l}</button>`).join('')}</div>
     <div id="libList">${libList()}</div>`;
 }
-function libList() {
+function libNames() {
   const q = fold(libQ.trim());
-  const names = [...DEFAULT_EX, ...S.customEx.filter(n => !EX_MAP[n])]
-    .filter(n => { const x = getEx(n); return (libGroup === 'all' || x?.g === libGroup) && exEquipMatch(n, libEquip) && exMatch(n, q); });
+  return [...DEFAULT_EX, ...S.customEx.filter(n => !EX_MAP[n])]
+    .filter(n => { const x = getEx(n); return (libSub ? exSubs(n)[libSub] === 1 : libGroup === 'all' || x?.g === libGroup) && exEquipMatch(n, libEquip) && exMatch(n, q); });
+}
+function libList() {
+  const names = libNames();
+  const last = {}; if (libSub) { for (const w of S.workouts) for (const e of w.exercises) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); names.sort((a, b) => (last[b] || 0) - (last[a] || 0)); } // the ones already done come first
   if (!names.length) return `<div class="empty">${niu('tired', 'n-e')}Không tìm thấy bài tập</div>`;
-  return `<div class="pick-list">${names.map(n => exRow(n, null, 'showEx')).join('')}</div>`;
+  return `<div class="pick-list">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx')).join('')}</div>`;
 }
 function openExercise(name) {
   const x = getEx(name);
@@ -272,6 +287,6 @@ function render() {
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
-  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); restDial(); rulerSettle();
+  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); libPaint(); restDial(); rulerSettle();
 }
 

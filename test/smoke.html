@@ -943,6 +943,15 @@ const T = {
     ev(`openWeekReport(weekStart() - 6048e5)`); t = ev(`document.querySelector('#sheetPanel').textContent`); ok(/Buổi còn thiếu/.test(t), t); eq(ev(`[...document.querySelectorAll('.wkg-r')][1].querySelectorAll('i.ok').length`), 1);
     ev(`openExercise('Bench Press'); document.querySelector('.xh').click()`); eq(ev(`[tab, progEx, document.querySelector('#sheet').hidden]`), ['progress', 'Bench Press', true]); ev(`document.querySelector('#hdr .back').click()`); eq(ev(`tab`), 'history'); ev(`tab = 'workout'; render()`);
   },
+  'Bảng nhóm cơ, chu kỳ theo số hiệp, hiệp chia ô trong buổi cũ': () => {
+    fresh(`S.workouts = [{ id: 'm', name: 'Thứ 2 · Đẩy', startedAt: Date.now() - 36e5, endedAt: Date.now() - 1000, prs: ['Bench Press'], exercises: [{ name: 'Bench Press', sets: [{ w: 40, r: 10, type: 'w' }, { w: 60, r: 5 }, { w: 60, r: 4 }] }] }]; S.routines = [{ id: 'a', name: 'A', day: 1, exercises: [{ name: 'Bench Press', sets: 3 }, { name: 'Lat Pulldown', sets: 3 }, { name: 'Plank', sets: 3 }] }]`);
+    eq(ev(`['acc', 'up', 'peak', 'dl', 'fin'].map(cycleSets)`), [9, 11, 11, 6, 6]);
+    ev(`S.cycle = { start: weekStart(), end: addDays(dayKey(), 40), label: 'Tết' }; startFrom('A', S.routines[0].exercises)`); eq(ev(`S.active.exercises.reduce((a, e) => a + e.sets.length, 0)`), 9); ev(`S.active = null; tab = 'recovery'; render(); A.cycleOpen({}); document.querySelectorAll('.cy button')[1].click()`);
+    eq(ev(`[document.querySelectorAll('.cy .on').length, document.querySelector('.cy-w h2').textContent]`), [1, 'Tăng tải']);
+    ev(`openMuscle('chest')`); eq(ev(`[document.querySelector('.mw-c .now em').textContent, document.querySelectorAll('.mhist .sc').length, document.querySelectorAll('.mhist .sc.rec').length]`), ['2', 3, 1]);
+    ev(`document.querySelector('#sheetPanel .td-r').click()`); eq(ev(`[tab, progEx]`), ['progress', 'Bench Press']);
+    ev(`openDay(dayKey(S.workouts[0].startedAt))`); eq(ev(`document.querySelectorAll('.dd-w .sc').length`), 3); ev(`for (const m of Object.keys(MUSCLES)) openMuscle(m); closeSheet(); progEx = null; tab = 'workout'; S.cycle = null; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -134,17 +134,19 @@ const foldCard = (key, title, val, body, cls = '') => `<details class="fc2 ${cls
 function viewSettings() {
   const on = k => S.settings[k] !== false, sw = (k, l, v) => `<button class="swr" role="switch" aria-checked="${!!v}" data-act="toggleSetting" data-k="${k}"><span class="grow">${l}</span><i class="${v ? 'on' : ''}"></i></button>`;
   const g = goalDeadline(), key = hasKey();
-  return `<div class="fcs">
+  return `<div class="fcs"><h2>Tập luyện</h2>
     ${foldCard('rest', 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
     ${foldCard('sound', 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
-    ${sw('niu', 'Linh vật Niu', on('niu'))}
     <button class="fc2-l" data-act="plateCfg"><span class="grow">Tạ của phòng</span><em>Thanh ${fmtNum(barKg())} kg, máy ${fmtNum(machineStep())} kg</em>${ic('chev')}</button>
     ${foldCard('event', 'Mục tiêu', esc(g.label), `<div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
         <label>Tên<input id="setGoalLabel" value="${esc(g.label)}" placeholder="Tết"></label>
         <label>Ngày<input type="date" id="setGoalDate" value="${esc(g.date)}"></label></div>`)}
+    <h2>Ăn và ngủ</h2>
     ${foldCard('sleep', 'Giấc ngủ', `${fmtNum(sleepGoal().h)} giờ`, `<div class="row gap" style="margin-bottom:10px"><span class="grow">Lên giường trước</span>${tip('sleep')}<label class="slot-time"><input type="time" id="setBed" value="${esc(sleepGoal().bed)}" aria-label="Giờ đi ngủ mục tiêu"></label></div>
       <div class="seg">${[7, 7.5, 8, 8.5, 9].map(v => `<button class="${sleepGoal().h === v ? 'on' : ''}" data-act="setSleepH" data-v="${v}">${fmtNum(v)}h</button>`).join('')}</div>`)}
     ${foldCard('supps', 'Bổ sung', (S.settings.supps || []).length || '', `<input id="setSupps" placeholder="Creatine, Whey" aria-label="Thực phẩm bổ sung, cách nhau dấu phẩy" value="${esc((S.settings.supps || []).join(', '))}">`)}
+    <h2>Ứng dụng</h2>
+    ${sw('niu', 'Linh vật Niu', on('niu'))}
     ${foldCard('ai', 'AI', key ? AI[aiProv()].name : 'Chưa có key', `<div class="row gap" style="margin-bottom:10px"><div class="seg grow">${[['gemini', 'Gemini'], ['claude', 'Claude']].map(([k, l]) => `<button class="${aiProv() === k ? 'on' : ''}" data-act="setAi" data-v="${k}">${l}</button>`).join('')}</div>${tip('ai')}</div>
       <input id="apiKey" type="password" placeholder="${key ? 'Đã lưu …' + esc(getKey().slice(-4)) + ', dán key mới để thay' : AI[aiProv()].hint}" autocomplete="off" autocorrect="off" spellcheck="false">
       <div class="row gap mt"><button class="btn grow" data-act="saveKey">Lưu key</button><button class="btn grow" data-act="testKey" ${key ? '' : 'disabled'}>Thử kết nối</button></div>
@@ -170,25 +172,28 @@ function recOverall(r = recovery()) {
   const pct = Math.round(use.reduce((a, x) => a + x.pct, 0) / use.length);
   return { pct, label: pct >= 85 ? 'Sẵn sàng cao' : pct >= 60 ? 'Sẵn sàng vừa' : 'Cần nghỉ', color: recColor(pct) };
 }
+// sets of one muscle in the last eight weeks against its target. Blue: the week reached it
+function muscleWeeks(m) {
+  const [lo, hi] = SET_TARGET[m] || [4, 10], ws = Array.from({ length: 8 }, (_, i) => { const d = new Date(weekStart()); d.setDate(d.getDate() - 7 * (7 - i)); return d.getTime(); }), v = ws.map(t => weekSets(t)[m].n), mx = Math.max(hi, ...v);
+  return `<div class="mw"><p><b>${subNum(v[7])}<small>hiệp tuần này</small></b><span>Nên ${lo}–${hi}</span></p><div class="mw-c" style="--lo:${(lo / mx * 100).toFixed(1)}%">${v.map((x, i) => `<i class="${x >= lo ? 'ok' : ''}${i === 7 ? ' now' : ''}" style="height:${Math.max(2, x / mx * 100).toFixed(1)}%"><em>${x ? subNum(x) : ''}</em></i>`).join('')}</div><div class="mw-l">${ws.map(t => `<span>${new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span>`).join('')}</div></div>`;
+}
 function openMuscle(m) {
   const r = recovery()[m];
   const hits = e => { const x = getEx(e.name); return x && (x.p.includes(m) || (x.s || []).includes(m)); };
   const sessions = S.workouts.filter(w => w.exercises.some(hits)).slice(0, 8);
-  const names = [...new Set(S.workouts.flatMap(w => w.exercises.filter(hits).map(e => e.name)))];
-  const bests = names.map(n => ({ n, ...bestOf(n), main: getEx(n).p.includes(m) })).sort((a, b) => b.main - a.main || b.maxW - a.maxW);
-  const suggest = DEFAULT_EX.filter(n => EX_MAP[n].p.includes(m) && !names.includes(n)).slice(0, 6);
+  const names = new Set(S.workouts.flatMap(w => w.exercises.filter(hits).map(e => e.name))), main = x => getEx(x.n).p.includes(m), late = x => x.p[x.p.length - 1].t;
+  const lifts = liftTrends().filter(x => names.has(x.n)).sort((a, b) => main(b) - main(a) || late(b) - late(a)).slice(0, 6), suggest = DEFAULT_EX.filter(n => EX_MAP[n].p.includes(m) && !names.has(n) && !painHit(n)).slice(0, 4);
   openSheet(`<div class="sheet-h"><h3>${MUSCLES[m]}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="mstat"><b style="color:${r.lastH == null ? 'var(--muted)' : recColor(r.pct)}">${r.lastH == null ? '—' : r.pct + '%'}</b>
       <div><div>${r.lastH == null ? 'Chưa tập nhóm cơ này' : r.hoursLeft ? `Còn ~${r.hoursLeft} giờ để hồi phục hoàn toàn` : 'Đã hồi phục, sẵn sàng tập'}</div>
       <div class="muted small">Lần cuối: ${agoText(r.lastH)}</div></div></div>
-    ${bests.length ? `<h4>Mức tạ cao nhất</h4><div>${bests.map(b => `<button class="lib-item" data-act="showEx" data-name="${esc(b.n)}">
-      <div class="grow">${esc(exTitle(b.n))}${b.main ? '' : ' <span class="muted small">(cơ phụ)</span>'}${b.best ? `<div class="muted small">1RM ước tính ~${fmtNum(Math.round(b.best * 10) / 10)} kg</div>` : ''}</div>
-      <b>${b.maxW ? fmtNum(b.maxW) + ' kg' : 'Tạ người'}</b></button>`).join('')}</div>` : ''}
+    ${S.workouts.length ? muscleWeeks(m) : ''}
+    ${lifts.length ? `<h4>Bài đã tập</h4>${lifts.map(x => trendRow(x, 'exProg')).join('')}` : ''}
     ${sessions.length ? `${foldCard('mhist', 'Lịch sử gần đây', sessions.length + ' buổi', sessions.map(w => `<div class="mhist">
       <div class="muted small">${fmtDate(w.startedAt)} · ${agoText((Date.now() - w.endedAt) / 36e5)}</div>
-      ${w.exercises.filter(hits).map(e => `<div class="hist-ex">${exTag(e.name, `<em>${e.sets.map(fmtSet).join(' · ')}</em>`)}</div>`).join('')}
+      ${exCells(w, hits)}
     </div>`).join(''))}` : '<div class="empty">Chưa có buổi tập nào cho nhóm cơ này.</div>'}
-    ${suggest.length ? `<h4>Bài tập gợi ý</h4><div class="chips wrap">${suggest.map(n => `<button class="chip" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}</button>`).join('')}</div>` : ''}`);
+    ${suggest.length ? `<h4>Bài chưa thử</h4>${suggest.map(n => exRow(n, null, 'showEx')).join('')}` : ''}`);
 }
 
 let libGroup = 'all', libEquip = 'all', libQ = '', libSub = null; // libSub: the small muscle chosen on the body

@@ -107,6 +107,7 @@ function sumRows(w) {
     return { e, rec, k: rec ? e.sets.findIndex(s => s.type !== 'w' && num(s.w) === mx) : -1, txt: rec ? 'Kỷ lục mới' : d == null ? 'Lần đầu' : !d ? 'Bằng' : fmtSigned(d) + '%', cls: rec ? 'r' : d > 0 ? 'g' : '' };
   });
 }
+const exCells = (w, only) => sumRows(only ? { ...w, exercises: w.exercises.filter(only) } : w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div></div>`).join('');
 const sumDate = w => { const s = new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
 const sumTitle = w => String(w.name).split('·').pop().trim() || w.name;
 function sumNums(w, d) { // three numbers: [value, unit, label, colour]

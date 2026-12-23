@@ -203,10 +203,13 @@ const TREND = { up: 'Đang lên', flat: 'Đứng yên', down: 'Đang tụt' };
 const trendBar = c => `<span class="td-b" aria-hidden="true">${Object.keys(TREND).map(k => c[k] ? `<i class="${k}" style="flex:${c[k]}"></i>` : '').join('')}</span>`;
 const trendCount = l => Object.fromEntries(Object.keys(TREND).map(k => [k, l.filter(x => x.k === k).length]));
 // The progress page before a lift is chosen: all lifts, those that need attention first
+function trendRow(x, act = 'progOpen') {
+  const d = daysAgo(x.p[0].t), sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : x.k === 'old' ? d ? `${d} ngày trước` : 'Hôm nay' : `${x.p.length} buổi`;
+  return `<button class="td-r ${x.k}" data-act="${act}" data-n="${esc(x.n)}"><span>${esc(exTitle(x.n))}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${fmtNum(round1(x.now))}${x.u === 'kg' ? '' : `<i>${x.u}</i>`}<small>${sub}</small></b></button>`;
+}
 function progAll() {
-  const L = liftTrends(), c = trendCount(L), g = k => L.filter(x => x.k === k), judged = c.up + c.flat + c.down, ago = t => { const d = daysAgo(t); return d ? `${d} ngày trước` : 'Hôm nay'; };
-  const row = x => { const v = fmtNum(round1(x.now)), sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : x.k === 'old' ? ago(x.p[0].t) : `${x.p.length} buổi`;
-    return `<button class="td-r ${x.k}" data-act="progOpen" data-n="${esc(x.n)}"><span>${esc(exTitle(x.n))}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${v}${x.u === 'kg' ? '' : `<i>${x.u}</i>`}<small>${sub}</small></b></button>`; };
+  const L = liftTrends(), c = trendCount(L), g = k => L.filter(x => x.k === k), judged = c.up + c.flat + c.down;
+  const row = x => trendRow(x);
   const sec = (k, name, cap, sort) => { const l = g(k).sort(sort); return l.length ? `<h2>${name}<span>${cap}</span></h2>${l.map(row).join('')}` : ''; }, late = (a, b) => b.p[b.p.length - 1].t - a.p[a.p.length - 1].t, old = g('old').sort(late);
   const title = c.up ? `${c.up} bài đang lên` : c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập` : 'Tất cả bài tập';
   return `<div class="td"><div class="td-t"><h1>${title}</h1>${judged ? `${trendBar(c)}<div class="td-k">${Object.entries(TREND).map(([k, l]) => `<span><b>${c[k]}</b><i class="${k}"></i>${l}</span>`).join('')}</div>` : ''}</div>

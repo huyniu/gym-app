@@ -82,9 +82,9 @@ function dayDetail(k) {
   const food = [...(S.food[k] || [])].sort((a, b) => a.t - b.t), tot = dayTotals(k), sl = S.sleep?.[k], body = (S.body || []).filter(b => b.t >= t0 && b.t < t1);
   const sec = (title, inner) => `<div class="dd-sec"><h4>${title}</h4>${inner}</div>`;
   let out = '';
-  out += sec(`${ic('barbell')} Tập luyện`, ws.length ? ws.map(w => `<div class="dd-w"><div class="row"><b class="grow">${esc(w.name)}</b><span class="muted small">${hhmm(w.startedAt)}–${hhmm(w.endedAt)} · ${fmtDur(w.endedAt - w.startedAt)}</span></div>
+  out += sec(`${ic('barbell')} Tập luyện`, ws.length ? ws.map(w => `<div class="dd-w"><div class="row"><b class="grow">${esc(plainName(w.name))}</b><span class="muted small">${hhmm(w.startedAt)}–${hhmm(w.endedAt)} · ${fmtDur(w.endedAt - w.startedAt)}</span></div>
       ${w.note ? `<div class="muted small" style="margin:4px 0">${esc(w.note)}</div>` : ''}
-      ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}${(w.prs || []).includes(e.name) ? '<span class="badge">Kỷ lục</span>' : ''}</em>`)}</div>`).join('')}
+      ${foldCard('dw' + w.id, `${w.exercises.length} bài, ${w.exercises.reduce((a, e) => a + workSets(e.sets).length, 0)} hiệp`, volume(w) ? tileKg(volume(w)).join(' ') : '', exCells(w))}
       <div class="row gap mt"><button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button><button class="btn" data-act="dayEditW" data-id="${w.id}">${ic('edit')} Sửa</button></div></div>`).join('')
     : '<div class="muted small">Không tập</div>');
   out += sec(`${ic('apple')} Ăn uống${food.length ? ` · ${fmtNum(Math.round(tot.kcal))} kcal · ${Math.round(tot.p)} g đạm` : ''}`,
@@ -130,7 +130,7 @@ function histListHtml() {
       </button>
       ${open ? `<div class="hist-body">
         ${w.note ? `<div class="muted small" style="margin-bottom:6px">${esc(w.note)}</div>` : ''}
-        ${w.exercises.map(e => `<div class="hist-ex">${exTag(e.name, `<em>${e.sets.map(s => (s.type ? `[${s.type.toUpperCase()}] ` : '') + fmtSet(s, e.name)).join(' · ')}${(w.prs || []).includes(e.name) ? '<span class="badge">Kỷ lục</span>' : ''}</em>`)}</div>`).join('')}
+        ${exCells(w)}
         <div class="row gap mt" style="flex-wrap:wrap">
           <button class="btn" data-act="reviewOpen" data-id="${w.id}">${ic('bolt')} Đánh giá</button>
           <button class="btn" data-act="editWorkout" data-id="${w.id}">${ic('edit')} Sửa</button>
@@ -157,7 +157,7 @@ function dayScore(k) {
   else if (ws.length) {
     const best = Math.max(...ws.map(w => reviewWorkout(w).score));
     train = Math.round(35 * best / 100);
-    items.push([best >= 70 ? 'ok' : 'warn', `Tập ${ws.map(w => `${w.name} lúc ${hhmm(w.startedAt)}–${hhmm(w.endedAt)}`).join(', ')}: ${best}/100 điểm buổi tập`]);
+    items.push([best >= 70 ? 'ok' : 'warn', `Buổi ${ws.map(w => plainName(w.name)).join(', ')}: ${best}/100 điểm`]);
   } else if (planned) {
     train = 0; items.push(['warn', `${isToday ? 'Chưa tập' : 'Bỏ buổi'} ${planned.name}`]);
     todo.push(isToday ? { act: 'startRoutine', id: planned.id, label: `Tập ${planned.name}` } : { act: 'backfillDay', k, id: planned.id, label: 'Ghi bù buổi tập' });

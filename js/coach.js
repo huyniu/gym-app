@@ -518,12 +518,19 @@ function cycleCard() {
       <b style="color:${CYCLE_COL[cw.ph]}">${cw.p[0]}</b></div>${ic('chev')}</div>
     <div class="cyc-bar">${ws.map(w => `<i class="${w.i === cw.i ? 'on' : w.i < cw.i ? 'past' : ''}" style="background:${CYCLE_COL[w.ph]}"></i>`).join('')}</div></button>`;
 }
+// sets of a week of this kind, by the same rule startFrom uses
+function cycleSets(ph) {
+  const p = CYCLE_PH[ph], l = S.routines.some(r => r.day != null) ? S.routines.filter(r => r.day != null) : S.routines;
+  return l.reduce((a, r) => { const main = r.exercises.filter(e => !isCardio(e.name) && !isTimed(e.name) && !isBodyEx(e.name)).slice(0, 2).map(e => e.name); return a + r.exercises.reduce((b, e) => b + Math.max(1, Math.round(e.sets * p[3])) + (p[3] === 1 && main.includes(e.name) ? p[2] : 0), 0); }, 0);
+}
+let cycSel = null; // week looked at; null: the current one
 function openCycle() {
   const g = goalDeadline(), c = S.cycle && !S.cycle.stopped ? S.cycle : null, cw = cycleNow();
-  const prev = c || { start: weekStart(), end: g.date, label: g.label }, ws = cycleWeeks(prev);
+  const prev = c || { start: weekStart(), end: g.date, label: g.label }, ws = cycleWeeks(prev), on = Math.min(ws.length - 1, cycSel ?? cw?.i ?? 0), w = ws[on], p = CYCLE_PH[w.ph], n = ws.map(x => cycleSets(x.ph)), h = ws.map((x, i) => n[i] || CYCLE_PH[x.ph][3] * 10 + CYCLE_PH[x.ph][2]), mx = Math.max(...h);
   const fmt = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   openSheet(`<div class="sheet-h"><h3>Chu kỳ đến ${esc(prev.label)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:10px">${ws.length} tuần, từ ${fmt(prev.start)} đến ${new Date(prev.end + 'T12:00').toLocaleDateString('vi-VN')}. App tự chỉnh số hiệp và mức tạ.</div>
-    ${ws.map(w => `<div class="cyc-w${cw && w.i === cw.i ? ' on' : ''}"><span class="cyc-dot" style="background:${CYCLE_COL[w.ph]}"></span><div class="grow"><b>Tuần ${w.i + 1} · ${CYCLE_PH[w.ph][0]}</b><small>${fmt(w.from)}–${fmt(w.from + 6 * 864e5)} · còn dư ${CYCLE_PH[w.ph][5]} rep</small></div>${cw && w.i === cw.i ? '<span class="tag-lime">Tuần này</span>' : ''}</div>`).join('')}
-    ${c ? `<button class="btn big mt" data-act="cycleStop">Dừng chu kỳ</button>` : `<button class="btn primary big mt" data-act="cycleStart">${ic('check')} Bắt đầu chu kỳ từ tuần này</button>`}`);
+    <p class="cy-k">${ws.length} tuần${n[0] ? ', số hiệp mỗi tuần theo lịch của bạn' : ''}</p>
+    <div class="cy${ws.length > 9 ? ' many' : ''}">${ws.map((x, i) => `<button class="${i === on ? 'on' : cw && i < cw.i ? 'past' : ''}" data-act="cycSel" data-i="${i}" aria-label="Tuần ${i + 1}, ${CYCLE_PH[x.ph][0]}"${i === on ? ' aria-current="true"' : ''}><em>${n[i] || ''}</em><i style="height:${Math.round(h[i] / mx * 96)}px"></i><span>${i + 1}</span></button>`).join('')}</div>
+    <div class="cy-w"><h2>${p[0]}${cw?.i === on ? '<span>Tuần này</span>' : ''}</h2><p>Tuần ${on + 1}, ${fmt(w.from)}–${fmt(w.from + 6 * 864e5)}</p><p>${p[1]}</p></div>
+    ${c ? `<button class="btn big mt" data-act="cycleStop">Dừng chu kỳ</button>` : `<button class="btn primary big mt" data-act="cycleStart">Bắt đầu từ tuần này</button>`}`);
 }

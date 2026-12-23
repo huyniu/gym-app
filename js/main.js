@@ -298,7 +298,8 @@ const A = {
   tlSave: () => saveTimelapse(),
   tlRedo: () => { tlFree(); tl.blob = null; openTimelapse(); },
   camOpen: d => { closeSheet(); openCam(+d.i); },
-  cycleOpen: () => openCycle(),
+  cycleOpen: () => { cycSel = null; openCycle(); },
+  cycSel: d => { cycSel = +d.i; openCycle(); },
   cycleStart: () => { const g = goalDeadline(); S.cycle = { start: weekStart(), end: g.date, label: g.label, created: Date.now() }; save(); closeSheet(); render(); toast(`Bắt đầu chu kỳ ${cycleWeeks().length} tuần đến ${g.label}`, 3000); },
   cycleStop: () => { if (!confirm('Dừng chu kỳ tập? Buổi tập sẽ về số hiệp bình thường.')) return; S.cycle = { ...S.cycle, stopped: Date.now() }; save(); closeSheet(); render(); },
   quickSave: () => {

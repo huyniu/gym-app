@@ -2,7 +2,7 @@
 // a new version downloads in the background and takes over when the app is next closed or left (see main.js).
 // Bump CACHE on every release, otherwise phones keep the old files.
 importScripts('data.js'); // for EX_DB / exSlug: pre-cache every exercise image so demos work offline
-const CACHE = 'gymlog-v99';
+const CACHE = 'gymlog-v100';
 const JS = ['core', 'niu', 'ai', 'workout', 'coach', 'food', 'quick', 'body', 'vault', 'days', 'views', 'extra', 'extra2', 'muscles', 'body3d', 'hero', 'stage', 'profile', 'buddy', 'roast', 'diary', 'callout', 'lab', 'main', 'motion', 'wow', 'fx', 'glass'].map(f => `./js/${f}.js`);
 const CORE = ['./', './index.html', './data.js', './css/app.css', ...JS, './lib/zxing.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './fonts/geist-latin.woff2', './fonts/geist-vi.woff2'];
 const MEDIA = [

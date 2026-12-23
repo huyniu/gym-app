@@ -213,7 +213,7 @@ function foodLogCard(t) {
   const mac = [['Đạm', tot.p, t.protein, 4], ['Tinh bột', tot.c, t.carbs, 4], ['Béo', tot.f, t.fat, 9]], all = Math.max(t.kcal, mac.reduce((a, [, v, , k]) => a + v * k, 0));
   return `<section class="eatn${niuOn() ? ' has-niu' : ''}">${niu(niuAt.food(), 'n-food-at', true)}<p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
     <div class="eatn-b" aria-hidden="true">${mac.map(([, v, , k], i) => v > 0 ? `<i class="m${i}" style="width:${(v * k / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
-    <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
+    <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b${i && v > g * 1.1 ? ' class="over"' : ''}>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
   <div class="pills">${[['nextMeal', 'bulb', 'Gợi ý bữa tiếp'], ['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['ideas', 'apple', 'Nấu gì'], ['mealPlan', 'calendar', 'Thực đơn tuần'], ['famOpen', 'apple', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu']].map(([a, i, l]) => `<button data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>
   ${queueCard()}

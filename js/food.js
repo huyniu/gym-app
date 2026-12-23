@@ -374,25 +374,43 @@ function renderManualList(q) {
     (f.length >= 2 ? `<button class="pick new" data-act="askDishAI">${ic('bolt')} Hỏi AI: "${esc(q.trim())}" bao nhiêu calo?</button>` : '');
 }
 let groceryDays = 3;
+// The menu counts cooked food, the shop sells it raw: [name in the shop, shelf, raw grams for 1 g cooked]. Usual kitchen averages.
+const BUY = {
+  'Cơm trắng': ['Gạo', 2, .4], 'Cơm gạo lứt': ['Gạo lứt', 2, .43], 'Bún': ['Bún tươi', 2, 1], 'Bánh mì': ['Bánh mì', 2, 1], 'Yến mạch': ['Yến mạch', 2, 1], 'Khoai lang luộc': ['Khoai lang', 2, 1.15],
+  'Ức gà': ['Ức gà', 0, 1.35], 'Thịt bò nạc': ['Thịt bò nạc', 0, 1.35], 'Thịt heo nạc': ['Thịt heo nạc', 0, 1.35], 'Cá hồi': ['Cá hồi', 0, 1.25], 'Cá basa': ['Cá basa', 0, 1.25],
+  'Trứng gà': ['Trứng gà', 0, 1], 'Lòng trắng trứng': ['Trứng gà', 0, 1], 'Đậu phụ': ['Đậu phụ', 0, 1], 'Rau xanh luộc': ['Rau xanh', 1, 1.2], 'Chuối': ['Chuối', 1, 1], 'Táo': ['Táo', 1, 1],
+  'Sữa tươi không đường': ['Sữa tươi không đường', 3, 1], 'Sữa chua không đường': ['Sữa chua không đường', 3, 1], 'Đậu phộng rang': ['Đậu phộng', 3, 1], 'Dầu ăn': ['Dầu ăn', 3, 1],
+};
+const SHELF = ['Thịt, cá, trứng', 'Rau, trái cây', 'Tinh bột', 'Sữa và đồ khô'];
+const gTxt = g => g >= 1000 ? `${fmtNum(Math.round(g / 100) / 10)} kg` : `${Math.round(g)} g`;
 function groceryItems(days = groceryDays) {
   const p = S.profile; if (!p) return [];
-  const t = targets(p), menu = MENUS[S.menuIdx % MENUS.length], plan = planMenu(menu, t, p.goal);
-  const sum = {};
-  for (const [, items] of plan) for (const [f, g] of items) sum[f] = (sum[f] || 0) + g * days;
-  return Object.entries(sum).map(([name, g]) => {
-    const u = FOODS[name]?.[4];
-    const qty = u && (name.startsWith('Trứng') || name.startsWith('Lòng')) ? `${Math.round(g / u[1])} ${u[0]} (${Math.round(g)}g)`
-      : g >= 1000 ? `${fmtNum(Math.round(g / 100) / 10)} kg` : `${Math.round(g)} g`;
-    return { name, g: Math.round(g), qty };
-  }).sort((a, b) => b.g - a.g);
+  const t = targets(p), menu = MENUS[S.menuIdx % MENUS.length], plan = planMenu(menu, t, p.goal), sum = {};
+  for (const [, items] of plan) for (const [f, g] of items) {
+    const [name, shelf, k] = BUY[f] || [f, 3, 1], u = FOODS[f]?.[4], pc = u && k === 1 && u[0] !== 'chén' ? u : null;
+    const x = sum[name] = sum[name] || { name, shelf, g: 0, cooked: 0, n: 0, unit: pc?.[0], white: false };
+    x.g += g * days * k; if (k !== 1) x.cooked += g * days; if (pc) x.n += g * days / pc[1]; if (f === 'Lòng trắng trứng') x.white = true;
+  }
+  return Object.values(sum).map(x => {
+    const g = x.g < 100 ? Math.ceil(x.g / 10) * 10 : Math.ceil(x.g / 50) * 50; // never short: rounded up to what a scale at the market shows
+    return { ...x, g, qty: x.unit ? `${Math.ceil(x.n - .05)} ${x.unit}` : gTxt(g), sub: x.white ? 'gồm trứng chỉ lấy lòng trắng' : x.cooked && Math.abs(x.g / x.cooked - 1) > .1 ? `chín được ${gTxt(x.cooked)}` : '' };
+  }).sort((a, b) => a.shelf - b.shelf || b.g - a.g);
 }
+const groceryLeft = (l, done) => { const n = l.filter(x => !done.has(x.name)).length; return n ? `Còn ${n} món` : 'Đã mua đủ'; };
 function openGrocery() {
+  if (S.groceryDone?.length && Date.now() - (S.groceryAt || 0) > 4 * 864e5) S.groceryDone = []; // last week's ticks
   const items = groceryItems(groceryDays), done = new Set(S.groceryDone || []);
   openSheet(`<div class="sheet-h"><h3>Danh sách đi chợ</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="seg" style="margin-bottom:10px">${[1, 3, 5, 7].map(d => `<button class="${groceryDays === d ? 'on' : ''}" data-act="groceryDays" data-v="${d}">${d} ngày</button>`).join('')}</div>
-    <div class="muted small" style="margin-bottom:8px">Tính theo <b>${esc(MENUS[S.menuIdx % MENUS.length].name)}</b> (đã chỉnh đúng mục tiêu của bạn).</div>
-    ${items.map(it => `<label class="rep-i"><input type="checkbox" data-groc="${esc(it.name)}" ${done.has(it.name) ? 'checked' : ''}><span class="grow">${esc(it.name)}</span><b>${esc(it.qty)}</b></label>`).join('')}
-    <button class="text-btn" data-act="groceryClear">Bỏ tick tất cả</button>`);
+    <div class="row gap muted small"><span class="grow">${esc(MENUS[S.menuIdx % MENUS.length].name)}, khối lượng khi mua</span><span id="grLeft">${groceryLeft(items, done)}</span></div>
+    ${SHELF.map((h, k) => { const l = items.filter(x => x.shelf === k); return l.length ? `<h4 class="sw-h">${h}</h4>${l.map(it => `<label class="rep-i gr-i"><input type="checkbox" data-groc="${esc(it.name)}" ${done.has(it.name) ? 'checked' : ''}><span class="grow">${esc(it.name)}${it.sub ? `<small>${it.sub}</small>` : ''}</span><b>${esc(it.qty)}</b></label>`).join('')}` : ''; }).join('')}
+    <button class="btn big mt" data-act="groceryShare">Gửi danh sách</button><button class="text-btn" data-act="groceryClear">Bỏ tick tất cả</button>`);
+}
+async function groceryShare() {
+  const done = new Set(S.groceryDone || []), l = groceryItems().filter(x => !done.has(x.name)); if (!l.length) { toast('Đã mua đủ rồi'); return; }
+  const text = `Đi chợ ${groceryDays} ngày\n` + SHELF.map((h, k) => { const q = l.filter(x => x.shelf === k); return q.length ? `\n${h}\n${q.map(x => `- ${x.name}: ${x.qty}`).join('\n')}\n` : ''; }).join('');
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Đã chép danh sách'); } catch (e) { toast('Máy này không cho chép'); }
 }
 function openSavedFoods() {
   const cf = S.customFoods || [], bc = Object.entries(S.barcodes || {}), fm = S.famRecent || [];

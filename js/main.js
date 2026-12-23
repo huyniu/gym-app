@@ -329,6 +329,7 @@ const A = {
   },
   groceryOpen: () => openGrocery(),
   groceryDays: d => { groceryDays = +d.v; openGrocery(); },
+  groceryShare: () => groceryShare(),
   groceryClear: () => { S.groceryDone = []; save(); openGrocery(); },
   savedFoodsOpen: () => openSavedFoods(),
   delCustomFood: d => { S.customFoods = (S.customFoods || []).filter(c => c.id !== d.id); save(); openSavedFoods(); },
@@ -878,7 +879,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.rep != null && repeatDraft) { repeatDraft.items[+t.dataset.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); }
-  else if (t.dataset.groc != null) { const set = new Set(S.groceryDone || []); if (t.checked) set.add(t.dataset.groc); else set.delete(t.dataset.groc); S.groceryDone = [...set]; save(); }
+  else if (t.dataset.groc != null) { const set = new Set(S.groceryDone || []); if (t.checked) set.add(t.dataset.groc); else set.delete(t.dataset.groc); S.groceryDone = [...set]; S.groceryAt = Date.now(); save(); if ($('#grLeft')) $('#grLeft').textContent = groceryLeft(groceryItems(), set); }
   else if (t.id === 'mcTimed' && muscleDraft) { muscleDraft.timed = t.checked; }
   else if (t.dataset.bind === 'progEx') { progEx = t.value; render(); }
 });

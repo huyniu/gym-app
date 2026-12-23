@@ -1303,3 +1303,5 @@ body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
 .tp-n{display:flex;align-items:baseline;gap:12px;margin:4px 0 16px}.tp-n b{font:400 44px/1 var(--num);letter-spacing:-.05em}.tp-n b small{margin-left:4px;font-size:17px;letter-spacing:0;color:var(--muted)}.tp-r{align-items:center}.tp-r .grow{flex:1}
 .hd-s{margin-left:auto;height:38px;padding:0 20px;border-radius:19px;background:var(--accent);color:#fff;font-size:16px;font-weight:500;letter-spacing:0}
 .sheet-panel .tp-r{padding:2px 0}.tp-r .del{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}
+.gr-i b{font-weight:500;white-space:nowrap}.gr-i:has(input:checked){opacity:.45}.gr-i:has(input:checked) .grow{text-decoration:line-through}
+.sheet-panel .gr-i{min-height:56px;gap:14px}.gr-i .grow{font-size:16px;font-weight:400}.gr-i b{font-size:16px}.gr-i small{font-size:14px;font-weight:400;margin-top:1px}

@@ -1030,6 +1030,13 @@ const T = {
     ev(`openTape()`); eq(ev(`document.querySelector('[data-tape="arm"]').value`), '36,8'); ev(`openTapeHist('arm')`); eq(ev(`document.querySelectorAll('.tp-r').length`), 3);
     ev(`document.querySelector('.tp-r .del').click()`); eq(ev(`[tapeOf('arm').length, document.querySelectorAll('.tp-r').length]`), [2, 2]); ev(`A.undo()`); eq(ev(`tapeOf('arm').length`), 3); ev(`closeSheet(); tab = 'workout'; render()`);
   },
+  'Đi chợ: đổi sang khối lượng sống, gộp trứng, tick cũ tự bỏ': () => {
+    fresh(`S.menuIdx = 0`); const plan = ev(`planMenu(MENUS[0], targets(S.profile), S.profile.goal).flatMap(m => m[1]).filter(x => x[0] === 'Cơm trắng').reduce((a, x) => a + x[1], 0)`), rice = ev(`groceryItems(3).find(x => x.name === 'Gạo')`);
+    ok(rice.g >= plan * 3 * .4 && rice.g < plan * 3 * .4 + 50, 'gạo ' + rice.g); ok(ev(`groceryItems(3).every(x => !/luộc|Cơm|Lòng/.test(x.name))`), 'không còn món chín');
+    ok(ev(`MENUS.every((m, i) => { S.menuIdx = i; return m.meals.every(q => q[1].every(x => BUY[x[0]])); })`), 'món nào cũng có cách mua');
+    ev(`S.menuIdx = 0; openGrocery(); document.querySelector('[data-groc="Gạo"]').click()`); eq(ev(`S.groceryDone`), ['Gạo']); eq(ev(`$('#grLeft').textContent`), ev(`'Còn ' + (groceryItems().length - 1) + ' món'`));
+    ev(`S.groceryAt = Date.now() - 5 * 864e5; openGrocery()`); eq(ev(`S.groceryDone.length`), 0); ev(`closeSheet()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

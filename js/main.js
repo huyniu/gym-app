@@ -85,6 +85,9 @@ const A = {
   restMin: d => { restMin = !!d.v; swapAbot(); },
   homePick: d => { homePick = +d.v; render(); },
   cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { closeSheet(); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
+  oddOpen: () => openOdd(),
+  oddOk: d => { S.oddOk = [...(S.oddOk || []), d.k].slice(-300); save(); render(); openOdd(); },
+  oddDur: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; const was = w.endedAt; w.endedAt = w.startedAt + +d.v * 6e4; save(); render(); openOdd(); toast(`Đã đặt ${d.v} phút`, 6000, () => { w.endedAt = was; save(); render(); if (!$('#sheet').hidden) openOdd(); }); },
   goOn: () => { const a = S.active; if (!a) return; resumeAt(a, a.lastMs || 0); closeSheet(); save(); requestWake(); tab = 'workout'; render(); },
   reopen: d => { reopenWorkout(d.id); },
   finishWorkout: d => {
@@ -932,6 +935,22 @@ if (!TEST) mediaLoaded.then(async () => {
   const x = stateReady && (await snapList()).find(q => q.n); if (!x || hasLog(S)) return;
   openSheet(`<div class="sheet-h"><h3>Dữ liệu đang trống</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="muted">Trong máy còn bản lưu ${fmtDate(x.t)}, có ${x.n} buổi tập.</p><button class="btn primary big mt" data-act="snapBack" data-t="${x.t}">Lấy lại dữ liệu</button>`);
 }).catch(() => {});
+// An edit in progress is written down when the app goes out of sight and comes back if iOS closed the app meanwhile.
+const DRAFT = KEY + '.draft' + TEST;
+function draftKeep() {
+  const e = tab === 'edit' && editW && JSON.stringify(editW) !== editOrig, r = !e && draft;
+  try { if (e || r) localStorage.setItem(DRAFT, JSON.stringify({ t: Date.now(), ...(e ? { editW, editOrig } : { draft }) })); else localStorage.removeItem(DRAFT); } catch (x) { /* full: nothing to keep it in */ }
+}
+function draftBack() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT)); localStorage.removeItem(DRAFT); } catch (x) { /* unreadable */ }
+  if (!d || Date.now() - d.t > 864e5 || !$('#sheet').hidden) return false;
+  if (d.editW) { editW = d.editW; editOrig = d.editOrig; if (editW.startedAt == null) editW.startedAt = JSON.parse(editOrig).startedAt; tab = 'edit'; render(); }
+  else if (d.draft) { draft = d.draft; tab = 'workout'; render(); renderRoutineSheet(); } else return false;
+  toast('Đã mở lại bản đang sửa dở', 3500); return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') draftKeep(); });
+window.addEventListener('pagehide', draftKeep);
+if (!TEST) mediaLoaded.then(draftBack).catch(() => {});
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());

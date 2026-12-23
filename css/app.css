@@ -1297,3 +1297,4 @@ body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
 .aft{min-height:21px;margin:14px 0 -2px;text-align:center;font-size:15px;color:var(--muted)}.aft b{font-weight:500;color:var(--text)}.aft.over,.aft.over b{color:var(--warn)}
 .sheet-panel .fpor{margin-top:12px}.chip small{margin-left:3px;font-size:13px;opacity:.65}
 .sw-h{margin:18px 0 2px;font-size:15px;font-weight:500;color:var(--muted)}.swap-row em{flex:none;font-style:normal;font-size:16px;color:#8fb8ff}
+.odd{padding:16px 0;border-bottom:1px solid var(--line)}.odd b{display:block;font-size:17px;font-weight:500}.odd small{display:block;margin:3px 0 12px;font-size:15px;color:var(--muted);line-height:1.4}

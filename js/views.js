@@ -136,6 +136,39 @@ const revList = (all, key, n = 4) => { const P = { pr: 0, warn: 1 }, items = [..
   return `<div class="rev">${items.slice(0, cut).map(h).join('')}</div>${cut < items.length ? foldCard(key, `Xem thêm ${items.length - cut} nhận xét`, '', items.slice(cut).map(h).join('')) : ''}`; };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.fold; if (k) foldOpen[e.target.open ? 'add' : 'delete'](k); }, true);
 const foldCard = (key, title, val, body, cls = '') => `<details class="fc2 ${cls}" data-fold="${key}"${foldOpen.has(key) ? ' open' : ''}><summary><span class="grow">${title}</span>${val ? `<em>${val}</em>` : ''}${ic('chev')}</summary><div class="fc2-b">${body}</div></details>`;
+/* ---------- numbers that look wrong ----------
+   Old entries nobody questioned: sessions left running, a lift far above all others, a body number out of line, a meal whose kcal
+   cannot hold its macros. "Đúng rồi" keeps an entry out of the list for good. */
+const durMin = w => (w.endedAt - w.startedAt) / 6e4;
+function usualMin(w) { // what a session like this one normally takes
+  const l = S.workouts.filter(x => x !== w && sameKind(x, w) && durMin(x) >= 10 && durMin(x) <= 180).map(durMin).sort((a, b) => a - b);
+  return Math.round(l.length ? l[l.length >> 1] : Math.max(20, Math.min(120, w.exercises.reduce((n, e) => n + e.sets.length, 0) * 3)));
+}
+function oddData() {
+  const out = [], ok = new Set(S.oddOk || []), add = (key, t, title, sub, fix, act, id, v) => { if (!ok.has(key)) out.push({ key, t, title, sub, fix, act, id, v }); };
+  const dm = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; }, tops = {};
+  for (const w of S.workouts) {
+    if (durMin(w) > 240) { const u = usualMin(w); add('d' + w.id, w.startedAt, `${plainName(w.name)}, ${dm(w.startedAt)}`, `Dài ${fmtNum(Math.round(durMin(w) / 6) / 10)} giờ, buổi này thường ${u} phút`, `Đặt ${u} phút`, 'oddDur', w.id, u); }
+    for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name)) { const m = Math.max(0, ...workSets(e.sets).map(s => num(s.w))); if (m > 0) (tops[e.name] = tops[e.name] || []).push([m, w]); }
+  }
+  for (const [name, l] of Object.entries(tops)) {
+    if (l.length < 3) continue; const s = [...l].sort((a, b) => b[0] - a[0]), [m, w] = s[0], m2 = s[1][0];
+    if (m > m2 * 1.6 && m > m2 + 10) add(`l${w.id}|${name}|${m}`, w.startedAt, `${exTitle(name)}, ${dm(w.startedAt)}`, `${fmtNum(kgShow(name, m))} ${wUnit(name)}, các buổi khác cao nhất ${fmtNum(kgShow(name, m2))} ${wUnit(name)}`, 'Sửa buổi', 'dayEditW', w.id);
+  }
+  for (const [k, lb, u] of [['w', 'Cân nặng', 'kg'], ['waist', 'Vòng bụng', 'cm']]) {
+    const l = bodyLog().filter(b => b[k]);
+    l.forEach((b, i) => { const p = l[i - 1], n = l[i + 1] || l[i - 2]; if (!p || b.t - p.t > 45 * 864e5) return; const d = (b[k] - p[k]) / p[k];
+      if (Math.abs(d) >= .08 && (!n || Math.sign(b[k] - n[k]) === Math.sign(d) && Math.abs(b[k] - n[k]) / n[k] >= .08)) add(`b${b.id}${k}${b[k]}`, b.t, `${lb}, ${dm(b.t)}`, `${fmtNum(b[k])} ${u}, lần trước ${fmtNum(p[k])} ${u}`, 'Sửa số', 'editBody', b.id); });
+  }
+  for (const f of Object.values(S.food || {}).flat()) { const m = 4 * (f.p || 0) + 4 * (f.c || 0) + 9 * (f.f || 0);
+    if (m > 100 && f.kcal < m * .4 || f.kcal > 4000) add(`f${f.id}|${Math.round(f.kcal)}`, f.t, `${f.name}, ${dm(f.t)}`, f.kcal > 4000 ? `${fmtNum(Math.round(f.kcal))} kcal cho một món` : `${fmtNum(Math.round(f.kcal))} kcal, đạm bột béo cộng lại ${fmtNum(Math.round(m))} kcal`, 'Sửa món', 'foodEdit', f.id); }
+  return out.sort((a, b) => b.t - a.t);
+}
+function openOdd() {
+  const l = oddData();
+  openSheet(`<div class="sheet-h"><h3>Soát số liệu</h3><button class="link" data-act="closeSheet">Đóng</button></div>${l.length ? l.slice(0, 30).map(x => `<div class="odd"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small><div class="row gap"><button class="btn grow" data-act="${x.act}" data-id="${esc(x.id)}" data-v="${x.v || ''}">${x.fix}</button><button class="btn grow" data-act="oddOk" data-k="${esc(x.key)}">Đúng rồi</button></div></div>`).join('') + (l.length > 30 ? `<p class="muted small mt">và ${l.length - 30} chỗ nữa</p>` : '') : `<div class="empty">${niu('go', 'n-e')}Không có số nào lạ</div>`}`);
+}
+
 function viewSettings() {
   const on = k => S.settings[k] !== false, sw = (k, l, v) => `<button class="swr" role="switch" aria-checked="${!!v}" data-act="toggleSetting" data-k="${k}"><span class="grow">${l}</span><i class="${v ? 'on' : ''}"></i></button>`;
   const g = goalDeadline(), key = hasKey();
@@ -161,6 +194,7 @@ function viewSettings() {
         <li>Mở app <b>Phím tắt</b>, tab <b>Tự động hóa</b>, bấm <b>+</b>.</li>
         <li><b>Thời gian trong ngày</b>: 23:55, hằng ngày, <b>Chạy ngay lập tức</b>.</li>
         <li>Thêm tác vụ <b>Hiển thị thông báo</b> rồi bấm Xong.</li></ol>`)}
+    <button class="fc2-l" data-act="oddOpen"><span class="grow">Soát số liệu</span><em>${(n => n ? `${n} chỗ lạ` : 'Ổn')(oddData().length)}</em>${ic('chev')}</button>
     ${foldCard('backup', 'Sao lưu', S.lastBackup ? agoText((Date.now() - S.lastBackup) / 36e5) : 'Chưa có', `<div class="row gap"><button class="btn grow" data-act="exportData">Xuất</button><button class="btn grow" data-act="importData">Nhập</button>${tip('backup')}</div>
       <button class="btn big mt" data-act="exportCsv">Xuất CSV</button><div class="muted small mt">Ảnh body sao lưu riêng trong kho ảnh.</div><div class="muted small" id="storeUse">Đang tính dung lượng…</div><div id="snapBox"></div>`)}${(setTimeout(fillStorage, 0), '')}
     ${foldCard('install', 'Cài lên iPhone', '', '<div class="muted">Mở bằng Safari, bấm <b>Chia sẻ</b>, chọn <b>Thêm vào MH chính</b>.</div>')}
@@ -286,6 +320,7 @@ function viewMore() {
   const bk = daysAgo(S.lastBackup);
   return `<input id="findQ" type="search" class="search find" placeholder="Tìm chức năng, bài tập" aria-label="Tìm chức năng, bài tập" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}${moreTiles()}<div class="lst">${[
     ...(wrapStats(wy) ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
+    ...((n => n ? [['data-act="oddOpen"', 'info', 'Số liệu lạ', `${n} chỗ`]] : [])(oddData().length)),
     [go('settings'), 'sliders', 'Cài đặt', S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;
 }
 

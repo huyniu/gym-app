@@ -1008,6 +1008,21 @@ const T = {
       eq(ev(`[oddBody('w', 82), oddBody('w', 71), oddBody('w', 73.5)]`), [true, false, false]);
     } finally { w.confirm = real; ev(`S.active = null; restEnd = 0; document.querySelector('.wow')?.remove(); wowQ.length = 0; closeSheet(); render()`); }
   },
+  'Soát số liệu: tìm đúng số lạ, không báo oan, sửa một chạm': () => {
+    const bp = (id, d, kg) => workout(id, d, [{ name: 'Bench Press', sets: [{ w: kg, r: 8 }] }]);
+    fresh(`S.workouts = [${[bp('o1', 2, 80), bp('o2', 5, 800), bp('o3', 8, 77.5), bp('o4', 11, 75)].join()}]; S.workouts[2].endedAt = S.workouts[2].startedAt + 11 * 36e5; S.workouts.forEach(w => w.name = 'Đẩy');
+      S.body = [[9, 72], [6, 27], [3, 71.8]].map(([d, w], i) => ({ id: 'b' + i, t: Date.now() - d * 864e5, w }));
+      S.food[dayKey()] = [{ id: 'f1', t: Date.now(), name: 'Phở', kcal: 45, p: 28, c: 60, f: 12 }, { id: 'f2', t: Date.now(), name: 'Bia', kcal: 150, p: 1, c: 12, f: 0 }, { id: 'f3', t: Date.now(), name: 'Phở', kcal: 450, p: 28, c: 60, f: 12 }]`);
+    eq(ev(`oddData().map(x => x.act).sort()`), ['dayEditW', 'editBody', 'foodEdit', 'oddDur']); eq(ev(`oddData().find(x => x.act === 'editBody').id`), 'b1');
+    ev(`openOdd(); document.querySelector('[data-act="oddDur"]').click()`); eq(ev(`durMin(S.workouts[2])`), 60); ev(`A.undo()`); eq(ev(`durMin(S.workouts[2])`), 660);
+    const n = ev(`oddData().length`); ev(`document.querySelector('[data-act="oddOk"]').click()`); eq(ev(`oddData().length`), n - 1); ev(`closeSheet()`);
+  },
+  'Bản đang sửa dở: iPhone tắt app vẫn còn': () => {
+    fresh(`S.workouts = [${workout('e1', 2, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]`); ev(`A.editWorkout({ id: 'e1' }); draftKeep()`); ok(!ev(`localStorage.getItem(DRAFT)`), 'chưa sửa thì không giữ');
+    ev(`editW.exercises[0].sets[0].w = '65'; draftKeep(); editW = null; tab = 'workout'; render()`); ok(ev(`draftBack()`)); eq(ev(`[tab, editW.exercises[0].sets[0].w]`), ['edit', '65']);
+    ev(`A.saveEdit()`); eq(ev(`S.workouts[0].exercises[0].sets[0].w`), 65); ev(`draftKeep()`); ok(!ev(`draftBack()`));
+    ev(`A.newRoutine(); draft.name = 'Kéo'; draftKeep(); closeSheet()`); ok(ev(`draftBack()`)); eq(ev(`draft.name`), 'Kéo'); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -70,7 +70,7 @@ function meYear() { // the last 26 weeks, one column a week
   return `${meSec('6 tháng qua', `<span class="muted">${n} ngày tập</span>`)}<button class="me-y" data-act="tab" data-tab="history" aria-label="${n} ngày tập trong 6 tháng, mở lịch sử">${h}</button>`;
 }
 function viewProfile() {
-  const p = S.profile, lv = meLevel(), t = meTotals(), c = bodyComp(), b3 = big3(), got = S.badges || {}, st = badgeStats(), rec = meRecords(), bal = meBalance(), ms = meMilestones(), m = me();
+  const p = S.profile, lv = meLevel(), t = meTotals(), c = bodyComp(), b3 = big3(), got = S.badges || {}, st = badgeStats(), rec = meRecords(), bal = meBalance(), ms = meMilestones(), m = me(), tc = trendCount(liftTrends()), judged = tc.up + tc.flat + tc.down;
   const nBadge = BADGES.filter(b => got[b[0]]).length, next = BADGES.filter(b => !got[b[0]]).map(b => [b, Math.min(1, (st[b[3]] || 0) / b[4])]).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const [tv, tu] = t.vol >= 1000 ? [fmtNum(Math.round(t.vol / 100) / 10), 'tấn'] : [fmtNum(Math.round(t.vol)), 'kg'];
   const chg = (v, u) => v == null || Math.abs(v) < .05 ? '' : `${fmtSigned(Math.round(v * 10) / 10)}${u}`, bmi = p?.height && c.w ? c.w / (p.height / 100) ** 2 : 0;
@@ -90,10 +90,11 @@ function viewProfile() {
     ${foldCard('tape', 'Số đo', (S.tape || []).length ? '' : 'Chưa có', `<div class="kv">${Object.entries(TAPE).map(([k, l]) => { const x = tapeOf(k), a = x[0], z = x[x.length - 1];
       return `<button data-act="tapeOpen"><span>${l}</span><b>${z ? `${fmtNum(z.v)} cm <small>${x.length > 1 ? chg(z.v - a.v, '') : ''}</small>` : '—'}</b></button>`; }).join('')}</div><button class="btn big mt" data-act="tapeOpen">Ghi số đo</button>`)}
     ${goalsCard()}
-    ${meSec(`Sức mạnh ${tip('big3')}`, `<span class="muted">${fmtNum(b3.total)} kg</span>`)}
-    <div class="me-b">${b3.lifts.map(l => `<div><div class="row"><span class="grow">${esc(exTitle(l.n))}</span><b>${l.best ? `${fmtNum(l.best)} kg` : '—'}</b></div>
+    ${judged ? `${meSec('8 tuần qua')}<button class="me-t" data-act="meTrend">${trendBar(tc)}<span class="td-k">${Object.entries(TREND).map(([k, l]) => `<span><b>${tc[k]}</b><i class="${k}"></i>${l}</span>`).join('')}</span></button>` : ''}
+    ${b3.total ? `${meSec(`Sức mạnh ${tip('big3')}`, `<span class="muted">${fmtNum(b3.total)} kg</span>`)}
+    <div class="me-b">${b3.lifts.filter(l => l.best).map(l => `<div><div class="row"><span class="grow">${esc(exTitle(l.n))}</span><b>${l.best ? `${fmtNum(l.best)} kg` : '—'}</b></div>
       <div class="lvb">${LEVELS.map((_, i) => `<i class="${l.best && i <= l.lv ? 'on' : ''}"></i>`).join('')}</div>
-      <small>${l.best ? LEVELS[l.lv] + (l.next != null ? `, thêm ${fmtNum(l.next)} kg để lên ${LEVELS[l.lv + 1].toLowerCase()}` : '') : 'Chưa tập'}</small></div>`).join('')}</div>
+      <small>${l.best ? LEVELS[l.lv] + (l.next != null ? `, thêm ${fmtNum(l.next)} kg để lên ${LEVELS[l.lv + 1].toLowerCase()}` : '') : 'Chưa tập'}</small></div>`).join('')}</div>` : ''}
     ${rec.length ? `${meSec('Kỷ lục')}<div class="kv me-r">${rec.slice(0, 3).map(recRow).join('')}</div>${rec.length > 3 ? foldCard('recs', `Cả ${rec.length} bài`, '', `<div class="kv me-r">${rec.slice(3).map(recRow).join('')}</div>`) : ''}` : ''}
     ${bal.tot ? `${meSec('Cân đối 4 tuần', bal.low ? `<span style="color:var(--warn)">Thiếu ${bal.low.toLowerCase()}</span>` : '<span class="muted">Ổn</span>')}
       <div class="mac">${Object.entries(bal.n).map(([k, v]) => `<div><b>${v}<small>hiệp</small></b><i><u style="width:${v / bal.top * 100}%${k === bal.low ? ';background:var(--warn)' : ''}"></u></i><span>${k}</span></div>`).join('')}</div>` : ''}

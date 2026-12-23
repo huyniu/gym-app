@@ -128,6 +128,12 @@ function libPaint() {
   if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; recPaint(); }).catch(() => { recMapsJob = null; }); recMapsJob.then(() => { const b = document.querySelector('.lb'); if (recMaps && b?.querySelector('.ex-body')) { b.outerHTML = libBody(); libPaint(); } }); return; }
   const col = libCols(); box.querySelectorAll('.lb-cv').forEach(c => c.getContext('2d').putImageData(recFill(k => recLut(col[k]), libSub, c.dataset.side), 0, 0));
 }
+// the two bodies of the schedule check
+function planPaint() {
+  const box = document.querySelector('.plchk'); if (!box) return;
+  if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; recPaint(); }).catch(() => { recMapsJob = null; }); recMapsJob.then(() => { const b = document.querySelector('.plchk'); if (recMaps && b?.querySelector('.ex-body')) { b.innerHTML = planBody(planSubs()); planPaint(); } }); return; }
+  const n = planSubs(); box.querySelectorAll('canvas').forEach(c => c.getContext('2d').putImageData(recFill(k => recLut(subSetCol(n[k], SUBS[k][3])), null, c.dataset.side), 0, 0));
+}
 // muscle at a point of the picture (0–1), or the closest one nearby: some are only a few pixels wide
 function recAt(u, v, side = recSide) {
   const { id } = recMaps[side], X = Math.round(u * REC_W), Y = Math.round(v * REC_H);

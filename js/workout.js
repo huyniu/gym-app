@@ -93,10 +93,11 @@ function viewWorkout() {
       <div class="rt${r === todayPlan ? ' on' : ''}">
         <button class="rt-main" data-act="startRoutine" data-id="${r.id}">
           <span class="grow"><div class="rt-name">${esc(r.name)}</div>
-          <div class="rt-sub">${r === todayPlan ? '<span class="tag-lime">Hôm nay</span> ' : ''}${r.exercises.length} bài</div></span>
+          <div class="rt-sub">${r === todayPlan ? '<span class="tag-lime">Hôm nay</span> ' : ''}${[`${r.exercises.length} bài`, `${estMinutes(r.exercises)} phút`, (w => w ? agoText((Date.now() - w.endedAt) / 36e5) : '')(S.workouts.find(w => w.routineId ? w.routineId === r.id : w.name === r.name))].filter(Boolean).join(', ')}</div></span>
         </button>
         <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi">${ic('edit')}</button>
       </div>`).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
+    ${schedSeq().length ? (n => `<button class="fc2-l" data-act="planOpen"><span class="grow">Soát lịch</span><em>${n ? `Thiếu ${n} cơ` : 'Đủ 32 cơ'}</em>${ic('chev')}</button>`)(planShort().length) : ''}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}
     <button class="btn ghost big mt" data-act="aiPlanOpen">${ic('bolt')} AI tạo lịch tập</button>`;
   }
@@ -315,6 +316,7 @@ function renderRoutineSheet() {
   openSheet(`<div class="sheet-h"><h3>${draft.id ? 'Sửa' : 'Tạo'} buổi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <input class="search" data-bind="draftName" placeholder="Tên buổi, ví dụ: Ngực và vai" value="${esc(draft.name)}">
     <div class="seg day-seg">${days.map(([v, l]) => `<button class="${(draft.day || 0) === v ? 'on' : ''}" data-act="draftDay" data-v="${v}" aria-pressed="${(draft.day || 0) === v}">${l}</button>`).join('')}</div>
+    ${draft.exercises.length ? `<p class="r-sum">${draft.exercises.length} bài, ${draft.exercises.reduce((a, e) => a + (isCardio(e.name) ? 0 : +e.sets), 0)} hiệp, khoảng ${estMinutes(draft.exercises)} phút</p>` : ''}
     ${draft.exercises.map((e, i) => `<div class="r-ex-box">
       <div class="row r-ex"><span class="grow">${exTag(e.name)}</span>
         ${i > 0 ? `<button class="icon" data-act="draftMove" data-i="${i}" data-d="-1" aria-label="Lên">${ic('up')}</button>` : ''}

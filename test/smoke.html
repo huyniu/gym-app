@@ -952,6 +952,16 @@ const T = {
     ev(`document.querySelector('#sheetPanel .td-r').click()`); eq(ev(`[tab, progEx]`), ['progress', 'Bench Press']);
     ev(`openDay(dayKey(S.workouts[0].startedAt))`); eq(ev(`document.querySelectorAll('.dd-w .sc').length`), 3); ev(`for (const m of Object.keys(MUSCLES)) openMuscle(m); closeSheet(); progEx = null; tab = 'workout'; S.cycle = null; render()`);
   },
+  'Soát lịch: tìm cơ thiếu, thêm bài vào buổi hợp nhất, hoàn tác': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.routines = [{ id: 'a', name: 'Thứ 2 · Đẩy', day: 1, exercises: [{ name: 'Bench Press', sets: 4 }] }, { id: 'b', name: 'Thứ 3 · Kéo', day: 2, exercises: [{ name: 'Lat Pulldown', sets: 4 }, { name: 'Barbell Curl', sets: 3 }] }, { id: 'c', name: 'Tự do', exercises: [{ name: 'Squat', sets: 9 }] }]; tab = 'workout'; render()`);
+    eq(ev(`planSubs().qO`), 0, 'buổi không có ngày thì không tính'); ok(ev(`document.querySelector('[data-act="planOpen"]').textContent`).includes('Thiếu ' + ev(`planShort().length`)));
+    ev(`A.planOpen()`); eq(ev(`document.querySelectorAll('.pl-r').length === planShort().length`), true);
+    const before = ev(`JSON.stringify(S.routines)`), k = ev(`planShort().find(k => SUBS[k][2] === 'biceps')`); eq(ev(`planFix('${k}').r.id`), 'b');
+    ev(`A.planAdd({ k: '${k}' })`); ok(ev(`JSON.stringify(S.routines)`) !== before); ev(`A.undo()`); eq(ev(`JSON.stringify(S.routines)`), before);
+    for (let i = 0; i < 80 && ev(`planShort().some(k => planFix(k))`); i++) ev(`planAdd(planShort().find(k => planFix(k)))`);
+    eq(ev(`planShort().filter(k => planFix(k)).length`), 0, 'thêm mãi thì phải đủ'); ok(ev(`S.routines.every(r => new Set(r.exercises.map(e => e.name)).size === r.exercises.length)`), 'không trùng bài');
+    ev(`closeSheet(); tab = 'profile'; render()`); eq(ev(`document.querySelector('#main').textContent.includes('Chưa tập')`), false); ev(`tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

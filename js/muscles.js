@@ -169,10 +169,10 @@ function viewRecSets() {
   const short = SUB_KEYS.filter(k => cur[k].n < min(k)), need = short.filter(k => gap(k) > 0).sort((a, b) => share(a) - share(b)); // need: still short once the whole week is done
   const sel = recSel || recFirst(need, short), from = Object.keys(cur[sel].from), big = weekSets(ws), over = Object.keys(SET_TARGET).filter(m => big[m].n > SET_TARGET[m][1]);
   const name = isNow ? 'Tuần này' : 'Tuần ' + twDay(ws);
-  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? name + ' chưa tập' : short.length ? `${name} thiếu <em>${short.length} cơ</em>` : name + ' đủ cả 32 cơ', 'sets',
+  return `${recFrame(short.length === 32 && SUB_KEYS.every(k => !cur[k].n) ? name + ' chưa tập' : isNow && short.length && !need.length ? 'Tuần này đang đúng lịch' : short.length ? `${name} ${isNow ? Object.keys(schedState()?.plan || {}).length ? 'sẽ ' : 'còn ' : ''}thiếu <em>${(isNow ? need : short).length} cơ</em>` : name + ' đủ cả 32 cơ', 'sets',
       recBody(k => subSetCol(cur[k].n, min(k)), sel), recLegend(['Chưa tập', 'Còn thiếu', 'Đủ'], k => subSetLv(cur[k].n, min(k))), sel,
       esc(from.slice(0, 2).map(exTitle).join(', ')), `<b style="color:${subSetCol(cur[sel].n, min(sel))}">${subNum(cur[sel].n)}</b><small> / ${min(sel)} hiệp</small>`, weekStrip(ws))}
-    ${isNow && need.length ? `<h2 class="rc-t">Còn thiếu</h2>${(recAll ? need : need.slice(0, 3)).map(k => recNeedRow(k, gap(k), subSetCol(cur[k].n, min(k)))).join('')}
+    ${isNow && need.length ? `<div class="rc-th"><h2 class="rc-t">Còn thiếu</h2>${schedSeq().length ? '<button class="link" data-act="planOpen">Soát lịch</button>' : ''}</div>${(recAll ? need : need.slice(0, 3)).map(k => recNeedRow(k, gap(k), subSetCol(cur[k].n, min(k)))).join('')}
       ${need.length > 3 ? `<button class="btn ghost big mt" data-act="recMore">${recAll ? 'Thu gọn' : `Xem cả ${need.length}`}</button>` : ''}` : ''}
     ${over.length ? `<div class="kv"><div><span>Tập quá nhiều</span><b>${over.slice(0, 3).map(m => `${MUSCLES[m]} ${subNum(big[m].n)}/${SET_TARGET[m][1]}`).join(', ')}</b></div></div>` : ''}
     ${recGroups(k => [Math.min(100, cur[k].n / min(k) * 100), subSetCol(cur[k].n, min(k)), `${subNum(cur[k].n)}/${min(k)}`])}`;
@@ -234,4 +234,38 @@ function subAddTo(id, name, n) {
   const ex = r.exercises.find(e => e.name === name);
   if (ex) ex.sets = Math.min(8, (+ex.sets || 0) + n); else r.exercises.push({ name, sets: n, reps: '10–15' });
   save(); closeSheet(); render(); toast(`Đã thêm ${exTitle(name)} vào ${r.name}`, 3000);
+}
+
+/* ---------- the weekly schedule against the 32 muscles ---------- */
+function planSubs(l = schedSeq()) {
+  const out = subZero();
+  for (const r of l) for (const e of r.exercises) if (!isCardio(e.name)) for (const [k, v] of Object.entries(exSubs(e.name))) out[k] += (+e.sets || 0) * v;
+  return out;
+}
+const planShort = (n = planSubs()) => SUB_KEYS.filter(k => n[k] < SUBS[k][3]).sort((a, b) => n[a] / SUBS[a][3] - n[b] / SUBS[b][3]);
+// The smallest change that fills the gap: a set or two more of an exercise already there, else a new one in the session that trains this part of the body the most
+function planFix(k, n = planSubs()) {
+  const l = schedSeq(), gap = Math.ceil(SUBS[k][3] - n[k]), ok = e => painHit(e.name)?.level !== 'p';
+  if (gap <= 2) { const c = l.flatMap(r => r.exercises.filter(e => exSubs(e.name)[k] === 1 && +e.sets + gap <= 5 && ok(e)).map(e => ({ r, name: e.name, n: gap, more: true, sets: +e.sets }))).sort((a, b) => a.sets - b.sets); if (c.length) return c[0]; }
+  const name = subExs(k).find(x => !l.some(r => r.exercises.some(e => e.name === x))); if (!name) return null;
+  const big = SUBS[k][2], near = r => r.exercises.reduce((a, e) => { const x = getEx(e.name); return a + (x?.p.includes(big) ? +e.sets : x?.s?.includes(big) ? e.sets / 2 : 0); }, 0);
+  const r = [...l].sort((a, b) => (a.exercises.length >= 10) - (b.exercises.length >= 10) || near(b) - near(a) || a.exercises.length - b.exercises.length)[0];
+  return { r, name, n: Math.max(2, Math.min(4, gap)) };
+}
+function openPlan() {
+  const n = planSubs(), l = planShort(n), big = {}; if (!schedSeq().length) return;
+  for (const r of schedSeq()) for (const e of r.exercises) { const x = getEx(e.name); if (!x || isCardio(e.name)) continue; x.p.forEach(m => big[m] = (big[m] || 0) + +e.sets); (x.s || []).forEach(m => big[m] = (big[m] || 0) + e.sets / 2); }
+  const over = Object.keys(SET_TARGET).filter(m => big[m] > SET_TARGET[m][1]);
+  openSheet(`<div class="sheet-h"><h3>${l.length ? `Lịch thiếu ${l.length} cơ` : 'Lịch đủ cả 32 cơ'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="plchk">${planBody(n)}</div>
+    ${l.map(k => { const f = planFix(k, n), c = subSetCol(n[k], SUBS[k][3]); return `<div class="pl-r"><div class="grow"><b>${SUBS[k][1]}</b><em style="color:${c}">${subNum(n[k])}<small>/${SUBS[k][3]} hiệp</small></em><p>${f ? `${f.more ? `Thêm ${f.n} hiệp ` : ''}${esc(exTitle(f.name))}, buổi ${esc(plainName(f.r.name))}` : 'Chưa có bài hợp'}</p></div>${f ? `<button class="rc-add ico" data-act="planAdd" data-k="${k}" aria-label="Thêm vào lịch">${ic('plus')}</button>` : ''}</div>`; }).join('')}
+    ${over.length ? `<h4>Nhiều quá</h4><div class="kv">${over.map(m => `<div><span>${MUSCLES[m]}</span><b>${subNum(big[m])} hiệp, nên tối đa ${SET_TARGET[m][1]}</b></div>`).join('')}</div>` : ''}`);
+  planPaint();
+}
+const planBody = n => recMaps ? ['front', 'back'].map(s => `<canvas data-side="${s}" width="${REC_W}" height="${REC_H}" role="img" aria-label="${s === 'front' ? 'Mặt trước' : 'Mặt sau'}"></canvas>`).join('') : exFig(k => n[k] >= SUBS[k][3] ? 1 : n[k] ? .5 : 0);
+function planAdd(k) {
+  const f = planFix(k); if (!f) return;
+  const id = f.r.id, old = JSON.stringify(f.r.exercises), ex = f.r.exercises.find(e => e.name === f.name), again = () => { save(); render(); if (document.querySelector('#sheetPanel .plchk') && !$('#sheet').hidden) { const y = $('#sheetPanel').scrollTop; openPlan(); $('#sheetPanel').scrollTop = y; } };
+  if (ex) ex.sets = +ex.sets + f.n; else f.r.exercises.push({ name: f.name, sets: f.n, reps: '10–15' });
+  again(); toast(`Đã thêm vào buổi ${plainName(f.r.name)}`, 6000, () => { const r = S.routines.find(x => x.id === id); if (r) { r.exercises = JSON.parse(old); again(); } });
 }

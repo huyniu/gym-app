@@ -147,11 +147,11 @@ const A = {
   foodDay: d => { const t = new Date(foodDay + 'T12:00'); t.setDate(t.getDate() + +d.d); const k = dayKey(t); if (k <= dayKey()) { foodDay = k; render(); } },
   foodEdit: d => openFoodEdit(d.id),
   foodEditSave: () => {
-    const x = findFood(foodEditing?.id); if (!x) return; const f = x.f, k = num($('#feK').value);
+    const x = findFood(foodEditing?.id); if (!x) return; const f = x.f, k = numK($('#feK').value);
     if (!(k >= 0)) { toast('Kcal không hợp lệ'); return; }
     const newK = $('#feDay')?.value || x.k;
     const [hh, mm] = ($('#feTime').value || hhmm(f.t)).split(':').map(Number);
-    Object.assign(f, { name: $('#feName').value.trim() || f.name, g: Math.round(num($('#feG').value)) || 0, kcal: k, p: num($('#feP').value), c: num($('#feC').value), f: num($('#feF').value), t: dayStart(newK) + hh * 36e5 + mm * 6e4, edited: true });
+    Object.assign(f, { name: $('#feName').value.trim() || f.name, g: Math.round(numK($('#feG').value)) || 0, kcal: k, p: num($('#feP').value), c: num($('#feC').value), f: num($('#feF').value), t: dayStart(newK) + hh * 36e5 + mm * 6e4, edited: true });
     const dish = DISHES.find(z => z[0] === f.name); if (dish) f.dish = dish[0];
     if (newK !== x.k) {
       S.food[x.k] = S.food[x.k].filter(z => z.id !== f.id);
@@ -161,6 +161,7 @@ const A = {
     }
     save(); sheetOnClose = null; closeSheet(); foodEditing = null; render(); toast('Đã sửa');
   },
+  feScale: d => foodScale(+d.k),
   foodEditDel: () => { const x = findFood(foodEditing?.id); if (!x) return; sheetOnClose = null; closeSheet(); foodEditing = null; foodDrop(x.k, x.f.id); },
   delFood: d => foodDrop(foodDay, d.id),
   snapMeal: () => { if (!hasKey()) { toast('Nhập API key trong Thêm → Cài đặt trước', 3500); return; } aiWarm(); $('#mealFile').click(); },
@@ -224,9 +225,9 @@ const A = {
       <div class="chips wrap" style="margin-bottom:10px">${[0.5, 1, 1.5, 2].map(v => `<button class="chip ${v === 1 ? 'on' : ''}" data-act="dishQ" data-v="${v}">${fmtNum(v)} phần</button>`).join('')}</div>
       <label>Số phần<input id="dishN" inputmode="decimal" value="1"></label>
       <div class="fam-tot"><span class="grow">Tổng</span><b id="dishTot">${x[3]} kcal · ${x[4]} g đạm</b></div>
-      <button class="btn primary big mt" data-act="dishSave" data-i="${d.i}">Thêm vào nhật ký</button>`);
+      ${aftBox}<button class="btn primary big mt" data-act="dishSave" data-i="${d.i}">Thêm vào nhật ký</button>`);
   },
-  dishQ: d => { $('#dishN').value = fmtNum(+d.v); $('#dishN').dispatchEvent(new Event('input', { bubbles: true })); },
+  dishQ: d => { $('#dishN').value = fmtIn(+d.v); $('#dishN').dispatchEvent(new Event('input', { bubbles: true })); },
   dishSave: d => {
     const x = DISHES[+d.i], n = num($('#dishN').value); if (n <= 0) { toast('Số phần phải > 0'); return; }
     addFood([{ name: n === 1 ? x[0] : `${x[0]} (${fmtNum(n)} phần)`, g: Math.round(x[2] * n), kcal: x[3] * n, p: x[4] * n, c: x[5] * n, f: x[6] * n, src: 'manual', dish: x[0] }]);
@@ -255,7 +256,7 @@ const A = {
       <div class="chips wrap" style="margin-bottom:10px">${[50, 100, 150, 200, 250].map(v => `<button class="chip ${v === 100 ? 'on' : ''}" data-act="mfQ" data-v="${v}">${v} g</button>`).join('')}</div>
       <label>Khối lượng (gram)<input id="mfG" inputmode="decimal" value="100"></label>
       <div class="fam-tot"><span class="grow">Tổng</span><b id="mfTot">${Math.round(f[0])} kcal · ${Math.round(f[1])} g đạm</b></div>
-      <button class="btn primary big mt" data-act="mfPickSave" data-name="${esc(d.name)}">Thêm vào nhật ký</button>`);
+      ${aftBox}<button class="btn primary big mt" data-act="mfPickSave" data-name="${esc(d.name)}">Thêm vào nhật ký</button>`);
   },
   mfQ: d => { $('#mfG').value = d.v; $('#mfG').dispatchEvent(new Event('input', { bubbles: true })); },
   mfPickSave: d => {
@@ -305,7 +306,7 @@ const A = {
   cycleStart: () => { const g = goalDeadline(); S.cycle = { start: weekStart(), end: g.date, label: g.label, created: Date.now() }; save(); closeSheet(); render(); toast(`Bắt đầu chu kỳ ${cycleWeeks().length} tuần đến ${g.label}`, 3000); },
   cycleStop: () => { if (!confirm('Dừng chu kỳ tập? Buổi tập sẽ về số hiệp bình thường.')) return; S.cycle = { ...S.cycle, stopped: Date.now() }; save(); closeSheet(); render(); },
   quickSave: () => {
-    const kcal = Math.round(num($('#qaK').value)), p = num($('#qaP').value), c = num($('#qaC')?.value), f = num($('#qaF')?.value);
+    const kcal = Math.round(numK($('#qaK').value)), p = num($('#qaP').value), c = num($('#qaC')?.value), f = num($('#qaF')?.value);
     if (kcal <= 0 && p > 0) { toast('Nhập cả số calo nhé (xem trên bao bì)'); return; }
     if (kcal <= 0) { toast('Nhập số calo'); return; }
     if (kcal > 5000) { toast('Số calo quá lớn, kiểm tra lại'); return; }
@@ -313,7 +314,7 @@ const A = {
   },
   quickAgain: d => { const r = (S.quickRecent || [])[+d.i]; if (r) quickLog({ ...r }); },
   mfSave: () => {
-    const name = $('#mfName').value.trim(), k = num($('#mfKcal').value), p = num($('#mfP').value);
+    const name = $('#mfName').value.trim(), k = numK($('#mfKcal').value), p = num($('#mfP').value);
     if (!name || k <= 0) { toast('Nhập tên món và số calo'); return; }
     if ($('#mfKeep')?.checked) S.customFoods = [{ id: uid(), name, g: 0, kcal: k, p, c: 0, f: 0 }, ...(S.customFoods || []).filter(x => fold(x.name) !== fold(name))].slice(0, 50);
     addFood([{ name, g: 0, kcal: k, p, c: 0, f: 0, src: 'manual' }]); slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(k)} kcal`);
@@ -592,7 +593,7 @@ const A = {
   readySkip: () => readyGo(true),
   goalAdd: () => { goalDraft = null; openGoalAdd(); },
   goalKind: d => { goalDraft.kind = d.v; goalDraft.t = null; openGoalAdd(); },
-  goalStep: d => { const g = goalDraft; g.t = goalStepTo(g, g.t || goalNow(g) || 0, +d.v); $('#goalT').value = fmtNum(g.t); goalVerdict(); },
+  goalStep: d => { const g = goalDraft; g.t = goalStepTo(g, g.t || goalNow(g) || 0, +d.v); $('#goalT').value = fmtIn(g.t); goalVerdict(); },
   goalSave: () => {
     const g = goalDraft, t = num($('#goalT').value), cur = goalNow({ kind: g.kind, ex: g.ex });
     if (!(t > 0)) { toast('Nhập con số mục tiêu'); return; }
@@ -843,7 +844,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'slotTime' && slot && t.value) { slot.time = t.value; slot.meal = mealOf(slotTime()); slot.guessed = false; $('.slot-hint')?.remove();
     document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === slot.meal)); if ($('#mfList')) renderManualList($('#mfQ').value); }
   else if (t.id === 'mealHint' && mealDraft) mealDraft.hint = t.value;
-  else if (t.id === 'feG' && foodEditing) { const b = foodEditing.base, g = num(t.value); if (b.g > 0 && g > 0) { const k = g / b.g; $('#feK').value = fmtNum(Math.round(b.kcal * k)); $('#feP').value = fmtNum(Math.round(b.p * k * 10) / 10); $('#feC').value = fmtNum(Math.round(b.c * k * 10) / 10); $('#feF').value = fmtNum(Math.round(b.f * k * 10) / 10); } }
+  else if (t.id === 'feG' && foodEditing) { const b = foodEditing.base, g = numK(t.value); if (b.g > 0 && g > 0) { const k = g / b.g; $('#feK').value = fmtIn(Math.round(b.kcal * k)); $('#feP').value = fmtIn(Math.round(b.p * k * 10) / 10); $('#feC').value = fmtIn(Math.round(b.c * k * 10) / 10); $('#feF').value = fmtIn(Math.round(b.f * k * 10) / 10); } }
   else if (t.id === 'feName' && foodEditing) { const dish = DISHES.find(x => x[0] === t.value); if (dish) { $('#feG').value = dish[2]; $('#feK').value = dish[3]; $('#feP').value = dish[4]; $('#feC').value = dish[5]; $('#feF').value = dish[6]; foodEditing.base = { g: dish[2], kcal: dish[3], p: dish[4], c: dish[5], f: dish[6] }; } }
   else if (d.mi != null && mealDraft) {
     const it = mealDraft.items[+d.mi]; if (!it) return;
@@ -854,12 +855,12 @@ document.addEventListener('input', e => {
         if (dish) Object.assign(it, { grams: dish[2], kcal: dish[3], protein: dish[4], carbs: dish[5], fat: dish[6] });
         else { const g = it.grams || 100; Object.assign(it, { grams: g, kcal: fd[0] * g / 100, protein: fd[1] * g / 100, carbs: fd[2] * g / 100, fat: fd[3] * g / 100 }); }
         it.per = { kcal: it.kcal / it.grams, protein: it.protein / it.grams, carbs: it.carbs / it.grams, fat: it.fat / it.grams };
-        $('#mig' + d.mi).value = fmtNum(Math.round(it.grams)); $('#mik' + d.mi).value = fmtNum(Math.round(it.kcal)); $('#mip' + d.mi).value = fmtNum(Math.round(it.protein));
+        $('#mig' + d.mi).value = fmtIn(Math.round(it.grams)); $('#mik' + d.mi).value = fmtIn(Math.round(it.kcal)); $('#mip' + d.mi).value = fmtIn(Math.round(it.protein));
       }
     } else if (d.k === 'grams') {
-      it.grams = num(t.value); for (const k of ['kcal', 'protein', 'carbs', 'fat']) it[k] = (it.per[k] || 0) * it.grams;
-      $('#mik' + d.mi).value = fmtNum(Math.round(it.kcal)); $('#mip' + d.mi).value = fmtNum(Math.round(it.protein));
-    } else { const k = d.k, v = num(t.value); if (k === 'kcal' && it.kcal > 0) { const f = v / it.kcal; it.carbs *= f; it.fat *= f; } it[k] = v; if (it.grams > 0) it.per[k] = v / it.grams; }
+      it.grams = numK(t.value); for (const k of ['kcal', 'protein', 'carbs', 'fat']) it[k] = (it.per[k] || 0) * it.grams;
+      $('#mik' + d.mi).value = fmtIn(Math.round(it.kcal)); $('#mip' + d.mi).value = fmtIn(Math.round(it.protein));
+    } else { const k = d.k, v = numK(t.value); if (k === 'kcal' && it.kcal > 0) { const f = v / it.kcal; it.carbs *= f; it.fat *= f; } it[k] = v; if (it.grams > 0) it.per[k] = v / it.grams; }
     $('#mealTot').textContent = `${fmtNum(Math.round(mealDraft.items.reduce((a, i) => a + (i.kcal || 0), 0)))} kcal · ${Math.round(mealDraft.items.reduce((a, i) => a + (i.protein || 0), 0))} g đạm`;
   }
   else if (t.id === 'libQ') { libQ = t.value; $('.lb').hidden = !!libQ.trim(); $('#libList').innerHTML = libList(); if (libSub) $('#lbN').textContent = libNames().length + ' bài'; }
@@ -918,7 +919,7 @@ $('#importFile').addEventListener('change', async e => {
   } catch (err) { toast('File không hợp lệ'); }
 });
 
-render(); tick(); requestWake(); mediaLoaded = stateLoad().then(mediaLoad);
+render(); tick(); requestWake(); mediaLoaded = stateLoad().then(mediaLoad); mediaLoaded.then(foodRepair).catch(() => {});
 // once a day a copy of everything; an empty app with copies still there offers the latest one
 if (!TEST) mediaLoaded.then(async () => {
   if (hasLog(S)) return setTimeout(snapTake, 3000);
@@ -933,6 +934,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // until the page scrolls. A one-pixel scroll puts them back at the bottom.
 const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);
 document.addEventListener('focusout', kbNudge);
+for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, aftPaint); // after the handlers above
 // Typing a weight on the stage redraws the plates once the number is final.
 document.addEventListener('change', e => { if (e.target.matches?.('.sg-n')) render(); });
 window.visualViewport?.addEventListener('resize', kbNudge);

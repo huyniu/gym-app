@@ -196,7 +196,7 @@ function openWeigh(k = 'w') {
   const last = bodyLog().filter(b => b[k]).pop()?.[k]; weigh = { k, v: last || (k === 'w' ? S.profile?.weight || 65 : 80) };
   openSheet(`<div class="sheet-h"><h3>${k === 'w' ? 'Cân nặng' : 'Vòng bụng'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="seg">${[['w', 'Cân nặng'], ['waist', 'Vòng bụng']].map(([v, l]) => `<button class="${k === v ? 'on' : ''}" data-act="weighOpen" data-k="${v}">${l}</button>`).join('')}</div>
-    <div class="wg"><button class="stp" data-act="weighStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="weighV" inputmode="decimal" value="${esc(fmtNum(weigh.v))}" aria-label="${k === 'w' ? 'Cân nặng' : 'Vòng bụng'}"><span>${k === 'w' ? 'kg' : 'cm'}</span></label><button class="stp" data-act="weighStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
+    <div class="wg"><button class="stp" data-act="weighStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="weighV" inputmode="decimal" value="${esc(fmtIn(weigh.v))}" aria-label="${k === 'w' ? 'Cân nặng' : 'Vòng bụng'}"><span>${k === 'w' ? 'kg' : 'cm'}</span></label><button class="stp" data-act="weighStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
     <button class="btn primary big" data-act="weighSave">Lưu</button>`);
 }
 function openTape() {
@@ -271,7 +271,7 @@ const meAct = {
   setupOpen: () => { meDraft = { ...meStart(), step: 0 }; openSetup(); },
   setupStep: d => { meRead(); const s = meDraft.step, v = +d.v; if (v > 0 && s === 0) { const bad = meCheck(meDraft, true); if (bad) { toast(bad); return; } } if (v > 0 && s === 2) return setupDone(); meDraft.step = s + v; openSetup(); },
   weighOpen: d => openWeigh(d.k || 'w'),
-  weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtNum(weigh.v); },
+  weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtIn(weigh.v); },
   weighSave: () => { const { k, v } = weigh, [lo, hi] = k === 'w' ? [30, 250] : [40, 200]; if (!(v >= lo && v <= hi)) { toast('Kiểm tra lại con số'); return; } logBody({ [k]: v }); save(); closeSheet(); render(); toast(`Đã ghi ${fmtNum(v)} ${k === 'w' ? 'kg' : 'cm'}`); },
   tapeOpen: () => openTape(),
   tapeSave: () => {

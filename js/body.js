@@ -127,7 +127,7 @@ function openGoalAdd() {
   openSheet(`<div class="sheet-h"><h3>Mục tiêu tới ${esc(gd.label)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="seg" style="margin-bottom:10px">${Object.entries(GOAL_KIND).map(([k, [l]]) => `<button class="${g.kind === k ? 'on' : ''}" data-act="goalKind" data-v="${k}">${l}</button>`).join('')}</div>
     ${g.kind === 'lift' ? `<select id="goalEx" aria-label="Bài tập">${lifts.map(n => `<option value="${esc(n)}" ${n === g.ex ? 'selected' : ''}>${esc(exTitle(n))}</option>`).join('')}</select>` : ''}
-    <div class="wg gl-w"><button class="stp" data-act="goalStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="goalT" inputmode="decimal" value="${g.t != null ? esc(fmtNum(g.t)) : ''}" placeholder="0" aria-label="Mục tiêu"><span>${u}</span></label><button class="stp" data-act="goalStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
+    <div class="wg gl-w"><button class="stp" data-act="goalStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="goalT" inputmode="decimal" value="${g.t != null ? esc(fmtIn(g.t)) : ''}" placeholder="0" aria-label="Mục tiêu"><span>${u}</span></label><button class="stp" data-act="goalStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
     <div class="gl-c">${cur != null ? `Hiện tại ${fmtNum(Math.round(cur * 10) / 10)} ${u}` : ''}</div><div id="goalV" class="gl-v" aria-live="polite"></div>
     <button class="btn primary big mt" data-act="goalSave">Lưu mục tiêu</button>`);
   goalVerdict();
@@ -269,10 +269,10 @@ function openBodyEdit(id) {
   openSheet(`<div class="sheet-h"><h3>Sửa số đo · ${esc(fmtDate(b.t))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <label>Ngày<input type="date" id="ebDate" value="${dayKey(b.t)}" max="${dayKey()}"></label>
     <div class="form3 mt" style="grid-template-columns:1fr 1fr">
-      <label>Cân nặng (kg)<input id="ebW" inputmode="decimal" value="${b.w ? esc(fmtNum(b.w)) : ''}"></label>
-      <label>Vòng bụng (cm)<input id="ebWaist" inputmode="decimal" value="${b.waist ? esc(fmtNum(b.waist)) : ''}"></label>
-      <label>Vòng cổ (cm)<input id="ebNeck" inputmode="decimal" value="${b.neck ? esc(fmtNum(b.neck)) : ''}"></label>
-      ${S.profile?.sex === 'f' ? `<label>Vòng hông (cm)<input id="ebHip" inputmode="decimal" value="${b.hip ? esc(fmtNum(b.hip)) : ''}"></label>` : ''}
+      <label>Cân nặng (kg)<input id="ebW" inputmode="decimal" value="${b.w ? esc(fmtIn(b.w)) : ''}"></label>
+      <label>Vòng bụng (cm)<input id="ebWaist" inputmode="decimal" value="${b.waist ? esc(fmtIn(b.waist)) : ''}"></label>
+      <label>Vòng cổ (cm)<input id="ebNeck" inputmode="decimal" value="${b.neck ? esc(fmtIn(b.neck)) : ''}"></label>
+      ${S.profile?.sex === 'f' ? `<label>Vòng hông (cm)<input id="ebHip" inputmode="decimal" value="${b.hip ? esc(fmtIn(b.hip)) : ''}"></label>` : ''}
     </div>
     <button class="btn primary big mt" data-act="saveBodyEdit" data-id="${b.id}">Lưu thay đổi</button>`);
 }

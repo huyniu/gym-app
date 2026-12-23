@@ -60,7 +60,7 @@ function putWeight(ex, j, w) { // this set and the ones still to do
 }
 const stepBtn = (i, j, f, v, cls = '') => `<button class="stp ${cls}" data-act="step" data-i="${i}" data-j="${j}" data-f="${f}" data-v="${v}" aria-label="${v < 0 ? 'Bớt' : 'Thêm'} ${f === 'w' ? 'tạ' : 'rep'}">${ic(v < 0 ? 'minus' : 'plus')}</button>`;
 const numLen = t => t.length - (/[.,]/.test(t) ? .5 : 0); // a comma is half as wide as a digit
-const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtNum(val))}" style="--len:${numLen(fmtNum(val))}" aria-label="${label}">`;
+const numIn = (i, j, f, val, label, cls) => `<input class="sg-n ${cls}" inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${f}" value="${esc(fmtIn(val))}" style="--len:${numLen(fmtNum(val))}" aria-label="${label}">`;
 // the sets of this exercise as cells, with last time above each: done, the one on screen, still to do
 function setRow(ex, j, last) {
   const n = ex.sets.length;

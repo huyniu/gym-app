@@ -24,7 +24,7 @@ function quickMealsRow() {
   const fav = S.favMeals || [], rec = recentMeals();
   const row = (id, title, items, star) => `<button data-act="repeatOpen" data-id="${esc(id)}"><span class="grow">${star ? ic('star') : ''}${esc(title)}<small>${esc(items.map(i => i.name).join(', '))}</small></span><b>${fmtNum(Math.round(sumOf(items, 'kcal')))} kcal</b></button>`;
   const n = fav.length + rec.length; if (!n) return '';
-  return foldCard('again', 'Ăn lại', n + ' bữa', `<div class="kv rows">${fav.map(m => row('fav:' + m.id, m.name, m.items, true)).join('')}${rec.map(m => row('rec:' + m.id, m.name, m.items)).join('')}</div>`);
+  return foldCard('again', 'Ăn lại', n + ' bữa', `<div class="kv rows">${fav.map(m => row('fav:' + m.id, m.name, m.items, true)).join('')}${rec.map(m => `<button data-act="repeatOpen" data-id="${esc('rec:' + m.id)}"><span class="grow">${esc(m.items.map(i => i.name).join(', '))}<small>${esc(m.name)}, ${Math.round(sumOf(m.items, 'p'))} g đạm</small></span><b>${fmtNum(Math.round(sumOf(m.items, 'kcal')))} kcal</b></button>`).join('')}</div>`);
 }
 let repeatDraft = null;
 function openRepeat(id) {
@@ -40,7 +40,7 @@ function renderRepeat() {
     ${slotPicker()}
     <div class="mt">${r.items.map((i, n) => `<label class="rep-i"><input type="checkbox" data-rep="${n}" ${i.on ? 'checked' : ''}>${foodThumb(i)}<span class="grow">${esc(i.name)}<small>${i.g ? fmtNum(i.g) + ' g · ' : ''}${fmtNum(Math.round(i.kcal))} kcal · ${Math.round(i.p)} g đạm</small></span></label>`).join('')}</div>
     <div class="fam-tot"><span class="grow">Tổng</span><b id="repTot">${repeatTotText()}</b></div>
-    <button class="btn primary big mt" data-act="repeatSave">Thêm vào nhật ký</button>
+    ${aftBox}<button class="btn primary big mt" data-act="repeatSave">Thêm vào nhật ký</button>
     ${r.kind === 'fav' ? `<button class="text-btn" data-act="favDel" style="color:var(--danger)">Xóa khỏi bữa quen</button>`
       : `<input id="favName" class="mt" placeholder="Đặt tên bữa quen (tùy chọn)" value="">
          <button class="text-btn" data-act="favAdd">${ic('star')} Lưu thành bữa quen</button>`}`, () => { repeatDraft = null; slot = null; });
@@ -133,7 +133,7 @@ function openProduct(code, p) {
   renderProduct();
 }
 function renderProduct() {
-  const d = prodDraft, u = d.unit, v = n => n ? fmtNum(Math.round(n * 10) / 10) : '';
+  const d = prodDraft, u = d.unit, v = n => n ? fmtIn(Math.round(n * 10) / 10) : '';
   const sizes = [...new Set([d.serving, 100, ...(u === 'ml' ? [180, 250, 330] : [30, 50])].filter(x => x > 0))];
   openSheet(`<div class="sheet-h"><h3>${d.manual ? 'Sản phẩm chưa có dữ liệu' : 'Sản phẩm'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small">Mã ${esc(d.code)}${d.known ? ' · đã lưu trên máy' : d.src === 'off' ? ' · dữ liệu Open Food Facts' : ''}</div>
@@ -144,10 +144,10 @@ function renderProduct() {
       <label>Tinh bột g<input id="pdC" inputmode="decimal" value="${v(d.per.c)}"></label><label>Béo g<input id="pdF" inputmode="decimal" value="${v(d.per.f)}"></label></div>
     <div class="muted small mt">Bạn ${u === 'ml' ? 'uống' : 'ăn'} bao nhiêu ${u}?</div>
     <div class="chips wrap" style="margin-top:6px">${sizes.map(x => `<button class="chip ${x === d.g ? 'on' : ''}" data-act="prodG" data-v="${x}">${x === d.serving ? `1 phần · ` : ''}${fmtNum(x)} ${u}</button>`).join('')}</div>
-    <div class="mi-row mt"><label>Lượng (${u})<input id="pdG" inputmode="decimal" value="${fmtNum(d.g)}"></label></div>
+    <div class="mi-row mt"><label>Lượng (${u})<input id="pdG" inputmode="decimal" value="${fmtIn(d.g)}"></label></div>
     <div class="mt">${slotPicker()}</div>
     <div class="fam-tot"><span class="grow">Tổng</span><b id="pdTot"></b></div>
-    <button class="btn primary big mt" data-act="prodSave">Thêm vào nhật ký</button>
+    ${aftBox}<button class="btn primary big mt" data-act="prodSave">Thêm vào nhật ký</button>
     ${d.known ? `<button class="text-btn" data-act="prodForget" style="color:var(--danger)">Xóa sản phẩm đã lưu</button>` : ''}`, () => { prodDraft = null; slot = null; });
   prodTot();
 }

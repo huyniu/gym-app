@@ -100,25 +100,34 @@ function warmups(ex, i) {
   return [[rnd(w * .5), 10], [rnd(w * .75), 5]].filter(([v]) => v > 0 && v < w);
 }
 
-function swapCandidates(name) {
+// newest session of every lift: { name: { t, s: best set } }
+function lastTimes() {
+  const o = {};
+  for (const w of S.workouts) for (const e of w.exercises) { if (o[e.name]) continue; const s = workSets(e.sets); if (s.length) o[e.name] = { t: w.startedAt, s: s.reduce((a, b) => num(b.w) > num(a.w) || num(b.w) === num(a.w) && num(b.r) > num(a.r) ? b : a) }; }
+  return o;
+}
+function swapCandidates(name, seen = lastTimes()) {
   const x = getEx(name); if (!x) return [];
   const used = new Set((S.active?.exercises || []).map(e => e.name));
   return EX_DB.map(e => getEx(e[0])).filter(y => y && y.name !== name && !used.has(y.name) && !isCardio(y.name) && y.p.some(m => x.p.includes(m)) && painHit(y.name)?.level !== 'p')
-    .map(y => ({ n: y.name, s: 3 * y.p.filter(m => x.p.includes(m)).length + (y.s || []).filter(m => (x.s || []).includes(m)).length - y.p.filter(m => !x.p.includes(m)).length + (exImg(y.name, 0) ? .5 : 0) + (name.split(' ').slice(-1)[0] === y.name.split(' ').slice(-1)[0] ? 2 : 0) }))
+    .map(y => ({ n: y.name, s: 3 * y.p.filter(m => x.p.includes(m)).length + (y.s || []).filter(m => (x.s || []).includes(m)).length - y.p.filter(m => !x.p.includes(m)).length + (exImg(y.name, 0) ? .5 : 0) + (name.split(' ').slice(-1)[0] === y.name.split(' ').slice(-1)[0] ? 2 : 0) + (seen[y.name] ? 1.5 : 0) }))
     .sort((a, b) => b.s - a.s).slice(0, 8).map(o => o.n);
 }
 function openSwap(i) {
-  const ex = S.active.exercises[i], c = swapCandidates(ex.name);
+  const ex = S.active.exercises[i], seen = lastTimes(), c = swapCandidates(ex.name, seen), old = c.filter(n => seen[n]), rest = c.filter(n => !seen[n]);
+  const row = n => { const x = seen[n]; return `<button class="swap-row" data-act="swapTo" data-i="${i}" data-name="${esc(n)}"><span class="exm">${exPic(n)}<span class="exm-t"><b>${esc(exTitle(n))}</b><small>${x ? agoText((Date.now() - x.t) / 36e5) : exVi(n) ? esc(n) : ''}</small></span></span>${x ? `<em>${esc(fmtSet(x.s, n))}</em>` : ''}${ic('chev')}</button>`; };
   openSheet(`<div class="sheet-h"><h3>Đổi bài</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small" style="margin-bottom:8px">Thay cho <b>${esc(exTitle(ex.name))}</b>, cùng nhóm cơ chính:</div>
-    ${c.length ? c.map(n => `<button class="swap-row" data-act="swapTo" data-i="${i}" data-name="${esc(n)}">${exTag(n)}${ic('chev')}</button>`).join('') : '<div class="empty">Không có bài tương tự</div>'}`);
+    ${old.length ? `<h4 class="sw-h">Bạn đã tập</h4>${old.map(row).join('')}` : ''}${old.length && rest.length ? '<h4 class="sw-h">Bài khác</h4>' : ''}${rest.map(row).join('')}${c.length ? '' : '<div class="empty">Không có bài tương tự</div>'}`);
 }
 function swapTo(i, name) {
-  const a = S.active, ex = a.exercises[i], done = ex.sets.filter(s => s.done).length, left = ex.sets.length - done;
+  const a = S.active, before = JSON.stringify(a.exercises), at = focusEx, ex = a.exercises[i], done = ex.sets.filter(s => s.done).length, left = ex.sets.length - done;
   const fresh = { name, sets: Array.from({ length: Math.max(1, left) }, () => ({ w: '', r: '', done: false })), planSets: Math.max(1, left), ...(ex.reps ? { reps: ex.reps } : {}), ...(ex.rest ? { rest: ex.rest } : {}) };
   if (done) { ex.sets = ex.sets.filter(s => s.done); ex.planSets = done; a.exercises.splice(i + 1, 0, fresh); focusEx = i + 1; }
   else { a.exercises[i] = fresh; focusEx = i; }
-  save(); closeSheet(); render(); toast(`Đã đổi sang ${exTitle(name)}`);
+  save(); closeSheet(); render(); 
+  const now = JSON.stringify(a.exercises); // the way back stays open only until something else changes
+  toast(`Đã đổi sang ${exTitle(name)}`, 6000, () => { if (S.active !== a || JSON.stringify(a.exercises) !== now) { toast('Buổi tập đã thay đổi, không hoàn tác được'); return; } a.exercises = JSON.parse(before); focusEx = at; save(); render(); });
 }
 
 const RIR = [[0, 'Hết sức'], [1, 'Còn 1'], [2, 'Còn 2'], [3, 'Còn 3+']];

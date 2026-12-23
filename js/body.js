@@ -302,6 +302,7 @@ function viewBody() {
         ${S.profile?.sex === 'f' ? `<label>Vòng hông (cm)<input id="bHip" inputmode="decimal" placeholder="${(log.filter(b => b.hip).pop() || {}).hip ? esc(fmtNum(log.filter(b => b.hip).pop().hip)) : 'chỗ to nhất'}"></label>` : ''}
         <label>Ngày<input type="date" id="bDate" value="${dayKey()}" max="${dayKey()}"></label>
       </div><div class="row gap mt"><button class="btn primary big grow" data-act="saveBody">Lưu</button>${tip('body')}</div>`)}
+    <button class="fc2-l" data-act="tapeOpen"><span class="grow">Số đo cơ</span><em>${(x => x ? agoText((Date.now() - x) / 36e5).replace('Vừa tập', 'Vừa đo') : 'Chưa có')(Math.max(0, ...(S.tape || []).map(x => x.t)))}</em>${ic('chev')}</button>
     ${forecastCard()}
     ${sleepSection()}
     ${scoreChart()}

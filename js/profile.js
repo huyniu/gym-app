@@ -88,7 +88,7 @@ function viewProfile() {
       <div><span>Khối nạc</span><b>${c.lean ? fmtNum(c.lean) + ' kg' : '—'} <small>${chg(c.dLean, '')}</small></b></div>
       ${bmi ? `<div><span>BMI</span><b>${fmtNum(Math.round(bmi * 10) / 10)}</b></div>` : ''}</div>
     ${foldCard('tape', 'Số đo', (S.tape || []).length ? '' : 'Chưa có', `<div class="kv">${Object.entries(TAPE).map(([k, l]) => { const x = tapeOf(k), a = x[0], z = x[x.length - 1];
-      return `<button data-act="tapeOpen"><span>${l}</span><b>${z ? `${fmtNum(z.v)} cm <small>${x.length > 1 ? chg(z.v - a.v, '') : ''}</small>` : '—'}</b></button>`; }).join('')}</div><button class="btn big mt" data-act="tapeOpen">Ghi số đo</button>`)}
+      return `<button data-act="${z ? 'tapeHist' : 'tapeOpen'}" data-k="${k}"><span>${l}</span><b>${z ? `${fmtNum(z.v)} cm <small>${x.length > 1 ? chg(z.v - a.v, '') : ''}</small>` : '—'}</b></button>`; }).join('')}</div><button class="btn big mt" data-act="tapeOpen">Ghi số đo</button>`)}
     ${goalsCard()}
     ${judged ? `${meSec('8 tuần qua')}<button class="me-t" data-act="meTrend">${trendBar(tc)}<span class="td-k">${Object.entries(TREND).map(([k, l]) => `<span><b>${tc[k]}</b><i class="${k}"></i>${l}</span>`).join('')}</span></button>` : ''}
     ${b3.total ? `${meSec(`Sức mạnh ${tip('big3')}`, `<span class="muted">${fmtNum(b3.total)} kg</span>`)}
@@ -199,10 +199,27 @@ function openWeigh(k = 'w') {
     <div class="wg"><button class="stp" data-act="weighStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="weighV" inputmode="decimal" value="${esc(fmtIn(weigh.v))}" aria-label="${k === 'w' ? 'Cân nặng' : 'Vòng bụng'}"><span>${k === 'w' ? 'kg' : 'cm'}</span></label><button class="stp" data-act="weighStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
     <button class="btn primary big" data-act="weighSave">Lưu</button>`);
 }
+const TAPE_HOW = { chest: 'Ngang núm vú, thở ra nhẹ', shoulder: 'Vòng qua chỗ to nhất, tay thả lỏng', arm: 'Gồng tay, đo chỗ to nhất', thigh: 'Chỗ to nhất, ngay dưới mông', calf: 'Đứng thẳng, đo chỗ to nhất' };
+const tapeDate = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}${d.getFullYear() === new Date().getFullYear() ? '' : '/' + d.getFullYear()}`; };
+// the last value from another day: today's own entry is what is being replaced
+const tapePrev = k => tapeOf(k).filter(x => dayKey(x.t) !== dayKey()).pop();
+function tapeNote(k, v) { // under the name: how far from last time, or the last value, or where to measure
+  const p = tapePrev(k); if (!p) return v >= 15 && v <= 200 ? 'Lần đo đầu' : TAPE_HOW[k];
+  if (!(v >= 15 && v <= 200)) return `${tapeDate(p.t)}: ${fmtNum(p.v)} cm`;
+  const d = Math.round((v - p.v) * 10) / 10; return d ? `<em>${fmtSigned(d)} cm</em> so với ${tapeDate(p.t)}` : `Bằng lần ${tapeDate(p.t)}`;
+}
 function openTape() {
-  openSheet(`<div class="sheet-h"><h3>Số đo (cm)</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="form3" style="grid-template-columns:1fr 1fr">${Object.entries(TAPE).map(([k, l]) => { const z = tapeOf(k).pop(); return `<label>${l}<input data-tape="${k}" inputmode="decimal" placeholder="${z ? esc(fmtNum(z.v)) : ''}"></label>`; }).join('')}</div>
-    <button class="btn primary big mt" data-act="tapeSave">Lưu</button>`);
+  openSheet(`<div class="sheet-h"><h3>Số đo</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${Object.entries(TAPE).map(([k, l]) => { const z = tapeOf(k).pop(), now = z && dayKey(z.t) === dayKey(); return `<div class="tpe"><button class="grow" data-act="tapeHist" data-k="${k}"><b>${l}</b><small id="tp-${k}">${tapeNote(k, now ? z.v : 0)}</small></button><label><input data-tape="${k}" inputmode="decimal" autocomplete="off" value="${now ? fmtIn(z.v) : ''}" placeholder="${z ? esc(fmtNum(z.v)) : '0'}" aria-label="${l}, cm"><span>cm</span></label></div>`; }).join('')}
+    <button class="btn primary big mt" data-act="tapeSave">Lưu</button><p class="muted small mt" style="text-align:center">Đo lại sau mỗi 4 tuần, lúc chưa tập</p>`);
+}
+function openTapeHist(k) {
+  const l = tapeOf(k), z = l[l.length - 1];
+  openSheet(`<div class="sheet-h"><h3>${TAPE[k]}</h3><button class="link" data-act="tapeOpen">Ghi số đo</button></div>
+    ${l.length === 1 ? `<div class="tp-n"><b>${fmtNum(z.v)}<small>cm</small></b></div>` : ''}
+    ${l.length > 1 ? `<div class="pl">${chart(l.map(x => x.v), l.map(x => tapeDate(x.t)), { unit: ' cm', t: l.map(x => x.t) })}</div>` : ''}
+    <p class="muted small">Cách đo: ${TAPE_HOW[k].toLowerCase()}.</p>
+    ${l.length ? `<div class="kv">${[...l].reverse().slice(0, 24).map(x => `<div class="tp-r"><span class="grow">${tapeDate(x.t)}</span><b>${fmtNum(x.v)} cm</b><button class="del" data-act="tapeDel" data-id="${x.id}" data-k="${k}" aria-label="Xóa lần đo ${tapeDate(x.t)}">${ic('x')}</button></div>`).join('')}</div>` : ''}`);
 }
 
 /* ---------- foods this person cannot eat, and facts for the AI ---------- */
@@ -234,7 +251,8 @@ function findHtml(q) {
 }
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'findQ') { $('#findOut').innerHTML = findHtml(t.value); document.body.classList.toggle('finding', !!t.value.trim()); }
+  if (t.dataset.tape && $('#tp-' + t.dataset.tape)) $('#tp-' + t.dataset.tape).innerHTML = tapeNote(t.dataset.tape, num(t.value));
+  else if (t.id === 'findQ') { $('#findOut').innerHTML = findHtml(t.value); document.body.classList.toggle('finding', !!t.value.trim()); }
   else if (t.id === 'meNoEat') setMe({ noEat: t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20) });
   else if (t.id === 'meNote') setMe({ note: t.value.trim().slice(0, 500) });
   else if (t.id === 'weighV' && weigh) weigh.v = num(t.value);
@@ -274,9 +292,13 @@ const meAct = {
   weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtIn(weigh.v); },
   weighSave: () => { const { k, v } = weigh, [lo, hi] = k === 'w' ? [30, 250] : [40, 200]; if (!(v >= lo && v <= hi)) { toast('Kiểm tra lại con số'); return; } if (oddBody(k, v)) return; logBody({ [k]: v }); save(); closeSheet(); render(); toast(`Đã ghi ${fmtNum(v)} ${k === 'w' ? 'kg' : 'cm'}`); },
   tapeOpen: () => openTape(),
+  tapeHist: d => openTapeHist(d.k),
+  tapeDel: d => { dropUndo(() => S.tape, S.tape.findIndex(x => x.id === d.id), 'Đã xóa lần đo', () => { if (!$('#sheet').hidden) openTapeHist(d.k); }); },
   tapeSave: () => {
     const xs = [...document.querySelectorAll('[data-tape]')].map(i => [i.dataset.tape, num(i.value)]).filter(([, v]) => v); if (!xs.length) { toast('Nhập ít nhất một số đo'); return; }
     if (xs.some(([, v]) => v < 15 || v > 200)) { toast('Số đo từ 15 đến 200 cm'); return; }
+    const odd = xs.find(([k, v]) => { const p = tapePrev(k); return p && Math.abs(v - p.v) / p.v > .15; });
+    if (odd && !confirm(`${TAPE[odd[0]]} ${fmtNum(odd[1])} cm, lần trước ${fmtNum(tapePrev(odd[0]).v)} cm. Có đúng không?`)) return;
     S.tape = (S.tape || []).filter(x => !(dayKey(x.t) === dayKey() && xs.some(([k]) => k === x.k))).concat(xs.map(([k, v]) => ({ id: uid(), t: Date.now(), k, v })));
     foldOpen.add('tape'); save(); closeSheet(); render(); toast('Đã ghi số đo');
   },

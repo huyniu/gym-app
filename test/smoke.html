@@ -1023,6 +1023,13 @@ const T = {
     ev(`A.saveEdit()`); eq(ev(`S.workouts[0].exercises[0].sets[0].w`), 65); ev(`draftKeep()`); ok(!ev(`draftBack()`));
     ev(`A.newRoutine(); draft.name = 'Kéo'; draftKeep(); closeSheet()`); ok(ev(`draftBack()`)); eq(ev(`draft.name`), 'Kéo'); ev(`closeSheet(); tab = 'workout'; render()`);
   },
+  'Số đo cơ: so với lần trước, xem lại, xóa được': () => {
+    fresh(`S.tape = [{ id: 'a1', t: Date.now() - 60 * 864e5, k: 'arm', v: 35 }, { id: 'a2', t: Date.now() - 30 * 864e5, k: 'arm', v: 36 }]; tab = 'body'; render(); openTape()`);
+    const type = (k, v) => ev(`(i => { i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); return $('#tp-${k}').textContent; })(document.querySelector('[data-tape="${k}"]'))`);
+    ok(type('arm', '36,8').startsWith('+0,8 cm'), 'báo tăng'); eq(type('calf', '37'), 'Lần đo đầu'); ev(`A.tapeSave()`); eq(ev(`[tapeOf('arm').length, tapeOf('calf')[0].v]`), [3, 37]);
+    ev(`openTape()`); eq(ev(`document.querySelector('[data-tape="arm"]').value`), '36,8'); ev(`openTapeHist('arm')`); eq(ev(`document.querySelectorAll('.tp-r').length`), 3);
+    ev(`document.querySelector('.tp-r .del').click()`); eq(ev(`[tapeOf('arm').length, document.querySelectorAll('.tp-r').length]`), [2, 2]); ev(`A.undo()`); eq(ev(`tapeOf('arm').length`), 3); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2027.12.13';
+const APP_VERSION = '2027.12.14';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -70,7 +70,7 @@ const isLb = name => !isCardio(name) && S.exUnit?.[name] === 'lb';
 const wUnit = name => isCardio(name) ? 'km' : isLb(name) ? 'lb' : 'kg';
 const kgShow = (name, kg) => isLb(name) ? Math.round(num(kg) / LB * 10) / 10 : num(kg); // stored kg -> number shown
 const kgIn = (name, v) => isLb(name) ? Math.round(num(v) * LB * 1000) / 1000 : num(v);  // number typed -> kg
-const wField = (name, w) => w === '' || w == null ? '' : isLb(name) ? String(kgShow(name, w)) : String(w); // input value
+const wField = (name, w) => w === '' || w == null ? '' : String(isLb(name) ? kgShow(name, w) : w).replace('.', ','); // input value, num() reads the comma back
 const SET_TYPES = { '': ['', 'Thường'], w: ['W', 'Khởi động'], d: ['D', 'Drop set'], f: ['F', 'Kiệt sức'] };
 const workSets = sets => (sets || []).filter(s => s.type !== 'w');
 const volume = w => w.exercises.reduce((a, e) => a + (isCardio(e.name) || isTimed(e.name) ? 0 : workSets(e.sets).reduce((b, s) => b + num(s.w) * s.r, 0)), 0);

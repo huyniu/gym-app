@@ -336,7 +336,7 @@ function render() {
   $('#hdr').innerHTML = tab === 'workout' && S.active ? abar2()
     : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
     : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
-    : `<h1>${SUB.includes(tab) ? `<button class="back" ${tab === 'progress' && progEx && progIn ? 'data-act="progAll"' : `data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}"`} aria-label="Quay lại">${ic('back')}</button>` : ''}${TITLES[tab]}</h1>`;
+    : `<h1>${SUB.includes(tab) ? `<button class="back" ${tab === 'progress' && progEx && progIn ? 'data-act="progAll"' : `data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}"`} aria-label="Quay lại">${ic('back')}</button>` : tab === 'edit' ? `<button class="back" data-act="cancelEdit" aria-label="Hủy sửa">${ic('back')}</button>` : ''}${TITLES[tab]}${tab === 'edit' ? '<button class="hd-s" data-act="saveEdit">Lưu</button>' : ''}</h1>`;
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');

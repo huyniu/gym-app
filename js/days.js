@@ -70,7 +70,7 @@ function viewCalendar() {
       <button class="icon" data-act="calNav" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Tháng sau">${ic('chev')}</button></div>
     <div class="c2-w">${DOW_VI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>
     <div class="c2-g">${'<span></span>'.repeat(lead)}${days.map((k, i) => cell(k, i + 1)).join('')}</div>
-  </div>${statCards(days)}${monthList(days)}`;
+  </div>${statCards(days)}<button class="fc2-l" data-act="monthReport" data-q="${y * 12 + m}"><span class="grow">Báo cáo tháng</span>${ic('chev')}</button>${monthList(days)}`;
 }
 function monthList(days) {
   const l = days.flatMap(trainedOn).sort((a, b) => b.startedAt - a.startedAt), kg = v => tileKg(v).join(' '); if (!l.length) return '';

@@ -57,6 +57,7 @@ const wowAct = {
     const el = b.closest('.wow'), w = S.workouts.find(x => x.id === b.dataset.id); if (!w || w === el.sumW) return;
     el.sumW = w; el.querySelector('.wow-in').innerHTML = workHtml(w); heroFill(); coSum(); el.querySelector('.su-v .on')?.focus({ preventScroll: true });
   },
+  routine: b => { const w = S.workouts.find(x => x.id === b.dataset.id); if (w) routineApply(w); b.remove(); },
   reopen: (b, close) => { b.closest('.wow').gone = true; close(); reopenWorkout(b.dataset.id); },
   edit: (b, close) => { b.closest('.wow').gone = true; close(); A.dayEditW({ id: b.dataset.id }); },
   more: b => { b.setAttribute('aria-expanded', b.closest('.su-q').classList.toggle('open')); },
@@ -126,6 +127,20 @@ function workNext(w, e) { // the weight for next time, only while this is still 
   const reps = w.plan?.find(p => p.name === e.name)?.reps; if (!reps || isCardio(e.name) || isTimed(e.name) || S.workouts.find(x => x.exercises.some(y => y.name === e.name)) !== w) return '';
   const h = weightHint(e.name, reps); return h && h.w > 0 ? `<span class="su-x">Buổi sau: ${h.up ? 'lên' : h.down ? 'giảm còn' : 'giữ'} ${fmtNum(kgShow(e.name, h.w))} ${wUnit(e.name)}${h.reps ? `, cố ${h.reps} rep` : ''}</span>` : '';
 }
+// Exercises of the session that the routine lacks. One that trains the same muscle as a routine exercise left out today takes its place.
+function routineDiff(w) {
+  const r = w.routineId && !w.quick && S.routines.find(x => x.id === w.routineId); if (!r) return null;
+  const did = w.exercises.map(e => e.name), had = r.exercises.map(e => e.name), plan = (w.plan || []).map(e => e.name), gone = had.filter(n => !plan.includes(n) && !did.includes(n)), out = [];
+  for (const n of did.filter(n => !had.includes(n))) { const x = getEx(n), k = gone.findIndex(g => (getEx(g)?.p || []).some(m => x?.p.includes(m))); out.push([n, k < 0 ? null : gone.splice(k, 1)[0]]); }
+  return out.length ? { r, out } : null;
+}
+const routineDiffTxt = d => d.out.length > 1 ? `Đưa ${d.out.length} bài mới vào lịch` : d.out[0][1] ? `Thay trong lịch: ${exTitle(d.out[0][1])} → ${exTitle(d.out[0][0])}` : `Thêm vào lịch: ${exTitle(d.out[0][0])}`;
+function routineApply(w) {
+  const d = routineDiff(w); if (!d) return; const was = JSON.stringify(d.r.exercises);
+  for (const [n, o] of d.out) { const e = w.exercises.find(x => x.name === n), i = o ? d.r.exercises.findIndex(x => x.name === o) : -1, same = o && isTimed(o) === isTimed(n) && isCardio(o) === isCardio(n);
+    if (i >= 0) { const { reps, ...rest } = d.r.exercises[i]; d.r.exercises[i] = { ...rest, name: n, ...(same && reps ? { reps } : {}) }; } else d.r.exercises.push({ name: n, sets: Math.max(1, workSets(e.sets).length) }); }
+  save(); render(); toast(`Đã cập nhật ${plainName(d.r.name)}`, 6000, () => { d.r.exercises = JSON.parse(was); save(); render(); });
+}
 function workHtml(w, offer) {
   const d = summaryData(w), q = niuOn() ? niuRoast(w) : null, s = heroSpec(w.exercises), lit = s.main.length, rev = reviewWorkout(w), a = w.ai, last = !S.workouts.some(x => x.startedAt > w.startedAt && sameKind(x, w)); // advice for next time makes no sense once next time has been
   const notes = rev.items.filter(i => i[2] !== 'row' && (!q || i[0] === 'info')), list = notes.length ? revList(notes, 'rv') : '', more = q ? q.more.map(x => `<p>${esc(x)}</p>`).join('') + (last ? niuFix(q) : '') + list : '';
@@ -134,7 +149,7 @@ function workHtml(w, offer) {
     <div class="su-n">${sumNums(w, d).map(([v, u, l, c]) => `<div><b${c ? ` style="color:${c}"` : ''}${v.length > 6 ? ' class="s"' : ''}>${esc(v)}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`).join('')}</div>
     ${workBars(w)}${q ? `<div class="su-q"><button data-wow="more" aria-expanded="false">${niu(q.mood, 'su-niu')}<span class="grow">${esc(q.say)}</span>${more ? ic('chev') : ''}</button>${more ? `<div>${more}</div>` : ''}</div>` : list}
     ${sumRows(w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div>${workNext(w, r.e)}</div>`).join('')}
-    <div class="su-a">${canReopen(w) ? `<button data-wow="reopen" data-id="${w.id}">${ic('play')} Tập tiếp buổi này</button>` : ''}${offer ? `<button data-act="saveOffer">${ic('plus')} Lưu vào lịch tập</button>` : ''}<button data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ<em>${Math.round(stretchesFor(musclesOf(w)).reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0) / 60)} phút</em></button><button data-wow="edit" data-id="${w.id}">${ic('edit')} Sửa buổi này</button>
+    <div class="su-a">${canReopen(w) ? `<button data-wow="reopen" data-id="${w.id}">${ic('play')} Tập tiếp buổi này</button>` : ''}${last && Date.now() - w.endedAt < 7 * 864e5 ? (z => z ? `<button data-wow="routine" data-id="${w.id}">${ic('refresh')}<span>${esc(routineDiffTxt(z))}</span></button>` : '')(routineDiff(w)) : ''}${offer ? `<button data-act="saveOffer">${ic('plus')} Lưu vào lịch tập</button>` : ''}<button data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ<em>${Math.round(stretchesFor(musclesOf(w)).reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0) / 60)} phút</em></button><button data-wow="edit" data-id="${w.id}">${ic('edit')} Sửa buổi này</button>
       <div id="aiBoxW">${a ? aiReviewHtml(a) : ''}<button data-act="aiReview" data-id="${w.id}">${ic('bolt')} ${a ? 'AI nhận xét lại' : 'AI nhận xét chi tiết'}${hasKey() ? aiProv() === 'gemini' ? '' : '<em>khoảng 750đ</em>' : '<em>cần API key</em>'}</button></div></div></div>
     <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">Lưu ảnh</button><button class="cta" data-wow="close">Xong</button></div></div>`;
 }

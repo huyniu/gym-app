@@ -228,11 +228,11 @@ const A = {
   dishPick: d => {
     const x = DISHES[+d.i];
     openSheet(`<div class="sheet-h"><h3>${esc(x[0])}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-      ${dishBig(x[0])}<div class="row gap" style="margin-bottom:12px"><div class="grow"><b>${esc(x[1])}</b><div class="muted small">${x[3]} kcal · ${x[4]}g đạm · ${x[2]}g</div></div></div>
+      ${dishBig(x[0])}<div class="row gap" style="margin-bottom:12px"><div class="grow"><b>${esc(x[1])}</b><div class="muted small">${x[3]} kcal · ${fmtNum(x[4])} g đạm · ${x[2]}g</div></div></div>
       <div class="small muted" style="margin-bottom:6px">Chọn số phần:</div>
       <div class="chips wrap" style="margin-bottom:10px">${[0.5, 1, 1.5, 2].map(v => `<button class="chip ${v === 1 ? 'on' : ''}" data-act="dishQ" data-v="${v}">${fmtNum(v)} phần</button>`).join('')}</div>
       <label>Số phần<input id="dishN" inputmode="decimal" value="1"></label>
-      <div class="fam-tot"><span class="grow">Tổng</span><b id="dishTot">${x[3]} kcal · ${x[4]} g đạm</b></div>
+      <div class="fam-tot"><span class="grow">Tổng</span><b id="dishTot">${x[3]} kcal · ${fmtNum(x[4])} g đạm</b></div>
       ${aftBox}<button class="btn primary big mt" data-act="dishSave" data-i="${d.i}">Thêm vào nhật ký</button>`);
   },
   dishQ: d => { $('#dishN').value = fmtIn(+d.v); $('#dishN').dispatchEvent(new Event('input', { bubbles: true })); },
@@ -260,7 +260,7 @@ const A = {
   mfPick: d => {
     const f = FOODS[d.name];
     openSheet(`<div class="sheet-h"><h3>${esc(d.name)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-      <div class="muted small" style="margin-bottom:10px">${f[0]} kcal · ${f[1]}g đạm mỗi 100g (đã nấu chín)</div>
+      <div class="muted small" style="margin-bottom:10px">${f[0]} kcal · ${fmtNum(f[1])} g đạm mỗi 100g (đã nấu chín)</div>
       <div class="chips wrap" style="margin-bottom:10px">${[50, 100, 150, 200, 250].map(v => `<button class="chip ${v === 100 ? 'on' : ''}" data-act="mfQ" data-v="${v}">${v} g</button>`).join('')}</div>
       <label>Khối lượng (gram)<input id="mfG" inputmode="decimal" value="100"></label>
       <div class="fam-tot"><span class="grow">Tổng</span><b id="mfTot">${Math.round(f[0])} kcal · ${Math.round(f[1])} g đạm</b></div>
@@ -271,6 +271,7 @@ const A = {
     const g = num($('#mfG').value); if (g <= 0) { toast('Khối lượng phải > 0'); return; }
     const [k, p, c, f] = macro(d.name, g); addFood([{ name: d.name, g, kcal: k, p, c, f, src: 'manual' }]); slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(k)} kcal`);
   },
+  foodQuick: d => foodQuick(d.src, d.i),
   cfPick: d => {
     const c = (S.customFoods || []).find(x => x.id === d.id); if (!c) return;
     addFood([{ name: c.name, g: c.g || 0, kcal: c.kcal, p: c.p || 0, c: c.c || 0, f: c.f || 0, src: 'manual' }]);
@@ -591,6 +592,8 @@ const A = {
   deloadSnooze: () => { S.deloadSnooze = Date.now(); save(); render(); },
   painToggle: d => { S.pain = S.pain || []; const i = S.pain.findIndex(p => p.area === d.a); if (i >= 0) S.pain.splice(i, 1); else S.pain.push({ area: d.a, t: Date.now() }); save(); render(); },
   weekReport: d => openWeekReport(d.w ? +d.w : undefined),
+  monthReport: d => openMonthReport(d.q ? +d.q : undefined),
+  monthReportNav: d => openMonthReport(Math.min(monthNow(), reportMonth + +d.v)),
   weekReportNav: d => { const first = weekStart(Math.min(...S.workouts.map(w => w.startedAt), Date.now())); openWeekReport(Math.max(first, Math.min(weekStart(), reportWeek + +d.v * 7 * 864e5))); },
   collage: () => openCollage(),
   collageSave: () => saveCollage(),

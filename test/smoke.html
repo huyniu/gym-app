@@ -1037,6 +1037,21 @@ const T = {
     ev(`S.menuIdx = 0; openGrocery(); document.querySelector('[data-groc="Gạo"]').click()`); eq(ev(`S.groceryDone`), ['Gạo']); eq(ev(`$('#grLeft').textContent`), ev(`'Còn ' + (groceryItems().length - 1) + ' món'`));
     ev(`S.groceryAt = Date.now() - 5 * 864e5; openGrocery()`); eq(ev(`S.groceryDone.length`), 0); ev(`closeSheet()`);
   },
+  'Báo cáo tháng: so cùng số ngày, bài tiến bộ': () => {
+    const at = (back, day) => `new Date(new Date().getFullYear(), new Date().getMonth() - ${back}, ${day}, 10).getTime()`, wo = (id, t, kg) => `{ id: '${id}', name: 'Đẩy', startedAt: ${t}, endedAt: ${t} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: ${kg}, r: 8 }] }] }`;
+    fresh(`S.workouts = [${[wo('m1', at(1, 1), 66), wo('m2', at(2, 1), 60), wo('m3', at(2, 28), 60)].join()}]`); const r = ev(`(q => { const a = monthStats(q - 1, 0), b = monthStats(q - 2, 0), c = monthStats(q - 2, 10); return [a.n, b.n, c.n, a.sets, Math.round(a.min)]; })(monthNow())`);
+    eq(r, [1, 2, 1, 1, 60]); ev(`openMonthReport(monthNow() - 1)`); const t = ev(`document.querySelector('#sheetPanel').textContent`); ok(t.includes('Tiến bộ nhất') && t.includes('+10%'), t.slice(0, 200)); ev(`A.monthReportNav({ v: '1' })`); eq(ev(`reportMonth === monthNow()`), true); ev(`closeSheet()`);
+  },
+  'Nhập tay: thêm một chạm, tìm món đã ăn, hoàn tác': () => {
+    fresh(`S.food[addDays(dayKey(), -3)] = [{ id: 'z1', t: Date.now() - 3 * 864e5, name: 'Bún riêu cô Ba', g: 500, kcal: 480, p: 25, c: 60, f: 14, src: 'ai' }]; openManualFood()`);
+    ev(`document.querySelector('.pk-a').click(); document.querySelectorAll('.pk-a')[1].click()`); eq(ev(`[(S.food[dayKey()] || []).length, document.querySelector('#sheet').hidden, document.querySelector('#mfSum').hidden]`), [2, false, false]); ok(ev(`document.querySelector('#mfSum').textContent`).includes('2 món'));
+    ev(`renderManualList('co ba'); document.querySelector('.pk [data-src="p"]').click()`); eq(ev(`S.food[dayKey()][2].name`), 'Bún riêu cô Ba'); ev(`A.undo()`); eq(ev(`S.food[dayKey()].length`), 2); ev(`closeSheet()`);
+  },
+  'Đổi bài trong buổi: đưa vào lịch, hoàn tác': () => {
+    fresh(`S.routines = [{ id: 'r9', name: 'Đẩy', exercises: [{ name: 'Bench Press', sets: 4, reps: '6–8', rest: 150 }, { name: 'Lateral Raise', sets: 3 }] }]; S.workouts = [{ id: 'q1', name: 'Đẩy', routineId: 'r9', startedAt: Date.now() - 36e5, endedAt: Date.now(), prs: [], plan: [{ name: 'Dumbbell Bench Press', sets: 4 }, { name: 'Lateral Raise', sets: 3 }], exercises: [{ name: 'Dumbbell Bench Press', sets: [{ w: 24, r: 8 }] }] }]`);
+    ok(ev(`workHtml(S.workouts[0])`).includes('Thay trong lịch')); ev(`routineApply(S.workouts[0])`); eq(ev(`S.routines[0].exercises`), [{ name: 'Dumbbell Bench Press', sets: 4, rest: 150, reps: '6–8' }, { name: 'Lateral Raise', sets: 3 }]);
+    eq(ev(`routineDiff(S.workouts[0])`), null); ev(`A.undo()`); eq(ev(`S.routines[0].exercises[0].name`), 'Bench Press');
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

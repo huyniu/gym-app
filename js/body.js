@@ -67,6 +67,39 @@ function openWeekReport(ws) {
     <div class="row gap mt"><button class="btn" data-act="weekReportNav" data-v="-1">${ic('back')} Tuần trước</button>${ws < weekStart() ? `<button class="btn" data-act="weekReportNav" data-v="1">Tuần sau ${ic('chev')}</button>` : ''}</div>`);
 }
 
+/* ---------- month report ----------
+   A running month is held against the same days of the month before, so the 10th is not compared with 31 days. */
+let reportMonth = null; // months since year 0
+function monthStats(q, upto) {
+  const y = Math.floor(q / 12), m = q % 12, n = Math.min(upto || 31, new Date(y, m + 1, 0).getDate()), days = Array.from({ length: n }, (_, i) => dayKey(new Date(y, m, i + 1, 12)));
+  const from = new Date(y, m, 1).getTime(), to = new Date(y, m, n + 1).getTime(), wos = S.workouts.filter(w => w.startedAt >= from && w.startedAt < to), avg = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
+  const fed = days.filter(k => (S.food[k] || []).length).map(dayTotals), ws = bodyLog().filter(b => b.w && b.t >= from && b.t < to).map(b => b.w), best = {};
+  for (const w of wos) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name)) for (const s of workSets(e.sets)) best[e.name] = Math.max(best[e.name] || 0, e1rm(num(s.w), num(s.r)));
+  return { days, from, to, wos, best, n: wos.length, sets: wos.reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e.sets).length, 0), 0), vol: wos.reduce((a, w) => a + volume(w), 0), min: wos.reduce((a, w) => a + durMin(w), 0),
+    prs: new Set(wos.flatMap(w => w.prs || [])).size, kcal: avg(fed.map(f => f.kcal)), prot: avg(fed.map(f => f.p)), sleep: avg(days.filter(k => S.sleep?.[k]).map(k => sleepMin(S.sleep[k]))), w: avg(ws) };
+}
+const monthNow = () => new Date().getFullYear() * 12 + new Date().getMonth();
+function openMonthReport(q) {
+  const now = monthNow(); reportMonth = q = q ?? (new Date().getDate() <= 3 ? now - 1 : now);
+  const live = q === now, a = monthStats(q, live ? new Date().getDate() : 0), b = monthStats(q - 1, live ? new Date().getDate() : 0), first = new Date(Math.min(dayStart(firstDataDay()), Date.now())), min = first.getFullYear() * 12 + first.getMonth(), t = S.profile ? targets(S.profile) : null, cut = S.profile?.goal !== 'bulk';
+  const row = (l, x, y, f, good) => { // good: 1 more is better, -1 less is better, 0 no judgement
+    if (x == null || !x && !y) return ''; const d = y ? x - y : null, p = f(Math.abs(d || 0));
+    return `<div class="mr-r"><span class="grow">${l}</span><b>${f(x)}</b><em class="${d == null || p === f(0) || !good ? '' : d * good > 0 ? 'up' : 'dn'}">${d == null ? '—' : p === f(0) ? 'Bằng' : (d > 0 ? '+' : '−') + p}</em></div>`; };
+  const int = v => fmtNum(Math.round(v)), hr = v => fmtNum(Math.round(v / 6) / 10) + ' giờ', kg = v => tileKg(v).join(' ');
+  const lifts = Object.entries(a.best).map(([n, v]) => [n, v, b.best[n]]).filter(x => x[1] > 0 && x[2] > 0).map(x => [...x, x[1] / x[2] - 1]).sort((x, y) => y[3] - x[3]), up = lifts.filter(x => x[3] >= .005).slice(0, 3), dn = lifts.filter(x => x[3] <= -.03).slice(-2).reverse();
+  const lift = ([n, v, o, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="${r > 0 ? 'up' : 'dn'}">${r > 0 ? '+' : '−'}${fmtNum(Math.round(Math.abs(r) * 1000) / 10)}%</em></button>`;
+  const wk = []; for (let s = weekStart(a.from); s < Math.min(a.to, Date.now()); s = weekStart(s + 7.5 * 864e5)) wk.push(S.workouts.filter(w => w.startedAt >= Math.max(s, a.from) && w.startedAt < Math.min(a.to, weekStart(s + 7.5 * 864e5))).length);
+  const mx = Math.max(1, ...wk), mn = x => `tháng ${x % 12 + 1}`;
+  openSheet(`<div class="sheet-h"><h3>Tháng ${q % 12 + 1}${Math.floor(q / 12) === new Date().getFullYear() ? '' : ' ' + Math.floor(q / 12)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="wr-top"><div><b>${a.n}</b><small>Buổi tập</small></div><div><b>${tileKg(a.vol)[0]}<small> ${tileKg(a.vol)[1]}</small></b><small>Đã nâng</small></div><div><b>${a.prs}</b><small>Bài lập kỷ lục</small></div></div>
+    ${a.n ? `<div class="mr-w" role="img" aria-label="Số buổi mỗi tuần: ${wk.join(', ')}">${wk.map((n, i) => `<div><i style="height:${Math.max(4, Math.round(n / mx * 56))}px" class="${n ? 'on' : ''}"></i><b>${n}</b><span>Tuần ${i + 1}</span></div>`).join('')}</div>` : `<div class="empty">${niu('tired', 'n-e')}Tháng này chưa có buổi tập</div>`}
+    <div class="mr-h"><h4>So với ${mn(q - 1 + 12)}</h4>${live ? `<span>cùng ${a.days.length} ngày đầu</span>` : ''}</div>
+    ${row('Buổi tập', a.n, b.n, int, 1)}${row('Hiệp', a.sets, b.sets, int, 1)}${row('Khối lượng', a.vol, b.vol, kg, 1)}${row('Giờ tập', a.min, b.min, hr, 1)}
+    ${row('Calo mỗi ngày', a.kcal, b.kcal, int, 0)}${row('Đạm mỗi ngày', a.prot, b.prot, v => int(v) + ' g', a.prot != null && t && a.prot >= t.protein ? 0 : 1)}${row('Ngủ mỗi đêm', a.sleep, b.sleep, fmtHM, 1)}${row('Cân nặng', a.w, b.w, v => fmtNum(Math.round(v * 10) / 10) + ' kg', S.profile && S.profile.goal !== 'keep' ? cut ? -1 : 1 : 0)}
+    ${up.length ? `<div class="mr-h"><h4>Tiến bộ nhất</h4></div>${up.map(lift).join('')}` : ''}${dn.length ? `<div class="mr-h"><h4>Đang tụt</h4></div>${dn.map(lift).join('')}` : ''}
+    <div class="row gap mt">${q > min ? `<button class="btn" data-act="monthReportNav" data-v="-1">${ic('back')} Tháng trước</button>` : ''}${q < now ? `<button class="btn" data-act="monthReportNav" data-v="1">Tháng sau ${ic('chev')}</button>` : ''}</div>`);
+}
+
 const GOAL_KIND = { lift: ['Tạ', 'kg', 1], weight: ['Cân nặng', 'kg', -1], waist: ['Vòng bụng', 'cm', -1], bf: ['% mỡ', '%', -1] };
 function goalNow(g) {
   if (g.kind === 'lift') { const m = bestOf(g.ex).maxW; return m || null; }
@@ -307,6 +340,7 @@ function viewBody() {
     ${sleepSection()}
     ${scoreChart()}
     <button class="fc2-l" data-act="weekReport"><span class="grow">Báo cáo tuần</span>${ic('chev')}</button>
+    <button class="fc2-l" data-act="monthReport"><span class="grow">Báo cáo tháng</span>${ic('chev')}</button>
     ${log.length ? foldCard('blog', 'Lịch sử', log.length + ' lần', `${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
       <button class="grow" style="text-align:left" data-act="editBody" data-id="${b.id}">${new Date(b.t).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })}</button>
       <span>${b.w ? fmtNum(b.w) + ' kg' : ''}${b.w && b.waist ? ' · ' : ''}${b.waist ? fmtNum(b.waist) + ' cm' : ''}</span>

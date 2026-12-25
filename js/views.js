@@ -246,7 +246,7 @@ function libBody() {
   return `<div class="lb"${libQ.trim() ? ' hidden' : ''}>${recMaps ? ['front', 'back'].map(s => `<canvas class="lb-cv" data-side="${s}" width="${REC_W}" height="${REC_H}" role="img" aria-label="${s === 'front' ? 'Mặt trước' : 'Mặt sau'}, chạm vào cơ để chọn bài"></canvas>`).join('') : exFig(k => k === libSub ? 1 : col[k] !== REC_GREY ? .5 : 0, ' data-act="libTap"')}${libSub ? '' : `<p>Chạm vào cơ để chọn bài${S.workouts.length ? '<span><i></i>Tập trong 4 tuần qua</span>' : ''}</p>`}</div>`;
 }
 function viewLibrary() {
-  return `<input class="search" id="libQ" placeholder="Tìm bài tập…" value="${esc(libQ)}" autocomplete="off" autocorrect="off">${libBody()}${libSub ? `<div class="lb-h"><b>${SUBS[libSub][1]}</b><span id="lbN">${libNames().length} bài</span><button class="link" data-act="libSub" data-k="">Bỏ chọn</button></div>` : ''}
+  return `<input class="search" id="libQ" placeholder="Tìm bài tập…" value="${esc(libQ)}" autocomplete="off" autocorrect="off">${libQ.trim() ? '' : `<button class="rk-b" data-act="rank"><span class="grow">Xếp hạng theo nghiên cứu</span>${ic('chev')}</button>`}${libBody()}${libSub ? `<div class="lb-h"><b>${SUBS[libSub][1]}</b><span id="lbN">${libNames().length} bài</span><button class="link" data-act="libSub" data-k="">Bỏ chọn</button></div>` : ''}
     <div class="chips">${libSub ? SUB_GROUPS.find(g => g[1].includes(libSub))[1].map(k => `<button class="chip ${k === libSub ? 'on' : ''}" data-act="libSub" data-k="${k}">${SUBS[k][0]}</button>`).join('') // muscles next to it: some are too small to hit on the body
       : [['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${libGroup === k ? 'on' : ''}" data-act="libGroup" data-g="${k}">${l}</button>`).join('')}</div>
     <div class="chips" style="margin-top:-6px">${EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${libEquip === k ? 'on' : ''}" data-act="libEquip" data-eq="${k}">${l}</button>`).join('')}</div>
@@ -279,7 +279,7 @@ function openExercise(name) {
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
     ${x?.p.length ? exWhere(name, 'tabindex="-1" aria-hidden="true"') || exMuscles(name) : ''}
-    ${exHistory(name)}
+    ${exHistory(name)}${rankLine(name)}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu</a>
     ${S.exNotes?.[name] ? `<div class="coach mt">${ic('edit')}<div class="grow"><div class="coach-k">Ghi chú của bạn</div>${esc(S.exNotes[name])}</div></div>` : ''}

@@ -1052,6 +1052,15 @@ const T = {
     ok(ev(`workHtml(S.workouts[0])`).includes('Thay trong lịch')); ev(`routineApply(S.workouts[0])`); eq(ev(`S.routines[0].exercises`), [{ name: 'Dumbbell Bench Press', sets: 4, rest: 150, reps: '6–8' }, { name: 'Lateral Raise', sets: 3 }]);
     eq(ev(`routineDiff(S.workouts[0])`), null); ev(`A.undo()`); eq(ev(`S.routines[0].exercises[0].name`), 'Bench Press');
   },
+  'Xếp hạng bài tập: tên đúng, có nguồn, đổi trong lịch': () => {
+    fresh(); eq(ev(`Object.values(RANKS).flatMap(g => g.l).filter(x => !EX_MAP[x.n] || !(x.score > 0 && x.score <= 10) || !PROOF[x.proof] || !x.why || x.refs.some(r => !STUDY[r]) || x.proof > 1 && !x.refs.length).map(x => x.n)`), [], 'bài lạ hoặc thiếu nguồn');
+    ok(ev(`Object.values(RANKS).every(g => new Set(g.l.map(x => x.n)).size === g.l.length && g.l.every((x, i, a) => !i || a[i - 1].score >= x.score))`), 'không trùng, đúng thứ tự');
+    const at = (n, m) => ev(`rankIn('${n}', '${m}').score`); ok(at('Seated Leg Curl', 'hamstrings') > at('Leg Curl', 'hamstrings') && at('Calf Raise', 'calves') > at('Seated Calf Raise', 'calves') && at('Cable Overhead Tricep Extension', 'triceps') > at('Rope Pushdown', 'triceps')); eq(at('Lateral Raise', 'sideDelt'), at('Cable Lateral Raise', 'sideDelt'), 'nghiên cứu thấy ngang nhau');
+    ev(`S.routines = [{ id: 'k1', name: 'Chân', exercises: [{ name: 'Leg Curl', sets: 4, reps: '10–12', rest: 75 }, { name: 'Leg Press', sets: 4 }] }]; openRankPlan()`); eq(ev(`rankPlan().map(x => [x.to, x.vs])`), [['Seated Leg Curl', true]]);
+    ev(`document.querySelector('[data-act="rankSwap"]').click()`); eq(ev(`S.routines[0].exercises[0]`), { name: 'Seated Leg Curl', sets: 4, reps: '10–12', rest: 75 }); eq(ev(`rankPlan().length`), 0); ev(`A.undo()`); eq(ev(`S.routines[0].exercises[0].name`), 'Leg Curl');
+    ev(`S.active = { startedAt: Date.now(), exercises: [{ name: 'Incline Machine Chest Press', sets: [{ w: '', r: '' }] }] }; openSwap(0)`); eq(ev(`document.querySelector('.swap-row').dataset.name`), 'Incline Bench Press', 'đổi bài ngực trên thì ngực trên đứng đầu'); ev(`S.active = null`);
+    for (const m of ev(`Object.keys(RANKS)`)) ev(`openRank('${m}'); A.rankAll(); openRankEx('${m}', RANKS['${m}'].l[0].n)`); ev(`openRankHow(); openExercise('Squat')`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Điểm nghiên cứu')); ev(`closeSheet()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -534,6 +534,13 @@ const A = {
   exRest: d => { const ex = S.active.exercises[+d.i], z = [60, 90, 120, 150, 180], c = ex.rest || S.settings.rest; ex.rest = z[(z.indexOf(c) + 1) % z.length] || 90; save(); render(); openExMenu(+d.i); },
   exRemove: d => { closeSheet(); A.removeEx(d); },
   exSwap: d => openSwap(+d.i),
+  rank: d => openRank(d.m || rankM, true),
+  rankM: d => openRank(d.m, d.m === rankM),
+  rankAll: () => { rankAll = true; openRank(rankM, true); },
+  rankEx: d => openRankEx(d.m, d.n),
+  rankHow: () => openRankHow(),
+  rankPlan: () => openRankPlan(),
+  rankSwap: d => rankSwap(d.r, d.from, d.to),
   swapTo: d => swapTo(+d.i, d.name),
   offDay: d => { S.offDays = S.offDays || {}; if (d.v) S.offDays[d.k] = d.v; else delete S.offDays[d.k]; save(); render(); if ($('#sheet') && !$('#sheet').hidden && $('.sheet-panel .dd-sec')) openDay(d.k); toast(d.v ? `Đã đánh dấu: ${OFF_KIND[d.v][0]}` : 'Đã bỏ đánh dấu ngày nghỉ'); },
   exUnit: d => { S.exUnit = S.exUnit || {}; if (S.exStep) delete S.exStep[d.name]; // the step was in the other unit

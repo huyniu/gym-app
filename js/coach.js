@@ -114,8 +114,8 @@ function swapCandidates(name, seen = lastTimes()) {
     .sort((a, b) => b.s - a.s).slice(0, 8).map(o => o.n);
 }
 function openSwap(i) {
-  const ex = S.active.exercises[i], seen = lastTimes(), c = swapCandidates(ex.name, seen), old = c.filter(n => seen[n]), rest = c.filter(n => !seen[n]);
-  const row = n => { const x = seen[n]; return `<button class="swap-row" data-act="swapTo" data-i="${i}" data-name="${esc(n)}"><span class="exm">${exPic(n)}<span class="exm-t"><b>${esc(exTitle(n))}</b><small>${x ? agoText((Date.now() - x.t) / 36e5) : exVi(n) ? esc(n) : ''}</small></span></span>${x ? `<em>${esc(fmtSet(x.s, n))}</em>` : ''}${ic('chev')}</button>`; };
+  const ex = S.active.exercises[i], seen = lastTimes(), c = swapCandidates(ex.name, seen), old = c.filter(n => seen[n]), own = rankOf(ex.name)[0]?.m, best = n => rankIn(n, own)?.score || 0, rest = c.filter(n => !seen[n]).sort((a, b) => best(b) - best(a));
+  const row = n => { const x = seen[n]; return `<button class="swap-row" data-act="swapTo" data-i="${i}" data-name="${esc(n)}"><span class="exm">${exPic(n)}<span class="exm-t"><b>${esc(exTitle(n))}</b><small>${x ? agoText((Date.now() - x.t) / 36e5) : exVi(n) ? esc(n) : ''}</small></span></span>${x ? `<em>${esc(fmtSet(x.s, n))}</em>` : best(n) ? `<em class="q">${scTxt(best(n))} điểm</em>` : ''}${ic('chev')}</button>`; };
   openSheet(`<div class="sheet-h"><h3>Đổi bài</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small" style="margin-bottom:8px">Thay cho <b>${esc(exTitle(ex.name))}</b>, cùng nhóm cơ chính:</div>
     ${old.length ? `<h4 class="sw-h">Bạn đã tập</h4>${old.map(row).join('')}` : ''}${old.length && rest.length ? '<h4 class="sw-h">Bài khác</h4>' : ''}${rest.map(row).join('')}${c.length ? '' : '<div class="empty">Không có bài tương tự</div>'}`);

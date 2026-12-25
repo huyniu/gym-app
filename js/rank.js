@@ -333,10 +333,28 @@ Burpee|7|4|3.5|4|met|Đo chung nhóm tập tay không gắng sức: gấp 7,5 l�
 }));
 const rankOf = n => Object.entries(RANKS).flatMap(([m, g]) => g.l.filter(x => x.n === n).map(x => ({ m, ...x }))).sort((a, b) => b.score - a.score); // the muscle it is best for comes first
 const rankIn = (n, m) => RANKS[m]?.l.find(x => x.n === n);
+const rkTop = new Map(); // exercise > its best place, worked out once
+const rankTop = n => { if (!rkTop.has(n)) rkTop.set(n, rankOf(n)[0] || null); return rkTop.get(n); };
 const scTxt = v => v.toFixed(1).replace('.', ',');
 let rankM = 'chest', rankAll = false;
 const rkBars = m => m === 'cardio' ? ['Tốn calo', 'Giữ được lâu, vững', 'Nhẹ khớp'] : ['Vào đúng cơ', 'Dễ tăng tạ, vững', 'Nặng lúc cơ dài'];
 const rankEvery = () => DEFAULT_EX.map(n => rankOf(n)[0]).filter(Boolean).sort((a, b) => b.score - a.score || b.proof - a.proof); // each exercise once, with the muscle it is best for
+
+/* ---------- what fits the session being put together ----------
+   The best exercise for each muscle this session trains and that has the fewest sets against its weekly target.
+   An empty session goes by the big muscles that are ready again. */
+function pickHints(list, week) {
+  const has = new Set(list.map(e => e.name)), groups = new Set(list.filter(e => !isCardio(e.name)).map(e => getEx(e.name)?.g).filter(Boolean)), rec = recovery(), done = week ? weekSets(weekStart()) : null;
+  const eq = me().equip && AI_EQ[me().equip]?.[1], can = n => !has.has(n) && !painHit(n) && (!eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n));
+  const ms = groups.size ? [...new Set(EX_DB.filter(e => groups.has(e[1])).map(e => e[2][0]))].filter(m => RANKS[m] && SET_TARGET[m]) : MAJOR.filter(m => RANKS[m] && rec[m].pct >= 80);
+  const n = m => (done?.[m].n || 0) + list.reduce((a, e) => { const x = getEx(e.name), k = Array.isArray(e.sets) ? e.sets.length : +e.sets || 0; return a + (!x || isCardio(e.name) ? 0 : x.p.includes(m) ? k : x.s?.includes(m) ? k / 2 : 0); }, 0);
+  const out = [];
+  for (const [m, v] of ms.map(m => [m, n(m) / SET_TARGET[m][0]]).filter(x => x[1] < 1).sort((a, b) => a[1] - b[1])) {
+    const x = RANKS[m].l.find(x => can(x.n) && getEx(x.n).p.includes(m) && !out.some(o => o.n === x.n)); if (x) out.push({ m, ...x });
+    if (out.length === 3) break;
+  }
+  return out;
+}
 
 /* ---------- better exercises for the user's own routine ----------
    Only when the other one is at least a full point ahead and the lead rests on a study, not on reasoning. */

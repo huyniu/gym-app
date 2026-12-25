@@ -300,8 +300,9 @@ function schedState(now = Date.now()) {
   return { seq, due: seq[pos] || null, lag, dow, off: offDay(dayKey(now)), todayR: seq.find(r => r.day === dow) || null, trainedToday, plan, dropped: seq.slice(k), restLeft };
 }
 
-function openPicker(cb, onCancel) {
-  pickCb = cb;
+let pickFor = null; // [exercises of the session being built, whether it is today's workout]
+function openPicker(cb, onCancel, list = null, week = false) {
+  pickCb = cb; pickFor = list && [list, week];
   openSheet(`<div class="sheet-h"><h3>Chọn bài tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <input id="pickQ" class="search" placeholder="Tìm hoặc nhập tên bài mới…" autocomplete="off" autocorrect="off">
     <div class="chips" id="pickChips"></div>
@@ -316,18 +317,20 @@ function renderPick(q) {
   const t = q.trim(), ql = t.toLowerCase();
   $('#pickChips').innerHTML = [['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${pickGroup === k ? 'on' : ''}" data-act="pickGroup" data-g="${k}">${l}</button>`).join('');
   if ($('#pickEq')) $('#pickEq').innerHTML = EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${pickEquip === k ? 'on' : ''}" data-act="pickEquip" data-eq="${k}">${l}</button>`).join('');
-  // Recently used first, then alphabetical.
+  // Done before first, then the highest score.
   const items = allExercises().filter(n => exMatch(n, fold(t)) && (pickGroup === 'all' || getEx(n)?.g === pickGroup) && exEquipMatch(n, pickEquip))
-    .map(n => [n, lastDoneH(n)]).sort((a, b) => (a[1] ?? 1e9) - (b[1] ?? 1e9) || exTitle(a[0]).localeCompare(exTitle(b[0]), 'vi'));
+    .map(n => [n, lastDoneH(n)]).sort((a, b) => (a[1] ?? 1e9) - (b[1] ?? 1e9) || (rankTop(b[0])?.score || 0) - (rankTop(a[0])?.score || 0) || exTitle(a[0]).localeCompare(exTitle(b[0]), 'vi'));
+  const hint = !t && pickGroup === 'all' && pickEquip === 'all' && pickFor ? pickHints(...pickFor) : [];
   const exact = items.some(([n]) => n.toLowerCase() === ql);
   $('#pickList').innerHTML = (t && !exact ? `<button class="pick new" data-act="pick" data-name="${esc(t)}">${ic('plus')} Tạo bài "${esc(t)}"</button>` : '') +
+    (hint.length ? `<p class="pk-h">${pickFor[0].length ? 'Hợp với buổi này' : 'Cơ đang cần tập'}</p>${hint.map(x => exRow(x.n, null, 'pick', x.m)).join('')}<p class="pk-h">Tất cả</p>` : '') +
     items.map(([n, h]) => exRow(n, h, 'pick')).join('');
 }
-function exRow(n, h, act) {
-  const x = getEx(n);
+function exRow(n, h, act, m) { // m: the muscle this row is about, else the one it is best for
+  const x = getEx(n), k = m ? rankIn(n, m) || rankTop(n) : rankTop(n);
   return `<button class="ex-row" data-act="${act}" data-name="${esc(n)}">${exThumb(n)}
     <div class="grow"><div class="ex-row-name">${esc(exTitle(n))}</div>${EX_VI[n] ? `<div class="ex-row-vi">${esc(n)}</div>` : ''}
-    ${h != null || !EX_VI[n] ? `<div class="muted small">${h != null ? agoText(h) : x ? (x.p.length ? x.p.map(m => MUSCLES[m]).join(', ') : 'Cardio') : 'Bài tự tạo'}</div>` : ''}</div></button>`;
+    ${m || h != null || !EX_VI[n] ? `<div class="muted small">${m ? RANKS[m].name : h != null ? agoText(h) : x ? (x.p.length ? x.p.map(m => MUSCLES[m]).join(', ') : 'Cardio') : 'Bài tự tạo'}</div>` : ''}</div>${k ? `<b class="ex-sc" aria-label="${scTxt(k.score)} điểm">${scTxt(k.score)}</b>` : ''}</button>`;
 }
 const REST_OPTS = [0, 60, 75, 90, 120, 150, 180];
 function renderRoutineSheet() {

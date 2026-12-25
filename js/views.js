@@ -221,7 +221,7 @@ function openMuscle(m) {
   const hits = e => { const x = getEx(e.name); return x && (x.p.includes(m) || (x.s || []).includes(m)); };
   const sessions = S.workouts.filter(w => w.exercises.some(hits)).slice(0, 8);
   const names = new Set(S.workouts.flatMap(w => w.exercises.filter(hits).map(e => e.name))), main = x => getEx(x.n).p.includes(m), late = x => x.p[x.p.length - 1].t;
-  const lifts = liftTrends().filter(x => names.has(x.n)).sort((a, b) => main(b) - main(a) || late(b) - late(a)).slice(0, 6), suggest = DEFAULT_EX.filter(n => EX_MAP[n].p.includes(m) && !names.has(n) && !painHit(n)).slice(0, 4);
+  const lifts = liftTrends().filter(x => names.has(x.n)).sort((a, b) => main(b) - main(a) || late(b) - late(a)).slice(0, 6), suggest = DEFAULT_EX.filter(n => EX_MAP[n].p.includes(m) && !names.has(n) && !painHit(n)).sort((a, b) => (rankIn(b, m)?.score || 0) - (rankIn(a, m)?.score || 0)).slice(0, 4);
   openSheet(`<div class="sheet-h"><h3>${MUSCLES[m]}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="mstat"><b style="color:${r.lastH == null ? 'var(--muted)' : recColor(r.pct)}">${r.lastH == null ? '—' : r.pct + '%'}</b>
       <div><div>${r.lastH == null ? 'Chưa tập nhóm cơ này' : r.hoursLeft ? `Còn ~${r.hoursLeft} giờ để hồi phục hoàn toàn` : 'Đã hồi phục, sẵn sàng tập'}</div>
@@ -232,7 +232,7 @@ function openMuscle(m) {
       <div class="muted small">${fmtDate(w.startedAt)} · ${agoText((Date.now() - w.endedAt) / 36e5)}</div>
       ${exCells(w, hits)}
     </div>`).join(''))}` : '<div class="empty">Chưa có buổi tập nào cho nhóm cơ này.</div>'}
-    ${suggest.length ? `<h4>Bài chưa thử</h4>${suggest.map(n => exRow(n, null, 'showEx')).join('')}` : ''}`);
+    ${suggest.length ? `<h4>Bài chưa thử</h4>${suggest.map(n => exRow(n, null, 'showEx', RANKS[m] && m)).join('')}` : ''}`);
 }
 
 let libGroup = 'all', libEquip = 'all', libQ = '', libSub = null; // libSub: the small muscle chosen on the body
@@ -259,7 +259,8 @@ function libNames() {
 }
 function libList() {
   const names = libNames();
-  const last = {}; if (libSub) { for (const w of S.workouts) for (const e of w.exercises) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); names.sort((a, b) => (last[b] || 0) - (last[a] || 0)); } // the ones already done come first
+  const last = {}; if (libSub) { for (const w of S.workouts) for (const e of w.exercises) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); names.sort((a, b) => (last[b] || 0) - (last[a] || 0) || subScore(b, libSub) - subScore(a, libSub)); } // the ones already done come first, then by score
+  else if (libGroup !== 'all' || libQ.trim()) names.sort((a, b) => (rankTop(b)?.score || 0) - (rankTop(a)?.score || 0));
   if (!names.length) return `<div class="empty">${niu('tired', 'n-e')}Không tìm thấy bài tập</div>`;
   return `<div class="pick-list">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx')).join('')}</div>`;
 }

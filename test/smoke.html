@@ -1076,6 +1076,14 @@ const T = {
     eq(ev(`S.routines[0].exercises.map(e => e.name)`), ['Seated Leg Curl', 'Calf Raise', 'Cable External Rotation', 'Burpee']); eq(ev(`rankPlan().length`), 0); ev(`A.undo()`); eq(ev(`S.routines[0].exercises.map(e => e.name)`), ['Leg Curl', 'Seated Calf Raise', 'Cable External Rotation', 'Burpee']);
     ev(`rankM = 'chest'; closeSheet()`);
   },
+  'Chọn bài: gợi ý hợp buổi, điểm cao đứng trước, thư viện theo điểm': () => {
+    fresh(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Squat', sets: [{ w: '', r: '' }, { w: '', r: '' }, { w: '', r: '' }] }] }; tab = 'workout'; render(); A.addExercise()`);
+    const h = ev(`pickHints(S.active.exercises, true).map(x => [x.m, x.n])`); eq(h.length, 3); ok(h.every(x => ev(`getEx('${x[1]}').g`) === 'legs') && !h.some(x => x[1] === 'Squat'), 'cùng nhóm, không trùng bài'); eq(ev(`document.querySelectorAll('.pk-h').length`), 2);
+    eq(ev(`document.querySelector('#pickList .ex-row').dataset.name`), h[0][1]); ev(`document.querySelector('#pickList .ex-row').click()`); eq(ev(`S.active.exercises[1].name`), h[0][1]);
+    ev(`A.addExercise(); A.pickGroup({ g: 'chest' })`); eq(ev(`document.querySelectorAll('.pk-h').length`), 0); eq(ev(`document.querySelector('#pickList .ex-row').dataset.name`), ev(`DEFAULT_EX.filter(n => getEx(n).g === 'chest').map(rankTop).sort((a, b) => b.score - a.score || exTitle(a.n).localeCompare(exTitle(b.n), 'vi'))[0].n`));
+    ev(`closeSheet(); S.active = null`); eq(ev(`pickHints([], true).length`), 3, 'buổi trống vẫn có gợi ý'); ev(`S.me = { ...S.me, equip: 'home' }`); ok(ev(`pickHints([], true).every(x => EX_LOAD[x.n] === 'body')`), 'đúng dụng cụ');
+    ev(`libSub = null; libQ = ''; libGroup = 'back'`); ok(ev(`(l => l.every((x, i) => !i || l[i - 1] >= x))([...new DOMParser().parseFromString(libList(), 'text/html').querySelectorAll('.ex-row')].map(x => rankTop(x.dataset.name).score))`)); ev(`libGroup = 'all'`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

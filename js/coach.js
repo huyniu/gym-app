@@ -471,12 +471,12 @@ async function aiPlanRun() {
   const recent = [...new Set(S.workouts.slice(0, 10).flatMap(w => w.exercises.map(e => e.name)))];
   const data = { daysPerWeek: d.days, allowedDays: AI_DAYS[d.days], minutesPerSession: d.min, equipment: AI_EQ[d.eq][0], focus: AI_FOCUS[d.focus],
     goal: p ? GOALS[p.goal][0] : 'chưa rõ', sex: p?.sex, age: p?.age, weightKg: p?.weight, painAreas: painNow(), experience: ME_EXP[me().exp], healthNotes: me().note || undefined, recentlyUsed: recent,
-    exerciseList: pool.map(n => `${n} (${GROUPS[getEx(n)?.g] || ''})`) };
+    exerciseList: pool.map(n => { const x = rankTop(n); return `${n} (${GROUPS[getEx(n)?.g] || ''}${x ? `, ${RANKS[x.m].name} ${x.score}` : ''})`; }) };
   try {
     const r = await askAI({ system: 'Bạn là huấn luyện viên thể hình, viết tiếng Việt. Soạn lịch tập 1 tuần theo JSON đầu vào. ' +
       'Luật: đúng daysPerWeek buổi, day là một số trong allowedDays (1 = Thứ 2 … 7 = Chủ nhật), mỗi số dùng 1 lần; name dạng "Thứ 2 · Đẩy" ngắn gọn; ' +
       'exercises.name PHẢI chép y nguyên một tên trong exerciseList (phần trước dấu ngoặc), không bịa bài; số bài vừa minutesPerSession (khoảng 1 bài / 10 phút, tính cả nghỉ); ' +
-      'bài ghép nhiều khớp trước, bài cô lập sau; mỗi nhóm cơ lớn ít nhất 2 lần/tuần nếu đủ buổi; tránh bài dồn lực vào painAreas và bài không hợp healthNotes; người mới (experience) thì bài dễ, ít hiệp; ' +
+      'bài ghép nhiều khớp trước, bài cô lập sau; mỗi nhóm cơ lớn ít nhất 2 lần/tuần nếu đủ buổi; số trong ngoặc là điểm theo nghiên cứu cho nhóm cơ đó, tối đa 10: ưu tiên bài điểm cao, chênh dưới 0,5 coi như ngang nhau, một buổi đừng lặp hai bài gần giống nhau; tránh bài dồn lực vào painAreas và bài không hợp healthNotes; người mới (experience) thì bài dễ, ít hiệp; ' +
       'reps dạng "6–8" hoặc "10–12" (cardio: "20 phút"); rest tính bằng giây (60–180). summary: 1–2 câu giải thích vì sao chia như vậy, dưới 35 từ.',
       content: [{ text: JSON.stringify(data) }], schema: AI_PLAN_SCHEMA, think: 'LOW', maxTokens: 4000 });
     const c = aiPlanClean(r);

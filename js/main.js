@@ -540,6 +540,7 @@ const A = {
   rankEx: d => openRankEx(d.m, d.n),
   rankHow: () => openRankHow(),
   rankPlan: () => openRankPlan(),
+  rankSwapAll: () => rankSwapAll(),
   rankSwap: d => rankSwap(d.r, d.from, d.to),
   swapTo: d => swapTo(+d.i, d.name),
   offDay: d => { S.offDays = S.offDays || {}; if (d.v) S.offDays[d.k] = d.v; else delete S.offDays[d.k]; save(); render(); if ($('#sheet') && !$('#sheet').hidden && $('.sheet-panel .dd-sec')) openDay(d.k); toast(d.v ? `Đã đánh dấu: ${OFF_KIND[d.v][0]}` : 'Đã bỏ đánh dấu ngày nghỉ'); },

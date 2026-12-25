@@ -1068,6 +1068,14 @@ const T = {
     for (const k of ['fb3', 'ul4', 'ppl5', 'ppl6']) { ev(`S.routines = []; A.applyTemplate({ k: '${k}' })`); eq(ev(`rankPlan().filter(x => x.vs).length`), 0, k); }
     ok(ev(`planFor({ days: 4, equip: 'db', min: 60, exp: 'mid' }).every(r => r.exercises.length >= 3 && r.exercises.every(e => getEx(e.name)))`)); ev(`closeSheet()`);
   },
+  'Chấm điểm tất cả các bài, đổi hết một lần, không đổi cardio và bài phục hồi': () => {
+    fresh(); eq(ev(`DEFAULT_EX.filter(n => !rankOf(n).length)`), [], 'bài chưa có điểm');
+    eq(ev(`DEFAULT_EX.flatMap(n => isCardio(n) ? (rankIn(n, 'cardio') ? [] : [n]) : getEx(n).p.filter(m => !rankIn(n, m) && !(m === 'chest' && rankIn(n, 'chestUp'))).map(m => n + '>' + m))`), [], 'cơ chính chưa có điểm');
+    ev(`openRank('all')`); eq(ev(`document.querySelectorAll('.rk-r').length`), 30); ev(`A.rankAll()`); eq(ev(`document.querySelectorAll('.rk-r').length`), ev(`DEFAULT_EX.length`)); ev(`document.querySelector('.rk-r').click()`); ok(ev(`!!document.querySelector('.rk-top')`));
+    ev(`S.routines = [{ id: 'k1', name: 'A', exercises: [{ name: 'Leg Curl', sets: 4 }, { name: 'Seated Calf Raise', sets: 3 }, { name: 'Cable External Rotation', sets: 2 }, { name: 'Burpee', sets: 1 }] }]; openRankPlan(); document.querySelector('[data-act="rankSwapAll"]').click()`);
+    eq(ev(`S.routines[0].exercises.map(e => e.name)`), ['Seated Leg Curl', 'Calf Raise', 'Cable External Rotation', 'Burpee']); eq(ev(`rankPlan().length`), 0); ev(`A.undo()`); eq(ev(`S.routines[0].exercises.map(e => e.name)`), ['Leg Curl', 'Seated Calf Raise', 'Cable External Rotation', 'Burpee']);
+    ev(`rankM = 'chest'; closeSheet()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

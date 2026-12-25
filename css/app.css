@@ -1321,3 +1321,4 @@ body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
 .rk-s{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.4;color:var(--muted);text-decoration:none}.rk-s b{display:block;font-weight:500;color:var(--text)}.rk-s svg{flex:none}
 .rk-p{padding:14px 0;border-bottom:1px solid var(--line)}.rk-p>small{font-size:14px;color:var(--muted)}.rk-pr{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;text-align:left;font-size:16px;color:var(--muted)}.rk-pr.on{min-height:44px;color:var(--text)}.rk-pr em{font:400 18px/1 var(--num)}.rk-pr.on em{color:#8fb8ff}.rk-p p{margin:4px 0 10px;font-size:15px;line-height:1.4;color:var(--muted)}.swap-row em.q{font-size:14px;color:var(--muted)}
 .rk-pr,.rk-r,.rk-b{padding-left:0;padding-right:0}.rk-p .btn{min-height:44px}
+.rk-tip+.btn.big{margin:8px 0 4px}

@@ -13,7 +13,7 @@ const SUBS = {
   faF: ['Mặt trong', 'Cẳng tay, mặt trong', 'forearms', 4, 'Wrist Curl'], faE: ['Mặt ngoài', 'Cẳng tay, mặt ngoài', 'forearms', 4, 'Reverse Curl'],
   absU: ['Trên', 'Bụng trên', 'abs', 5, 'Cable Crunch'], absL: ['Dưới', 'Bụng dưới', 'abs', 5, 'Lying Leg Raise'], obl: ['Chéo', 'Bụng chéo', 'obliques', 4, 'Cable Woodchopper'],
   qR: ['Thẳng đùi', 'Cơ thẳng đùi', 'quads', 5, 'Leg Extension'], qO: ['Đùi ngoài', 'Đùi trước, phía ngoài', 'quads', 6, 'Leg Press'], qT: ['Giọt nước', 'Đùi trước, cơ giọt nước', 'quads', 6, 'Leg Extension'],
-  ham: ['Đùi sau', 'Đùi sau', 'hamstrings', 8, 'Leg Curl'], add: ['Cơ khép', 'Cơ khép đùi', 'adductors', 4, 'Hip Adduction'], gMax: ['Mông lớn', 'Mông lớn', 'glutes', 6, 'Hip Thrust'], gMed: ['Mông bên', 'Mông bên', 'glutes', 4, 'Hip Abduction'],
+  ham: ['Đùi sau', 'Đùi sau', 'hamstrings', 8, 'Seated Leg Curl'], add: ['Cơ khép', 'Cơ khép đùi', 'adductors', 4, 'Hip Adduction'], gMax: ['Mông lớn', 'Mông lớn', 'glutes', 6, 'Hip Thrust'], gMed: ['Mông bên', 'Mông bên', 'glutes', 4, 'Hip Abduction'],
   gas: ['Bụng chân', 'Bụng chân', 'calves', 6, 'Calf Raise'], sol: ['Cơ dép', 'Cơ dép', 'calves', 4, 'Seated Calf Raise'],
 };
 const SUB_GROUPS = [['Ngực', ['chestUp', 'chestMid', 'chestLow']], ['Vai', ['frontDelt', 'sideDelt', 'rearDelt']], ['Lưng', ['lats', 'teres', 'rhomb', 'trapUp', 'trapMid', 'lowerBack']], ['Tay trước', ['bicL', 'bicS', 'brach']],
@@ -112,7 +112,9 @@ function subsAhead() {
 }
 const subRecovery = () => recoveryOf(SUB_KEYS, exSubs, k => RECOVERY_H[SUBS[k][2]]);
 // exercises that train this muscle directly, best one first, without those that load a sore spot
-const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)[k] === 1)])].filter(n => painHit(n)?.level !== 'p');
+// the exercise chosen for this small muscle, then the others by their score for the muscle it belongs to
+const subScore = (n, k) => (rankIn(n, k) || rankIn(n, SUBS[k][2]))?.score || 0;
+const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)[k] === 1).map(n => [n, subScore(n, k)]).sort((a, b) => b[1] - a[1]).map(x => x[0])])].filter(n => painHit(n)?.level !== 'p');
 
 /* ---------- screen ---------- */
 let recMode = 'set', recSide = 'front', recSel = null, recAll = false;
@@ -253,19 +255,22 @@ function planFix(k, n = planSubs()) {
   return { r, name, n: Math.max(2, Math.min(4, gap)) };
 }
 function openPlan() {
-  const n = planSubs(), l = planShort(n), big = {}; if (!schedSeq().length) return;
+  const n = planSubs(), l = planShort(n), big = {};
   for (const r of schedSeq()) for (const e of r.exercises) { const x = getEx(e.name); if (!x || isCardio(e.name)) continue; x.p.forEach(m => big[m] = (big[m] || 0) + +e.sets); (x.s || []).forEach(m => big[m] = (big[m] || 0) + e.sets / 2); }
   const over = Object.keys(SET_TARGET).filter(m => big[m] > SET_TARGET[m][1]);
+  if (!schedSeq().length) { toast('Chưa có lịch theo ngày'); return; }
   openSheet(`<div class="sheet-h"><h3>${l.length ? `Lịch thiếu ${l.length} cơ` : 'Lịch đủ cả 32 cơ'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="plchk">${planBody(n)}</div>
+    ${(b => b ? `<button class="rk-b" data-act="rankPlan"><span class="grow">${b} bài nên đổi<small>Theo điểm nghiên cứu</small></span>${ic('chev')}</button>` : '')(rankPlan().length)}
     ${l.map(k => { const f = planFix(k, n), c = subSetCol(n[k], SUBS[k][3]); return `<div class="pl-r"><div class="grow"><b>${SUBS[k][1]}</b><em style="color:${c}">${subNum(n[k])}<small>/${SUBS[k][3]} hiệp</small></em><p>${f ? `${f.more ? `Thêm ${f.n} hiệp ` : ''}${esc(exTitle(f.name))}, buổi ${esc(plainName(f.r.name))}` : 'Chưa có bài hợp'}</p></div>${f ? `<button class="rc-add ico" data-act="planAdd" data-k="${k}" aria-label="Thêm vào lịch">${ic('plus')}</button>` : ''}</div>`; }).join('')}
-    ${over.length ? `<h4>Nhiều quá</h4><div class="kv">${over.map(m => `<div><span>${MUSCLES[m]}</span><b>${subNum(big[m])} hiệp, nên tối đa ${SET_TARGET[m][1]}</b></div>`).join('')}</div>` : ''}`);
+    ${over.length ? `<h4>Nhiều quá</h4><div class="kv">${over.map(m => `<div><span>${MUSCLES[m]}</span><b>${subNum(big[m])} hiệp, nên tối đa ${SET_TARGET[m][1]}</b></div>`).join('')}</div>` : ''}
+    ${foldCard('plWhy', 'Vì sao từng này hiệp', '', ['sets', 'sets20', 'sets10', 'rest'].map(studyRow).join(''))}`);
   planPaint();
 }
 const planBody = n => recMaps ? ['front', 'back'].map(s => `<canvas data-side="${s}" width="${REC_W}" height="${REC_H}" role="img" aria-label="${s === 'front' ? 'Mặt trước' : 'Mặt sau'}"></canvas>`).join('') : exFig(k => n[k] >= SUBS[k][3] ? 1 : n[k] ? .5 : 0);
 function planAdd(k) {
   const f = planFix(k); if (!f) return;
   const id = f.r.id, old = JSON.stringify(f.r.exercises), ex = f.r.exercises.find(e => e.name === f.name), again = () => { save(); render(); if (document.querySelector('#sheetPanel .plchk') && !$('#sheet').hidden) { const y = $('#sheetPanel').scrollTop; openPlan(); $('#sheetPanel').scrollTop = y; } };
-  if (ex) ex.sets = +ex.sets + f.n; else f.r.exercises.push({ name: f.name, sets: f.n, reps: '10–15' });
+  if (ex) ex.sets = +ex.sets + f.n; else { const c = f.r.exercises.findIndex(e => isCardio(e.name)); f.r.exercises.splice(c < 0 ? f.r.exercises.length : c, 0, { name: f.name, sets: f.n, reps: isTimed(f.name) ? '30–45' : '10–15', rest: 75 }); } // cardio stays last
   again(); toast(`Đã thêm vào buổi ${plainName(f.r.name)}`, 6000, () => { const r = S.routines.find(x => x.id === id); if (r) { r.exercises = JSON.parse(old); again(); } });
 }

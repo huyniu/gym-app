@@ -32,6 +32,10 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   part: ['Wolf 2025', 'Người đã tập lâu. Nửa hành trình lúc cơ dài và cả hành trình làm cơ to như nhau', 39959841],
   absx: ['Escamilla 2006', 'Điện cơ, 21 người. Lăn bánh xe, treo người co gối và gập bụng ngược trên ghế dốc dùng bụng nhiều nhất', 16649890],
   shrug: ['Ekstrom 2003', 'Điện cơ, 30 người. Nhún vai dùng cầu vai trên nhiều nhất trong 10 bài', 12774999],
+  sets: ['Pelland 2026', 'Tổng hợp nhiều nghiên cứu. Càng nhiều hiệp mỗi tuần cơ càng to, nhưng lợi thêm giảm dần. Bài phụ nên tính nửa hiệp', 41343037],
+  sets10: ['Schoenfeld 2017', 'Tổng hợp 15 nghiên cứu. Mỗi hiệp thêm trong tuần giúp cơ to thêm khoảng 0,37%', 27433992],
+  sets20: ['Baz-Valle 2022', 'Tổng hợp 7 nghiên cứu, người trẻ đã tập trên một năm. 12–20 hiệp mỗi tuần cho mỗi cơ là mức nên theo', 35291645],
+  rest: ['Singer 2024', 'Nghỉ hơn 60 giây giữa hiệp có lợi hơn một chút. Nghỉ hơn 90 giây không thấy khác thêm', 39205815],
 };
 // kind of proof: 3 growth measured, 2 muscle activity measured, 1 no direct study: reasoned from similar exercises
 const PROOF = { 3: ['Đo cơ to lên', 'Có nghiên cứu đo cơ to lên sau nhiều tuần tập'], 2: ['Đo điện cơ', 'Đo cơ hoạt động mạnh cỡ nào lúc tập, chưa đo cơ to lên'], 1: ['Suy luận', 'Chưa thấy nghiên cứu trực tiếp, suy ra từ bài tương tự'] };
@@ -246,6 +250,8 @@ let rankM = 'chest', rankAll = false;
    Only when the other one is at least a full point ahead and the lead rests on a study, not on reasoning. */
 // worse exercise > better one, trained side by side in the same study
 const HEAD2HEAD = { 'Rope Pushdown': 'Cable Overhead Tricep Extension', 'Tricep Pushdown': 'Cable Overhead Tricep Extension', 'V-Bar Pushdown': 'Cable Overhead Tricep Extension', 'Leg Curl': 'Seated Leg Curl', 'Seated Calf Raise': 'Calf Raise' };
+// the sample plans take the winner of each pair too
+for (const l of new Set([ROUTINE_TPL, ...Object.values(EXTRA_TPLS).map(x => x.list)])) for (const d of l) for (const e of d.ex) { const to = HEAD2HEAD[e[0]]; if (to && !d.ex.some(x => x[0] === to)) e[0] = to; }
 function rankPlan() {
   const out = [], used = new Set();
   for (const r of S.routines) {
@@ -259,24 +265,27 @@ function rankPlan() {
   }
   return out.sort((x, y) => y.vs - x.vs);
 }
+
 function rankSwap(rid, from, to) {
   const r = S.routines.find(x => x.id === rid), i = r ? r.exercises.findIndex(e => e.name === from) : -1; if (i < 0) return;
   const was = r.exercises[i], now = r.exercises[i] = { ...was, name: to }; save(); render(); if ($('#rkPlan')) openRankPlan();
   toast(`${plainName(r.name)}: ${exTitle(to)}`, 6000, () => { const k = r.exercises.indexOf(now); if (k >= 0) r.exercises[k] = was; save(); render(); if ($('#rkPlan')) openRankPlan(); });
 }
 function openRankPlan() {
-  const l = rankPlan();
-  openSheet(`<div class="sheet-h"><h3>Lịch của bạn</h3><button class="link" data-act="rank">Xếp hạng</button></div><div id="rkPlan"></div>
+  const l = rankPlan(), at = $('#rkPlan') ? $('#sheetPanel').scrollTop : 0;
+  openSheet(`<div class="sheet-h"><h3>Bài nên đổi</h3><button class="link" data-act="rank">Xếp hạng</button></div><div id="rkPlan"></div>
     ${l.length ? `<p class="rk-tip">Số hiệp, số rep và giờ nghỉ giữ nguyên. Bỏ qua bài nào phòng bạn không có máy.</p>${l.map(x => `<div class="rk-p"><small>${esc(plainName(x.r.name))}, ${RANKS[x.m].name.toLowerCase()}</small>
       <div class="rk-pr"><span class="grow">${esc(exTitle(x.from))}</span><em>${scTxt(x.a)}</em></div><button class="rk-pr on" data-act="rankEx" data-m="${x.m}" data-n="${esc(x.to)}"><span class="grow">${esc(exTitle(x.to))}</span><em>${scTxt(x.b.score)}</em>${ic('chev')}</button>
       <p>${esc(x.b.why)}. ${x.vs ? 'Hai động tác được so thẳng trong cùng nghiên cứu.' : 'Hơn về điểm, chưa có nghiên cứu nào ở đây so thẳng hai bài này.'}</p><button class="btn" data-act="rankSwap" data-r="${x.r.id}" data-from="${esc(x.from)}" data-to="${esc(x.to)}">Đổi trong lịch</button></div>`).join('')}`
-      : `<div class="empty">${niu('happy', 'n-e')}${S.routines.length ? 'Lịch đang dùng bài tốt rồi' : 'Bạn chưa có lịch tập'}</div>`}`);
+      : `<div class="empty">${niu('happy', 'n-e')}${S.routines.length ? 'Lịch đang dùng bài tốt rồi' : 'Bạn chưa có lịch tập'}</div>`}
+    ${schedSeq().length ? `<button class="rk-b" data-act="planOpen"><span class="grow">Soát số hiệp từng cơ</span>${ic('chev')}</button>` : ''}`);
+  $('#sheetPanel').scrollTop = at; // stays in place after a change
 }
 function openRank(m, keep) {
   if (RANKS[m]) { rankM = m; if (!keep) rankAll = false; }
   const g = RANKS[rankM], plan = new Set(S.routines.flatMap(r => r.exercises.map(e => e.name))), l = rankAll ? g.l : g.l.slice(0, 6), better = rankPlan().length;
   openSheet(`<div class="sheet-h"><h3>Xếp hạng bài tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    ${better ? `<button class="rk-b" data-act="rankPlan"><span class="grow">${better} bài trong lịch có bài thay tốt hơn</span>${ic('chev')}</button>` : ''}
+    ${better ? `<button class="rk-b" data-act="rankPlan"><span class="grow">${better} bài trong lịch nên đổi</span>${ic('chev')}</button>` : ''}
     <div class="chips" id="rkChips">${Object.entries(RANKS).map(([k, x]) => `<button class="chip ${k === rankM ? 'on' : ''}" data-act="rankM" data-m="${k}">${x.name}</button>`).join('')}</div>
     <p class="rk-tip">${esc(g.tip)}</p>
     ${l.map(x => `<button class="rk-r${x.no === 1 ? ' top' : ''}" data-act="rankEx" data-m="${rankM}" data-n="${esc(x.n)}"><i>${x.no}</i>${exThumb(x.n)}<span class="grow">${esc(exTitle(x.n))}<small>${painHit(x.n)?.level === 'p' ? 'Đang tránh vì đau' : plan.has(x.n) ? 'Trong lịch, ' + PROOF[x.proof][0].toLowerCase() : PROOF[x.proof][0]}</small></span><b>${scTxt(x.score)}</b></button>`).join('')}

@@ -1061,6 +1061,13 @@ const T = {
     ev(`S.active = { startedAt: Date.now(), exercises: [{ name: 'Incline Machine Chest Press', sets: [{ w: '', r: '' }] }] }; openSwap(0)`); eq(ev(`document.querySelector('.swap-row').dataset.name`), 'Incline Bench Press', 'đổi bài ngực trên thì ngực trên đứng đầu'); ev(`S.active = null`);
     for (const m of ev(`Object.keys(RANKS)`)) ev(`openRank('${m}'); A.rankAll(); openRankEx('${m}', RANKS['${m}'].l[0].n)`); ev(`openRankHow(); openExercise('Squat')`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Điểm nghiên cứu')); ev(`closeSheet()`);
   },
+  'Soát lịch và lịch mẫu dùng điểm nghiên cứu, cardio vẫn cuối buổi': () => {
+    fresh(`S.routines = [{ id: 'k1', name: 'Đẩy', day: 1, exercises: [{ name: 'Bench Press', sets: 4 }, { name: 'Treadmill Walk', sets: 1, reps: '20 phút' }] }]; openPlan()`); const n = ev(`document.querySelectorAll('.pl-r [data-act="planAdd"]').length`); ok(n > 5);
+    ev(`document.querySelector('.pl-r [data-act="planAdd"]').click()`); eq(ev(`S.routines[0].exercises.length`), 3); eq(ev(`S.routines[0].exercises[2].name`), 'Treadmill Walk');
+    eq(ev(`SUB_KEYS.filter(k => { const l = subExs(k).slice(1).map(n => subScore(n, k)); return l.some((x, i) => i && l[i - 1] < x); })`), [], 'bài điểm cao gợi ý trước');
+    for (const k of ['fb3', 'ul4', 'ppl5', 'ppl6']) { ev(`S.routines = []; A.applyTemplate({ k: '${k}' })`); eq(ev(`rankPlan().filter(x => x.vs).length`), 0, k); }
+    ok(ev(`planFor({ days: 4, equip: 'db', min: 60, exp: 'mid' }).every(r => r.exercises.length >= 3 && r.exercises.every(e => getEx(e.name)))`)); ev(`closeSheet()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

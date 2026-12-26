@@ -35,6 +35,7 @@ function niuJobs() {
   if (S.profile && (!wa || daysAgo(wa.t) >= 14)) add('weighOpen', 'scale', 'Đo vòng bụng', wa ? `Lần trước ${Math.floor(daysAgo(wa.t))} ngày rồi` : 'Để biết tỉ lệ mỡ', 'data-k="waist"');
   if (bp || !S.photoAt || daysAgo(S.photoAt) >= 7) add('openVault', 'camera', bp === 'review' ? 'Chấm ảnh body' : bp === 'retake' ? 'Chụp lại ảnh body' : 'Chụp ảnh body', 'Mỗi tuần một lần', '');
   const sp = (S.settings.supps || []).filter(s => !suppsOf(k).includes(s)); if (sp.length && hr >= 12) add('tab', 'check', `Uống ${sp[0]}`, 'Hôm nay chưa đánh dấu', 'data-tab="nutrition"');
+  if (hr >= 20 && !moodOf(k)) add('tab', 'edit', 'Chấm ngày hôm nay', 'Tâm trạng và năng lượng', 'data-tab="life"');
   return out;
 }
 const niuTodo = () => Math.min(3, niuJobs().length);

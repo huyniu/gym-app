@@ -326,9 +326,9 @@ function viewMore() {
 }
 
 const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];
-const TITLES = { profile: 'Hồ sơ', vault: 'Kho ảnh body', workout: 'Tập luyện', recovery: 'Phục hồi cơ', nutrition: 'Thực đơn', library: 'Thư viện bài tập', more: 'Thêm', body: 'Cơ thể', history: 'Lịch sử', progress: 'Tiến độ', settings: 'Cài đặt', edit: 'Sửa buổi tập' };
+const TITLES = { life: 'Một ngày', profile: 'Hồ sơ', vault: 'Kho ảnh body', workout: 'Tập luyện', recovery: 'Phục hồi cơ', nutrition: 'Thực đơn', library: 'Thư viện bài tập', more: 'Thêm', body: 'Cơ thể', history: 'Lịch sử', progress: 'Tiến độ', settings: 'Cài đặt', edit: 'Sửa buổi tập' };
 const backFrom = {}; // page -> the page it was opened from
-const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'profile'];
+const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'profile', 'life'];
 function render() {
   document.body.classList.toggle('on-active', tab === 'workout' && !!S.active);
   document.body.classList.toggle('on-home', tab === 'workout' && !S.active);
@@ -338,7 +338,7 @@ function render() {
     : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
     : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
     : `<h1>${SUB.includes(tab) ? `<button class="back" ${tab === 'progress' && progEx && progIn ? 'data-act="progAll"' : `data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}"`} aria-label="Quay lại">${ic('back')}</button>` : tab === 'edit' ? `<button class="back" data-act="cancelEdit" aria-label="Hủy sửa">${ic('back')}</button>` : ''}${TITLES[tab]}${tab === 'edit' ? '<button class="hd-s" data-act="saveEdit">Lưu</button>' : ''}</h1>`;
-  main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit })[tab]();
+  main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit, life: viewLife })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
   document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); libPaint(); restDial(); rulerSettle();

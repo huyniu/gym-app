@@ -906,9 +906,9 @@ const T = {
     ev(`twGo(11)`); eq(ev(`setsWeek`), null, 'về tuần này'); ev(`recSel = null; tab = 'workout'; render()`);
   },
   'Thêm: các ô có số thật': () => {
-    fresh(`S.workouts = []; S.body = []; tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.tl').length`), 6, 'chưa tập thì không có ô tuần'); ok(!/undefined|NaN|Infinity/.test(ev(`document.querySelector('.tls').textContent`)));
+    fresh(`S.workouts = []; S.body = []; tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.tl:not(.lf-tl)').length`), 6, 'chưa tập thì không có ô tuần'); ok(!/undefined|NaN|Infinity/.test(ev(`document.querySelector('.tls').textContent`)));
     ev(`S.workouts = [{ id: 'n', name: 'A', startedAt: Date.now() - 1000, endedAt: Date.now(), prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 80, r: 1 }] }] }, { id: 'o', name: 'A', startedAt: weekStart() - 6048e5 + 36e5, endedAt: weekStart() - 6048e5 + 72e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 70, r: 1 }] }] }]; S.body = [{ id: 'a', t: Date.now() - 10 * 864e5, w: 70 }, { id: 'b', t: Date.now(), w: 69 }]; render()`);
-    const t = ev(`[...document.querySelectorAll('.tl')].map(e => e.textContent.replace(/\\s+/g, ' '))`); eq(t.length, 7);
+    const t = ev(`[...document.querySelectorAll('.tl:not(.lf-tl)')].map(e => e.textContent.replace(/\\s+/g, ' '))`); eq(t.length, 7);
     ok(t[1].includes('80kg') && t[1].includes('Tuần trước 1 buổi, 70 kg'), t[1]); ok(t[2].includes('2buổi, 4 tuần'), t[2]); ok(t[3].includes('1bài') && t[3].includes('Mới tập'), t[3]); ok(t[4].includes('69kg') && t[4].includes('−1 kg, 10 ngày'), t[4]); ok(t[5].startsWith('Thư viện1/'), t[5]);
     ev(`tab = 'workout'; render()`);
   },
@@ -1103,6 +1103,16 @@ const T = {
     fresh(w(40, 3, 5)); eq(j(), [true, true, false, true, [1, 0, 0]]); ev(`openHow()`); let t = ev(`document.querySelector('#sheetPanel').textContent`); ok(t.includes('Hơi ngắn') && t.includes('Hay dừng sớm') && !/NaN|undefined/.test(t), t);
     fresh(w(90, 1, 10)); eq(j(), [false, false, false, false, [0, 1, 0]]); fresh(w(90, 0, 20)); eq(j(), [false, false, true, false, [0, 0, 1]]);
     fresh(`S.workouts = []; openHow()`); t = ev(`document.querySelector('#sheetPanel').textContent`); ok(!/NaN|undefined/.test(t)); eq(ev(`howRow()`), ''); ev(`closeSheet()`);
+  },
+  'Một ngày: thói quen, tâm trạng, nhịn ăn, điều hợp với bạn': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; A.tab({ tab: 'life' })`); eq(ev(`tab`), 'life'); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`)));
+    ev(`habitAdd('Đọc sách'); habitAdd('đọc sách')`); eq(ev(`S.habits.length`), 1, 'không thêm trùng'); ev(`document.querySelector('.lf-t').click(); A.lifeGo({ d: -1 }); document.querySelector('.lf-t').click(); A.lifeGo({ d: 1 }); A.lifeGo({ d: 1 })`); eq(ev(`[habitRun(S.habits[0].id), lifeK]`), [2, null], 'không đi tới ngày mai');
+    ev(`A.mood({ f: 'm', v: 4 }); A.mood({ f: 'e', v: 2 }); A.mood({ f: 'e', v: 2 }); moodSet(dayKey(), 'n', 'Mệt <b>')`); eq(ev(`S.mood[dayKey()]`), { m: 4, n: 'Mệt <b>' }); ok(ev(`dayDetail(dayKey())`).includes('Mệt &lt;b&gt;'));
+    ev(`A.lifeWater()`); eq(ev(`waterOf(dayKey())`), 250); ev(`A.undo()`); eq(ev(`waterOf(dayKey())`), 0);
+    ev(`A.habitDel({ id: S.habits[0].id })`); eq(ev(`S.habits.length`), 0); ev(`A.undo()`); eq(ev(`S.habits.length`), 1);
+    ev(`S.food = { [dayKey(Date.now() - 5 * 36e5)]: [{ id: 'f', name: 'x', kcal: 100, p: 1, c: 1, f: 1, t: Date.now() - 5 * 36e5 }] }; A.fastSet({ v: 12 }); closeSheet()`); ok(ev(`fastRow()`).includes('5h00') && ev(`fastRow()`).includes('Đủ 12 giờ'));
+    ev(`S.mood = {}; S.sleep = {}; for (let i = 0; i < 20; i++) { const k = addDays(dayKey(), -i), g = i % 2; S.sleep[k] = { bed: '23:00', wake: g ? '07:00' : '04:00' }; S.mood[k] = { m: 3 + (i % 3 === 0 ? 1 : 0), e: g ? 5 : 2 }; }`); const l = ev(`lifeLinks().map(x => [x.n, x.l, Math.round(x.d)])`); eq(l, [['ngủ từ 7 tiếng', 'năng lượng', 3]], 'chỉ nêu điều khác rõ');
+    ev(`S.mood = {}; S.sleep = {}`); eq(ev(`lifeLinks()`), []); eq(ev(`hydrate({ ...JSON.parse(JSON.stringify(S)), habits: 5, mood: 'x', habitLog: { a: null } }).habitLog`), { a: [] }); ev(`tab = 'workout'; render()`);
   },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();

@@ -233,6 +233,7 @@ const meFacts = () => { const m = me(), o = {}; if (m.equip) o.equipment = ME_EQ
 /* ---------- find any function ---------- */
 const go = k => `data-act="tab" data-tab="${k}"`;
 const FIND = [
+  ['Hôm nay', 'mot ngay tong hop viec can lam', go('life'), 'sun'], ['Thêm thói quen', 'habit theo doi chuoi ngay', 'data-act="habitOpen"', 'check'], ['Tâm trạng', 'cam xuc nang luong nhat ky ghi chep', go('life'), 'edit'], ['Giờ nhịn ăn', 'nhin an gian doan 16 8 fasting', 'data-act="fastOpen"', 'clock'],
   ['Cân nặng', 'can nang kg do bung', 'data-act="weighOpen"', 'scale'], ['Chụp bữa ăn', 'chup anh do an calo', 'data-act="snapMeal"', 'camera'], ['Nhập món ăn', 'ghi an calo do an', 'data-act="addFoodManual"', 'apple'],
   ['Quét mã vạch', 'ma vach barcode san pham', 'data-act="scanOpen"', 'barcode'], ['Bữa tiếp ăn gì', 'goi y mon an', 'data-act="nextMeal"', 'bulb'], ['Nấu gì từ tủ lạnh', 'nau an nguyen lieu', 'data-act="ideas"', 'bulb'], ['Thực đơn tuần AI', 'thuc don 7 ngay', 'data-act="mealPlan"', 'calendar'], ['Mâm cơm gia đình', 'mam com', 'data-act="famOpen"', 'apple'], ['Đi chợ', 'mua do danh sach', 'data-act="groceryOpen"', 'check'],
   ['Ghi giấc ngủ', 'ngu dem qua', 'data-act="sleepLog"', 'moon'], ['Ngủ trưa', 'nap', 'data-act="napLog"', 'clock'], ['Uống nước', 'nuoc ly', 'data-act="water" data-v="250"', 'drop'],

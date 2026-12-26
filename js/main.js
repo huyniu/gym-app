@@ -9,6 +9,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const A = {
   tab: d => {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
+    if (d.tab === 'life' && tab !== 'life') lifeK = null;
     homePick = null; if (SUB.includes(d.tab) && !d.back && tab !== 'edit' && tab !== d.tab) backFrom[d.tab] = tab;
     document.body.classList.remove('finding'); if (d.tab === 'progress' && !d.back) progEx = null; tab = d.tab; render(); window.scrollTo(0, 0);
   },
@@ -283,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -801,6 +802,10 @@ const A = {
     for (const [k, v] of Object.entries(d.food || {})) { const have = new Set((S.food[k] || []).map(f => f.id)); S.food[k] = [...(S.food[k] || []), ...v.filter(f => !have.has(f.id))]; }
     for (const [k, v] of Object.entries(d.water || {})) { S.water = S.water || {}; S.water[k] = Math.max(S.water[k] || 0, v); }
     for (const [k, v] of Object.entries(d.suppLog || {})) { S.suppLog = S.suppLog || {}; S.suppLog[k] = [...new Set([...(S.suppLog[k] || []), ...v])]; }
+    const old = new Map((S.habits || []).map(h => [fold(h.n), h.id])), same = Object.fromEntries((d.habits || []).filter(h => old.has(fold(h.n))).map(h => [h.id, old.get(fold(h.n))])); // the same habit made on two phones
+    if (d.habits?.length) S.habits = [...(S.habits || []), ...d.habits.filter(h => !same[h.id] && !(S.habits || []).some(x => x.id === h.id))];
+    for (const [k, v] of Object.entries(d.habitLog || {})) { S.habitLog = S.habitLog || {}; S.habitLog[k] = [...new Set([...(S.habitLog[k] || []), ...v.map(x => same[x] || x)])]; }
+    if (d.mood) S.mood = { ...d.mood, ...(S.mood || {}) };
     const gids = new Set((S.goals || []).map(g => g.id)); S.goals = [...(S.goals || []), ...(d.goals || []).filter(g => !gids.has(g.id))];
     const pareas = new Set((S.pain || []).map(p => p.area)); S.pain = [...(S.pain || []), ...(d.pain || []).filter(p => !pareas.has(p.area))];
     if (d.deload && (!S.deload || d.deload.until > S.deload.until)) S.deload = d.deload;

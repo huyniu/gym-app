@@ -233,7 +233,7 @@ function moreTiles() {
   const seen = []; for (const w of [...S.workouts].sort((a, b) => b.startedAt - a.startedAt)) for (const e of w.exercises) if (!seen.includes(e.name)) seen.push(e.name);
   const lib = allExercises(), done = seen.filter(n => lib.includes(n)).length, pics = [...new Set([...seen, ...lib])].filter(n => exImg(n, 0)).slice(0, 3);
   return `<div class="tls"><button class="tl w me" ${go('profile')}>${meAva('')}<span class="grow"><b>${esc(meName() || 'Hồ sơ')}</b><small>Cấp ${lv.lv}</small><span class="tl-x"><i style="width:${Math.round(Math.max(0, Math.min(1, lv.p)) * 100)}%"></i></span></span>${tileUp}</button>
-    ${S.workouts.length ? weekTile() : ''}
+    ${lifeTile()}${S.workouts.length ? weekTile() : ''}
     ${tile(go('history'), 'Lịch sử', S.workouts.length ? hit.reduce((a, n) => a + n, 0) : '', S.workouts.length ? 'buổi, 4 tuần' : '', lastW ? dn > 1 ? `Lần cuối ${dn} ngày trước` : dn === 1 ? 'Hôm qua có tập' : 'Hôm nay đã tập' : '', `<span class="tl-p tl-d" aria-hidden="true">${days.map((k, i) => `<i class="${hit[i] ? 'on' : k > today ? 'nx' : ''}${k === today ? ' td' : ''}"></i>`).join('')}</span>`)}
     ${tile(go('progress'), 'Tiến độ', lj ? lc.up : L.length || '', lj ? 'bài đang lên' : L.length ? 'bài' : '', lj ? lc.down ? `${lc.down} bài đang tụt` : lc.flat ? `${lc.flat} bài đứng yên` : 'Lên hết' : L.length ? 'Mới tập' : '', lj ? `<span class="tl-p tl-t">${trendBar(lc)}</span>` : '')}
     ${tile(go('body'), 'Cơ thể', b1 ? fmtNum(b1.w) : '', b1 ? 'kg' : '', b1 ? bAgo > 14 ? `Cân ${bAgo} ngày trước` : bs.length > 1 ? `${bd ? fmtSigned(bd) + ' kg' : 'Giữ nguyên'}, ${Math.max(1, Math.round((b1.t - bs[0].t) / 864e5))} ngày` : 'Lần cân đầu' : '', tileLine(bs.map(b => b.w), bs.map(b => b.t)))}

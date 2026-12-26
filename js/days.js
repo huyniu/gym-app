@@ -95,6 +95,7 @@ function dayDetail(k) {
     ...(napMin(k) ? [`Ngủ trưa <b>${napMin(k)} phút</b> (${napsOf(k).map(n => `${esc(n.s)}–${esc(n.e)}`).join(', ')})`] : []),
     ...(waterOf(k) ? [`Nước <b>${fmtNum(waterOf(k) / 1000)} lít</b>`] : []), ...(suppsOf(k).length ? [`Bổ sung: <b>${suppsOf(k).map(esc).join(', ')}</b>`] : []),
     ...body.map(b => [b.w ? `Cân <b>${fmtNum(b.w)} kg</b>` : '', b.waist ? `Vòng bụng <b>${fmtNum(b.waist)} cm</b>` : ''].filter(Boolean).join(' · ')),
+    ...lifeBits(k),
     ...((S.vDays || []).includes(k) ? ['Có chụp ảnh body (xem trong kho ảnh có mật khẩu)'] : []),
   ];
   out += sec(`${ic('moon')} Ngủ và cơ thể`, bodyBits.map(t => `<div class="small" style="margin:4px 0">${t}</div>`).join('') +

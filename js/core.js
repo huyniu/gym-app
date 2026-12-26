@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2027.12.22';
+const APP_VERSION = '2027.12.23';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -101,6 +101,7 @@ function cleanState(s) {
   if (s.active) { s.active.name = String(s.active.name || 'Buổi tập'); s.active.startedAt = s.active.startedAt || Date.now(); s.active.exercises = exs(s.active.exercises); for (const e of s.active.exercises) if (!arr(e.sets).length) e.sets = [{ w: '', r: '', done: false }]; }
   s.food = obj(s.food); for (const k of Object.keys(s.food)) s.food[k] = arr(s.food[k]);
   s.body = arr(s.body).filter(b => Number.isFinite(b.t)); s.customEx = arr(s.customEx); s.customFoods = arr(s.customFoods); s.exMeta = obj(s.exMeta); s.exNotes = obj(s.exNotes);
+  if (s.habits) s.habits = arr(s.habits).filter(h => h.id && h.n); if (s.mood) s.mood = obj(s.mood); if (s.habitLog) { s.habitLog = obj(s.habitLog); for (const k of Object.keys(s.habitLog)) s.habitLog[k] = arr(s.habitLog[k]); }
   return s;
 }
 function hydrate(d) {

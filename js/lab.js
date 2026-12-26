@@ -182,7 +182,7 @@ function liftTrends() {
 // What to do about a lift that stands still or falls: the next session, and what in the diary may explain it
 function liftAdvice(name) {
   const x = liftTrends().find(q => q.n === name); if (!x || (x.k !== 'flat' && x.k !== 'down')) return '';
-  const rows = [], head = x.k === 'flat' ? `Đứng yên ${x.stay} buổi` : `Kém lúc cao nhất ${fmtNum(round1(-x.d))} ${x.u}`, pain = painHit(name), kg = v => `${fmtNum(kgShow(name, v))} ${wUnit(name)}`;
+  let fix = []; const rows = [], head = x.k === 'flat' ? `Đứng yên ${x.stay} buổi` : `Kém lúc cao nhất ${fmtNum(round1(-x.d))} ${x.u}`, pain = painHit(name), kg = v => `${fmtNum(kgShow(name, v))} ${wUnit(name)}`;
   if (pain) rows.push(['Lưu ý', `Đang đau ${esc(pain.area.toLowerCase())}, tập nhẹ là đúng`]);
   else {
     const reps = S.routines.flatMap(r => r.exercises).find(e => e.name === name)?.reps || S.workouts.find(w => w.plan?.some(p => p.name === name))?.plan.find(p => p.name === name).reps, h = reps && weightHint(name, reps);
@@ -190,14 +190,15 @@ function liftAdvice(name) {
     else if (x.u === 'giây') rows.push(['Buổi sau', `Giữ ${fmtNum(x.now + 5)} giây`]);
     else if (x.u === 'rep') rows.push(['Buổi sau', `Cố ${fmtNum(x.now + 1)} rep`]);
     else { const l = lastSets(name) || [], m = Math.max(0, ...l.map(s => num(s.w))), r = Math.max(0, ...l.filter(s => num(s.w) === m).map(s => num(s.r))); if (m && r) rows.push(['Buổi sau', `Giữ ${kg(m)}, cố ${r + 1} rep`]); }
-    const why = [], first = Math.min(...S.workouts.map(w => w.startedAt)), wk = [1, 2, 3].map(i => weekStart(weekStart() - i * 7 * 864e5 + 36e5 * 12)).filter(t => t + 7 * 864e5 > first).map(weekSubs), n28 = x.p.filter(p => p.t > Date.now() - 28 * 864e5).length;
-    if (wk.length) { const low = Object.entries(exSubs(name)).filter(([, v]) => v === 1).map(([k]) => [k, wk.reduce((a, w) => a + w[k].n, 0) / wk.length]).filter(([k, n]) => n < SUBS[k][3]).sort((a, b) => a[1] / SUBS[a[0]][3] - b[1] / SUBS[b[0]][3])[0]; if (low) why.push(`${SUBS[low[0]][1]} mới ${subNum(low[1])}/${SUBS[low[0]][3]} hiệp mỗi tuần`); }
+    const why = []; let short = false; const first = Math.min(...S.workouts.map(w => w.startedAt)), wk = [1, 2, 3].map(i => weekStart(weekStart() - i * 7 * 864e5 + 36e5 * 12)).filter(t => t + 7 * 864e5 > first).map(weekSubs), n28 = x.p.filter(p => p.t > Date.now() - 28 * 864e5).length;
+    if (wk.length) { const low = Object.entries(exSubs(name)).filter(([, v]) => v === 1).map(([k]) => [k, wk.reduce((a, w) => a + w[k].n, 0) / wk.length]).filter(([k, n]) => n < SUBS[k][3]).sort((a, b) => a[1] / SUBS[a[0]][3] - b[1] / SUBS[b[0]][3])[0]; if (low) short = true, why.push(`${SUBS[low[0]][1]} mới ${subNum(low[1])}/${SUBS[low[0]][3]} hiệp mỗi tuần`); }
     if (n28 < 4) why.push(`Chỉ ${n28} buổi trong 4 tuần`);
     const nights = Array.from({ length: 7 }, (_, i) => S.sleep?.[addDays(dayKey(), -i)]).filter(Boolean), sl = nights.reduce((a, e) => a + sleepMin(e), 0) / nights.length; if (nights.length >= 4 && sl < 390) why.push(`Ngủ trung bình ${fmtHM(sl)}`);
     why.slice(0, 2).forEach((t, i) => rows.push([i ? '' : 'Có thể vì', t]));
-    const alt = x.k === 'flat' && x.stay >= 8 && swapCandidates(name)[0]; if (alt) rows.push(['Hoặc đổi bài', esc(exTitle(alt)), alt]);
+    fix = liftFixes(x, short);
+    const alt = x.k === 'flat' && x.stay >= 8 && !fix.some(f => f[0] === 'swap') && (liftSwapTo(name) || swapCandidates(name)[0]); if (alt) rows.push(['Hoặc đổi bài', esc(exTitle(alt)), alt]);
   }
-  return `<div class="lad ${x.k}"><h2>${head}</h2>${rows.map(([l, t, n]) => n ? `<button data-act="showEx" data-name="${esc(n)}"><span>${l}</span><b>${t}</b>${ic('chev')}</button>` : `<div><span>${l}</span><b>${t}</b></div>`).join('')}</div>`;
+  return `<div class="lad ${x.k}"><h2>${head}</h2>${rows.map(([l, t, n]) => n ? `<button data-act="showEx" data-name="${esc(n)}"><span>${l}</span><b>${t}</b>${ic('chev')}</button>` : `<div><span>${l}</span><b>${t}</b></div>`).join('')}${fix.map(([k, t, b], i) => `<div><span>${i ? '' : 'Cách gỡ'}</span><b>${esc(t)}</b><button class="btn" data-act="liftFix" data-k="${k}" data-n="${esc(name)}" aria-label="${b}: ${esc(t)}">${b}</button></div>`).join('')}</div>`;
 }
 const TREND = { up: 'Đang lên', flat: 'Đứng yên', down: 'Đang tụt' };
 const trendBar = c => `<span class="td-b" aria-hidden="true">${Object.keys(TREND).map(k => c[k] ? `<i class="${k}" style="flex:${c[k]}"></i>` : '').join('')}</span>`;

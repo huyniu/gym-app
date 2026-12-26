@@ -540,6 +540,7 @@ const A = {
   rankEx: d => openRankEx(d.m, d.n),
   rankHow: () => openRankHow(),
   rankPlan: () => openRankPlan(),
+  liftFix: d => liftFix(d.k, d.n),
   rankSwapAll: () => rankSwapAll(),
   rankSwap: d => rankSwap(d.r, d.from, d.to),
   swapTo: d => swapTo(+d.i, d.name),

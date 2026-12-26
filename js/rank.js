@@ -335,6 +335,7 @@ const rankOf = n => Object.entries(RANKS).flatMap(([m, g]) => g.l.filter(x => x.
 const rankIn = (n, m) => RANKS[m]?.l.find(x => x.n === n);
 const rkTop = new Map(); // exercise > its best place, worked out once
 const rankTop = n => { if (!rkTop.has(n)) rkTop.set(n, rankOf(n)[0] || null); return rkTop.get(n); };
+const eqOk = n => { const eq = me().equip && AI_EQ[me().equip]?.[1]; return !eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n); }; // possible with the equipment in the profile
 const scTxt = v => v.toFixed(1).replace('.', ',');
 let rankM = 'chest', rankAll = false;
 const rkBars = m => m === 'cardio' ? ['Tốn calo', 'Giữ được lâu, vững', 'Nhẹ khớp'] : ['Vào đúng cơ', 'Dễ tăng tạ, vững', 'Nặng lúc cơ dài'];
@@ -345,7 +346,7 @@ const rankEvery = () => DEFAULT_EX.map(n => rankOf(n)[0]).filter(Boolean).sort((
    An empty session goes by the big muscles that are ready again. */
 function pickHints(list, week) {
   const has = new Set(list.map(e => e.name)), groups = new Set(list.filter(e => !isCardio(e.name)).map(e => getEx(e.name)?.g).filter(Boolean)), rec = recovery(), done = week ? weekSets(weekStart()) : null;
-  const eq = me().equip && AI_EQ[me().equip]?.[1], can = n => !has.has(n) && !painHit(n) && (!eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n));
+  const can = n => !has.has(n) && !painHit(n) && eqOk(n);
   const ms = groups.size ? [...new Set(EX_DB.filter(e => groups.has(e[1])).map(e => e[2][0]))].filter(m => RANKS[m] && SET_TARGET[m]) : MAJOR.filter(m => RANKS[m] && rec[m].pct >= 80);
   const n = m => (done?.[m].n || 0) + list.reduce((a, e) => { const x = getEx(e.name), k = Array.isArray(e.sets) ? e.sets.length : +e.sets || 0; return a + (!x || isCardio(e.name) ? 0 : x.p.includes(m) ? k : x.s?.includes(m) ? k / 2 : 0); }, 0);
   const out = [];
@@ -365,29 +366,69 @@ for (const l of new Set([ROUTINE_TPL, ...Object.values(EXTRA_TPLS).map(x => x.li
 // done for the joints, for control or for power, not for size: never offered a swap
 const KEEP = new Set(['Cable External Rotation', 'Scapular Pull-up', 'Band Pull-Apart', 'Face Pull', 'Dead Bug', 'Pallof Press', 'Plank', 'Side Plank', 'Monster Walk', 'Box Jump', 'Jump Squat', 'Push Press', 'Kettlebell Swing']);
 function rankPlan() {
-  const out = [], used = new Set(), eq = me().equip && AI_EQ[me().equip]?.[1], can = n => !eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n);
+  const out = [], used = new Set(), going = new Set(liftTrends().filter(x => x.k === 'up').map(x => x.n));
   for (const r of S.routines) {
     const names = new Set(r.exercises.map(e => e.name));
     for (const e of r.exercises) {
       const own = rankOf(e.name)[0]; if (!own || own.m === 'cardio' || KEEP.has(e.name)) continue;
-      const b = RANKS[own.m].l.find(x => x.proof > 1 && x.score >= own.score + 1 && !names.has(x.n) && !painHit(x.n) && can(x.n)); if (!b) continue;
-      const vs = HEAD2HEAD[e.name] === b.n; if (!vs && used.has(b.n)) continue; used.add(b.n); // a lead on points alone is offered once, so the week keeps its variety
+      const b = RANKS[own.m].l.find(x => x.proof > 1 && x.score >= own.score + 1 && !names.has(x.n) && !painHit(x.n) && eqOk(x.n)); if (!b) continue;
+      const vs = HEAD2HEAD[e.name] === b.n; if (!vs && (used.has(b.n) || going.has(e.name))) continue; used.add(b.n); // a lead on points alone is offered once, so the week keeps its variety, and never against a lift that is going up
       names.add(b.n); out.push({ r, from: e.name, to: b.n, m: own.m, a: own.score, b, vs });
     }
   }
   return out.sort((x, y) => y.vs - x.vs);
 }
 
+const rkOpen = () => $('#rkPlan') && !$('#sheet').hidden;
+/* ---------- the user's own results ----------
+   Strength change in percent per 4 weeks: a straight line through the sessions of the last 8 weeks (light ones left out).
+   Needs 4 sessions over 2 weeks. Strength is not size, and a new exercise rises fast at first, so it stands next to the score and never changes it. */
+function ownRates(l = liftTrends()) {
+  return l.filter(x => ['up', 'flat', 'down'].includes(x.k) && x.p[x.p.length - 1].t - x.p[0].t >= 14 * 864e5).map(x => {
+    const n = x.p.length, mt = x.p.reduce((a, p) => a + p.t, 0) / n, mv = x.p.reduce((a, p) => a + p.v, 0) / n;
+    const b = x.p.reduce((a, p) => a + (p.t - mt) * (p.v - mv), 0) / x.p.reduce((a, p) => a + (p.t - mt) ** 2, 0);
+    return { n: x.n, x, rate: b * 28 * 864e5 / mv * 100 };
+  }).sort((a, b) => b.rate - a.rate);
+}
+const rateTxt = v => Math.abs(v) < .05 ? '0%' : `${v > 0 ? '+' : '−'}${fmtNum(Math.abs(Math.round(v * 10) / 10))}%`;
+function ownHtml(n) {
+  const l = ownRates(), o = l.find(x => x.n === n); if (!o) return '';
+  const s = l.map(x => x.rate), mid = s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2, d = o.rate - mid;
+  return `<h4 class="sw-h">Với riêng bạn</h4><button class="td-r ${o.x.k}" data-act="exProg" data-n="${esc(n)}"><span>${TREND[o.x.k]}</span>${tileLine(o.x.p.map(p => p.v), o.x.p.map(p => p.t))}<b>${rateTxt(o.rate)}<small>mỗi 4 tuần</small></b></button>
+    <p class="rk-tip">${l.length < 3 ? 'Tập đều thêm vài bài nữa thì app so được bài nào hợp bạn hơn.' : d >= 1 ? 'Lên nhanh hơn các bài khác của bạn, nên giữ.' : d <= -1 ? 'Lên chậm hơn các bài khác của bạn.' : 'Lên ngang các bài khác của bạn.'}</p>`;
+}
+
+/* ---------- one tap for a lift that stands still ----------
+   too few sets: a set more; tired: a light week; enough sets and still nothing: another exercise for the same muscle */
+function liftSwapTo(name) {
+  const m = rankTop(name)?.m; if (!m || m === 'cardio' || KEEP.has(name)) return null;
+  const mine = new Set(S.routines.filter(r => r.exercises.some(e => e.name === name)).flatMap(r => r.exercises.map(e => e.name))), bad = new Set(liftTrends().filter(x => x.k === 'flat' || x.k === 'down').map(x => x.n));
+  const own = rankIn(name, m).score; return RANKS[m].l.find(x => x.n !== name && x.score >= own - 1 && !mine.has(x.n) && !bad.has(x.n) && !painHit(x.n) && eqOk(x.n))?.n || null;
+}
+function liftFixes(x, low) {
+  const out = [], rs = S.routines.filter(r => r.exercises.some(e => e.name === x.n)), r = rs.find(r => +r.exercises.find(e => e.name === x.n).sets < 5), l = liftTrends(), stuck = l.filter(y => y.k === 'flat' || y.k === 'down').length, all = l.filter(y => y.k in TREND).length;
+  if (low && r) out.push(['set', `Thêm 1 hiệp ở buổi ${plainName(r.name)}`, 'Thêm']);
+  if (!cycleNow() && !deloadOn() && stuck >= 3 && stuck * 2 >= all) out.push(['light', `${stuck} bài cùng không lên, nên tập nhẹ một tuần`, 'Bắt đầu']);
+  const to = !low && x.k === 'flat' && x.stay >= 6 && rs.length && liftSwapTo(x.n); if (to) out.push(['swap', `Đổi sang ${exTitle(to)}, ${scTxt(rankTop(to).score)} điểm`, 'Đổi']);
+  return out;
+}
+function liftFix(k, name) {
+  const was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])), del = S.deload; let msg = '';
+  if (k === 'set') { const r = S.routines.find(r => r.exercises.some(e => e.name === name && +e.sets < 5)); if (!r) return; const e = r.exercises.find(e => e.name === name); e.sets = +e.sets + 1; msg = `${plainName(r.name)}: ${e.sets} hiệp ${exTitle(name)}`; }
+  else if (k === 'swap') { const to = liftSwapTo(name); if (!to) return; for (const r of S.routines) for (const e of r.exercises) if (e.name === name) e.name = to; msg = `Lịch đã đổi sang ${exTitle(to)}`; }
+  else { S.deload = { from: Date.now(), until: Date.now() + 7 * 864e5 }; msg = 'Bắt đầu tuần giảm tải 7 ngày'; }
+  save(); render(); toast(msg, 7000, () => { if (k === 'light') { if (del) S.deload = del; else delete S.deload; } else for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); });
+}
 function rankSwap(rid, from, to) {
   const r = S.routines.find(x => x.id === rid), i = r ? r.exercises.findIndex(e => e.name === from) : -1; if (i < 0) return;
-  const was = r.exercises[i], now = r.exercises[i] = { ...was, name: to }; save(); render(); if ($('#rkPlan')) openRankPlan();
-  toast(`${plainName(r.name)}: ${exTitle(to)}`, 6000, () => { const k = r.exercises.indexOf(now); if (k >= 0) r.exercises[k] = was; save(); render(); if ($('#rkPlan')) openRankPlan(); });
+  const was = r.exercises[i], now = r.exercises[i] = { ...was, name: to }; save(); render(); if (rkOpen()) openRankPlan();
+  toast(`${plainName(r.name)}: ${exTitle(to)}`, 6000, () => { const k = r.exercises.indexOf(now); if (k >= 0) r.exercises[k] = was; save(); render(); if (rkOpen()) openRankPlan(); });
 }
 function rankSwapAll() {
   const l = rankPlan(), was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])); if (!l.length) return;
   for (const x of l) { const e = x.r.exercises.find(e => e.name === x.from); if (e) e.name = x.to; }
   save(); render(); openRankPlan();
-  toast(`Đã đổi ${l.length} bài`, 8000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); if ($('#rkPlan')) openRankPlan(); });
+  toast(`Đã đổi ${l.length} bài`, 8000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); if (rkOpen()) openRankPlan(); });
 }
 function openRankPlan() {
   const l = rankPlan(), at = $('#rkPlan') ? $('#sheetPanel').scrollTop : 0;
@@ -400,13 +441,15 @@ function openRankPlan() {
   $('#sheetPanel').scrollTop = at; // stays in place after a change
 }
 function openRank(m, keep) {
-  if (RANKS[m] || m === 'all') { rankM = m; if (!keep) rankAll = false; }
-  const all = rankM === 'all', cut = all ? 30 : 6, g = all ? { tip: 'Mỗi bài tính theo cơ nó tập tốt nhất. Điểm khác nhóm cơ chỉ để tham khảo.', l: rankEvery() } : RANKS[rankM], plan = new Set(S.routines.flatMap(r => r.exercises.map(e => e.name))), l = rankAll ? g.l : g.l.slice(0, cut), better = rankPlan().length;
+  const mine = ownRates(), rates = Object.fromEntries(mine.map(o => [o.n, o.rate]));
+  if (RANKS[m] || m === 'all' || m === 'me') { rankM = m; if (!keep) rankAll = false; }
+  if (rankM === 'me' && !mine.length) rankM = 'chest';
+  const own = rankM === 'me', all = rankM === 'all' || own, cut = all ? 30 : 6, g = own ? { tip: 'Sức của bạn thay đổi mỗi 4 tuần, tính trong 8 tuần qua. Bài mới tập thường lên nhanh lúc đầu.', l: mine.map(o => rankTop(o.n) || { n: o.n }) } : all ? { tip: 'Mỗi bài tính theo cơ nó tập tốt nhất. Điểm khác nhóm cơ chỉ để tham khảo.', l: rankEvery() } : RANKS[rankM], plan = new Set(S.routines.flatMap(r => r.exercises.map(e => e.name))), l = rankAll ? g.l : g.l.slice(0, cut), better = rankPlan().length;
   openSheet(`<div class="sheet-h"><h3>Xếp hạng bài tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     ${better ? `<button class="rk-b" data-act="rankPlan"><span class="grow">${better} bài trong lịch nên đổi</span>${ic('chev')}</button>` : ''}
-    <div class="chips" id="rkChips"><button class="chip ${all ? 'on' : ''}" data-act="rankM" data-m="all">Tất cả</button>${Object.entries(RANKS).map(([k, x]) => `<button class="chip ${k === rankM ? 'on' : ''}" data-act="rankM" data-m="${k}">${x.name}</button>`).join('')}</div>
+    <div class="chips" id="rkChips"><button class="chip ${rankM === 'all' ? 'on' : ''}" data-act="rankM" data-m="all">Tất cả</button>${mine.length ? `<button class="chip ${own ? 'on' : ''}" data-act="rankM" data-m="me">Của bạn</button>` : ''}${Object.entries(RANKS).map(([k, x]) => `<button class="chip ${k === rankM ? 'on' : ''}" data-act="rankM" data-m="${k}">${x.name}</button>`).join('')}</div>
     <p class="rk-tip">${esc(g.tip)}</p>
-    ${l.map(x => `<button class="rk-r${x.no === 1 ? ' top' : ''}" data-act="rankEx" data-m="${x.m || rankM}" data-n="${esc(x.n)}">${all ? '' : `<i>${x.no}</i>`}${exThumb(x.n)}<span class="grow">${esc(exTitle(x.n))}<small>${all ? `${RANKS[x.m].name}, hạng ${x.no}` : painHit(x.n)?.level === 'p' ? 'Đang tránh vì đau' : plan.has(x.n) ? 'Trong lịch, ' + PROOF[x.proof][0].toLowerCase() : PROOF[x.proof][0]}</small></span><b>${scTxt(x.score)}</b></button>`).join('')}
+    ${l.map(x => `<button class="rk-r${!own && x.no === 1 ? ' top' : ''}" data-act="${x.m || !own ? 'rankEx' : 'exProg'}" data-m="${x.m || rankM}" data-n="${esc(x.n)}">${all ? '' : `<i>${x.no}</i>`}${exThumb(x.n)}<span class="grow">${esc(exTitle(x.n))}<small>${own ? x.m ? `${RANKS[x.m].name}, ${scTxt(x.score)} điểm` : 'Bài tự tạo' : all ? `${RANKS[x.m].name}, hạng ${x.no}` : painHit(x.n)?.level === 'p' ? 'Đang tránh vì đau' : x.n in rates ? `Bạn: ${rateTxt(rates[x.n])} mỗi 4 tuần` : plan.has(x.n) ? 'Trong lịch, ' + PROOF[x.proof][0].toLowerCase() : PROOF[x.proof][0]}</small></span><b>${own ? rateTxt(rates[x.n]) : scTxt(x.score)}</b></button>`).join('')}
     ${g.l.length > cut && !rankAll ? `<button class="text-btn" data-act="rankAll">Xem cả ${g.l.length} bài</button>` : ''}
     <button class="text-btn" data-act="rankHow">Điểm được chấm thế nào</button>`);
   const c = $('#rkChips .on'); if (c) c.parentElement.scrollLeft = c.offsetLeft - 60;
@@ -419,6 +462,7 @@ function openRankEx(m, n) {
     <div class="rk-top"><b>${scTxt(x.score)}</b><span>Hạng ${x.no} trong ${RANKS[m].l.length} bài<br>${RANKS[m].name}</span></div>
     <p class="rk-why">${esc(x.why)}</p>
     ${rkBars(m).map((l, i) => bar(l, [x.k, x.t, x.l][i])).join('')}
+    ${ownHtml(n)}
     <h4 class="sw-h">${PROOF[x.proof][0]}</h4><p class="rk-tip">${PROOF[x.proof][1]}</p>
     ${[...x.refs, ...(m === 'cardio' ? ['hiit'] : [])].map(studyRow).join('')}
     ${inPlan.length ? `<p class="rk-tip">Đang có trong lịch: ${esc([...new Set(inPlan)].join(', '))}</p>` : ''}

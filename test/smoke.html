@@ -1084,6 +1084,16 @@ const T = {
     ev(`closeSheet(); S.active = null`); eq(ev(`pickHints([], true).length`), 3, 'buổi trống vẫn có gợi ý'); ev(`S.me = { ...S.me, equip: 'home' }`); ok(ev(`pickHints([], true).every(x => EX_LOAD[x.n] === 'body')`), 'đúng dụng cụ');
     ev(`libSub = null; libQ = ''; libGroup = 'back'`); ok(ev(`(l => l.every((x, i) => !i || l[i - 1] >= x))([...new DOMParser().parseFromString(libList(), 'text/html').querySelectorAll('.ex-row')].map(x => rankTop(x.dataset.name).score))`)); ev(`libGroup = 'all'`);
   },
+  'Điểm của riêng bạn và cách gỡ bài đứng yên': () => {
+    const days = [44, 36, 28, 20, 12, 8, 4, 1], ex = (n, f, k = 3) => ({ name: n, sets: Array.from({ length: k }, () => ({ w: f, r: 1 })) });
+    const seed = (k, more) => `S.workouts = [${days.map((d, i) => workout('q' + i, d, [ex('Bench Press', 60 + (44 - d) / 4, k), ex('Leg Curl', 40, k), ...more(i)])).join(',')}]; S.routines = [{ id: 'k1', name: 'Chân', day: 1, exercises: [{ name: 'Leg Curl', sets: 3 }, { name: 'Bench Press', sets: 3 }] }]; S.pain = []; S.deload = null; tab = 'progress'; progEx = 'Leg Curl'; render()`;
+    fresh(seed(1, () => [])); const r = ev(`ownRates().map(o => [o.n, Math.round(o.rate * 10) / 10])`); eq(r[0][0], 'Bench Press'); ok(r[0][1] > 9 && r[0][1] < 13, r[0][1]); eq(r[1], ['Leg Curl', 0]);
+    ev(`openRank('me')`); eq(ev(`[...document.querySelectorAll('.rk-r')].map(e => e.dataset.n)`), ['Bench Press', 'Leg Curl']); ev(`openRankEx('chest', 'Bench Press')`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Với riêng bạn')); ev(`rankM = 'chest'; closeSheet()`);
+    const was = ev(`JSON.stringify(S.routines)`), fx = () => ev(`[...document.querySelectorAll('.lad [data-act="liftFix"]')].map(b => b.dataset.k)`); eq(fx(), ['set'], 'ít hiệp thì thêm hiệp trước'); ev(`document.querySelector('[data-act="liftFix"]').click()`); eq(ev(`S.routines[0].exercises[0].sets`), 4); ev(`A.undo()`); eq(ev(`JSON.stringify(S.routines)`), was);
+    fresh(seed(9, () => [])); eq(fx(), ['swap'], 'đủ hiệp mà không lên thì đổi bài'); ev(`document.querySelector('[data-act="liftFix"]').click()`); eq(ev(`S.routines[0].exercises[0].name`), 'Seated Leg Curl'); ev(`A.undo()`); eq(ev(`JSON.stringify(S.routines)`), was);
+    fresh(seed(9, () => [ex('Squat', 80), ex('Lat Pulldown', 50)])); ok(fx().includes('light'), 'nhiều bài cùng đứng thì tuần nhẹ'); ev(`document.querySelector('[data-k="light"]').click()`); ok(ev(`deloadOn()`)); ev(`A.undo()`); ok(!ev(`deloadOn()`));
+    ev(`progEx = null; tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

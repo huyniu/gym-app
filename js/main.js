@@ -22,7 +22,7 @@ const A = {
   cancelEdit: () => { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; const id = editW.id; editW = null; tab = 'history'; openId = id; render(); },
   saveEdit: () => {
     const exs = editW.exercises.map(e => ({ name: e.name, ...(e.ss ? { ss: e.ss } : {}), ...(e.reps ? { reps: e.reps } : {}), ...(e.rest ? { rest: e.rest } : {}),
-      sets: e.sets.map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}), ...(s.g != null ? { g: s.g } : {}) })).filter(s => s.r > 0) })).filter(e => e.sets.length);
+      sets: e.sets.map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}), ...(s.rs ? { rs: s.rs } : {}), ...(s.g != null ? { g: s.g } : {}) })).filter(s => s.r > 0) })).filter(e => e.sets.length);
     if (!exs.length) { toast('Cần ít nhất 1 hiệp có số reps'); return; }
     if (!isFinite(editW.startedAt) || editW.startedAt > Date.now()) { toast('Ngày giờ bắt đầu không hợp lệ'); return; }
     const dur = num(editW._dur); if (dur < 1 || dur > 600) { toast('Thời lượng phải từ 1 đến 600 phút'); return; }
@@ -55,6 +55,7 @@ const A = {
       const w = num(s.w), maxW = bestOf(ex.name).maxW;
       if (!isCardio(ex.name) && !isTimed(ex.name) && s.type !== 'w' && (w > 300 && w > maxW || (maxW > 0 && w > maxW * 1.6 && w > maxW + 10)) && !confirm(`${fmtNum(w)} kg cho ${exTitle(ex.name)}${maxW ? ` (cao nhất trước đây ${fmtNum(maxW)} kg)` : ''}. Có đúng không?`)) return;
       if (!isCardio(ex.name) && !isTimed(ex.name) && num(s.r) > 100 && !confirm(`${fmtNum(num(s.r))} reps cho ${exTitle(ex.name)}. Có đúng không?`)) return;
+      const rs = restTook(S.active, i, j); if (rs) s.rs = rs; else delete s.rs;
       s.done = true; S.active.lastAt = Date.now(); S.active.lastMs = activeMs(S.active); S.active.lastSet = { i, j }; s.g = setGrade(ex, j)?.score;
       // Superset: if another exercise in the same superset still needs this round, jump to it without resting yet.
       let jumped = false;
@@ -65,7 +66,7 @@ const A = {
       if (!jumped && !isCardio(ex.name)) startRest(s.type === 'w' ? Math.min(60, ex.rest || S.settings.rest) : (ex.rest || S.settings.rest));
       if (!jumped && ex.sets.every(x => x.done) && focusEx === i) focusEx = null;
       if (ex.sets.every(x => x.done) && !isCardio(ex.name) && !isTimed(ex.name) && workSets(ex.sets).length) setTimeout(() => openExGrade(i), 250);
-    } else s.done = false;
+    } else { s.done = false; delete s.rs; }
     save(); render();
   },
   cycleSetType: d => {
@@ -92,7 +93,7 @@ const A = {
   reopen: d => { reopenWorkout(d.id); },
   finishWorkout: d => {
     const a = S.active; if (!a) return;
-    const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}) })), ...(e.skipped ? { skipped: true } : {}), ...(e.ss ? { ss: e.ss } : {}) })).filter(e => e.sets.length);
+    const exs = a.exercises.map(e => ({ name: e.name, sets: e.sets.filter(s => s.done).map(s => ({ w: num(s.w), r: num(s.r), ...(s.type ? { type: s.type } : {}), ...(s.rir != null ? { rir: s.rir } : {}), ...(s.rs ? { rs: s.rs } : {}) })), ...(e.skipped ? { skipped: true } : {}), ...(e.ss ? { ss: e.ss } : {}) })).filter(e => e.sets.length);
     if (!exs.length) { if (confirm('Chưa có hiệp nào được tick ✓. Hủy buổi tập?')) { S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } return; }
     const left = a.exercises.reduce((n, e) => n + (e.skipped ? 0 : e.sets.filter(s => !s.done).length), 0);
     if (left && !d?.force && !confirm(`Còn ${left} hiệp chưa tập. Kết thúc luôn?`)) return;
@@ -540,6 +541,7 @@ const A = {
   rankEx: d => openRankEx(d.m, d.n),
   rankHow: () => openRankHow(),
   rankPlan: () => openRankPlan(),
+  how: () => openHow(),
   liftFix: d => liftFix(d.k, d.n),
   rankSwapAll: () => rankSwapAll(),
   rankSwap: d => rankSwap(d.r, d.from, d.to),

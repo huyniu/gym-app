@@ -39,6 +39,11 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   sets: ['Pelland 2026', 'Tổng hợp nhiều nghiên cứu. Càng nhiều hiệp mỗi tuần cơ càng to, nhưng lợi thêm giảm dần. Bài phụ nên tính nửa hiệp', 41343037],
   sets10: ['Schoenfeld 2017', 'Tổng hợp 15 nghiên cứu. Mỗi hiệp thêm trong tuần giúp cơ to thêm khoảng 0,37%', 27433992],
   sets20: ['Baz-Valle 2022', 'Tổng hợp 7 nghiên cứu, người trẻ đã tập trên một năm. 12–20 hiệp mỗi tuần cho mỗi cơ là mức nên theo', 35291645],
+  fail: ['Robinson 2024', 'Tổng hợp nhiều nghiên cứu. Dừng hiệp càng gần hết sức thì cơ càng to, còn sức mạnh gần như không khác', 38970765],
+  failm: ['Refalo 2023', 'Tổng hợp nhiều nghiên cứu. Chưa thấy tập tới kiệt sức hẳn làm cơ to hơn dừng trước đó', 36334240],
+  guess: ['Halperin 2022', 'Người tập thường đoán thiếu khoảng 1 rep so với sức thật. Đoán đúng hơn khi gần hết sức và khi hiệp từ 12 rep trở xuống', 34542869],
+  load: ['Carvalho 2022', 'Tổng hợp nhiều nghiên cứu, cùng khối lượng tập. Tạ nặng hay nhẹ cơ to như nhau, tạ nặng tăng sức tối đa nhiều hơn', 35015560],
+  load2: ['Schoenfeld 2017b', 'Tổng hợp 21 nghiên cứu, hiệp nào cũng tập tới hết sức. Tạ nặng và nhẹ làm cơ to ngang nhau', 28834797],
   rest: ['Singer 2024', 'Nghỉ hơn 60 giây giữa hiệp có lợi hơn một chút. Nghỉ hơn 90 giây không thấy khác thêm', 39205815],
 };
 // kind of proof: 4 energy measured (cardio only, its three parts are calories, easy to keep up, easy on the joints), 3 growth measured, 2 muscle activity measured, 1 no direct study: reasoned from similar exercises

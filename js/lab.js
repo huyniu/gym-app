@@ -215,7 +215,7 @@ function progAll() {
   const title = c.up ? `${c.up} bài đang lên` : c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập` : 'Tất cả bài tập';
   return `<div class="td"><div class="td-t"><h1>${title}</h1>${judged ? `${trendBar(c)}<div class="td-k">${Object.entries(TREND).map(([k, l]) => `<span><b>${c[k]}</b><i class="${k}"></i>${l}</span>`).join('')}</div>` : ''}</div>
     <div class="td-l">${sec('down', TREND.down, '1RM kg, kém lúc cao nhất', (a, b) => a.r - b.r)}${sec('flat', TREND.flat, '1RM kg, số buổi chưa lên', (a, b) => b.stay - a.stay)}${sec('up', TREND.up, '1RM kg, tăng trong 8 tuần', (a, b) => b.r - a.r)}${sec('new', 'Mới tập', '1RM kg, số buổi', late)}${sec('cardio', 'Cardio', 'Lần gần nhất', late)}
-    <div class="fcs">${old.length ? foldCard('pold', 'Lâu chưa tập', old.length + ' bài', old.map(row).join('')) : ''}${weeklyVolumeChart()}</div></div></div>`;
+    <div class="fcs">${old.length ? foldCard('pold', 'Lâu chưa tập', old.length + ' bài', old.map(row).join('')) : ''}${weeklyVolumeChart()}</div>${howRow()}</div></div>`;
 }
 function weekTile() { // the seven days of this week next to the same days of last week, by weight lifted
   const ws = weekStart(), pw = weekStart(ws - 36e5), day = (s, i) => { const d = new Date(s); d.setDate(d.getDate() + i); return dayKey(d); }, sum = l => l.reduce((a, w) => a + volume(w), 0);
@@ -239,4 +239,44 @@ function moreTiles() {
     ${tile(go('body'), 'Cơ thể', b1 ? fmtNum(b1.w) : '', b1 ? 'kg' : '', b1 ? bAgo > 14 ? `Cân ${bAgo} ngày trước` : bs.length > 1 ? `${bd ? fmtSigned(bd) + ' kg' : 'Giữ nguyên'}, ${Math.max(1, Math.round((b1.t - bs[0].t) / 864e5))} ngày` : 'Lần cân đầu' : '', tileLine(bs.map(b => b.w), bs.map(b => b.t)))}
     ${tile(go('library'), 'Thư viện', done || lib.length, done ? `/${lib.length} bài` : 'bài', done ? 'Đã tập' : '', `<span class="tl-p tl-i" aria-hidden="true">${pics.map(exThumbSm).join('')}</span>`)}
     <button class="tl w ai" data-act="coachChat">${niuHead() || `<span class="ti-big">${ic('chat')}</span>`}<b class="grow">HLV AI</b>${tileUp}</button></div>`;
+}
+
+/* ---------- how the sets are done: rest, effort, reps, against the studies ----------
+   Rest is estimated: time between two ticks of the same exercise minus about 3 seconds per rep. */
+function restTook(a, i, j) {
+  const ex = a.exercises[i], p = ex.sets[j - 1], ls = a.lastSet; if (!p?.done || p.type === 'w' || ex.ss || isCardio(ex.name) || a.lastMs == null || ls?.i !== i || ls.j !== j - 1) return 0;
+  const gap = (activeMs(a) - a.lastMs) / 1000, r = num(ex.sets[j].r), rest = Math.round(gap - (isTimed(ex.name) ? r : Math.min(60, r * 3)));
+  return gap >= 25 && rest >= 10 && rest <= 600 ? rest : 0; // ticked together, or a long break: says nothing
+}
+function howStats(days = 28) {
+  const from = Date.now() - days * 864e5, o = { rest: [], rir: [], reps: [] };
+  for (const w of S.workouts) if (w.startedAt >= from && !easyDay(w)) for (const e of w.exercises) if (!isCardio(e.name)) for (const s of workSets(e.sets)) {
+    if (s.rs) o.rest.push([e.name, s.rs]); if (s.rir != null) o.rir.push([e.name, s.rir]); if (!isTimed(e.name) && num(s.r) > 0) o.reps.push([e.name, num(s.r)]);
+  }
+  return o;
+}
+const HOW_MIN = 8; // sets needed before saying anything
+function howJudge(o = howStats()) {
+  const share = (l, f) => l.filter(x => f(x[1])).length / l.length, mid = l => { const v = l.map(x => x[1]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const often = (l, f) => { const by = {}; for (const [n, v] of l) (by[n] ||= []).push(v); return Object.entries(by).filter(([, v]) => v.length >= 3 && v.filter(f).length * 2 > v.length).sort((a, b) => b[1].length - a[1].length).slice(0, 3).map(x => exTitle(x[0])); };
+  const out = {};
+  if (o.rest.length >= HOW_MIN) { const m = mid(o.rest), bad = m < 60; out.rest = { m, bad, t: bad ? 'Hơi ngắn. Nghỉ hơn 60 giây có lợi hơn một chút.' : 'Đủ rồi. Nghỉ quá 90 giây không thấy cơ to thêm.', ex: often(o.rest, v => v < 60), l: 'Hay nghỉ ngắn' }; }
+  if (o.rir.length >= HOW_MIN) { const p = [0, 1, 2, 3].map(k => share(o.rir, v => k === 3 ? v >= 3 : v === k)), early = p[3] >= .5, all = p[0] >= .6;
+    out.rir = { p, bad: early, early, all, t: early ? 'Hay dừng sớm. Cố thêm tới khi còn 1–2 rep thì cơ to tốt hơn.' : all ? 'Hầu như hiệp nào cũng hết sức. Chừa lại 1 rep cũng gần như vậy mà đỡ mệt.' : 'Đúng mức. Phần lớn hiệp dừng gần hết sức.', ex: early ? often(o.rir, v => v >= 3) : [], l: 'Hay dừng sớm' }; }
+  if (o.reps.length >= HOW_MIN) { const p = [share(o.reps, v => v <= 7), share(o.reps, v => v > 7 && v <= 15), share(o.reps, v => v > 15)];
+    out.reps = { p, bad: false, t: p[0] < .05 ? 'Cơ vẫn to tốt. Muốn sức tối đa lên nhanh hơn thì thêm vài hiệp nặng dưới 8 rep.' : 'Tạ nặng hay nhẹ cơ to như nhau, miễn là gần hết sức. Tạ nặng tăng sức nhiều hơn.' }; }
+  return out;
+}
+function howRow() {
+  if (!S.workouts.length) return ''; const j = howJudge(), n = Object.values(j).filter(x => x.bad).length;
+  return `<button class="rk-b" data-act="how"><span class="grow">Soát cách tập<small>${!Object.keys(j).length ? 'Chưa đủ số' : n ? n + ' điều nên sửa' : 'Đang ổn'}</small></span>${ic('chev')}</button>`;
+}
+function openHow() {
+  const o = howStats(), j = howJudge(o), bar = (l, v) => `<div class="rk-m"><span>${l}</span><i><u style="width:${(v * 100).toFixed(1)}%"></u></i><b>${Math.round(v * 100)}%</b></div>`;
+  const say = x => `<p class="hw-t${x.bad ? ' bad' : ''}">${x.t}</p>${x.ex?.length ? `<p class="rk-tip">${x.l}: ${esc(x.ex.join(', '))}</p>` : ''}`, none = (l, t) => `<p class="rk-tip">${t}${l.length ? ` Mới có ${l.length}/${HOW_MIN} hiệp.` : ''}</p>`;
+  openSheet(`<div class="sheet-h"><h3>Soát cách tập</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="rk-tip">4 tuần gần nhất, không tính buổi nhẹ.</p>
+    <h4 class="hw-h">Nghỉ giữa hiệp</h4>${j.rest ? `<div class="hw-n"><b>${fmtDur(j.rest.m * 1000)}</b><span>thường nghỉ, ước tính</span></div>${say(j.rest)}` : none(o.rest, 'App bắt đầu đo từ buổi tập tới, bạn cứ đánh dấu từng hiệp ngay khi xong.')}
+    <h4 class="hw-h">Gắng sức</h4>${j.rir ? `${RIR.map(([k, l]) => bar(l + (k ? ' rep' : ''), j.rir.p[k])).join('')}${say(j.rir)}` : none(o.rir, 'Xong mỗi hiệp, chọn còn sức mấy rep thì app mới soát được.')}
+    <h4 class="hw-h">Số rep mỗi hiệp</h4>${j.reps ? `${[['Tới 7 rep', 0], ['8–15 rep', 1], ['Từ 16 rep', 2]].map(([l, i]) => bar(l, j.reps.p[i])).join('')}${say(j.reps)}` : none(o.reps, 'Tập thêm vài hiệp là có số.')}
+    ${foldCard('hwWhy', 'Nghiên cứu đã dùng', '', ['rest', 'fail', 'failm', 'guess', 'load', 'load2'].map(studyRow).join(''))}`);
 }

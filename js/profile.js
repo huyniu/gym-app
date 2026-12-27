@@ -249,9 +249,10 @@ const FIND = [
 function findHtml(q) {
   const f = fold(q.trim()); if (!f) return '';
   const low = ` ${q.trim().toLowerCase()} `, near = ([l]) => ` ${l.toLowerCase()} `.includes(low) ? 2 : ` ${fold(l)} `.includes(` ${f} `) ? 1 : 0; // the exact word first
-  const ws = f.split(/\s+/), hit = FIND.filter(([l, k]) => { const h = fold(l) + ' ' + k; return ws.every(w => (' ' + h).includes(' ' + w)); }).sort((x, y) => near(y) - near(x)).slice(0, 6), ex = f.length > 1 ? allExercises().filter(n => exMatch(n, f)).slice(0, 6) : [];
+  const ws = f.split(/\s+/), hit = FIND.filter(([l, k]) => { const h = fold(l) + ' ' + k; return ws.every(w => (' ' + h).includes(' ' + w)); }).sort((x, y) => near(y) - near(x)).slice(0, 6), ex = f.length > 1 ? allExercises().filter(n => exMatch(n, f)).slice(0, 6) : [], own = f.length > 1 ? ownFind(f) : [];
   return `<div class="lst">${hit.map(([l, , a, i]) => `<button class="lib-item" ${a}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`).join('')}
-    ${ex.map(n => `<button class="lib-item" data-act="showEx" data-name="${esc(n)}"><span class="ti-big">${ic('barbell')}</span><div class="grow">${esc(exTitle(n))}</div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${hit.length + ex.length ? '' : '<div class="empty">Không tìm thấy</div>'}`;
+    ${ex.map(n => `<button class="lib-item" data-act="showEx" data-name="${esc(n)}"><span class="ti-big">${ic('barbell')}</span><div class="grow">${esc(exTitle(n))}</div><span class="chev">${ic('chev')}</span></button>`).join('')}
+    ${own.map(([i, l, s, a]) => `<button class="lib-item" ${a}><span class="ti-big">${ic(i)}</span><div class="grow">${esc(l)}<div class="muted small">${esc(s)}</div></div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${hit.length + ex.length + own.length ? '' : '<div class="empty">Không tìm thấy</div>'}`;
 }
 document.addEventListener('input', e => {
   const t = e.target;

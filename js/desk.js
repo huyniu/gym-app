@@ -36,18 +36,46 @@ function catOf(n) { // the category last used for the same name, then by words
   for (const c of ['Nhà cửa', 'Đi lại', 'Sức khỏe', 'Ăn uống', 'Mua sắm', 'Vui chơi']) if (CATS.find(x => x[0] === c)[1].test(p)) return c; return 'Khác';
 }
 const todoWhen = t => [t.d ? t.d === addDays(dayKey(), 1) ? 'Ngày mai' : capFirst(dayLabel(t.d)) : '', t.h || '', t.rep ? REP[t.rep].toLowerCase() : ''].filter(Boolean).join(', ');
+// "ăn phở bò", "2 quả trứng và 200g ức gà": only foods the app knows; one unknown part and the whole line is not a meal
+const bare = n => plain(n).replace(/\s*\(.*?\)/g, '').trim();
+function quickFood(text) {
+  let s = String(text).normalize('NFC').trim(); const v = plain(s).match(/^(?:da )?(?:an|uong)(?: (?:sang|trua|chieu|toi|phu|vat)(?=\s|$))?:?\s+/); if (v) s = s.slice(v[0].length);
+  const parts = plain(s).split(/\s*[,+]\s+|\s*\+\s*|\s+va\s+/).filter(Boolean), W = { nua: .5, mot: 1, hai: 2, ba: 3 }, out = []; if (!parts.length || parts.length > 8) return null;
+  for (const p of parts) {
+    const m = p.match(/^(?:(\d+(?:[.,]\d+)?|nua|mot|hai|ba)\s*(kg|gam|gram|g)?(?=\s)\s*)?(?:(qua|trai|chen|bat|o|to|hop|hu|phan|suat|ly|coc|cai|goi|mieng|dia)\s+)?(.+)$/), q = m[4].trim(), n = m[1] ? W[m[1]] || num(m[1]) : 1, g = m[2] ? n * (m[2] === 'kg' ? 1000 : 1) : 0, u = m[3] === 'trai' ? 'qua' : m[3];
+    if (!(n > 0) || (g ? g > 3000 : n > 10)) return null;
+    const all = [...(S.customFoods || []).map(c => ['c', c.name, c]), ...DISHES.map(d => ['d', d[0], d]), ...Object.keys(FOODS).map(f => ['f', f, FOODS[f]])], can = ([k, , x]) => k === 'c' ? !g || x.g > 0 : k === 'd' ? !g || x[2] > 0 : g || x[4];
+    const near = v || m[1] || u ? all.filter(x => bare(x[1]).startsWith(q + ' ') && can(x)).sort((a, b) => (plain(b[2][4]?.[0] || '') === u) - (plain(a[2][4]?.[0] || '') === u) || a[1].length - b[1].length)[0] : null;
+    const hit = all.find(x => bare(x[1]) === q && can(x)) || near; if (!hit) return null; const [k, name, x] = hit;
+    if (k === 'f') { out.push({ ...foodItem(name, g || Math.round(n * x[4][1])), src: 'manual' }); continue; }
+    const b = k === 'd' ? { g: x[2], kcal: x[3], p: x[4], c: x[5], f: x[6] } : { g: x.g || 0, kcal: x.kcal, p: x.p || 0, c: x.c || 0, f: x.f || 0 }, r = g ? g / b.g : n;
+    out.push({ name: r === 1 ? name : g ? `${name} ${fmtNum(g)} g` : `${name} x ${fmtNum(n)}`, ...Object.fromEntries(Object.entries(b).map(([z, y]) => [z, Math.round(y * r * 10) / 10])), src: 'manual', ...(k === 'd' ? { dish: name } : {}) });
+  }
+  return out;
+}
+function foodRun(items) {
+  const k = dayKey(), l = items.map(i => ({ id: uid(), t: Date.now(), ...i })), ids = new Set(l.map(x => x.id)); S.food[k] = [...(S.food[k] || []), ...l]; save(); render();
+  return () => { S.food[k] = (S.food[k] || []).filter(x => !ids.has(x.id)); if (!S.food[k].length) delete S.food[k]; save(); render(); };
+}
 function quickLine(text) { // → {kind, say, run} or null
   const s = String(text).trim(), p = plain(s); if (!s) return null; let m;
   if (/^(so buoc|buoc|nhip tim|tim|can nang|can|huyet ap|ngu)\s*:?\s*\d[\d.,:\/\s-]*(kg|h)?(den)?[\d:\s]*$/.test(p)) { const x = ahText(s); if (x) x.vitals.forEach(v => { v.id = uid(); }); if (x) return { kind: 'Sức khỏe', say: s, run: () => ahSave(x) }; }
   if ((m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = dayKey(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
   if ((m = p.match(/^(ghi chu|note)\s*:?\s+/))) { const x = s.normalize('NFC').slice(m[0].length); return { kind: 'Ghi chú', say: x, run: () => deskPush('notes', { id: uid(), t: Date.now(), x }) }; }
-  const t = parseTodo(s), $m = /\b(chay|di bo|dap xe|boi)\b/.test(p) ? null : readMoney(s); // "chạy 5k" is a distance
+  const t = parseTodo(s), now = t && !t.h && !t.rep && !t.d;
+  if (now) {
+    const k = dayKey(), w = p.replace(/^(da|xong) /, ''), hb = habits().find(h => plain(h.n) === w), md = (m = w.match(/^uong (.{3,})$/)) && dosesOf(k).filter(d => !d.on && (m[1] === 'thuoc' || (plain(d.m.n) + ' ').startsWith(m[1] + ' ')))[0];
+    if (hb) { const on = habitDone(hb.id, k); return { kind: 'Thói quen', say: hb.n + (on ? ', đã đánh dấu rồi' : ''), run: () => { if (on) return; habitTick(hb.id, k); return () => { if (habitDone(hb.id, k)) habitTick(hb.id, k); }; } }; }
+    if (md) return { kind: 'Thuốc', say: `${md.m.n}, liều ${md.t}`, run: () => { doseTick(md.id, k); return () => { if (S.medLog?.[k]?.includes(md.id)) doseTick(md.id, k); }; } };
+  }
+  const $m = /\b(chay|di bo|dap xe|boi)\b/.test(p) ? null : readMoney(s); // "chạy 5k" is a distance
   if ($m && !(t && (t.h || t.rep || t.d && t.d > dayKey()))) { const back = /hôm qua/i.test($m.n), n = capFirst($m.n.replace(/\s*hôm (nay|qua)\s*/i, ' ').trim()) || 'Chi tiêu', c = catOf(n); return { kind: 'Chi tiêu', say: `${n}, ${vnd($m.v)}, ${c.toLowerCase()}${back ? ', hôm qua' : ''}`, run: () => deskPush('spend', { id: uid(), k: addDays(dayKey(), back ? -1 : 0), t: Date.now(), n, v: $m.v, c }) }; }
+  const fd = now && quickFood(s); if (fd) return { kind: 'Bữa ăn', say: `${fd.map(x => x.name).join(', ')}, ${fmtNum(Math.round(sumOf(fd, 'kcal')))} kcal, ${fmtNum(Math.round(sumOf(fd, 'p')))} g đạm`, run: () => foodRun(fd) };
   return t && { kind: t.h ? 'Lịch hẹn' : 'Việc', say: [t.n, todoWhen(t)].filter(Boolean).join('. '), run: () => deskPush('todos', { id: uid(), t: Date.now(), ...t }) };
 }
 function deskPush(q, x) { S[q] = [...(S[q] || []), x]; save(); render(); return () => { S[q] = S[q].filter(y => y.id !== x.id); save(); render(); }; }
 function quickGo(id = 'qkIn') { const el = $('#' + id), r = quickLine(el.value); if (!r) { toast('Gõ một dòng trước'); return; } el.blur(); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }
-const quickBox = (ph = 'Ăn sáng 35k, gọi mẹ mai 9h…') => `<div class="qk"><input id="qkIn" maxlength="200" enterkeyhint="done" placeholder="${ph}" aria-label="Ghi nhanh" autocomplete="off"><button class="icon" data-act="qkGo" aria-label="Ghi">${ic('plus')}</button></div><p class="qk-s" id="qkSay" aria-live="polite"></p>`;
+const quickBox = (ph = 'Ăn phở bò, đổ xăng 80k, gọi mẹ mai 9h') => `<div class="qk"><input id="qkIn" maxlength="200" enterkeyhint="done" placeholder="${ph}" aria-label="Ghi nhanh" autocomplete="off"><button class="icon" data-act="qkGo" aria-label="Ghi">${ic('plus')}</button></div><p class="qk-s" id="qkSay" aria-live="polite"></p>`;
 
 /* ---------- tasks and appointments ---------- */
 const todoSort = (a, b) => (a.d || '9').localeCompare(b.d || '9') || (a.h || '99').localeCompare(b.h || '99') || a.t - b.t;
@@ -126,6 +154,17 @@ let noteId = null;
 function openNote(id) { // saved while typing; an empty one is not kept
   const n = (S.notes || []).find(x => x.id === id); noteId = n ? id : uid();
   openSheet(`<div class="sheet-h"><h3>Ghi chú</h3><button class="link" data-act="closeSheet">Xong</button></div><textarea id="ntX" rows="12" maxlength="20000" aria-label="Nội dung ghi chú">${esc(n?.x || '')}</textarea>${n ? `<button class="text-btn" data-act="deskDel" data-q="notes" data-id="${esc(id)}" style="color:var(--danger)">Xóa ghi chú</button>` : ''}`, () => { if (S.notes?.some(x => !x.x.trim())) { S.notes = S.notes.filter(x => x.x.trim()); save(); } render(); });
+}
+
+/* ---------- finding one's own records ---------- */
+function ownFind(f) { // [icon, title, line under it, attributes]
+  const ws = plain(f).split(/\s+/).filter(Boolean), ok = s => { const x = plain(s); return ws.every(w => x.includes(w)); }, at = (a, id) => `data-act="${a}" data-id="${esc(id)}"`, out = [];
+  for (const n of [...(S.notes || [])].sort((a, b) => b.t - a.t)) if (ok(n.x)) out.push(['edit', n.x.trim().split('\n')[0], 'Ghi chú', at('noteOpen', n.id)]);
+  for (const t of [...todoOpen(), ...(S.todos || []).filter(x => x.done).sort((a, b) => b.done - a.done)]) if (ok(t.n)) out.push(['check', t.n, t.done ? 'Việc đã xong' : ['Việc', todoWhen(t)].filter(Boolean).join(', '), at('todoEdit', t.id)]);
+  for (const m of S.meds || []) if (!m.to && ok(m.n)) out.push(['clock', m.n, 'Thuốc', at('medOpen', m.id)]);
+  for (const n of labNames()) if (ok(n)) out.push(['chart', n, 'Xét nghiệm', `data-act="labOpen" data-n="${esc(n)}"`]);
+  for (const [k, m] of Object.entries(S.mood || {}).sort((a, b) => b[0].localeCompare(a[0]))) if (m.n && ok(m.n)) out.push(['calendar', m.n.trim().split('\n')[0].slice(0, 80), capFirst(dayLabel(k)), `data-act="openDay" data-k="${k}"`]);
+  const sp = (S.spend || []).filter(x => ok(x.n)).sort((a, b) => b.k.localeCompare(a.k)); return [...out.slice(0, sp.length ? 6 : 8), ...sp.slice(0, 4).map(x => ['chart', x.n, `${vnd(x.v)}, ${dayLabel(x.k)}`, at('spendEdit', x.id)])];
 }
 
 /* ---------- the page and its ways in ---------- */

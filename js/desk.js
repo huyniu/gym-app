@@ -2,7 +2,7 @@
 // Everything stays on the phone and is not sent to the AI.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-let deskTab = 'todo', deskM = null, noteQ = ''; // deskM: the month shown in spending, 'YYYY-MM'; null = this month
+let deskTab = 'all', deskM = null, noteQ = ''; // deskM: the month shown in spending, 'YYYY-MM'; null = this month
 const vnd = v => fmtNum(Math.round(v)) + ' đ';
 const plain = s => fold(String(s).normalize('NFC')); // as long as the text itself, so positions match
 
@@ -245,19 +245,19 @@ function ownFind(f) { // [icon, title, line under it, attributes]
 }
 
 /* ---------- the page and its ways in ---------- */
-const viewDesk = () => `<div class="lf dk"><div class="seg">${[['todo', 'Việc'], ['spend', 'Chi tiêu'], ['notes', 'Ghi chú']].map(([k, l]) => `<button class="${deskTab === k ? 'on' : ''}" aria-pressed="${deskTab === k}" data-act="deskTab" data-v="${k}">${l}</button>`).join('')}</div>${deskTab === 'notes' ? '' : quickBox(deskTab === 'todo' ? 'Gọi mẹ mai 9h' : 'Ăn sáng 35k')}${deskTab === 'spend' ? oftenHtml() : ''}${deskTab === 'todo' ? todoHtml() : deskTab === 'spend' ? spendHtml() : notesHtml()}</div>`;
+const viewDesk = () => `<div class="lf dk"><div class="seg">${[['all', 'Tổng'], ['todo', 'Việc'], ['spend', 'Chi tiêu'], ['notes', 'Ghi chú']].map(([k, l]) => `<button class="${deskTab === k ? 'on' : ''}" aria-pressed="${deskTab === k}" data-act="deskTab" data-v="${k}">${l}</button>`).join('')}</div>${deskTab === 'notes' ? '' : quickBox(deskTab === 'all' ? 'Việc, tiền hay ghi chú' : deskTab === 'todo' ? 'Gọi mẹ mai 9h' : 'Ăn sáng 35k')}${deskTab === 'spend' ? oftenHtml() : ''}${deskTab === 'all' ? boardHtml() : deskTab === 'todo' ? todoHtml() : deskTab === 'spend' ? spendHtml() : notesHtml()}</div>`;
 function deskToday(k) { // on the day page
   const l = todosFor(k), s = sumV((S.spend || []).filter(x => x.k === k)), now = k === dayKey();
   return `${l.length ? `<h2 class="lf-h">Việc</h2>${l.slice(0, 6).map(t => todoRow(t, k)).join('')}` : ''}<button class="rk-b" data-act="deskOpen" data-v="${s && !l.length ? 'spend' : 'todo'}"><span class="grow">Việc, chi tiêu, ghi chú<small>${[l.length > 6 ? `còn ${l.length - 6} việc nữa` : '', s ? `đã chi ${vnd(s)}` : now ? 'hôm nay chưa ghi khoản chi' : ''].filter(Boolean).join(', ')}</small></span>${ic('chev')}</button>`;
 }
 function deskTile() {
   const n = todosFor(dayKey()).length, s = sumV(spendIn(dayKey().slice(0, 7)));
-  return `<button class="tl w lf-tl" ${go('desk')}><span class="grow"><b>Đời sống</b><small>${[n ? `${n} việc hôm nay` : 'Việc, chi tiêu, ghi chú', s ? `tháng này ${vnd(s)}` : ''].filter(Boolean).join(', ')}</small></span>${tileUp}</button>`;
+  return `<button class="tl w lf-tl" ${go('desk')}><span class="grow"><b>Đời sống</b><small>${[n ? `${n} việc hôm nay` : 'Việc, chi tiêu, ghi chú', s ? `tháng này ${shortMoney(s)}` : ''].filter(Boolean).join(', ')}</small></span>${miniSpend()}${tileUp}</button>`;
 }
 const deskBits = k => { const inc = sumV((S.income || []).filter(x => x.k === k)), d = (S.todos || []).filter(t => t.done && dayKey(t.done) === k), s = sumV((S.spend || []).filter(x => x.k === k)); return [...(focusMin(k) ? [`Tập trung <b>${fmtNum(focusMin(k))} phút</b>`] : []), ...(calmMin(k) ? [`Thở chậm <b>${calmMin(k)} phút</b>`] : []), ...(d.length ? [`Xong <b>${d.length} việc</b>: ${d.slice(0, 5).map(t => esc(t.n)).join(', ')}`] : []), ...(inc ? [`Thu <b>${vnd(inc)}</b>`] : []), ...(s ? [`Đã chi <b>${vnd(s)}</b>`] : [])]; };
 
 const deskActs = {
-  qkGo: d => quickGo(d?.i), deskTab: d => { deskTab = d.v; noteQ = ''; deskM = null; render(); }, deskOpen: d => { deskTab = d.v || 'todo'; deskM = null; A.tab({ tab: 'desk' }); },
+  qkGo: d => quickGo(d?.i), deskTab: d => { deskTab = d.v; noteQ = ''; deskM = boardDay = null; render(); window.scrollTo(0, 0); }, deskOpen: d => { deskTab = d.v || 'todo'; deskM = null; A.tab({ tab: 'desk' }); },
   todoTick: d => todoTick(d.id), todoEdit: d => openTodo(d.id), todoSave: d => todoSave(d.id), todoIcs: d => shareFile(new File([todoIcs(S.todos.find(t => t.id === d.id))], 'hen.ics', { type: 'text/calendar' })),
   spendGo: d => { const m = monthStep(monthOf(), +d.d), now = dayKey().slice(0, 7); if (m > now) return; deskM = m === now ? null : m; render(); }, spendEdit: d => openSpend(d.id),
   spendSave: d => { const x = S.spend.find(y => y.id === d.id), v = readMoney($('#spV').value, true), n = $('#spN').value.trim(), k = $('#spK').value; if (!x) return; if (!v || !n) { toast('Kiểm tra lại tên và số tiền'); return; } Object.assign(x, { n, v: v.v, c: $('#spC').value }); if (k && k <= dayKey()) x.k = k; save(); closeSheet(); render(); },

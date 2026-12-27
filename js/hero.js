@@ -2,7 +2,7 @@
 // It is drawn once per set of muscles (three.js + lib/body3d.bin, after the page is on screen) and kept as an image in IndexedDB,
 // so opening the app only has to show a picture. Until it exists, or without network the first time, the flat figure is shown.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
-const HERO_V = 2, HERO_LOW = ['qR', 'qO', 'qT', 'ham', 'add', 'gMax', 'gMed', 'gas', 'sol'];
+const HERO_V = 3, HERO_LOW = ['qR', 'qO', 'qT', 'ham', 'add', 'gMax', 'gMed', 'gas', 'sol'];
 const HERO_CAM = { up: [.435, .96], low: [-.37, 1.12], all: [-.07, 1.9] }; // centre height and visible height, in model units
 const heroUrl = new Map(); const heroJobs = new Map(); let heroLast = Promise.resolve();
 
@@ -55,7 +55,7 @@ function heroFit(g, main) {
 }
 async function heroDraw(s) {
   const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]), st = heroStage(T, g, 780, 1200, s.back, .38, ...(s.cam === 'fit' ? heroFit(g, s.main) : HERO_CAM[s.cam]));
-  st.paint(Array.from({ length: 40 }, (_, i) => { const k = g.subs[i]; return new T.Color(s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#2b477c' : k ? '#3a404b' : '#23272f'); }));
+  st.paint(Array.from({ length: 40 }, (_, i) => { const k = g.subs[i]; return new T.Color(s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#2b477c' : k ? '#5a6475' : '#363d49'); }));
   st.ren.render(st.scene, st.cam);
   const blob = await new Promise(ok => st.cv.toBlob(ok, 'image/webp', .9)); // Safari gives PNG, also fine
   st.off();

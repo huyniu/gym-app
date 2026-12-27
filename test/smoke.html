@@ -1292,6 +1292,17 @@ const T = {
     ev(`vault.cmp = null; vault.items = vault.items.filter(i => i.id[0] === 'c').concat({ id: 'd', t: vault.items.find(i => i.id === 'c1').t + 2 * 864e5, pose: 'Trước', thumb: '' }); render()`); eq(ids().map(x => x[0]), ['c2', 'd'], 'mới có một tuần thì so ngày đầu với ngày cuối');
     ev(`vault.key = null; vault.items = []; vault.cmp = null; tab = 'workout'; render()`);
   },
+  'Bảng Đời sống và thân số đo: đúng ngày, đúng tổng, lúc trống có gợi ý': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; tab = 'desk'; deskTab = 'all'; boardDay = null; render()`);
+    ok(ev(`$('#main').textContent`).includes('Gọi mẹ mai 9h')); eq(ev(`document.querySelectorAll('.bw button').length`), 7); ev(`document.querySelector('[data-act="boardTry"]').click()`); eq(ev(`[$('#qkIn').value, (S.todos || []).length]`), ['Gọi mẹ mai 9h', 0], 'chạm câu mẫu chỉ điền sẵn, chưa ghi');
+    ev(`S.todos = [{ id: 'a', n: 'Việc <b>một</b>', d: dayKey(), h: '09:00', t: 1 }, { id: 'c', n: 'Trễ', d: addDays(dayKey(), -1), t: 1 }]; S.spend = [{ id: 's', k: dayKey(), t: Date.now(), n: 'Phở', v: 1200000, c: 'Ăn uống' }]; S.settings.budget = 1e6; S.bills = [{ id: 'b', n: 'Nhà', v: 3500000, c: 'Nhà cửa', dom: +dayKey().slice(8), t: 1 }]; render()`);
+    eq(ev(`dayItems(dayKey()).map(x => x.n).sort()`), ['Nhà', 'Phở', 'Trễ', 'Việc <b>một</b>'].sort()); ok(ev(`$('.bm').textContent`).includes('1,2tr')); ok(ev(`$('.bm').textContent`).includes('vượt 200k')); eq(ev(`document.querySelectorAll('.bt-n b').length`), 0);
+    ev(`document.querySelector('.bt [data-act="todoTick"][data-id="a"]').click()`); eq(ev(`!!S.todos.find(t => t.id === 'a').done`), true); eq(ev(`dayItems(dayKey()).filter(x => x.n.startsWith('Việc')).length`), 1, 'việc xong không hiện hai lần');
+    ev(`A.boardDay({ k: addDays(dayKey(weekStart()), 6) }); A.boardDay({ k: dayKey() })`); eq(ev(`boardDay`), null); eq(ev(`[0, 999, 35000, 3500000, 2e9].map(shortMoney)`), ['0đ', '999đ', '35k', '3,5tr', '2tỷ']);
+    ev(`S.sleep = null; S.steps = null; S.body = []; S.vitals = []; tab = 'health'; render()`); eq(ev(`document.querySelectorAll('.hb-i.no').length`), 5); ok(ev(`!!document.querySelector('.be + [data-act="appleOpen"]')`));
+    ev(`S.sleep = { [dayKey()]: { bed: '23:00', wake: '04:00' } }; S.steps = { [addDays(dayKey(), -3)]: 8412 }; S.vitals = [{ id: 'v', k: 'bp', v: 185, d: 121, t: Date.now() }]; S.labs = [{ id: 'l', n: 'Đường', v: 9, lo: 4, hi: 6, d: dayKey() }, { id: 'm', n: 'Khác', v: 1, d: dayKey() }]; render()`); const t = ev(`$('#main').textContent`); ok(t.includes('5h00') && t.includes('8.412') && t.includes('3 ngày trước') && t.includes('115'), 'số đo và cảnh báo'); eq(ev(`[document.querySelectorAll('.hb-i.bad').length, document.querySelectorAll('.lab-b').length, document.querySelectorAll('.lab-b.bad').length]`), [2, 1, 1]); ok(!/NaN|undefined/.test(ev(`$('#main').innerHTML`)));
+    ev(`deskTab = 'all'; tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

@@ -156,13 +156,13 @@ function openHealthText() { openSheet(`<div class="sheet-h"><h3>Tóm tắt để
 
 /* ---------- the page ---------- */
 function viewHealth() {
-  const k = dayKey(), cell = q => { const l = vitalsOf(q), x = l[l.length - 1], n = vitNote(q); return `<button class="lf-c" data-act="vitOpen" data-k="${q}"><span>${ic(VIT[q][1])}${VIT[q][0]}</span><b>${x ? vitTxt(x) : '—'}</b><small>${x ? (d => d < 1 ? 'Hôm nay' : d + ' ngày trước')(Math.round((dayStart(k) - dayStart(dayKey(x.t))) / 864e5)) : 'Chưa đo'}</small>${n?.[1] ? '<em class="hl-w">Nên xem</em>' : ''}</button>`; };
+  const k = dayKey();
   const doses = dosesOf(k), on = medsOn(k), labs = labNames();
-  return `<div class="lf"><div class="lf-g">${cell('hr')}${cell('bp')}</div>
-    <h2 class="lf-h">Thuốc hôm nay${doses.length ? `<span>${doses.filter(d => d.on).length}/${doses.length}</span>` : ''}</h2>${doseRows(k)}${on.length && !doses.length ? '<p class="rk-tip">Hôm nay không có thuốc nào.</p>' : ''}
+  return `<div class="lf">${bodyBoard()}
+    <h2 class="lf-h">Thuốc hôm nay${doses.length ? `<span>${doses.filter(d => d.on).length}/${doses.length}</span>` : ''}</h2>${pillCards(k)}${on.length && !doses.length ? '<p class="rk-tip">Hôm nay không có thuốc nào.</p>' : ''}
     ${on.filter(m => !doses.some(d => d.m === m)).map(m => `<button class="rk-b" data-act="medOpen" data-id="${esc(m.id)}"><span class="grow">${esc(m.n)}<small>${m.dw.map(d => d === 7 ? 'CN' : 'T' + (d + 1)).join(', ')}</small></span>${ic('chev')}</button>`).join('')}
     <button class="text-btn" data-act="medOpen">Thêm thuốc</button>${on.length ? `<button class="rk-b" data-act="medIcs"><span class="grow">Chuông nhắc uống thuốc<small>Đưa giờ uống vào app Lịch</small></span>${ic('chev')}</button>` : ''}
-    <h2 class="lf-h">Xét nghiệm</h2>${labs.map(n => { const x = labOf(n).pop(); return `<button class="rk-b" data-act="labOpen" data-n="${esc(n)}"><span class="grow">${esc(n)}<small${labBad(x) ? ' class="hl-bad"' : ''}>${labBad(x) ? labFlag(x) : fmtDate(dayStart(x.d))}</small></span><b>${fmtNum(x.v)}</b>${ic('chev')}</button>`; }).join('')}
+    <h2 class="lf-h">Xét nghiệm</h2>${labs.map(labRow).join('')}
     <button class="text-btn" data-act="labAdd">Thêm kết quả</button>
     <button class="rk-b" data-act="appleOpen"><span class="grow">Lấy từ app Sức khỏe<small>Bước chân, giấc ngủ, cân nặng, nhịp tim, huyết áp</small></span>${ic('chev')}</button>
     <button class="rk-b" data-act="healthText"><span class="grow">Tóm tắt để đi khám<small>Số đo, thuốc, xét nghiệm trong một trang</small></span>${ic('chev')}</button>

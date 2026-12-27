@@ -78,7 +78,7 @@ function monthStats(q, upto) {
   for (const w of wos) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name)) for (const s of workSets(e.sets)) best[e.name] = Math.max(best[e.name] || 0, e1rm(num(s.w), num(s.r)));
   return { days, from, to, wos, best, n: wos.length, sets: wos.reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e.sets).length, 0), 0), vol: wos.reduce((a, w) => a + volume(w), 0), min: wos.reduce((a, w) => a + durMin(w), 0),
     prs: new Set(wos.flatMap(w => w.prs || [])).size, kcal: avg(fed.map(f => f.kcal)), prot: avg(fed.map(f => f.p)), sleep: avg(days.filter(k => S.sleep?.[k]).map(k => sleepMin(S.sleep[k]))), w: avg(ws),
-    steps: avg(days.map(stepsOf).filter(Boolean)), mood: avg(days.map(k => moodOf(k)?.m).filter(Boolean)), spend: sumV((S.spend || []).filter(x => days.includes(x.k))), done: (S.todos || []).filter(x => x.done >= from && x.done < to).length, habit: habits().length ? avg(days.map(k => S.habitLog?.[k]?.length || 0)) : null };
+    steps: avg(days.map(stepsOf).filter(Boolean)), mood: avg(days.map(k => moodOf(k)?.m).filter(Boolean)), spend: sumV((S.spend || []).filter(x => days.includes(x.k))), done: (S.todos || []).filter(x => x.done >= from && x.done < to).length, focus: days.reduce((a, k) => a + focusMin(k), 0), habit: habits().length ? avg(days.map(k => S.habitLog?.[k]?.length || 0)) : null };
 }
 const monthNow = () => new Date().getFullYear() * 12 + new Date().getMonth();
 function openMonthReport(q) {
@@ -98,7 +98,7 @@ function openMonthReport(q) {
     <div class="mr-h"><h4>So với ${mn(q - 1 + 12)}</h4>${live ? `<span>cùng ${a.days.length} ngày đầu</span>` : ''}</div>
     ${row('Buổi tập', a.n, b.n, int, 1)}${row('Hiệp', a.sets, b.sets, int, 1)}${row('Khối lượng', a.vol, b.vol, kg, 1)}${row('Giờ tập', a.min, b.min, hr, 1)}
     ${row('Calo mỗi ngày', a.kcal, b.kcal, int, 0)}${row('Đạm mỗi ngày', a.prot, b.prot, v => int(v) + ' g', a.prot != null && t && a.prot >= t.protein ? 0 : 1)}${row('Ngủ mỗi đêm', a.sleep, b.sleep, fmtHM, 1)}${row('Cân nặng', a.w, b.w, v => fmtNum(Math.round(v * 10) / 10) + ' kg', S.profile && S.profile.goal !== 'keep' ? cut ? -1 : 1 : 0)}
-    ${row('Bước chân mỗi ngày', a.steps, b.steps, int, 1)}${row('Tâm trạng', a.mood, b.mood, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Thói quen mỗi ngày', a.habit, b.habit, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Việc đã xong', a.done, b.done, int, 1)}${row('Chi tiêu', a.spend, b.spend, vnd, 0)}
+    ${row('Bước chân mỗi ngày', a.steps, b.steps, int, 1)}${row('Tâm trạng', a.mood, b.mood, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Thói quen mỗi ngày', a.habit, b.habit, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Việc đã xong', a.done, b.done, int, 1)}${row('Giờ tập trung', a.focus, b.focus, hr, 1)}${row('Chi tiêu', a.spend, b.spend, vnd, 0)}
     ${up.length ? `<div class="mr-h"><h4>Tiến bộ nhất</h4></div>${up.map(lift).join('')}` : ''}${dn.length ? `<div class="mr-h"><h4>Đang tụt</h4></div>${dn.map(lift).join('')}` : ''}
     <div class="row gap mt">${q > min ? `<button class="btn" data-act="monthReportNav" data-v="-1">${ic('back')} Tháng trước</button>` : ''}${q < now ? `<button class="btn" data-act="monthReportNav" data-v="1">Tháng sau ${ic('chev')}</button>` : ''}</div>`);
 }

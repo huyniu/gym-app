@@ -1197,6 +1197,12 @@ const T = {
     ev(`A.noteClean({ id: S.notes[0].id })`); eq(ev(`S.notes[0].x.includes('Trứng')`), false); ev(`A.undo()`); eq(ev(`noteTicks(S.notes[0])`), [1, 3]);
     ev(`S.steps = { [dayKey()]: 9000 }; S.spend = [{ id: 'x', k: dayKey(), t: 1, n: 'x', v: 50000, c: 'Khác' }]; openMonthReport(monthNow())`); const t = ev(`$('#sheetPanel').textContent`); ok(t.includes('9.000') && t.includes('50.000 đ') && !/NaN|undefined/.test(t), t); ev(`closeSheet(); tab = 'workout'; render()`);
   },
+  'Tập trung, thở chậm, ghi nhanh từ màn đầu': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; tab = 'workout'; render(); A.quickOpen()`); ev(`$('#qkS').value = 'cà phê 25k'; document.querySelector('#sheetPanel [data-act="qkGo"]').click()`); eq(ev(`[S.spend[0].v, $('#sheet').hidden]`), [25000, true]); eq(ev(`oftenSpend().length`), 0); ev(`quickLine('cà phê 25k').run(); A.quickOpen(); document.querySelector('[data-act="often"]').click()`); eq(ev(`[S.spend.length, S.spend[2].n, S.spend[2].v]`), [3, 'Cà phê', 25000]);
+    ev(`openFocus(); $('#fcN').value = 'Viết <b>'; A.focusStart({ m: 25 })`); eq(ev(`[S.focus.min, S.focus.n, /^2[45]:/.test($('#fcT').textContent), document.querySelectorAll('.sheet-h h3 b').length]`), [25, 'Viết <b>', true, 0]); ev(`A.focusStop()`); eq(ev(`[S.focus || null, focusMin(dayKey())]`), [null, 0], 'dưới 5 phút không ghi');
+    ev(`S.focus = { end: Date.now() - 3e5, min: 25 }; focusTick()`); eq(ev(`[S.focus || null, Object.values(S.focusLog).flat().map(x => x.min)]`), [null, [25]], 'quay lại app vẫn ghi đủ'); ev(`S.focus = { end: Date.now() + 5 * 6e4, min: 25 }; A.focusStop()`); eq(ev(`Object.values(S.focusLog).flat().reduce((a, x) => a + x.min, 0)`), 45);
+    eq(ev(`[0, 3999, 4000, 9999, 10000].map(t => breathAt(t).slice(0, 2).join(' '))`), ['Hít vào 4', 'Hít vào 1', 'Thở ra 6', 'Thở ra 1', 'Hít vào 4']); ev(`breathStart(5); breathRun.t -= 125e3; closeSheet()`); eq(ev(`[calmMin(dayKey()), breathRun]`), [2, null]); ev(`breathStart(5); closeSheet()`); eq(ev(`calmMin(dayKey())`), 2); ev(`tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

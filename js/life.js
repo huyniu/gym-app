@@ -84,8 +84,8 @@ function lifeCells(k) {
 function viewLife() {
   const k = lifeDay(), m = moodOf(k) || {}, H = habits(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), pick = (f, L) => `<div class="seg lf-s" role="group">${L.map((l, i) => `<button class="${m[f] === i + 1 ? 'on' : ''}" aria-pressed="${m[f] === i + 1}" data-act="mood" data-f="${f}" data-v="${i + 1}">${l}</button>`).join('')}</div>`;
   return `<div class="lf"><div class="lf-d"><button class="icon" data-act="lifeGo" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><b>${capFirst(dayLabel(k))}</b><button class="icon nx" data-act="lifeGo" data-d="1" aria-label="Ngày sau"${k === dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
-    ${lifeCells(k)}
-    ${stepRow(k)}
+    ${k === dayKey() ? quickBox() : ''}${lifeCells(k)}
+    ${stepRow(k)}${deskToday(k)}
     ${dosesOf(k).length ? `<h2 class="lf-h">Thuốc<span>${dosesOf(k).filter(d => d.on).length}/${dosesOf(k).length}</span></h2>${doseRows(k)}` : ''}
     <h2 class="lf-h">Thói quen${H.length ? `<span>${H.filter(h => habitDone(h.id, k)).length}/${H.length}</span>` : ''}</h2>
     ${H.map(h => { const on = habitDone(h.id, k), r = habitRun(h.id, k); return `<div class="lf-r"><button class="lf-t${on ? ' on' : ''}" data-act="habitTick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}">${ic('check')}</button><button class="grow" data-act="habitOpen" data-id="${esc(h.id)}">${esc(h.n)}<small>${r > 1 ? r + ' ngày liền' : ''}</small></button><span class="lf-w" aria-hidden="true">${wk.map(d => `<i class="${habitDone(h.id, d) ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('')}

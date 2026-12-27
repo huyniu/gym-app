@@ -93,12 +93,16 @@ function medSave() {
   } else if (old) S.meds = S.meds.map(x => x.id === m.id ? m : x); else S.meds = [...(S.meds || []), { ...m, id: uid() }]; medDraft = null; save(); closeSheet(); render();
 }
 // Reminders: a web app without a server cannot ring by itself, the phone's calendar can
-function medIcs() {
-  const e = t => String(t).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, ' '), D = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'], now = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), enc = new TextEncoder();
+function icsOf(list) { // [{uid, k: first day, h: 'HH:MM', min, sum, rule}] → the text of an .ics file with an alarm at the time
+  const e = t => String(t).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, ' '), now = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), enc = new TextEncoder();
   const fold75 = l => { let o = '', n = 0; for (const c of l) { const b = enc.encode(c).length; if (n + b > 73) { o += '\r\n '; n = 1; } o += c; n += b; } return o; };
-  const ev = medsOn(dayKey()).flatMap(m => m.times.map(t => { let k = dayKey(); while (m.dw?.length && !m.dw.includes(dowOf(dayStart(k)))) k = addDays(k, 1); const s = k.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
-    return ['BEGIN:VEVENT', `UID:${m.id}-${t.replace(':', '')}@gymlog`, `DTSTAMP:${now}`, `DTSTART:${s}`, 'DURATION:PT5M', `RRULE:${m.dw?.length ? 'FREQ=WEEKLY;BYDAY=' + m.dw.map(d => D[d - 1]).join(',') : 'FREQ=DAILY'}`, `SUMMARY:${e('Uống ' + m.n + (m.dose ? ', ' + m.dose : ''))}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${e('Uống ' + m.n)}`, 'END:VALARM', 'END:VEVENT']; })).flat();
+  const ev = list.flatMap(x => ['BEGIN:VEVENT', `UID:${x.uid}@gymlog`, `DTSTAMP:${now}`, `DTSTART:${x.k.replace(/-/g, '')}T${x.h.replace(':', '')}00`, `DURATION:PT${x.min}M`, ...(x.rule ? ['RRULE:' + x.rule] : []), 'SUMMARY:' + e(x.sum), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', 'DESCRIPTION:' + e(x.sum), 'END:VALARM', 'END:VEVENT']);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gym Log//VI', ...ev, 'END:VCALENDAR'].map(fold75).join('\r\n') + '\r\n';
+}
+function medIcs() {
+  const D = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  return icsOf(medsOn(dayKey()).flatMap(m => m.times.map(h => { let k = dayKey(); while (m.dw?.length && !m.dw.includes(dowOf(dayStart(k)))) k = addDays(k, 1);
+    return { uid: m.id + '-' + h.replace(':', ''), k, h, min: 5, sum: 'Uống ' + m.n + (m.dose ? ', ' + m.dose : ''), rule: m.dw?.length ? 'FREQ=WEEKLY;BYDAY=' + m.dw.map(d => D[d - 1]).join(',') : 'FREQ=DAILY' }; })));
 }
 
 /* ---------- lab results: compared only with the range printed on the user's own sheet ---------- */

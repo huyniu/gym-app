@@ -1,0 +1,160 @@
+// Everyday things: tasks and appointments, spending, notes, and one box that understands a typed line and files it in the right place.
+// Everything stays on the phone and is not sent to the AI.
+// Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
+
+let deskTab = 'todo', deskM = null, noteQ = ''; // deskM: the month shown in spending, 'YYYY-MM'; null = this month
+const vnd = v => fmtNum(Math.round(v)) + ' đ';
+const plain = s => fold(String(s).normalize('NFC')); // as long as the text itself, so positions match
+
+/* ---------- reading a line ---------- */
+const REP = { day: 'Mỗi ngày', week: 'Mỗi tuần', month: 'Mỗi tháng' };
+function parseTodo(text) { // "gọi mẹ thứ 6 9h", "đóng tiền nhà 5/1 mỗi tháng" → {n, d, h, rep}
+  let s = String(text).normalize('NFC').trim(), d = null, h = null, rep = null, m; const td = dayKey();
+  const cut = (re, f) => { m = plain(s).match(re); if (!m) return false; const r = f(m); if (r === false) return false; s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(); return true; };
+  cut(/\b(moi|hang) (ngay|tuan|thang)\b/, x => { rep = { ngay: 'day', tuan: 'week', thang: 'month' }[x[2]]; });
+  cut(/\b(?:(?:luc|vao) )?(\d{1,2})(?:h|:| gio)(\d{2})?(?: (sang|trua|chieu|toi))?(?![\w:])/, x => { let H = +x[1]; const M = +(x[2] || 0); if (H > 23 || M > 59) return false; if (/chieu|toi/.test(x[3] || '') && H < 12 || x[3] === 'trua' && H < 4) H += 12; h = String(H).padStart(2, '0') + ':' + String(M).padStart(2, '0'); });
+  const dow = n => { let x = addDays(td, 1); while (dowOf(dayStart(x)) !== n) x = addDays(x, 1); return x; };
+  cut(/\b(?:vao )?(?:(moi|hang) )?(?:thu ([2-7])|chu nhat|cn)(?: (tuan sau))?(?!\w)(?! ?(?:tr|trieu|k|nghin|ngan|cu|dong)\b)/, x => { const n = x[2] ? +x[2] - 1 : 7; if (x[1]) rep = 'week'; d = x[3] ? addDays(dayKey(weekStart()), 6 + n) : x[1] && dowOf(Date.now()) === n ? td : dow(n); })
+    || cut(/\b(?:vao )?(?:ngay )?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?![\d\/])/, x => { const y = +td.slice(0, 4), mk = Y => `${Y}-${x[2].padStart(2, '0')}-${x[1].padStart(2, '0')}`, ok = k => isFinite(dayStart(k)) && dayKey(dayStart(k)) === k; let k = mk(x[3] ? +x[3] : y); if (!x[3] && ok(k) && k < td) k = mk(y + 1); if (!ok(k)) return false; d = k; })
+    || cut(/\bngay kia\b/, () => { d = addDays(td, 2); }) || cut(/\bhom nay\b/, () => { d = td; }) || cut(/\b(ngay )?mai\b/, x => { if (!x[1] && s[x.index] !== 'm') return false; d = addDays(td, 1); }); // "gọi Mai" is a name
+  if ((h || rep) && !d) d = h && !rep && h < hhmm(Date.now()) ? addDays(td, 1) : td;
+  s = s.replace(/\s+(vào|lúc|ngày)$/i, '').trim(); return s ? { n: capFirst(s).slice(0, 120), ...(d ? { d } : {}), ...(h ? { h } : {}), ...(rep ? { rep, ...(rep === 'month' ? { dom: +d.slice(8) } : {}) } : {}) } : null;
+}
+const MONEY = /(^|\s)(\d[\d.,]*)\s*(k|nghin|ngan|tr|trieu|cu|dong|vnd|d)(\d{1,3})?(?=$|[\s,;.])/;
+function readMoney(text, loose) { // "35k", "1tr2", "1,5 triệu", "35.000"; loose: a bare 35 means 35.000
+  const p = plain(text); let m = p.match(MONEY), v = 0;
+  const n = s => /^\d{1,3}([.,]\d{3})+$/.test(s) ? +s.replace(/[.,]/g, '') : num(s);
+  if (m) { const u = /^(k|n)/.test(m[3]) ? 1e3 : /^(t|c)/.test(m[3]) ? 1e6 : 1; v = n(m[2]) * u + (m[4] && u > 1 ? +('0.' + m[4]) * u : 0); }
+  else if (m = p.match(/(^|\s)(\d{1,3}(?:[.,]\d{3})+|\d+[05]00)(?=$|\s)/)) v = n(m[2]);
+  else if (loose && (m = p.match(/(^|\s)(\d+(?:[.,]\d+)?)(?=$|\s)/))) { v = n(m[2]); if (v < 1000) v *= 1000; }
+  if (!m || !(v >= 500 && v <= 1e10)) return null; const s = String(text).normalize('NFC');
+  return { v: Math.round(v), n: capFirst((s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim()).slice(0, 80) };
+}
+const CATS = [['Ăn uống', /\b(an|com|pho|bun|banh|mi|chao|xoi|tra|ca phe|cafe|coffee|nuoc|sua|bia|ruou|lau|nuong|ga|thit|ca|trung|rau|trai cay|hoa qua|di cho|sieu thi|do an|whey)\b/], ['Đi lại', /\b(xang|grab|be|xe|taxi|ve tau|ve may bay|gui xe|rua xe|sua xe|bus)\b/], ['Nhà cửa', /\b(nha|dien|tien nuoc|mang|wifi|internet|gas|phong tro|dien thoai|4g)\b/], ['Sức khỏe', /\b(thuoc|kham|benh vien|nha khoa|gym|phong tap|creatine|vitamin|bao hiem)\b/], ['Mua sắm', /\b(ao|quan|giay|dep|shopee|lazada|tiki|tui|dong ho|my pham|qua)\b/], ['Vui chơi', /\b(phim|game|du lich|karaoke|nhau|cafe|choi|netflix|spotify|sach|khach san)\b/], ['Khác', /$^/]];
+function catOf(n) { // the category last used for the same name, then by words
+  const p = plain(n), was = (S.spend || []).filter(x => plain(x.n) === p).pop(); if (was) return was.c;
+  for (const c of ['Nhà cửa', 'Đi lại', 'Sức khỏe', 'Ăn uống', 'Mua sắm', 'Vui chơi']) if (CATS.find(x => x[0] === c)[1].test(p)) return c; return 'Khác';
+}
+const todoWhen = t => [t.d ? t.d === addDays(dayKey(), 1) ? 'Ngày mai' : capFirst(dayLabel(t.d)) : '', t.h || '', t.rep ? REP[t.rep].toLowerCase() : ''].filter(Boolean).join(', ');
+function quickLine(text) { // → {kind, say, run} or null
+  const s = String(text).trim(), p = plain(s); if (!s) return null; let m;
+  if (/^(so buoc|buoc|nhip tim|tim|can nang|can|huyet ap|ngu)\s*:?\s*\d[\d.,:\/\s-]*(kg|h)?(den)?[\d:\s]*$/.test(p)) { const x = ahText(s); if (x) x.vitals.forEach(v => { v.id = uid(); }); if (x) return { kind: 'Sức khỏe', say: s, run: () => ahSave(x) }; }
+  if ((m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = dayKey(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
+  if ((m = p.match(/^(ghi chu|note)\s*:?\s+/))) { const x = s.normalize('NFC').slice(m[0].length); return { kind: 'Ghi chú', say: x, run: () => deskPush('notes', { id: uid(), t: Date.now(), x }) }; }
+  const t = parseTodo(s), $m = /\b(chay|di bo|dap xe|boi)\b/.test(p) ? null : readMoney(s); // "chạy 5k" is a distance
+  if ($m && !(t && (t.h || t.rep || t.d && t.d > dayKey()))) { const back = /hôm qua/i.test($m.n), n = capFirst($m.n.replace(/\s*hôm (nay|qua)\s*/i, ' ').trim()) || 'Chi tiêu', c = catOf(n); return { kind: 'Chi tiêu', say: `${n}, ${vnd($m.v)}, ${c.toLowerCase()}${back ? ', hôm qua' : ''}`, run: () => deskPush('spend', { id: uid(), k: addDays(dayKey(), back ? -1 : 0), t: Date.now(), n, v: $m.v, c }) }; }
+  return t && { kind: t.h ? 'Lịch hẹn' : 'Việc', say: [t.n, todoWhen(t)].filter(Boolean).join('. '), run: () => deskPush('todos', { id: uid(), t: Date.now(), ...t }) };
+}
+function deskPush(q, x) { S[q] = [...(S[q] || []), x]; save(); render(); return () => { S[q] = S[q].filter(y => y.id !== x.id); save(); render(); }; }
+function quickGo(id = 'qkIn') { const el = $('#' + id), r = quickLine(el.value); if (!r) { toast('Gõ một dòng trước'); return; } el.blur(); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }
+const quickBox = (ph = 'Ăn sáng 35k, gọi mẹ mai 9h…') => `<div class="qk"><input id="qkIn" maxlength="200" enterkeyhint="done" placeholder="${ph}" aria-label="Ghi nhanh" autocomplete="off"><button class="icon" data-act="qkGo" aria-label="Ghi">${ic('plus')}</button></div><p class="qk-s" id="qkSay" aria-live="polite"></p>`;
+
+/* ---------- tasks and appointments ---------- */
+const todoSort = (a, b) => (a.d || '9').localeCompare(b.d || '9') || (a.h || '99').localeCompare(b.h || '99') || a.t - b.t;
+const todoOpen = () => (S.todos || []).filter(t => !t.done).sort(todoSort);
+const todosFor = k => k === dayKey() ? todoOpen().filter(t => t.d && t.d <= k) : [...todoOpen().filter(t => t.d === k), ...(S.todos || []).filter(t => t.done && dayKey(t.done) === k)];
+function nextDue(t, after = dayKey()) { // the first date after today and after the one just done
+  let k = t.d; do { if (t.rep === 'month') { const [y, m] = k.split('-').map(Number), last = new Date(y, m + 1, 0).getDate(); k = dayKey(new Date(y, m, Math.min(t.dom || +t.d.slice(8), last)).getTime()); } else k = addDays(k, t.rep === 'week' ? 7 : 1); } while (k <= after); return k;
+}
+function todoTick(id) {
+  const t = (S.todos || []).find(x => x.id === id); if (!t) return;
+  if (t.done) { const src = t.of && S.todos.find(x => x.id === t.of); if (src) { S.todos = S.todos.filter(x => x !== t); if (t.d < src.d) src.d = t.d; } else delete t.done; }
+  else if (t.rep) { const { rep, dom, ...one } = t; S.todos.push({ ...one, id: uid(), of: t.id, done: Date.now() }); t.d = nextDue(t); }
+  else t.done = Date.now();
+  save(); render();
+}
+function todoRow(t, day) {
+  const late = !t.done && t.d && (t.d < dayKey() || t.d === dayKey() && t.h && t.h < hhmm(Date.now())), sub = day && t.d === day ? (t.rep ? REP[t.rep] : '') : todoWhen({ ...t, h: '' });
+  return `<div class="lf-r"><button class="lf-t${t.done ? ' on' : ''}" data-act="todoTick" data-id="${esc(t.id)}" aria-pressed="${!!t.done}" aria-label="${esc(t.n)}">${ic('check')}</button><button class="grow${t.done ? ' dk-x' : ''}" data-act="todoEdit" data-id="${esc(t.id)}">${esc(t.n)}<small class="${late && t.d < dayKey() ? 'hl-bad' : ''}">${sub}</small></button>${t.h ? `<em class="hl-t${late ? ' late' : ''}">${t.h}</em>` : ''}</div>`;
+}
+function openTodo(id) {
+  const t = (S.todos || []).find(x => x.id === id); if (!t) return;
+  openSheet(`<div class="sheet-h"><h3>Việc</h3><button class="link" data-act="closeSheet">Đóng</button></div><label for="tdN">Tên</label><input id="tdN" maxlength="120" value="${esc(t.n)}" autocomplete="off">
+    <div class="row gap"><div class="grow"><label for="tdD">Ngày</label><input id="tdD" type="date" value="${t.d || ''}"></div><div class="grow"><label for="tdH">Giờ</label><input id="tdH" type="time" value="${t.h || ''}"></div></div>
+    <label for="tdR">Lặp lại</label><select id="tdR"><option value="">Không lặp</option>${Object.entries(REP).map(([k, l]) => `<option value="${k}"${t.rep === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <button class="btn primary big mt" data-act="todoSave" data-id="${esc(id)}">Lưu</button>${t.d && t.h && !t.done ? `<button class="btn big mt" data-act="todoIcs" data-id="${esc(id)}">Đặt chuông trong app Lịch</button>` : ''}
+    <button class="text-btn" data-act="deskDel" data-q="todos" data-id="${esc(id)}" style="color:var(--danger)">Xóa việc này</button>`);
+}
+function todoSave(id) {
+  const t = S.todos.find(x => x.id === id), n = $('#tdN').value.trim(), h = $('#tdH').value, rep = $('#tdR').value; let d = $('#tdD').value; if (!t) return; if (!n) { toast('Nhập tên việc trước'); return; }
+  if (!d && (h || rep)) d = dayKey(); if (rep === 'month' && (t.d !== d || t.rep !== rep)) t.dom = +d.slice(8); if (rep !== 'month') delete t.dom;
+  t.n = n; for (const [k, v] of [['d', d], ['h', h], ['rep', rep]]) if (v) t[k] = v; else delete t[k]; save(); closeSheet(); render();
+}
+const todoIcs = t => icsOf([{ uid: t.id, k: t.d, h: t.h, min: 30, sum: t.n, rule: t.rep ? { day: 'FREQ=DAILY', week: 'FREQ=WEEKLY', month: 'FREQ=MONTHLY' }[t.rep] : '' }]);
+function todoHtml() {
+  const l = todoOpen(), td = dayKey(), wk = addDays(td, 7), done = (S.todos || []).filter(t => t.done).sort((a, b) => b.done - a.done).slice(0, 20), G = [];
+  const put = (h, x, k) => { if (x.length) G.push(`<h2 class="lf-h">${h}</h2>${x.map(t => todoRow(t, k)).join('')}`); };
+  put('Quá hạn', l.filter(t => t.d && t.d < td)); for (let k = td; k <= wk; k = addDays(k, 1)) put(k === td ? 'Hôm nay' : k === addDays(td, 1) ? 'Ngày mai' : capFirst(dayLabel(k)), l.filter(t => t.d === k), k);
+  put('Sau đó', l.filter(t => t.d > wk)); put('Không hẹn ngày', l.filter(t => !t.d));
+  return (G.join('') || '<p class="rk-tip">Chưa có việc nào. Gõ ở ô trên, ví dụ “gọi mẹ mai 9h”, “đóng tiền nhà 5/1 mỗi tháng”.</p>') + (done.length ? foldCard('dkDone', 'Đã xong', String((S.todos || []).filter(t => t.done).length), done.map(t => todoRow(t)).join('')) : '');
+}
+
+/* ---------- spending ---------- */
+const monthOf = () => deskM || dayKey().slice(0, 7);
+const spendIn = m => (S.spend || []).filter(x => x.k.startsWith(m));
+const sumV = l => l.reduce((a, x) => a + x.v, 0);
+const monthStep = (m, n) => { const [y, a] = m.split('-').map(Number), d = new Date(y, a - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+function spendHtml() {
+  const m = monthOf(), now = m === dayKey().slice(0, 7), l = spendIn(m).sort((a, b) => b.k.localeCompare(a.k) || b.t - a.t), sum = sumV(l), bud = S.settings.budget || 0, day = +dayKey().slice(8), [Y, M] = m.split('-').map(Number), len = new Date(Y, M, 0).getDate();
+  const prev = spendIn(monthStep(m, -1)).filter(x => !now || +x.k.slice(8) <= day), ps = sumV(prev), cats = CATS.map(c => [c[0], sumV(l.filter(x => x.c === c[0]))]).filter(c => c[1]).sort((a, b) => b[1] - a[1]), left = bud - sum;
+  const say = [bud ? left >= 0 ? `Còn ${vnd(left)}${now && len > day ? `, mỗi ngày ${vnd(Math.floor(left / (len - day + 1) / 1000) * 1000)}` : ''}` : `Vượt ngân sách ${vnd(-left)}` : '', ps && sum ? `${sum >= ps ? 'Nhiều' : 'Ít'} hơn ${now ? 'cùng kỳ ' : ''}tháng trước ${vnd(Math.abs(sum - ps))}` : ''].filter(Boolean);
+  const days = [...new Set(l.map(x => x.k))];
+  return `<div class="lf-d"><button class="icon" data-act="spendGo" data-d="-1" aria-label="Tháng trước">${ic('back')}</button><b>Tháng ${M}${Y !== +dayKey().slice(0, 4) ? '/' + Y : ''}</b><button class="icon nx" data-act="spendGo" data-d="1" aria-label="Tháng sau"${now ? ' disabled' : ''}>${ic('chev')}</button></div>
+    <div class="hw-n"><b>${fmtNum(sum)}</b><span>đồng</span></div>${bud ? `<div class="lf-bar${left < 0 ? ' over' : ''}" aria-hidden="true"><i style="width:${Math.min(100, sum / bud * 100).toFixed(1)}%"></i></div>` : ''}${say.map(t => `<p class="rk-tip">${t}</p>`).join('')}
+    <button class="rk-b" data-act="budgetOpen"><span class="grow">Ngân sách tháng</span><b>${bud ? vnd(bud) : 'Chưa đặt'}</b>${ic('chev')}</button>
+    ${cats.map(([c, v]) => `<div class="dk-c"><span>${c}</span><b>${vnd(v)}</b><i aria-hidden="true"><u style="width:${(v / cats[0][1] * 100).toFixed(1)}%"></u></i></div>`).join('')}
+    ${days.map(k => `<h2 class="lf-h">${capFirst(dayLabel(k))}<span>${vnd(sumV(l.filter(x => x.k === k)))}</span></h2>${l.filter(x => x.k === k).map(x => `<button class="rk-b" data-act="spendEdit" data-id="${esc(x.id)}"><span class="grow">${esc(x.n)}<small>${esc(x.c)}</small></span><b>${vnd(x.v)}</b></button>`).join('')}`).join('') || '<p class="rk-tip">Tháng này chưa ghi khoản nào. Gõ ở ô trên, ví dụ “ăn sáng 35k”.</p>'}
+    ${(S.spend || []).length ? '<button class="text-btn" data-act="spendCsv">Xuất CSV</button>' : ''}`;
+}
+function openSpend(id) {
+  const x = (S.spend || []).find(y => y.id === id); if (!x) return;
+  openSheet(`<div class="sheet-h"><h3>Khoản chi</h3><button class="link" data-act="closeSheet">Đóng</button></div><label for="spN">Tên</label><input id="spN" maxlength="80" value="${esc(x.n)}" autocomplete="off">
+    <div class="row gap"><div class="grow"><label for="spV">Số tiền</label><input id="spV" maxlength="16" value="${fmtNum(x.v)}" autocomplete="off"></div><div class="grow"><label for="spK">Ngày</label><input id="spK" type="date" value="${x.k}" max="${dayKey()}"></div></div>
+    <label for="spC">Nhóm</label><select id="spC">${CATS.map(c => `<option${c[0] === x.c ? ' selected' : ''}>${c[0]}</option>`).join('')}</select>
+    <button class="btn primary big mt" data-act="spendSave" data-id="${esc(id)}">Lưu</button><button class="text-btn" data-act="deskDel" data-q="spend" data-id="${esc(id)}" style="color:var(--danger)">Xóa khoản này</button>`);
+}
+function spendCsv() {
+  const q = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '\uFEFF' + [['ngay', 'ten', 'nhom', 'so_tien'], ...[...(S.spend || [])].sort((a, b) => a.k.localeCompare(b.k)).map(x => [x.k, x.n, x.c, x.v])].map(r => r.map(q).join(',')).join('\r\n');
+}
+
+/* ---------- notes ---------- */
+const noteList = () => (S.notes || []).filter(n => !noteQ || plain(n.x).includes(plain(noteQ))).sort((a, b) => b.t - a.t);
+const noteRows = () => noteList().map(n => { const [h, ...r] = n.x.trim().split('\n').filter(Boolean); return `<button class="rk-b dk-n" data-act="noteOpen" data-id="${esc(n.id)}"><span class="grow">${esc(h || 'Ghi chú trống')}<small>${esc([dayLabel(dayKey(n.t)), r[0]].filter(Boolean).join('. '))}</small></span>${ic('chev')}</button>`; }).join('') || `<p class="rk-tip">${noteQ ? 'Không thấy ghi chú nào' : 'Chưa có ghi chú nào'}</p>`;
+const notesHtml = () => `<button class="btn big" data-act="noteOpen">Ghi chú mới</button>${(S.notes || []).length > 4 || noteQ ? `<input id="ntQ" class="mt" type="search" placeholder="Tìm trong ghi chú" aria-label="Tìm trong ghi chú" value="${esc(noteQ)}">` : ''}<div id="ntL">${noteRows()}</div>`;
+let noteId = null;
+function openNote(id) { // saved while typing; an empty one is not kept
+  const n = (S.notes || []).find(x => x.id === id); noteId = n ? id : uid();
+  openSheet(`<div class="sheet-h"><h3>Ghi chú</h3><button class="link" data-act="closeSheet">Xong</button></div><textarea id="ntX" rows="12" maxlength="20000" aria-label="Nội dung ghi chú">${esc(n?.x || '')}</textarea>${n ? `<button class="text-btn" data-act="deskDel" data-q="notes" data-id="${esc(id)}" style="color:var(--danger)">Xóa ghi chú</button>` : ''}`, () => { if (S.notes?.some(x => !x.x.trim())) { S.notes = S.notes.filter(x => x.x.trim()); save(); } render(); });
+}
+
+/* ---------- the page and its ways in ---------- */
+const viewDesk = () => `<div class="lf dk"><div class="seg">${[['todo', 'Việc'], ['spend', 'Chi tiêu'], ['notes', 'Ghi chú']].map(([k, l]) => `<button class="${deskTab === k ? 'on' : ''}" aria-pressed="${deskTab === k}" data-act="deskTab" data-v="${k}">${l}</button>`).join('')}</div>${deskTab === 'notes' ? '' : quickBox(deskTab === 'todo' ? 'Gọi mẹ mai 9h' : 'Ăn sáng 35k')}${deskTab === 'todo' ? todoHtml() : deskTab === 'spend' ? spendHtml() : notesHtml()}</div>`;
+function deskToday(k) { // on the day page
+  const l = todosFor(k), s = sumV((S.spend || []).filter(x => x.k === k)), now = k === dayKey();
+  return `${l.length ? `<h2 class="lf-h">Việc</h2>${l.slice(0, 6).map(t => todoRow(t, k)).join('')}` : ''}<button class="rk-b" data-act="deskOpen" data-v="${s && !l.length ? 'spend' : 'todo'}"><span class="grow">Việc, chi tiêu, ghi chú<small>${[l.length > 6 ? `còn ${l.length - 6} việc nữa` : '', s ? `đã chi ${vnd(s)}` : now ? 'hôm nay chưa ghi khoản chi' : ''].filter(Boolean).join(', ')}</small></span>${ic('chev')}</button>`;
+}
+function deskTile() {
+  const n = todosFor(dayKey()).length, s = sumV(spendIn(dayKey().slice(0, 7)));
+  return `<button class="tl w lf-tl" ${go('desk')}><span class="grow"><b>Đời sống</b><small>${[n ? `${n} việc hôm nay` : 'Việc, chi tiêu, ghi chú', s ? `tháng này ${vnd(s)}` : ''].filter(Boolean).join(', ')}</small></span>${tileUp}</button>`;
+}
+const deskBits = k => { const d = (S.todos || []).filter(t => t.done && dayKey(t.done) === k), s = sumV((S.spend || []).filter(x => x.k === k)); return [...(d.length ? [`Xong <b>${d.length} việc</b>: ${d.slice(0, 5).map(t => esc(t.n)).join(', ')}`] : []), ...(s ? [`Đã chi <b>${vnd(s)}</b>`] : [])]; };
+
+const deskActs = {
+  qkGo: () => quickGo(), deskTab: d => { deskTab = d.v; noteQ = ''; deskM = null; render(); }, deskOpen: d => { deskTab = d.v || 'todo'; deskM = null; A.tab({ tab: 'desk' }); },
+  todoTick: d => todoTick(d.id), todoEdit: d => openTodo(d.id), todoSave: d => todoSave(d.id), todoIcs: d => shareFile(new File([todoIcs(S.todos.find(t => t.id === d.id))], 'hen.ics', { type: 'text/calendar' })),
+  spendGo: d => { const m = monthStep(monthOf(), +d.d), now = dayKey().slice(0, 7); if (m > now) return; deskM = m === now ? null : m; render(); }, spendEdit: d => openSpend(d.id),
+  spendSave: d => { const x = S.spend.find(y => y.id === d.id), v = readMoney($('#spV').value, true), n = $('#spN').value.trim(), k = $('#spK').value; if (!x) return; if (!v || !n) { toast('Kiểm tra lại tên và số tiền'); return; } Object.assign(x, { n, v: v.v, c: $('#spC').value }); if (k && k <= dayKey()) x.k = k; save(); closeSheet(); render(); },
+  spendCsv: () => shareFile(new File([spendCsv()], `chi-tieu-${dayKey()}.csv`, { type: 'text/csv' })),
+  budgetOpen: () => openSheet(`<div class="sheet-h"><h3>Ngân sách tháng</h3><button class="link" data-act="closeSheet">Đóng</button></div><label for="bgV">Số tiền, ví dụ 5tr</label><input id="bgV" maxlength="16" value="${S.settings.budget ? fmtNum(S.settings.budget) : ''}" autocomplete="off"><button class="btn primary big mt" data-act="budgetSave">Lưu</button><p class="rk-tip">Để trống nếu không muốn đặt.</p>`),
+  budgetSave: () => { const s = $('#bgV').value.trim(), v = s ? readMoney(s, true) : null; if (s && !v) { toast('Chưa hiểu số tiền. Viết như 5tr hoặc 5.000.000'); return; } S.settings.budget = v ? v.v : 0; save(); closeSheet(); render(); },
+  noteOpen: d => openNote(d.id),
+  deskDel: d => { sheetOnClose = null; closeSheet(); dropUndo(() => S[d.q], S[d.q].findIndex(x => x.id === d.id), 'Đã xóa'); },
+};
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'qkIn') { const r = quickLine(t.value); $('#qkSay').textContent = r ? `${r.kind}: ${r.say}` : ''; }
+  else if (t.id === 'ntQ') { noteQ = t.value; $('#ntL').innerHTML = noteRows(); }
+  else if (t.id === 'ntX') { S.notes = S.notes || []; const n = S.notes.find(x => x.id === noteId); if (n) { n.x = t.value; n.t = Date.now(); } else if (t.value.trim()) S.notes.push({ id: noteId, t: Date.now(), x: t.value }); save(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.id === 'qkIn') { e.preventDefault(); quickGo(); } });

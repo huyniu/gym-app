@@ -148,7 +148,8 @@ function spendCsv() {
 
 /* ---------- notes ---------- */
 const noteList = () => (S.notes || []).filter(n => !noteQ || plain(n.x).includes(plain(noteQ))).sort((a, b) => b.t - a.t);
-const noteRows = () => noteList().map(n => { const [h, ...r] = n.x.trim().split('\n').filter(Boolean); return `<button class="rk-b dk-n" data-act="noteOpen" data-id="${esc(n.id)}"><span class="grow">${esc(h || 'Ghi chú trống')}<small>${esc([dayLabel(dayKey(n.t)), r[0]].filter(Boolean).join('. '))}</small></span>${ic('chev')}</button>`; }).join('') || `<p class="rk-tip">${noteQ ? 'Không thấy ghi chú nào' : 'Chưa có ghi chú nào'}</p>`;
+let noteMax = 60;
+const noteRows = () => noteList().slice(0, noteMax).map(n => { const [h, ...r] = n.x.trim().split('\n').filter(Boolean); return `<button class="rk-b dk-n" data-act="noteOpen" data-id="${esc(n.id)}"><span class="grow">${esc(h || 'Ghi chú trống')}<small>${esc([dayLabel(dayKey(n.t)), r[0]].filter(Boolean).join('. '))}</small></span>${ic('chev')}</button>`; }).join('') + (noteList().length > noteMax ? '<button class="text-btn" data-act="noteMore">Xem thêm</button>' : '') || `<p class="rk-tip">${noteQ ? 'Không thấy ghi chú nào' : 'Chưa có ghi chú nào'}</p>`;
 const notesHtml = () => `<button class="btn big" data-act="noteOpen">Ghi chú mới</button>${(S.notes || []).length > 4 || noteQ ? `<input id="ntQ" class="mt" type="search" placeholder="Tìm trong ghi chú" aria-label="Tìm trong ghi chú" value="${esc(noteQ)}">` : ''}<div id="ntL">${noteRows()}</div>`;
 let noteId = null;
 function openNote(id) { // saved while typing; an empty one is not kept
@@ -187,7 +188,7 @@ const deskActs = {
   spendCsv: () => shareFile(new File([spendCsv()], `chi-tieu-${dayKey()}.csv`, { type: 'text/csv' })),
   budgetOpen: () => openSheet(`<div class="sheet-h"><h3>Ngân sách tháng</h3><button class="link" data-act="closeSheet">Đóng</button></div><label for="bgV">Số tiền, ví dụ 5tr</label><input id="bgV" maxlength="16" value="${S.settings.budget ? fmtNum(S.settings.budget) : ''}" autocomplete="off"><button class="btn primary big mt" data-act="budgetSave">Lưu</button><p class="rk-tip">Để trống nếu không muốn đặt.</p>`),
   budgetSave: () => { const s = $('#bgV').value.trim(), v = s ? readMoney(s, true) : null; if (s && !v) { toast('Chưa hiểu số tiền. Viết như 5tr hoặc 5.000.000'); return; } S.settings.budget = v ? v.v : 0; save(); closeSheet(); render(); },
-  noteOpen: d => openNote(d.id),
+  noteOpen: d => openNote(d.id), noteMore: () => { noteMax += 100; $('#ntL').innerHTML = noteRows(); },
   deskDel: d => { sheetOnClose = null; closeSheet(); dropUndo(() => S[d.q], S[d.q].findIndex(x => x.id === d.id), 'Đã xóa'); },
 };
 document.addEventListener('input', e => {

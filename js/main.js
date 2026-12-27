@@ -284,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -746,15 +746,6 @@ const A = {
   closeSheet: () => closeSheet(),
   metric: d => { progMetric = d.k; render(); },
   setRest: d => { S.settings.rest = +d.v; save(); render(); },
-  exportData: async () => {
-    await mediaLoaded; // meal photos live in IndexedDB and are read back in after start-up
-    const name = `gym-backup-${dayKey()}.json`;
-    const file = new File([JSON.stringify(S)], name, { type: 'application/json' });
-    const nPh = Object.keys(S.photos || {}).length, nQ = (S.mealQueue || []).length;
-    const done = () => { S.lastBackup = Date.now(); save(); render(); toast(`Đã sao lưu ${S.workouts.length} buổi tập${nPh ? `, ${nPh} ảnh bữa ăn` : ''}${nQ ? `, ${nQ} ảnh chờ AI` : ''} ✅`, 3500); };
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); done(); } catch (e) { /* user cancelled */ } return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); done();
-  },
   exportCsv: async () => {
     const q = v => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const csv = rows => '\uFEFF' + rows.map(r => r.map(q).join(',')).join('\r\n');
@@ -936,18 +927,7 @@ $('#vaultImportFile').addEventListener('change', async e => {
 $('#importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.workouts) || !Array.isArray(d.routines)) throw 0;
-    d.workouts = d.workouts.filter(w => w && w.id && isFinite(w.startedAt) && Array.isArray(w.exercises));
-    d.routines = d.routines.filter(r => r && r.id && Array.isArray(r.exercises));
-    pendingImport = hydrate(d);
-    const ids = new Set(S.workouts.map(w => w.id)), fresh = d.workouts.filter(w => !ids.has(w.id)).length;
-    openSheet(`<div class="sheet-h"><h3>Nhập dữ liệu</h3><button class="link" data-act="closeSheet">Hủy</button></div>
-      <div class="muted" style="margin-bottom:14px">File có <b style="color:var(--text)">${d.workouts.length} buổi tập</b> và ${d.routines.length} buổi trong lịch${d.lastBackup ? `, sao lưu ngày ${fmtDate(d.lastBackup)}` : ''}.</div>
-      <button class="btn primary big" data-act="importMerge">Gộp: thêm ${fresh} buổi chưa có</button>
-      <div class="muted small" style="margin:6px 0 14px">Giữ nguyên dữ liệu hiện tại, chỉ thêm những gì chưa có.</div>
-      <button class="btn danger big" data-act="importReplace">Thay thế toàn bộ</button>
-      <div class="muted small" style="margin-top:6px">Xóa dữ liệu hiện tại (${S.workouts.length} buổi) và dùng dữ liệu trong file.</div>`, () => { pendingImport = null; });
+    const d = JSON.parse(await f.text()); if (d?.gymlogLock) bkAsk(d); else importOpen(d);
   } catch (err) { toast('File không hợp lệ'); }
 });
 

@@ -1176,6 +1176,17 @@ const T = {
     ev(`W1 = quickLine('uống vitamin').run(); quickLine('đọc sách').run()`); eq(ev(`[S.medLog[dayKey()], habitDone(S.habits[0].id, dayKey())]`), [['m|08:00'], true]); ev(`W1(); quickLine('đọc sách').run()`); eq(ev(`[S.medLog[dayKey()] || null, habitDone(S.habits[0].id, dayKey())]`), [null, true], 'gõ lại không bỏ dấu');
     ev(`S.notes = [{ id: 'n', t: 1, x: 'Mật khẩu <b>wifi</b>' }]; S.todos = [{ id: 't', t: 1, n: 'Sửa wifi' }]; S.spend = [{ id: 's', t: 1, k: dayKey(), n: 'Tiền wifi', v: 200000, c: 'Nhà cửa' }]`); const h = ev(`findHtml('wifi')`); ok(['noteOpen', 'todoEdit', 'spendEdit', '&lt;b&gt;'].every(x => h.includes(x)) && !h.includes('<b>wifi')); ok(ev(`findHtml('zzqq')`).includes('Không tìm thấy')); ev(`tab = 'workout'; render()`);
   },
+  'Sao lưu: khóa file bằng mật khẩu, mở lại đúng, sai thì từ chối': async () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.notes = [{ id: 'n', t: 1, x: 'bí mật 🐃' }]`); const W = frame.contentWindow, put = W.kvPut, get = W.kvGet, box = {}, pw = Math.random().toString(36).slice(2) + 'ạ';
+    W.kvPut = async (k, v) => { box[k] = v; return true; }; W.kvGet = async k => box[k];
+    try {
+      const open = await ev(`bkText()`); ok(open.includes('bí mật')); await W.bkSetPw(pw); const t = await ev(`bkText()`), d = JSON.parse(t); ok(!t.includes('bí mật') && !t.includes(pw) && !JSON.stringify(ev(`S`)).includes(pw)); eq([d.gymlogLock, d.data.length > 100], [1, true]);
+      eq((await W.bkOpen(d, pw)).notes[0].x, 'bí mật 🐃'); let bad = 0; try { await W.bkOpen(d, pw + 'x'); } catch (e) { bad = 1; } eq(bad, 1, 'sai mật khẩu');
+      W.bkAsk(d); W.document.querySelector('#bkI').value = pw; await ev(`backupActs.bkTry({}, document.querySelector('[data-act="bkTry"]'))`); ok(ev(`$('#sheetPanel').textContent`).includes('1 ghi chú')); ev(`S.notes = []; A.importMerge()`); eq(ev(`S.notes.length`), 1);
+      delete box.bkKey; let no = 0; try { await ev(`bkText()`); } catch (e) { no = 1; } eq(no, 1, 'mất khóa thì không xuất file mở');
+    } finally { W.kvPut = put; W.kvGet = get; }
+    ev(`S.settings.bkLock = false; S.lastBackup = 0; S.notes = []; S.workouts = []; S.spend = [1, 2, 3].map(i => ({ id: 's' + i, k: dayKey(), n: 'x', v: 1000, c: 'Khác', t: Date.now() - 20 * 864e5 }))`); eq(ev(`Math.round(sinceBackup())`), 20); let e = 0; try { ev(`importOpen({ a: 1 })`); } catch (x) { e = 1; } eq(e, 1); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

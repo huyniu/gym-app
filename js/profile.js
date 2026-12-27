@@ -233,6 +233,7 @@ const meFacts = () => { const m = me(), o = {}; if (m.equip) o.equipment = ME_EQ
 /* ---------- find any function ---------- */
 const go = k => `data-act="tab" data-tab="${k}"`;
 const FIND = [
+  ['Mật khẩu file sao lưu', 'khoa backup ma hoa bao mat', 'data-act="bkLock"', 'info'],
   ['Việc cần làm', 'todo lich hen nhac viec cong viec', 'data-act="deskOpen" data-v="todo"', 'check'], ['Chi tiêu', 'tien ngan sach mua sam', 'data-act="deskOpen" data-v="spend"', 'chart'], ['Ghi chú', 'note so tay', 'data-act="deskOpen" data-v="notes"', 'edit'],
   ['Bước chân', 'di bo so buoc steps', 'data-act="stepsOpen"', 'pulse'], ['Lấy từ app Sức khỏe', 'apple health iphone nhap dong ho watch', 'data-act="appleOpen"', 'download'],
   ['Sức khỏe', 'suc khoe y te bac si benh', go('health'), 'pulse'], ['Huyết áp', 'do huyet ap mmhg', 'data-act="vitOpen" data-k="bp"', 'drop'], ['Nhịp tim nghỉ', 'mach tim', 'data-act="vitOpen" data-k="hr"', 'pulse'], ['Thuốc', 'lich uong thuoc nhac lieu', go('health'), 'clock'], ['Xét nghiệm', 'ket qua mau mo mau duong huyet cholesterol', go('health'), 'chart'], ['Tóm tắt để đi khám', 'bac si kham benh', 'data-act="healthText"', 'edit'],

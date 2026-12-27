@@ -14,7 +14,7 @@ const niuStill = () => WOW_OFF || matchMedia('(prefers-reduced-motion: reduce)')
 function niuJobs() {
   const out = [], hr = new Date().getHours(), k = dayKey(), food = S.food[k] || [], add = (...x) => out.push(x);
   if (!S.profile && !S.workouts.length && !hasLog(S)) return [];
-  const kept = [...S.workouts.map(w => w.startedAt), ...['notes', 'spend', 'todos', 'vitals'].flatMap(q => (S[q] || []).map(x => x.t))], since = kept.length >= 3 ? daysAgo(S.lastBackup || kept.reduce((a, t) => Math.min(a, t), Infinity)) : 0;
+  const since = sinceBackup();
   if (since >= 14) add('exportData', 'download', 'Sao lưu dữ liệu', S.lastBackup ? `Bản cũ đã ${Math.floor(since)} ngày` : 'Chưa có bản nào', '');
   const dw = weekStart(dowOf(Date.now()) === 1 ? Date.now() - 3 * 864e5 : Date.now()); // the week is over: Sunday evening and Monday
   if ((dowOf(Date.now()) === 1 || (dowOf(Date.now()) === 7 && hr >= 18)) && !(S.niu?.read >= dw) && S.workouts.some(w => w.startedAt >= dw && w.startedAt < dw + 7 * 864e5)) add('diary', 'book', 'Đọc nhật ký tuần', 'Niu vừa vẽ xong', '');

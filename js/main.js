@@ -865,7 +865,8 @@ document.addEventListener('input', e => {
   else if (t.id === 'shBed' || t.id === 'shWake') sleepLive();
   else if (t.id === 'setBed' && t.value) { S.settings.sleepBed = t.value; save(); }
   else if (t.id === 'setSupps') { S.settings.supps = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8); save(); }
-  else if ((t.id === 'vCmpA' || t.id === 'vCmpB') && vault.key) { vault.cmp = [+$('#vCmpA').value, +$('#vCmpB').value]; render(); }
+  else if ((t.id === 'vCmpA' || t.id === 'vCmpB') && vault.key) cmpPick(t.id === 'vCmpB' ? 1 : 0, +t.value, '');
+  else if ((t.id === 'vDayA' || t.id === 'vDayB') && vault.key) { const i = t.id === 'vDayB' ? 1 : 0; cmpPick(i, cmpSides()[i].w, t.value); }
   else if (t.id === 'slotDay' && slot) { slot.k = t.value; slot.guessed = false; $('.slot-hint')?.remove(); }
   else if (t.id === 'slotTime' && slot && t.value) { slot.time = t.value; slot.meal = mealOf(slotTime()); slot.guessed = false; $('.slot-hint')?.remove();
     document.querySelectorAll('[data-act="setSlotMeal"]').forEach(b => b.classList.toggle('on', b.dataset.v === slot.meal)); if ($('#mfList')) renderManualList($('#mfQ').value); }

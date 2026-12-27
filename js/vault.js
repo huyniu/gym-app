@@ -1,17 +1,28 @@
 // Encrypted body photo vault, AI body review, before/after collage.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-async function buildCollage(wa, wb) {
-  const A = posesOf(wa), B = posesOf(wb), cols = POSES.map((p, i) => [A[i], B[i]]).filter(([x, y]) => x && y);
-  if (!cols.length) throw new Error('Hai tuần cần có chung ít nhất 1 tư thế');
+/* Each side of a comparison is a week, or one day of it: { w: start of the week, d: day key or '' for the whole week }.
+   A whole week gives the newest photo of each pose. */
+const cmpDays = w => [...new Set(vault.items.filter(i => weekStart(i.t) === w).map(i => dayKey(i.t)))].sort().reverse();
+function cmpSides() {
+  const wk = [...new Set(vault.items.map(i => weekStart(i.t)))].sort((a, b) => a - b), one = wk.length === 1 ? cmpDays(wk[0]) : null;
+  const std = one ? [{ w: wk[0], d: one[one.length - 1] }, { w: wk[0], d: one[0] }] : [{ w: wk[0], d: '' }, { w: wk[wk.length - 1], d: '' }];
+  return std.map((s, i) => { const c = vault.cmp?.[i]; return !c || !wk.includes(c.w) ? s : { w: c.w, d: cmpDays(c.w).includes(c.d) ? c.d : '' }; }); // a deleted photo may have taken its day away
+}
+const cmpShots = s => POSES.map(p => vault.items.filter(i => i.pose === p && (s.d ? dayKey(i.t) === s.d : weekStart(i.t) === s.w)).sort((a, b) => b.t - a.t)[0] || null);
+const cmpAt = s => s.d ? dayStart(s.d) : s.w;
+function cmpPick(i, w, d) { const c = cmpSides(); c[i] = { w, d }; vault.cmp = c; render(); }
+async function buildCollage(sa, sb) {
+  const A = cmpShots(sa), B = cmpShots(sb), cols = POSES.map((p, i) => [A[i], B[i]]).filter(([x, y]) => x && y);
+  if (!cols.length) throw new Error('Hai bên cần có chung ít nhất 1 tư thế');
   const load = async it => { const src = await vaultFull(it.id); return new Promise((ok, bad) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => bad(new Error('Không đọc được ảnh')); img.src = src; }); };
   const W = 360, H = 480, head = 56, c = document.createElement('canvas'); c.width = cols.length * W + (cols.length + 1) * 8; c.height = head + 2 * (H + 34) + 16;
   const g = c.getContext('2d'); g.fillStyle = '#0e0e10'; g.fillRect(0, 0, c.width, c.height);
   const wAt = t => { const x = bodyLog().filter(b => b.w && Math.abs(b.t - t) < 4 * 864e5).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0]; return x ? ` · ${fmtNum(x.w)} kg` : ''; };
   g.fillStyle = '#3d82ff'; g.font = 'bold 26px sans-serif'; g.fillText('Trước → Sau', 12, 38);
-  for (const [k, w] of [[0, wa], [1, wb]]) {
+  for (const [k, w] of [[0, sa], [1, sb]]) {
     const y0 = head + k * (H + 34);
-    g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText(new Date(+w).toLocaleDateString('vi-VN') + wAt(+w + 3 * 864e5), 12, y0 + 22);
+    g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.fillText((w.d ? '' : 'Tuần ') + new Date(cmpAt(w)).toLocaleDateString('vi-VN') + wAt(cmpAt(w) + (w.d ? .5 : 3) * 864e5), 12, y0 + 22);
     for (const [ci, pair] of cols.entries()) {
       const img = await load(pair[k]), x = 8 + ci * (W + 8), y = y0 + 30, s = Math.max(W / img.width, H / img.height);
       g.save(); g.beginPath(); g.rect(x, y, W, H); g.clip(); g.drawImage(img, x + (W - img.width * s) / 2, y + (H - img.height * s) / 2, img.width * s, img.height * s); g.restore();
@@ -19,13 +30,14 @@ async function buildCollage(wa, wb) {
   }
   return c.toDataURL('image/jpeg', .86);
 }
+const cmpReady = () => new Set(vault.items.map(i => dayKey(i.t))).size >= 2;
 let collageUrl = null;
 async function openCollage() {
-  const weeks = [...new Set(vault.items.map(i => weekStart(i.t)))].sort((a, b) => a - b); if (weeks.length < 2) { toast('Cần ảnh của ít nhất 2 tuần'); return; }
-  const [wa, wb] = vault.cmp || [weeks[0], weeks[weeks.length - 1]];
+  if (!cmpReady()) { toast('Cần ảnh của ít nhất 2 ngày'); return; }
+  const late = s => Math.max(...cmpShots(s).map(x => x?.t || 0)), [sa, sb] = cmpSides().sort((a, b) => late(a) - late(b)); // older on top
   openSheet(`<div class="sheet-h"><h3>Ảnh trước – sau</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${niuBusy()}Đang ghép ảnh…</div>`);
   try {
-    collageUrl = await buildCollage(Math.min(wa, wb), Math.max(wa, wb));
+    collageUrl = await buildCollage(sa, sb);
     openSheet(`<div class="sheet-h"><h3>Ảnh trước – sau</h3><button class="link" data-act="closeSheet">Đóng</button></div>
       <img src="${collageUrl}" alt="" style="width:100%;border-radius:12px">
       <div class="muted small mt" style="color:var(--warn)">Ảnh ghép này KHÔNG được mã hóa. Lưu ra máy là nằm trong Ảnh/Tệp như ảnh thường.</div>
@@ -111,11 +123,9 @@ function openVaultPw() {
     <input id="vpNew2" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập lại mật khẩu mới" style="margin-top:8px">
     <button class="btn primary big mt" data-act="vaultPwSave">Đổi mật khẩu</button>`);
 }
-async function openSlider(wa, wb, pose) {
-  if (+wa > +wb) [wa, wb] = [wb, wa]; // older week always on the left
-  const A = vault.items.filter(i => weekStart(i.t) === +wa && i.pose === pose).sort((a, b) => b.t - a.t)[0];
-  const B = vault.items.filter(i => weekStart(i.t) === +wb && i.pose === pose).sort((a, b) => b.t - a.t)[0];
-  if (!A || !B) { toast('Thiếu ảnh ở một trong hai tuần'); return; }
+async function openSlider(a, b, pose) {
+  const [A, B] = [a, b].map(id => vault.items.find(i => i.id === id)).sort((x, y) => (x?.t || 0) - (y?.t || 0)); // older photo always on the left
+  if (!A || !B) { toast('Thiếu ảnh ở một trong hai bên'); return; }
   openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${niuBusy()}Đang mở ảnh…</div>`);
   const [srcA, srcB] = await Promise.all([vaultFull(A.id), vaultFull(B.id)]);
   openSheet(`<div class="sheet-h"><h3>Trượt so sánh · ${esc(pose)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -231,18 +241,18 @@ function viewVault() {
   }
   const weeks = {}; vault.items.forEach(i => { const w = weekStart(i.t); (weeks[w] = weeks[w] || []).push(i); });
   const wk = Object.keys(weeks).map(Number).sort((a, b) => b - a), lbl = w => `Tuần ${new Date(w).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}`;
-  const due = !S.photoAt || daysAgo(S.photoAt) >= 7;
+  const due = !S.photoAt || daysAgo(S.photoAt) >= 7, sides = vault.items.length ? cmpSides() : [], shots = sides.map(cmpShots);
   return `${bodyRevCard()}<div class="card">
       <div class="row gap"><div class="grow"><div class="title">Thêm ảnh tuần này ${tip('photo')}</div><div class="muted small">${due ? '<b style="color:var(--warn)">Đến lúc chụp</b> · ' : ''}${S.photoAt ? 'Lần cuối ' + (daysAgo(S.photoAt) ? daysAgo(S.photoAt) + ' ngày trước' : 'hôm nay') : 'Chưa có ảnh'}</div></div>
         <button class="btn" data-act="vaultLock">${ic('x')} Khóa</button></div>
       <div class="seg mt">${POSES.map(p => `<button class="${vault.pose === p ? 'on' : ''}" data-act="vaultPose" data-v="${p}">${p}</button>`).join('')}</div>
       <button class="btn primary big mt" data-act="vaultShot">${ic('camera')} Chụp / chọn ảnh ${vault.pose.toLowerCase()}</button>
 </div>
-    ${wk.length >= 2 ? `<div class="card"><div class="title" style="margin-bottom:8px">So sánh</div>
-      <div class="slot"><select id="vCmpA">${wk.map((w, i) => `<option value="${w}" ${(vault.cmp?.[0] ?? wk[wk.length - 1]) == w ? 'selected' : ''}>${lbl(w)}</option>`).join('')}</select>
-      <select id="vCmpB">${wk.map(w => `<option value="${w}" ${(vault.cmp?.[1] ?? wk[0]) == w ? 'selected' : ''}>${lbl(w)}</option>`).join('')}</select></div>
-      ${POSES.map(p => { const [a, b] = vault.cmp || [wk[wk.length - 1], wk[0]], A = (weeks[a] || []).find(i => i.pose === p), B = (weeks[b] || []).find(i => i.pose === p);
-        return A || B ? `<div class="vcmp"><span>${p}${A && B ? `<button class="link sl-btn" data-act="vaultSlide" data-a="${a}" data-b="${b}" data-p="${p}">Trượt</button>` : ''}</span><div>${A ? `<img src="${A.thumb}" data-act="vaultView" data-id="${A.id}" alt="">` : '<i></i>'}${B ? `<img src="${B.thumb}" data-act="vaultView" data-id="${B.id}" alt="">` : '<i></i>'}</div></div>` : ''; }).join('')}
+    ${cmpReady() ? `<div class="card"><div class="title" style="margin-bottom:8px">So sánh</div>
+      <div class="cmp-s">${sides.map((s, i) => { const ds = cmpDays(s.w), dl = k => new Date(dayStart(k)).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' }).replace(',', ''); return `<div><b>${i ? 'Sau' : 'Trước'}</b><select id="${i ? 'vCmpB' : 'vCmpA'}" aria-label="Tuần ${i ? 'sau' : 'trước'}">${wk.map(w => `<option value="${w}" ${w === s.w ? 'selected' : ''}>${lbl(w)}</option>`).join('')}</select>
+        <select id="${i ? 'vDayB' : 'vDayA'}" aria-label="Ngày ${i ? 'sau' : 'trước'}">${ds.length > 1 ? `<option value="">Cả tuần</option>` : ''}${ds.map(k => `<option value="${k}" ${k === s.d || ds.length === 1 ? 'selected' : ''}>${dl(k)}</option>`).join('')}</select></div>`; }).join('')}</div>
+      ${POSES.map((p, n) => { const [A, B] = shots.map(l => l[n]), cell = x => x ? `<div class="vc-i"><img src="${x.thumb}" data-act="vaultView" data-id="${x.id}" alt=""><small>${new Date(x.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</small></div>` : '<i></i>';
+        return A || B ? `<div class="vcmp"><span>${p}${A && B && A !== B ? `<button class="link sl-btn" data-act="vaultSlide" data-a="${A.id}" data-b="${B.id}" data-p="${p}">Trượt</button>` : ''}</span><div class="vc-2">${cell(A)}${cell(B)}</div></div>` : ''; }).join('')}
       <button class="btn big mt" data-act="collage">${ic('camera')} Tạo ảnh ghép trước – sau</button>
       ${tlPoses().length ? `<button class="btn big mt" data-act="timelapse">${ic('play')} Video timelapse</button>` : ''}</div>` : ''}
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>

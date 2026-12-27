@@ -1280,6 +1280,18 @@ const T = {
       await ev(`vaultChangePassword('ab12', 'cd34')`); eq(ev(`vault.face`), null, 'đổi mật khẩu thì tắt'); eq(await ev(`vGet('meta', 'face').then(x => x === undefined)`), true); ev(`vaultLock()`); ok(await ev(`vaultUnlock('cd34')`), 'mật khẩu mới vẫn mở');
     } finally { ev(`vaultLock()`); await wipe(); w.vdb = real; w.faceCan = can; delete w.navigator.credentials; ev(`vault.face = null; vault.needsSetup = false; closeSheet(); tab = 'workout'; render()`); }
   },
+  'Kho ảnh: so sánh theo tuần hoặc theo từng ngày': async () => {
+    fresh(`tab = 'vault'`);
+    ev(`(() => { const w = weekStart(Date.now() - 21 * 864e5), at = (d, h) => { const t = new Date(w); t.setDate(t.getDate() + d); t.setHours(h, 0, 0, 0); return t.getTime(); }; window._d = [at(1, 8), at(4, 8), at(8, 8)].map(dayKey);
+      vault.items = [['a1', 1, 8, 'Trước'], ['a2', 1, 9, 'Nghiêng'], ['b1', 4, 8, 'Trước'], ['c1', 8, 8, 'Trước'], ['c2', 8, 20, 'Trước']].map(([id, d, h, pose]) => ({ id, t: at(d, h), pose, thumb: '' })); vault.cmp = null; vault.needsSetup = false; })(); vault.key = {}; render()`);
+    const ids = () => ev(`cmpSides().map(s => cmpShots(s).map(x => x?.id || null))`), pick = (id, v) => { const s = frame.contentDocument.querySelector('#' + id); s.value = v; s.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true })); };
+    eq(ids(), [['b1', 'a2', null], ['c2', null, null]], 'cả tuần thì lấy ảnh mới nhất mỗi tư thế'); eq(ev(`document.querySelectorAll('#vDayA option').length`), 3); eq(ev(`document.querySelectorAll('#vDayB option').length`), 1);
+    pick('vDayA', ev(`_d[0]`)); eq(ids()[0], ['a1', 'a2', null], 'đúng ngày đã chọn'); eq(ev(`$('#vDayA').value === _d[0]`), true);
+    pick('vCmpB', ev(`String(cmpSides()[0].w)`)); pick('vDayB', ev(`_d[1]`)); eq(ids(), [['a1', 'a2', null], ['b1', null, null]], 'hai ngày trong cùng một tuần');
+    ev(`vault.items = vault.items.filter(i => i.id !== 'b1'); render()`); eq(ids()[1], ['a1', 'a2', null], 'ngày bị xóa hết ảnh thì về cả tuần');
+    ev(`vault.cmp = null; vault.items = vault.items.filter(i => i.id[0] === 'c').concat({ id: 'd', t: vault.items.find(i => i.id === 'c1').t + 2 * 864e5, pose: 'Trước', thumb: '' }); render()`); eq(ids().map(x => x[0]), ['c2', 'd'], 'mới có một tuần thì so ngày đầu với ngày cuối');
+    ev(`vault.key = null; vault.items = []; vault.cmp = null; tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

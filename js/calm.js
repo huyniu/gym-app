@@ -55,7 +55,7 @@ function breathEnd(run) { // whole minutes only
 const calmRow = () => { const n = focusMin(dayKey()), c = calmMin(dayKey()); if (S.focus) setTimeout(focusGo); return `<div class="cm-g"><button data-act="focusOpen">${ic('clock')}<span>Tập trung<small class="${S.focus ? 'fc-t' : ''}">${S.focus ? '…' : n ? `${fmtNum(n)} phút hôm nay` : 'Phiên 25 phút'}</small></span></button><button data-act="breathOpen">${ic('pulse')}<span>Thở chậm<small>${c ? `${c} phút hôm nay` : '5 phút, bớt căng'}</small></span></button></div>`; };
 function openQuickSheet() {
   openSheet(`<div class="sheet-h"><h3>Ghi nhanh</h3><button class="link" data-act="closeSheet">Đóng</button></div>${quickBox(undefined, 'qkS')}${oftenHtml()}
-    <p class="rk-tip">Một dòng cho mọi thứ: “ăn phở bò”, “đổ xăng 80k”, “gọi mẹ mai 9h”, “nước 500ml”, “cân 71,5”, “mua: sữa, trứng”, “cho Nam vay 200k”, “ghi chú: …”</p>`); setTimeout(() => $('#qkS')?.focus(), 250);
+    <p class="rk-tip">Một dòng cho mọi thứ: “ăn phở bò”, “đổ xăng 80k”, “gọi mẹ mai 9h”, “nước 500ml”, “cân 71,5”, “mua: sữa, trứng”, “cho Nam vay 200k”, “lương 15tr”, “để dành 500k”, “ghi chú: …”</p>`); setTimeout(() => $('#qkS')?.focus(), 250);
 }
 
 const calmActs = {

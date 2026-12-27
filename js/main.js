@@ -284,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -797,7 +797,7 @@ const A = {
     const old = new Map((S.habits || []).map(h => [fold(h.n), h.id])), same = Object.fromEntries((d.habits || []).filter(h => old.has(fold(h.n))).map(h => [h.id, old.get(fold(h.n))])); // the same habit made on two phones
     if (d.habits?.length) S.habits = [...(S.habits || []), ...d.habits.filter(h => !same[h.id] && !(S.habits || []).some(x => x.id === h.id))];
     for (const [k, v] of Object.entries(d.habitLog || {})) { S.habitLog = S.habitLog || {}; S.habitLog[k] = [...new Set([...(S.habitLog[k] || []), ...v.map(x => same[x] || x)])]; }
-    for (const q of ['vitals', 'meds', 'labs', 'todos', 'spend', 'notes', 'bills', 'debts']) if (d[q]?.length) S[q] = [...(S[q] || []), ...d[q].filter(x => !(S[q] || []).some(y => y.id === x.id))];
+    for (const q of ['vitals', 'meds', 'labs', 'todos', 'spend', 'notes', 'bills', 'debts', 'income', 'saves']) if (d[q]?.length) S[q] = [...(S[q] || []), ...d[q].filter(x => !(S[q] || []).some(y => y.id === x.id))];
     for (const [k, v] of Object.entries(d.medLog || {})) { S.medLog = S.medLog || {}; S.medLog[k] = [...new Set([...(S.medLog[k] || []), ...v])]; }
     for (const [k, v] of Object.entries(d.steps || {})) { S.steps = S.steps || {}; S.steps[k] = Math.max(S.steps[k] || 0, v); }
     for (const [k, v] of Object.entries(d.focusLog || {})) { S.focusLog = S.focusLog || {}; const have = new Set((S.focusLog[k] || []).map(x => x.t)); S.focusLog[k] = [...(S.focusLog[k] || []), ...v.filter(x => !have.has(x.t))]; }

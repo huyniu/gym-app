@@ -40,7 +40,7 @@ function openHabit(id) {
   const h = habits().find(x => x.id === id), have = new Set(habits().map(x => fold(x.n)));
   openSheet(`<div class="sheet-h"><h3>${h ? 'Sửa thói quen' : 'Thêm thói quen'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <input id="hbN" maxlength="40" placeholder="Tên thói quen" aria-label="Tên thói quen" value="${h ? esc(h.n) : ''}" autocomplete="off">
-    <button class="btn primary big mt" data-act="habitSave" data-id="${h ? esc(h.id) : ''}">Lưu</button>
+    <button class="btn primary big mt" data-act="habitSave" data-id="${h ? esc(h.id) : ''}">Lưu</button>${h ? habitWeeks(h.id) : ''}
     ${h ? `<button class="text-btn" data-act="habitDel" data-id="${esc(h.id)}" style="color:var(--danger)">Bỏ thói quen này</button>`
       : `<h4 class="sw-h">Gợi ý</h4><div class="lf-ideas">${HABIT_IDEAS.filter(n => !have.has(fold(n))).map(n => `<button class="chip" data-act="habitAdd" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}`);
 }

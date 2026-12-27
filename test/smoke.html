@@ -1191,7 +1191,7 @@ const T = {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}`); const q = t => ev(`(r => r && r.kind + '|' + r.say)(quickLine(${JSON.stringify(t)}))`), m = ev(`dayKey().slice(0, 7)`);
     eq(q('tiền nhà 3tr5 ngày 5 mỗi tháng'), 'Chi cố định|Tiền nhà, 3.500.000 đ, ngày 5 mỗi tháng'); eq(q('mua: sữa, trứng; rau'), 'Cần mua|Sữa, Trứng, Rau');
     eq(ev(`(t => [t.n, t.d.slice(5), t.rep, t.dom])(parseTodo('sinh nhật mẹ 12/3'))`), ['Sinh nhật mẹ', '03-12', 'year', 12]); eq(ev(`[nextDue({ d: '2028-02-29', rep: 'year', dom: 29 }, '2028-02-29'), nextDue({ d: '2031-02-28', rep: 'year', dom: 29 }, '2031-03-01')]`), ['2029-02-28', '2032-02-29']); eq(ev(`parseTodo('họp ngày 32').d || null`), null); eq(ev(`parseTodo('khám ngày 15').d.slice(8)`), '15');
-    ev(`quickLine('tiền nhà 3tr5 ngày 1 mỗi tháng').run(); S.settings.budget = 1e7`); eq(ev(`[billsDue().length, (S.spend || []).length]`), [1, 0], 'không tự ghi'); ev(`tab = 'desk'; deskTab = 'spend'; deskM = null; render()`); ok(ev(`$('#main').textContent`).includes('chờ trả khoản cố định'));
+    ev(`quickLine('tiền nhà 3tr5 ngày 1 mỗi tháng').run(); S.settings.budget = 1e7; S.bills[0].t = Date.now() + 864e5 * 40`); eq(ev(`billsDue().length`), 0, 'kỳ trước ngày thêm không tính'); ev(`S.bills[0].t = 1`); eq(ev(`[billsDue().length, (S.spend || []).length]`), [1, 0], 'không tự ghi'); ev(`tab = 'desk'; deskTab = 'spend'; deskM = null; render()`); ok(ev(`$('#main').textContent`).includes('chờ trả khoản cố định'));
     ev(`billPay(S.bills[0].id)`); eq(ev(`[billsDue().length, S.spend[0].v, S.spend[0].c]`), [0, 3500000, 'Nhà cửa']); eq(ev(`billsDue('2020-01').length`), 1); ev(`A.undo()`); eq(ev(`billsDue().length`), 1); eq(ev(`billDay({ dom: 31 }, '2027-02')`), '2027-02-28');
     ev(`quickLine('mua: sữa, trứng').run(); quickLine('mua: rau').run()`); eq(ev(`[S.notes.length, S.notes[0].x]`), [1, 'Cần mua\n- Sữa\n- Trứng\n- Rau']); ev(`openNote(S.notes[0].id); document.querySelectorAll('.nt-l')[1].click()`); eq(ev(`[noteTicks(S.notes[0]), document.querySelectorAll('.nt-l.on').length]`), [[1, 3], 1]);
     ev(`A.noteClean({ id: S.notes[0].id })`); eq(ev(`S.notes[0].x.includes('Trứng')`), false); ev(`A.undo()`); eq(ev(`noteTicks(S.notes[0])`), [1, 3]);
@@ -1214,6 +1214,17 @@ const T = {
   },
   'Dữ liệu hỏng của các trang mới được dọn, trang vẫn mở': () => {
     eq(ev(`(s => [Object.keys(s.mood), Object.keys(s.water), s.bills.map(b => b.dom)])(cleanState({ ...defaults(), mood: { a: null, b: { m: 3 } }, water: { a: 'x', b: 250 }, bills: [{ id: 'a', n: 'a', v: 1 }, { id: 'b', n: 'b', v: 1, dom: 31 }] }))`), [['b'], ['b'], [1, 31]]);
+  },
+  'Lịch tháng, khoản thu, tiết kiệm, ghim ghi chú': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}`); const q = t => ev(`(r => r && r.kind + '|' + r.say)(quickLine(${JSON.stringify(t)}))`);
+    eq(q('lương 15tr'), 'Khoản thu|Lương, 15.000.000 đ'); eq(q('bán xe đạp 800k'), 'Khoản thu|Bán xe đạp, 800.000 đ'); ok(q('bánh mì 20k').startsWith('Chi tiêu')); ok(q('lương 15tr ngày 5 mỗi tháng').startsWith('Việc')); eq(q('để dành mua laptop 500k'), 'Tiết kiệm|Laptop, 500.000 đ');
+    ev(`quickLine('để dành mua laptop 500k').run()`); eq(ev(`[(S.spend || []).length, S.saves[0].n, saveSum(S.saves[0])]`), [0, 'Laptop', 500000]); const u = ev(`(() => { const f = quickLine('tiết kiệm 1tr').run(); const a = saveSum(S.saves[0]); f(); return [a, saveSum(S.saves[0]), S.saves.length]; })()`); eq(u, [1500000, 500000, 1]);
+    ev(`Object.assign(S.saves[0], { v: 5000000, d: dayKey(new Date(new Date().getFullYear(), new Date().getMonth() + 3, 15, 12).getTime()) })`); eq(ev(`savePace(S.saves[0])`), 'Mỗi tháng 1.500.000 đ trong 3 tháng'); ev(`openSave(S.saves[0].id); $('#svA').value = '9tr'; A.svAdd({ id: S.saves[0].id, s: '-1' })`); eq(ev(`saveSum(S.saves[0])`), 500000, 'không rút quá số có');
+    ev(`closeSheet(); S.todos = [{ id: 'a', t: 1, n: 'Họp', d: '2031-01-31', rep: 'month', dom: 31 }, { id: 'b', t: 2, n: 'Tập', d: '2031-02-04', rep: 'week' }, { id: 'c', t: 3, n: 'Khám', d: '2031-02-10' }]; S.bills = [{ id: 'x', n: 'Nhà', v: 1, dom: 30, c: 'Khác' }]`);
+    eq(ev(`(a => Object.keys(a).sort().map(k => k.slice(8) + ':' + a[k].map(e => e.b ? 'B' : e.t.id + (e.rep ? '+' : '')).join('')))(agendaOf('2031-02'))`), ['04:b', '10:c', '11:b+', '18:b+', '25:b+', '28:a+B']);
+    ev(`S.bills = []; A.agShow(); A.todoNew({ k: dayKey() }); $('#tdN').value = 'Mới'; A.todoSave({ id: '' })`); eq(ev(`[S.todos.length, S.todos[3].d === dayKey(), $('#main').textContent.includes('Mới')]`), [4, true, true]); ev(`agOn = false`);
+    ev(`S.notes = [{ id: 'o', t: 1, x: 'cũ' }, { id: 'm', t: 2, x: 'mới' }]; A.notePin({ id: 'o' })`); eq(ev(`noteList().map(n => n.id)`), ['o', 'm']);
+    ev(`S.habits = [{ id: 'h', n: 'Đọc', from: dayKey() }]; S.habitLog = { [dayKey()]: ['h'], [addDays(dayKey(), -1)]: ['h'] }; openHabit('h')`); eq(ev(`[document.querySelectorAll('.hb-g i').length, document.querySelectorAll('.hb-g i.on').length, $('#sheetPanel').textContent.includes('đang 2 ngày liền')]`), [35, 2, true]); ev(`closeSheet(); tab = 'workout'; render()`);
   },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();

@@ -233,6 +233,7 @@ const meFacts = () => { const m = me(), o = {}; if (m.equip) o.equipment = ME_EQ
 /* ---------- find any function ---------- */
 const go = k => `data-act="tab" data-tab="${k}"`;
 const FIND = [
+  ['Khoản chi cố định', 'hang thang tien nha dien mang', 'data-act="deskOpen" data-v="spend"', 'calendar'],
   ['Mật khẩu file sao lưu', 'khoa backup ma hoa bao mat', 'data-act="bkLock"', 'info'],
   ['Việc cần làm', 'todo lich hen nhac viec cong viec', 'data-act="deskOpen" data-v="todo"', 'check'], ['Chi tiêu', 'tien ngan sach mua sam', 'data-act="deskOpen" data-v="spend"', 'chart'], ['Ghi chú', 'note so tay', 'data-act="deskOpen" data-v="notes"', 'edit'],
   ['Bước chân', 'di bo so buoc steps', 'data-act="stepsOpen"', 'pulse'], ['Lấy từ app Sức khỏe', 'apple health iphone nhap dong ho watch', 'data-act="appleOpen"', 'download'],

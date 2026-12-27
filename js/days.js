@@ -9,7 +9,7 @@ function histMatches() {
     (!words.length || (txt => words.every(x => txt.includes(x)))(fold([w.name, w.note || '', ...w.exercises.flatMap(e => [e.name, exVi(e.name) || ''])].join(' ')))));
 }
 function firstDataDay() {
-  const ts = [...S.workouts.map(w => w.startedAt), ...(S.body || []).map(b => b.t), ...Object.keys(S.food).filter(k => S.food[k].length).map(dayStart), ...Object.keys(S.sleep || {}).map(dayStart)].filter(isFinite);
+  const ts = [...S.workouts.map(w => w.startedAt), ...(S.body || []).map(b => b.t), ...Object.keys(S.food).filter(k => S.food[k].length).map(dayStart), ...[S.sleep, S.mood, S.steps, S.habitLog].flatMap(o => Object.keys(o || {}).map(dayStart)), ...[...(S.spend || []), ...(S.vitals || [])].map(x => x.k?.length === 10 ? dayStart(x.k) : x.t)].filter(isFinite);
   return ts.length ? dayKey(Math.min(...ts)) : dayKey();
 }
 function dayHas(k) {

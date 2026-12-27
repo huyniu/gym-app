@@ -37,6 +37,7 @@ function niuJobs() {
   const sp = (S.settings.supps || []).filter(s => !suppsOf(k).includes(s)); if (sp.length && hr >= 12) add('tab', 'check', `Uống ${sp[0]}`, 'Hôm nay chưa đánh dấu', 'data-tab="nutrition"');
   const late = dosesOf(k).filter(d => !d.on && d.t <= hhmm(Date.now())); if (late.length) add('tab', 'clock', 'Uống ' + esc(late[0].m.n), 'Lịch ' + late[0].t, 'data-tab="health"');
   const due = todosFor(k).find(t => t.d < k || t.h && t.h <= hhmm(Date.now())); if (due) add('tab', 'check', esc(due.n), 'Việc ' + (due.d < k ? 'quá hạn' : 'lúc ' + due.h), 'data-tab="desk"');
+  const bill = billsDue().find(b => billDay(b, k.slice(0, 7)) <= k); if (bill) add('deskOpen', 'check', 'Trả ' + esc(bill.n), vnd(bill.v) + ', ngày ' + bill.dom, 'data-v="spend"');
   if (hr >= 20 && !moodOf(k)) add('tab', 'edit', 'Chấm ngày hôm nay', 'Tâm trạng và năng lượng', 'data-tab="life"');
   return out;
 }

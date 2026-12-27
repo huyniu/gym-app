@@ -284,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...faceActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -451,8 +451,7 @@ const A = {
     try { ok = await vaultUnlock(pw); } catch (e) { vaultLock(); vault.busy = false; render(); toast('Chưa đọc được kho ảnh, thử lại nhé', 3500); return; } finally { vault.busy = false; }
     if (ok) vault.fails = 0; else { vault.fails++; if (vault.fails >= 5) { vault.lockUntil = Date.now() + 30000; vault.fails = 0; } toast('Sai mật khẩu'); }
     render();
-    if (ok && vault.pendingFile) vaultPreview();
-    else if (ok && vaultFileText) { const t = vaultFileText; vaultFileText = null; try { await vaultImportFile(t); } catch (e) { toast(e.message, 4000); } }
+    if (ok) await vaultAfter();
   },
   vaultRetry: () => openVault(),
   vaultLock: () => { vaultLock(); render(); },

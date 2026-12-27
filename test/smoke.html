@@ -1259,6 +1259,27 @@ const T = {
     eq(ev(`(() => { const was = S.routines, none = []; for (const n of DEFAULT_EX.filter(n => rankTop(n) && !isCardio(n) && !isTimed(n))) { S.noEx = [n]; S.routines = [{ id: 'x', name: 'X', exercises: [{ name: n, sets: 3 }] }]; if (!noExFor(n)) none.push(n); } S.routines = was; return none; })()`), []);
     ev(`S.noEx = []; startFrom('Thử', [{ name: 'Leg Press', sets: 2 }]); openSwap(0); document.querySelector('[data-act="noExSwap"]').click()`); eq(ev(`noEx()`), ['Leg Press']); eq(ev(`!!document.querySelector('[data-act="noExSwap"]')`), false); ev(`A.undo()`); eq(ev(`noEx()`), []); ev(`closeSheet(); S.active = null; save(); render()`);
   },
+  'Kho ảnh: mở bằng Face ID, sai mặt không mở, đổi mật khẩu thì tắt': async () => {
+    fresh(); const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, can = w.faceCan, cr = w.navigator.credentials;
+    const wipe = () => new Promise(done => { const q = w.indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = () => done(); });
+    w.vdb = () => new Promise((yes, no) => { const q = w.indexedDB.open(DB, 1); q.onupgradeneeded = () => { q.result.createObjectStore('meta'); q.result.createObjectStore('photos', { keyPath: 'id' }); }; q.onsuccess = () => yes(q.result); q.onerror = () => no(q.error); });
+    // a stand-in passkey: the same secret for the same input, like the real one
+    let face = 'toi', early = true, refuse = false, gets = 0; const prf = async o => w.crypto.subtle.digest('SHA-256', new w.Uint8Array([...new TextEncoder().encode(face), ...o.publicKey.extensions.prf.eval.first]));
+    const no = () => { const e = new Error('x'); e.name = 'NotAllowedError'; throw e; };
+    Object.defineProperty(w.navigator, 'credentials', { configurable: true, value: { create: async o => { if (refuse) no(); const first = early ? await prf(o) : null; return { rawId: new w.Uint8Array([1, 2, 3]).buffer, getClientExtensionResults: () => ({ prf: { enabled: true, ...(first ? { results: { first } } : {}) } }) }; }, get: async o => { gets++; if (refuse) no(); const first = await prf(o); return { getClientExtensionResults: () => ({ prf: { results: { first } } }) }; } } });
+    w.faceCan = async () => true; const tap = a => ev(`A.${a}({}, document.querySelector('[data-act="${a}"]'))`);
+    try {
+      ev(`vaultLock()`); await wipe(); await ev(`openVault()`); await ev(`vaultSetPassword('ab12')`); ev(`vault.needsSetup = false; render()`);
+      ev(`openFace(); $('#vfaPw').value = 'sai1'`); await tap('faceOn'); eq(ev(`vault.face`), null, 'sai mật khẩu thì không bật');
+      refuse = true; ev(`$('#vfaPw').value = 'ab12'`); await tap('faceOn'); eq(ev(`vault.face`), null, 'từ chối thì không bật');
+      refuse = false; early = false; await tap('faceOn'); eq(gets, 1, 'quét thêm một lần khi máy chưa đưa khóa ngay'); ok(ev(`!!vault.face`));
+      const raw = await ev(`(async () => { const f = await vGet('meta', 'face'); try { return !!(await faceKey(new Uint8Array(f.k.data).slice(0, 32), await vaultMeta())); } catch (e) { return false; } })()`); eq(raw, false, 'khóa lưu lại đã mã hóa');
+      await ev(`openVault()`); ev(`vaultLock(); render()`); face = 'nguoi khac'; await tap('faceOpen'); eq(ev(`vault.key`), null, 'mặt khác không mở'); face = 'toi'; await tap('faceOpen'); ok(ev(`!!vault.key`), 'mở được');
+      ok(!(await ev(`(async () => { let t = ''; const s = window.shareFile; window.shareFile = async f => { t = await f.text(); }; try { await vaultExport(); } finally { window.shareFile = s; } return t; })()`)).includes('face'), 'file sao lưu không kèm Face ID');
+      await ev(`A.faceOff()`); eq(ev(`vault.face`), null); await ev(`A.undo()`); await new Promise(r => setTimeout(r, 150)); ok(ev(`!!vault.face`), 'hoàn tác');
+      await ev(`vaultChangePassword('ab12', 'cd34')`); eq(ev(`vault.face`), null, 'đổi mật khẩu thì tắt'); eq(await ev(`vGet('meta', 'face').then(x => x === undefined)`), true); ev(`vaultLock()`); ok(await ev(`vaultUnlock('cd34')`), 'mật khẩu mới vẫn mở');
+    } finally { ev(`vaultLock()`); await wipe(); w.vdb = real; w.faceCan = can; delete w.navigator.credentials; ev(`vault.face = null; vault.needsSetup = false; closeSheet(); tab = 'workout'; render()`); }
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

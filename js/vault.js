@@ -65,9 +65,10 @@ const vGet = (store, k) => vtx(store, 'readonly', s => s.get(k));
 const vAll = store => vtx(store, 'readonly', s => s.getAll());
 const vPut = (store, v, k) => vtx(store, 'readwrite', s => k === undefined ? s.put(v) : s.put(v, k));
 const vDel = (store, k) => vtx(store, 'readwrite', s => s.delete(k));
+const VAULT_ITER = 310000;
 async function deriveKey(pw, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: VAULT_ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 async function enc(key, buf) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv, data: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf) }; }
 const dec = (key, x) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, key, x.data);
@@ -97,13 +98,14 @@ async function vaultChangePassword(oldPw, newPw) {
   // Everything is encrypted first and saved in one go, so closing the app half way leaves the old password working.
   const check = await enc(newKey, new TextEncoder().encode(CHECK)), out = [], rev = decRev && await enc(newKey, decRev);
   for (const r of decRows) out.push({ id: r.id, t: r.t, pose: r.pose, full: await enc(newKey, r.full), thumb: await enc(newKey, r.thumb) });
-  await vtx(['meta', 'photos'], 'readwrite', (meta, photos) => { meta.put({ salt, check }, 'kdf'); out.forEach(r => photos.put(r)); if (rev) meta.put(rev, 'reviews'); });
+  await vtx(['meta', 'photos'], 'readwrite', (meta, photos) => { meta.put({ salt, check }, 'kdf'); meta.delete('face'); out.forEach(r => photos.put(r)); if (rev) meta.put(rev, 'reviews'); });
+  vault.face = null; // it held the old key
   if (!vault.key) return; // locked meanwhile: the new password opens it
   vault.key = newKey; vault.salt = salt; await vaultLoad(); vaultTouch();
 }
 function openVaultPw() {
   openSheet(`<div class="sheet-h"><h3>Đổi mật khẩu kho ảnh</h3><button class="link" data-act="closeSheet">Hủy</button></div>
-    <div class="muted small" style="margin-bottom:10px">Toàn bộ ảnh sẽ được mã hóa lại bằng mật khẩu mới.</div>
+    <div class="muted small" style="margin-bottom:10px">Toàn bộ ảnh sẽ được mã hóa lại bằng mật khẩu mới.${vault.face ? ' Đổi xong cần bật lại Face ID.' : ''}</div>
     <input id="vpOld" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu hiện tại">
     <input id="vpNew" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu mới (≥ 4 ký tự)" style="margin-top:8px">
     <input id="vpNew2" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập lại mật khẩu mới" style="margin-top:8px">
@@ -220,10 +222,11 @@ function viewVault() {
     const setup = vault.needsSetup;
     return `<div class="card vault-lock">
       <div class="title">${setup ? 'Đặt mật khẩu cho kho ảnh' : 'Kho ảnh body đang khóa'}</div>
-      <div class="muted small" style="margin-bottom:12px">${setup ? '<b style="color:var(--warn)">Quên mật khẩu là mất ảnh</b>, không lấy lại được.' : 'Nhập mật khẩu để mở.'}</div>
+      <div class="muted small" style="margin-bottom:12px">${setup ? '<b style="color:var(--warn)">Quên mật khẩu là mất ảnh</b>, không lấy lại được.' : vault.face ? 'Quét khuôn mặt hoặc nhập mật khẩu.' : 'Nhập mật khẩu để mở.'}</div>
+      ${!setup && vault.face ? '<button class="btn primary big" data-act="faceOpen" style="margin-bottom:18px">Mở bằng Face ID</button>' : ''}
       <input id="vPw" type="password" inputmode="numeric" autocomplete="off" placeholder="Mật khẩu">
       ${setup ? '<input id="vPw2" type="password" inputmode="numeric" autocomplete="off" placeholder="Nhập lại mật khẩu" style="margin-top:8px">' : ''}
-      <button class="btn primary big mt" data-act="${setup ? 'vaultSetup' : 'vaultOpen'}">${setup ? 'Tạo kho ảnh' : 'Mở khóa'}</button>
+      <button class="btn ${!setup && vault.face ? '' : 'primary '}big mt" data-act="${setup ? 'vaultSetup' : 'vaultOpen'}">${setup ? 'Tạo kho ảnh' : vault.face ? 'Mở bằng mật khẩu' : 'Mở khóa'}</button>
       <button class="text-btn" data-act="vaultImportBtn">Nhập kho ảnh từ file sao lưu</button></div>`;
   }
   const weeks = {}; vault.items.forEach(i => { const w = weekStart(i.t); (weeks[w] = weeks[w] || []).push(i); });
@@ -244,9 +247,10 @@ function viewVault() {
       ${tlPoses().length ? `<button class="btn big mt" data-act="timelapse">${ic('play')} Video timelapse</button>` : ''}</div>` : ''}
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>
       <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || `<div class="empty">${niu('hi', 'n-e keep')}Chưa có ảnh nào</div>`}
+    ${vault.face ? '' : '<button class="btn big mt" data-act="faceSheet">Bật mở khóa bằng Face ID</button>'}
     ${foldCard('vbk', 'Sao lưu và mật khẩu', '', `<p class="muted small">Kho ảnh không nằm trong sao lưu thường, nhớ xuất riêng.</p>
       <div class="row gap mt"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất</button><button class="btn grow" data-act="vaultImportBtn">Nhập</button></div>
-      <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu</button>`)}`;
+      <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu</button>${vault.face ? '<button class="btn big mt" data-act="faceOff">Tắt Face ID</button>' : ''}`)}`;
 }
 /* ---------- AI body review: mandatory once a week's 3 poses are in. Full results stay encrypted in the vault;
    S.bodyRev only keeps score/verdict per week so reminders and the day score work while the vault is locked. ---------- */
@@ -371,9 +375,14 @@ async function bodyReviewUI(w, id) {
       <div class="muted small">${esc(e.message)}</div><button class="btn primary big mt" data-act="bodyReview" data-w="${w}" data-id="${id || ''}">${ic('refresh')} Thử lại</button>`);
   }
 }
+// what was waiting for the vault to open: a photo just picked, or a backup file
+async function vaultAfter() {
+  if (vault.pendingFile) vaultPreview();
+  else if (vaultFileText) { const t = vaultFileText; vaultFileText = null; try { await vaultImportFile(t); } catch (e) { toast(e.message, 4000); } }
+}
 async function openVault() {
   tab = 'vault'; vault.busy = true; vault.err = false; vault.pendingFile = null; vaultFileText = null; render();
-  try { vault.needsSetup = !(await vaultMeta()); } catch (e) { vault.err = true; }
+  try { const m = await vaultMeta(); vault.needsSetup = !m; vault.face = await faceRead(m); } catch (e) { vault.err = true; }
   vault.busy = false; render(); window.scrollTo(0, 0);
 }
 

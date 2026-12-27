@@ -56,7 +56,7 @@ function habitAdd(n, id) {
    the gap at least 0.4 points and twice its own uncertainty. It shows what goes together, not what causes what. */
 function lifeLinks(days = 90) {
   const p = S.profile ? targets(S.profile).protein : 0, trained = new Set(S.workouts.map(w => dayKey(w.startedAt))), ks = Array.from({ length: days }, (_, i) => addDays(dayKey(), -i)).filter(k => moodOf(k)), first = habits().map(h => [h.id, Object.keys(S.habitLog || {}).filter(k => habitDone(h.id, k)).sort()[0]]);
-  const F = [['ngủ từ 7 tiếng', k => S.sleep?.[k] ? sleepMin(S.sleep[k]) >= 420 : null], ['có tập', k => trained.has(k)], ['uống đủ nước', k => waterOf(k) ? waterOf(k) >= waterGoal() : null],
+  const F = [['ngủ từ 7 tiếng', k => S.sleep?.[k] ? sleepMin(S.sleep[k]) >= 420 : null], ['có tập', k => trained.has(k)], [`đi từ ${fmtNum(stepGoal())} bước`, k => stepsOf(k) ? stepsOf(k) >= stepGoal() : null], ['uống đủ nước', k => waterOf(k) ? waterOf(k) >= waterGoal() : null],
     ...(p ? [['ăn đủ đạm', k => S.food?.[k]?.length ? dayTotals(k).p >= p * .95 : null]] : []), ...habits().map(h => [`có “${h.n}”`, k => { const f = first.find(x => x[0] === h.id)[1]; return f && k >= f ? habitDone(h.id, k) : null; }])];
   const st = l => { const m = l.reduce((a, v) => a + v, 0) / l.length; return [m, Math.max(.1, l.reduce((a, v) => a + (v - m) ** 2, 0) / (l.length - 1)) / l.length]; }, out = [];
   for (const [n, f] of F) for (const [o, l] of [['m', 'tâm trạng'], ['e', 'năng lượng']]) {
@@ -85,6 +85,7 @@ function viewLife() {
   const k = lifeDay(), m = moodOf(k) || {}, H = habits(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), pick = (f, L) => `<div class="seg lf-s" role="group">${L.map((l, i) => `<button class="${m[f] === i + 1 ? 'on' : ''}" aria-pressed="${m[f] === i + 1}" data-act="mood" data-f="${f}" data-v="${i + 1}">${l}</button>`).join('')}</div>`;
   return `<div class="lf"><div class="lf-d"><button class="icon" data-act="lifeGo" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><b>${capFirst(dayLabel(k))}</b><button class="icon nx" data-act="lifeGo" data-d="1" aria-label="Ngày sau"${k === dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
     ${lifeCells(k)}
+    ${stepRow(k)}
     ${dosesOf(k).length ? `<h2 class="lf-h">Thuốc<span>${dosesOf(k).filter(d => d.on).length}/${dosesOf(k).length}</span></h2>${doseRows(k)}` : ''}
     <h2 class="lf-h">Thói quen${H.length ? `<span>${H.filter(h => habitDone(h.id, k)).length}/${H.length}</span>` : ''}</h2>
     ${H.map(h => { const on = habitDone(h.id, k), r = habitRun(h.id, k); return `<div class="lf-r"><button class="lf-t${on ? ' on' : ''}" data-act="habitTick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}">${ic('check')}</button><button class="grow" data-act="habitOpen" data-id="${esc(h.id)}">${esc(h.n)}<small>${r > 1 ? r + ' ngày liền' : ''}</small></button><span class="lf-w" aria-hidden="true">${wk.map(d => `<i class="${habitDone(h.id, d) ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('')}
@@ -101,7 +102,7 @@ function lifeTile() {
   return `<button class="tl w lf-tl" ${go('life')}><span class="grow"><b>Hôm nay</b><small>${[H.length ? `${n}/${H.length} thói quen` : 'Thói quen', m?.m ? 'tâm trạng ' + MOODS[m.m - 1].toLowerCase() : 'chưa chấm tâm trạng'].join(', ')}</small></span>${tileUp}</button>`;
 }
 // what the calendar shows for a day
-const lifeBits = k => { const m = moodOf(k), h = habits().filter(x => habitDone(x.id, k)); return [...(m?.m ? [`Tâm trạng <b>${MOODS[m.m - 1].toLowerCase()}</b>`] : []), ...(m?.e ? [`Năng lượng <b>${POWER[m.e - 1].toLowerCase()}</b>`] : []), ...(h.length ? [`Thói quen: <b>${h.map(x => esc(x.n)).join(', ')}</b>`] : []), ...(m?.n ? [esc(m.n)] : [])]; };
+const lifeBits = k => { const m = moodOf(k), h = habits().filter(x => habitDone(x.id, k)); return [...(stepsOf(k) ? [`<b>${fmtNum(stepsOf(k))}</b> bước`] : []), ...(m?.m ? [`Tâm trạng <b>${MOODS[m.m - 1].toLowerCase()}</b>`] : []), ...(m?.e ? [`Năng lượng <b>${POWER[m.e - 1].toLowerCase()}</b>`] : []), ...(h.length ? [`Thói quen: <b>${h.map(x => esc(x.n)).join(', ')}</b>`] : []), ...(m?.n ? [esc(m.n)] : [])]; };
 
 const lifeActs = {
   lifeGo: d => { const k = addDays(lifeDay(), +d.d); if (k > dayKey()) return; lifeK = k === dayKey() ? null : k; render(); },

@@ -142,6 +142,7 @@ function healthText() {
   if (m) L.push(`Huyết áp tại nhà: trung bình ${m.s}/${m.d} mmHg (${m.n} lần đo, ${m.days} ngày, 30 ngày qua)`);
   if (hr.length) L.push(`Nhịp tim nghỉ: trung bình ${Math.round(meanOf(hr.map(v => v.v)))} nhịp/phút (${hr.length} lần đo)`);
   const sl = Array.from({ length: 30 }, (_, i) => sleepMin(S.sleep?.[addDays(dayKey(), -i)])).filter(Boolean); if (sl.length) L.push(`Ngủ: trung bình ${fmtHM(meanOf(sl))} mỗi đêm (${sl.length} đêm)`);
+  const sp = Array.from({ length: 30 }, (_, i) => stepsOf(addDays(dayKey(), -i))).filter(Boolean); if (sp.length) L.push(`Bước chân: trung bình ${fmtNum(Math.round(meanOf(sp)))} mỗi ngày (${sp.length} ngày)`);
   L.push(`Tập luyện: ${S.workouts.filter(x => x.startedAt >= Date.now() - 28 * 864e5).length} buổi trong 4 tuần`); if (painNow().length) L.push('Đang đau: ' + painNow().join(', '));
   const md = medsOn(dayKey()); if (md.length) L.push('', 'Thuốc đang dùng:', ...md.map(x => { const k = medKept(x); return `- ${x.n}${x.dose ? ', ' + x.dose : ''}, lúc ${x.times.join(', ')}${k ? `. Đã uống ${k.on}/${k.due} lần trong 30 ngày` : ''}`; }));
   const lb = labNames(); if (lb.length) L.push('', 'Xét nghiệm gần nhất:', ...lb.map(n => { const x = labOf(n).pop(); return `- ${n}: ${fmtNum(x.v)} ${x.u || ''}${labRange(x) ? ` (phiếu ghi ${labRange(x)})` : ''}, ${new Date(dayStart(x.d)).toLocaleDateString('vi-VN')}`; }));
@@ -159,6 +160,7 @@ function viewHealth() {
     <button class="text-btn" data-act="medOpen">Thêm thuốc</button>${on.length ? `<button class="rk-b" data-act="medIcs"><span class="grow">Chuông nhắc uống thuốc<small>Đưa giờ uống vào app Lịch</small></span>${ic('chev')}</button>` : ''}
     <h2 class="lf-h">Xét nghiệm</h2>${labs.map(n => { const x = labOf(n).pop(); return `<button class="rk-b" data-act="labOpen" data-n="${esc(n)}"><span class="grow">${esc(n)}<small${labBad(x) ? ' class="hl-bad"' : ''}>${labBad(x) ? labFlag(x) : fmtDate(dayStart(x.d))}</small></span><b>${fmtNum(x.v)}</b>${ic('chev')}</button>`; }).join('')}
     <button class="text-btn" data-act="labAdd">Thêm kết quả</button>
+    <button class="rk-b" data-act="appleOpen"><span class="grow">Lấy từ app Sức khỏe<small>Bước chân, giấc ngủ, cân nặng, nhịp tim, huyết áp</small></span>${ic('chev')}</button>
     <button class="rk-b" data-act="healthText"><span class="grow">Tóm tắt để đi khám<small>Số đo, thuốc, xét nghiệm trong một trang</small></span>${ic('chev')}</button>
     <p class="rk-tip">App không thay bác sĩ. Dữ liệu này chỉ nằm trên máy và không gửi cho AI.</p></div>`;
 }

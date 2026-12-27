@@ -1341,3 +1341,4 @@ body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
 .hl-t{flex:none;font:400 17px/1 var(--num);color:var(--muted)}.hl-t.late,.hl-bad,.hl-w,.lf-r .hl-bad,.rk-b .hl-bad{color:var(--warn)}.hl-w{margin-top:6px;font-size:14px;font-style:normal}
 .hl-tap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:132px;margin:16px 0 6px;border-radius:24px;background:rgba(255,255,255,.06);color:var(--text);touch-action:manipulation;user-select:none;-webkit-user-select:none}.hl-tap b{font:400 30px/1 var(--num);letter-spacing:-.04em}.hl-tap span{font-size:15px;color:var(--muted)}.hl-tap:active{background:rgba(61,130,255,.28)}
 .hl-tm{align-items:center;margin-bottom:8px}.hl-tm .icon{width:44px;height:44px;flex:none}.hl-p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 16px/1.55 Geist,sans-serif}
+.lf-g+.lf-st{margin-top:8px}

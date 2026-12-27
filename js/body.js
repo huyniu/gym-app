@@ -40,7 +40,8 @@ function weekGrid(r) {
     ${row('Tập', sets, 0, () => true, `${r.setsTotal}<small> hiệp</small>`)}
     ${row('Calo', food.map(f => f ? f.kcal : 0), t?.kcal, x => !t || Math.abs(x - t.kcal) <= t.kcal * .1, r.kcal == null ? '—' : `${fmtNum(Math.round(r.kcal))}${t ? `<small>/${fmtNum(t.kcal)}</small>` : ''}`, t && r.kcal != null && Math.abs(r.kcal - t.kcal) > t.kcal * .1)}
     ${row('Đạm', food.map(f => f ? f.p : 0), t?.protein, x => !t || x >= t.protein * .9, r.prot == null ? '—' : `${Math.round(r.prot)}<small>${t ? '/' + t.protein : ''} g</small>`, t && r.prot != null && r.prot < t.protein * .9)}
-    ${row('Ngủ', sl, 480, x => x >= 420, r.sleep == null ? '—' : fmtHM(r.sleep), r.sleep != null && r.sleep < 420)}</div>`;
+    ${row('Ngủ', sl, 480, x => x >= 420, r.sleep == null ? '—' : fmtHM(r.sleep), r.sleep != null && r.sleep < 420)}
+    ${days.some(stepsOf) ? row('Bước', days.map(stepsOf), stepGoal(), x => x >= stepGoal(), fmtNum(Math.round(meanOf(days.map(stepsOf).filter(Boolean))))) : ''}</div>`;
 }
 function openWeekReport(ws) {
   reportWeek = ws = ws ?? (new Date().getDay() === 1 ? weekStart() - 7 * 864e5 : weekStart());

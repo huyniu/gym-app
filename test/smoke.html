@@ -1131,6 +1131,28 @@ const T = {
     const t = ev(`healthText()`); ok(t.includes('Thuốc A') && t.includes('62,5 U/L') && t.includes('mmHg') && !/NaN|undefined|null/.test(t), t); ok(!ev(`JSON.stringify(coachContext())`).includes('Thuốc A'), 'không gửi cho AI');
     ev(`closeSheet(); render()`); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`))); ev(`tab = 'life'; render()`); ok(ev(`document.querySelector('#main').textContent`).includes('Thuốc A')); eq(ev(`hydrate({ ...JSON.parse(JSON.stringify(S)), vitals: [{ k: 'x' }, null], meds: 3 }).vitals`), []); ev(`tab = 'workout'; render()`);
   },
+  'App Sức khỏe: đọc file xuất ra, dán dòng chữ, không đè số tự ghi': async () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}`); const D = i => ev(`addDays(dayKey(), ${-i})`), z = (() => { const m = -new Date().getTimezoneOffset(), a = Math.abs(m); return (m < 0 ? '-' : '+') + String(a / 60 | 0).padStart(2, '0') + String(a % 60).padStart(2, '0'); })();
+    const W = frame.contentWindow, rec = (t, u, src, a, b, v) => `<Record type="HK${t === 'SleepAnalysis' ? 'Category' : 'Quantity'}TypeIdentifier${t}" sourceName="${src}" device="&lt;HK: 1>" unit="${u}" creationDate="${a} ${z}" startDate="${a} ${z}" endDate="${b} ${z}" value="${v}"/>\n`, S1 = 'HKCategoryValueSleepAnalysis';
+    let xml = '<?xml version="1.0"?><HealthData>'; const d1 = D(1), d2 = D(2);
+    for (let i = 0; i < 3000; i++) xml += rec('HeartRate', 'count/min', 'Watch', d1 + ' 10:00:00', d1 + ' 10:00:00', 90);
+    xml += rec('StepCount', 'count', 'iPhone', d1 + ' 08:00:00', d1 + ' 08:10:00', 3000) + rec('StepCount', 'count', 'iPhone', d1 + ' 09:00:00', d1 + ' 09:10:00', 2000) + rec('StepCount', 'count', 'Đồng hồ', d1 + ' 08:00:00', d1 + ' 09:10:00', 6000) + rec('StepCount', 'count', 'iPhone', D(500) + ' 08:00:00', D(500) + ' 08:10:00', 999)
+      + rec('RestingHeartRate', 'count/min', 'Watch', d1 + ' 06:00:00', d1 + ' 06:00:00', 57) + rec('BloodPressureSystolic', 'mmHg', 'Máy', d1 + ' 07:00:00', d1 + ' 07:00:00', 121) + rec('BloodPressureDiastolic', 'mmHg', 'Máy', d1 + ' 07:00:00', d1 + ' 07:00:00', 79)
+      + rec('BodyMass', 'lb', 'Cân', d1 + ' 07:00:00', d1 + ' 07:00:00', 154.32) + rec('BodyMass', 'kg', 'Cân', d2 + ' 07:00:00', d2 + ' 07:00:00', 99)
+      + rec('SleepAnalysis', '', 'Watch', d2 + ' 22:30:00', d1 + ' 07:00:00', S1 + 'InBed') + rec('SleepAnalysis', '', 'Watch', d2 + ' 23:00:00', d1 + ' 02:00:00', S1 + 'AsleepCore') + rec('SleepAnalysis', '', 'Watch', d1 + ' 02:20:00', d1 + ' 06:30:00', S1 + 'AsleepREM') + '</HealthData>';
+    const en = new TextEncoder(), raw = en.encode(xml), def = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    const parts = [], cd = []; let off = 0; for (const [n, body, size, m] of [['apple_health_export/export_cda.xml', en.encode('<x/>'), 9e6, 0], ['apple_health_export/xuất.xml', def, raw.length, 8]]) {
+      const nm = en.encode(n), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46)); h.setUint32(0, 0x04034b50, true); h.setUint16(8, m, true); h.setUint16(26, nm.length, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(10, m, true); c.setUint32(20, body.length, true); c.setUint32(24, size, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true); parts.push(h.buffer, nm, body); cd.push(c.buffer, nm); off += 30 + nm.length + body.length; }
+    const e = new DataView(new ArrayBuffer(22)), cl = cd.reduce((a, x) => a + x.byteLength, 0); e.setUint32(0, 0x06054b50, true); e.setUint32(12, cl, true); e.setUint32(16, off, true); W.zzf = new File([...parts, ...cd, e.buffer], 'export.zip');
+    ev(`S.body = [{ id: 'own', t: dayStart('${d2}') + 9 * 36e5, w: 71 }]`); W.zzr = ev(`ahRead(zzf)`); W.zzx = await W.zzr;
+    eq(ev(`[zzx.steps['${d1}'], Object.keys(zzx.steps).length, zzx.body['${d1}'].w, zzx.sleep['${d1}'].bed, zzx.sleep['${d1}'].wake, zzx.vitals.map(vitTxt)]`), [6000, 1, 70, '23:00', '06:30', ['57', '121/79']], 'không cộng trùng điện thoại và đồng hồ');
+    ev(`ahConfirm(zzx); A.ahGo()`); eq(ev(`[stepsOf('${d1}'), S.body.find(b => b.id === 'own').w, S.body.length, S.vitals.length, S.profile.weight, Object.keys(S.sleep['${d1}'])]`), [6000, 71, 2, 2, 70, ['bed', 'wake']], 'số tự cân được giữ');
+    eq(ev(`ahCount(ahFresh(zzx)).map(r => r[1])`), [0, 0, 0, 0, 0], 'nhập lần hai không có gì mới'); ev(`A.undo()`); eq(ev(`[stepsOf('${d1}'), S.body.length, (S.vitals || []).length, S.profile.weight]`), [0, 1, 0, PROFILE.weight]);
+    for (const bad of ['hello', 'PK']) { W.zzf = new File([bad], 'a.zip'); let err = ''; try { await ev(`ahRead(zzf)`); } catch (x) { err = 'lỗi'; } eq(err, 'lỗi'); }
+    eq(ev(`(x => [x.steps[dayKey()], x.vitals.map(vitTxt), x.body[dayKey()].w, x.sleep[dayKey()].bed])(ahText('Bước 8.123\\ntim 58\\ncân 71,5\\nngủ 23:10 06:40\\nhuyết áp 120/80\\nlinh tinh'))`), [8123, ['58', '120/80'], 71.5, '23:10']); eq(ev(`ahText('xin chào 5')`), null);
+    eq(ev(`ahText('ngày ${d2}; bước 5000').steps`), { [d2]: 5000 }); ev(`S.steps = { [dayKey()]: 8200 }; tab = 'life'; render()`); ok(ev(`document.querySelector('.lf-st').textContent`).includes('8.200')); ok(ev(`weekGrid(weekReport(weekStart()))`).includes('Bước')); ev(`openSteps(); closeSheet(); tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

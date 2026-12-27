@@ -1356,3 +1356,4 @@ body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
 .lf-ideas .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-m .btn{min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
 .cm-g small.fc-t{font-variant-numeric:tabular-nums}
+.mr-12{gap:4px}.mr-12 b{font-size:14px;min-height:16px}.mr-r .grow small{display:block;margin-top:3px;font-size:14px;color:var(--muted)}.sp-w{margin:22px 0 14px}.sp-w b{font-size:15px}

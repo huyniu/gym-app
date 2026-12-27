@@ -1203,6 +1203,18 @@ const T = {
     ev(`S.focus = { end: Date.now() - 3e5, min: 25 }; focusTick()`); eq(ev(`[S.focus || null, Object.values(S.focusLog).flat().map(x => x.min)]`), [null, [25]], 'quay lại app vẫn ghi đủ'); ev(`S.focus = { end: Date.now() + 5 * 6e4, min: 25 }; A.focusStop()`); eq(ev(`Object.values(S.focusLog).flat().reduce((a, x) => a + x.min, 0)`), 45);
     eq(ev(`[0, 3999, 4000, 9999, 10000].map(t => breathAt(t).slice(0, 2).join(' '))`), ['Hít vào 4', 'Hít vào 1', 'Thở ra 6', 'Thở ra 1', 'Hít vào 4']); ev(`breathStart(5); breathRun.t -= 125e3; closeSheet()`); eq(ev(`[calmMin(dayKey()), breathRun]`), [2, null]); ev(`breathStart(5); closeSheet()`); eq(ev(`calmMin(dayKey())`), 2); ev(`tab = 'workout'; render()`);
   },
+  'Tổng kết năm, vay mượn, chi theo tháng': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}`); const q = t => ev(`(r => r && r.kind + '|' + r.say)(quickLine(${JSON.stringify(t)}))`);
+    eq(q('cho Nam vay 200k'), 'Vay mượn|Nam nợ bạn, 200.000 đ'); eq(q('Nam nợ mình 50k'), 'Vay mượn|Nam nợ bạn, 50.000 đ'); eq(q('vay chị Lan 1tr'), 'Vay mượn|Bạn nợ chị Lan, 1.000.000 đ'.replace('chị', 'Chị')); ok(q('váy 200k').startsWith('Chi tiêu')); ok(q('trả nợ Nam 200k').startsWith('Chi tiêu')); ok(q('cho mèo ăn 50k').startsWith('Chi tiêu'));
+    ev(`quickLine('cho Nam vay 200k').run()`); eq(ev(`[(S.spend || []).length, debtsOpen().length]`), [0, 1]); ev(`debtDone(S.debts[0].id)`); eq(ev(`debtsOpen().length`), 0); ev(`A.undo()`); eq(ev(`debtsOpen().length`), 1);
+    const w = (d, kg) => ({ id: 'w' + d, name: 'A', startedAt: new Date(d + 'T10:00').getTime(), endedAt: new Date(d + 'T11:00').getTime(), exercises: [{ name: 'Bench Press', sets: [{ w: kg, r: 5, done: true }] }] });
+    ev(`S.workouts = ${JSON.stringify([w('2025-12-31', 200), w('2025-03-18', 60), w('2025-03-11', 55), w('2025-03-04', 50), w('2024-12-30', 100)])}; S.spend = [{ id: 'a', k: '2025-03-02', t: 1, n: 'x', v: 90000, c: 'Khác' }, { id: 'b', k: '2026-01-01', t: 1, n: 'y', v: 5, c: 'Khác' }]`);
+    eq(ev(`(a => [a.n, a.ms[2], a.ms[11], a.long, a.spend, a.most[1], a.days, Math.round(a.lifts[0][3] * 100)])(yearStats(2025))`), [4, 3, 1, 3, 90000, 4, 4, 233]); eq(ev(`yearStats(2024).n`), 1);
+    ev(`openYearReport(2025)`); const t = ev(`$('#sheetPanel').textContent`); ok(t.includes('Chăm nhất là tháng 3') && t.includes('3 tuần liền') && !/NaN|undefined|false/.test(t), t); ev(`openYearReport(1990)`); eq(ev(`reportYear`), 2024); ev(`closeSheet(); S.workouts = []; S.spend = []; openYearReport()`); ok(!/NaN|undefined|false|Infinity/.test(ev(`$('#sheetPanel').textContent`))); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
+  'Dữ liệu hỏng của các trang mới được dọn, trang vẫn mở': () => {
+    eq(ev(`(s => [Object.keys(s.mood), Object.keys(s.water), s.bills.map(b => b.dom)])(cleanState({ ...defaults(), mood: { a: null, b: { m: 3 } }, water: { a: 'x', b: 250 }, bills: [{ id: 'a', n: 'a', v: 1 }, { id: 'b', n: 'b', v: 1, dom: 31 }] }))`), [['b'], ['b'], [1, 31]]);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

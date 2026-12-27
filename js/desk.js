@@ -73,6 +73,7 @@ function quickLine(text) { // → {kind, say, run} or null
   const $m = /\b(chay|di bo|dap xe|boi)\b/.test(p) ? null : readMoney(s); // "chạy 5k" is a distance
   if ($m && t?.rep === 'month') { const n = parseTodo($m.n)?.n || 'Khoản cố định', dom = t.dom; return { kind: 'Chi cố định', say: `${n}, ${vnd($m.v)}, ngày ${dom} mỗi tháng`, run: () => deskPush('bills', { id: uid(), t: Date.now(), n, v: $m.v, c: catOf(n), dom }) }; }
   if ((m = p.match(/^(mua|can mua|di cho)\s*:\s*/))) { const l = s.normalize('NFC').slice(m[0].length).split(/\s*[,;]\s*/).filter(Boolean).map(capFirst); if (l.length) return { kind: 'Cần mua', say: l.join(', '), run: () => buyAdd(l) }; }
+  const db = $m && !(t && (t.h || t.rep || t.d)) && readDebt($m); if (db) return { kind: 'Vay mượn', say: `${debtSay(db)}, ${vnd(db.v)}`, run: () => deskPush('debts', { id: uid(), k: dayKey(), t: Date.now(), ...db }) };
   if ($m && !(t && (t.h || t.rep || t.d && t.d > dayKey()))) { const back = /hôm qua/i.test($m.n), n = capFirst($m.n.replace(/\s*hôm (nay|qua)\s*/i, ' ').trim()) || 'Chi tiêu', c = catOf(n); return { kind: 'Chi tiêu', say: `${n}, ${vnd($m.v)}, ${c.toLowerCase()}${back ? ', hôm qua' : ''}`, run: () => deskPush('spend', { id: uid(), k: addDays(dayKey(), back ? -1 : 0), t: Date.now(), n, v: $m.v, c }) }; }
   const fd = now && quickFood(s); if (fd) return { kind: 'Bữa ăn', say: `${fd.map(x => x.name).join(', ')}, ${fmtNum(Math.round(sumOf(fd, 'kcal')))} kcal, ${fmtNum(Math.round(sumOf(fd, 'p')))} g đạm`, run: () => foodRun(fd) };
   return t && { kind: t.h ? 'Lịch hẹn' : 'Việc', say: [t.n, todoWhen(t)].filter(Boolean).join('. '), run: () => deskPush('todos', { id: uid(), t: Date.now(), ...t }) };
@@ -126,7 +127,34 @@ function todoHtml() {
   return (G.join('') || '<p class="rk-tip">Chưa có việc nào. Gõ ở ô trên, ví dụ “gọi mẹ mai 9h”, “đóng tiền nhà 5/1 mỗi tháng”.</p>') + (done.length ? foldCard('dkDone', 'Đã xong', String((S.todos || []).filter(t => t.done).length), done.map(t => todoRow(t)).join('')) : '');
 }
 
+/* ---------- money lent and borrowed: kept apart from spending ---------- */
+function readDebt($m) { // "cho Nam vay 200k", "Nam nợ mình 50k", "vay Nam 200k", "nợ chị Lan 1tr"
+  let m = $m.n.match(/^cho (.+?) (?:vay|mượn|nợ)(?: (.+))?$/iu) || $m.n.match(/^(.+?) (?:nợ|vay|mượn)(?: của)? (?:mình|tôi|tớ)(?: (.+))?$/iu), out = true;
+  if (!m) { m = $m.n.match(/^(?:mình |tôi )?(?:vay|nợ|mượn) (?:của )?(.+)$/iu); out = false; } return m && { n: capFirst(m[1].trim()), out, v: $m.v, ...(m[2] ? { x: m[2].trim() } : {}) };
+}
+const debtSay = d => d.out ? `${d.n} nợ bạn` : `Bạn nợ ${d.n}`, debtsOpen = () => (S.debts || []).filter(d => !d.done).sort((a, b) => a.k.localeCompare(b.k) || a.t - b.t);
+function debtHtml() {
+  const l = debtsOpen(), a = sumV(l.filter(d => d.out)), b = sumV(l.filter(d => !d.out)); if (!l.length) return '<button class="text-btn" data-act="debtOpen">Ghi khoản vay mượn</button>';
+  return `<h2 class="lf-h">Vay mượn<span>${a && b ? '' : vnd(a || b)}</span></h2>${a && b ? `<p class="rk-tip">Được trả ${vnd(a)}, phải trả ${vnd(b)}.</p>` : ''}${l.map(d => `<div class="lf-r"><button class="lf-t" data-act="debtDone" data-id="${esc(d.id)}" aria-label="Đã trả xong: ${esc(debtSay(d))}">${ic('check')}</button><button class="grow" data-act="debtOpen" data-id="${esc(d.id)}">${esc(debtSay(d))}<small>${[capFirst(dayLabel(d.k)), d.x && esc(d.x)].filter(Boolean).join(', ')}</small></button><em class="hl-t">${vnd(d.v)}</em></div>`).join('')}<button class="text-btn" data-act="debtOpen">Thêm khoản vay mượn</button>`;
+}
+function openDebt(id) {
+  const d = (S.debts || []).find(x => x.id === id) || { n: '', v: 0, out: true };
+  openSheet(`<div class="sheet-h"><h3>Vay mượn</h3><button class="link" data-act="closeSheet">Đóng</button></div><label for="dbO">Ai nợ ai</label><select id="dbO"><option value="1"${d.out ? ' selected' : ''}>Người ta nợ mình</option><option value=""${d.out ? '' : ' selected'}>Mình nợ người ta</option></select>
+    <label for="dbN">Tên</label><input id="dbN" maxlength="60" placeholder="Nam" value="${esc(d.n)}" autocomplete="off"><label for="dbV">Còn nợ</label><input id="dbV" maxlength="16" placeholder="200k" value="${d.v ? fmtNum(d.v) : ''}" autocomplete="off"><label for="dbX">Ghi chú</label><input id="dbX" maxlength="80" placeholder="Không bắt buộc" value="${esc(d.x || '')}" autocomplete="off">
+    <button class="btn primary big mt" data-act="debtSave" data-id="${esc(id || '')}">Lưu</button>${d.id ? `<button class="text-btn" data-act="deskDel" data-q="debts" data-id="${esc(id)}" style="color:var(--danger)">Xóa khoản này</button><p class="rk-tip">Trả bớt thì sửa số còn nợ.</p>` : '<p class="rk-tip">Không tính vào chi tiêu.</p>'}`);
+}
+function debtSave(id) {
+  const n = $('#dbN').value.trim(), v = readMoney($('#dbV').value, true), x = $('#dbX').value.trim(); if (!n || !v) { toast('Kiểm tra lại tên và số tiền'); return; } const d = (S.debts || []).find(y => y.id === id), o = { n, v: v.v, out: !!$('#dbO').value, x };
+  if (d) Object.assign(d, o); else S.debts = [...(S.debts || []), { id: uid(), k: dayKey(), t: Date.now(), ...o }]; save(); closeSheet(); render();
+}
+function debtDone(id) { const d = (S.debts || []).find(x => x.id === id); if (!d) return; d.done = Date.now(); save(); render(); toast(`Xong: ${debtSay(d)}, ${vnd(d.v)}`, 6000, () => { delete d.done; save(); render(); }); }
+
 /* ---------- spending ---------- */
+function spendBars(m) { // six months up to the one shown
+  const l = Array.from({ length: 6 }, (_, i) => monthStep(m, i - 5)), v = l.map(x => sumV(spendIn(x))); if (v.filter(Boolean).length < 2) return ''; const mx = Math.max(...v);
+  const sh = x => x >= 1e6 ? fmtNum(Math.round(x / 1e5) / 10) + 'tr' : x ? fmtNum(Math.round(x / 1e3)) + 'k' : '0';
+  return `<div class="mr-w sp-w" role="img" aria-label="Chi 6 tháng: ${l.map((x, i) => `tháng ${+x.slice(5)} ${vnd(v[i])}`).join(', ')}">${l.map((x, i) => `<div><i style="height:${Math.max(4, Math.round(v[i] / mx * 64))}px" class="${x === m ? 'on' : ''}"></i><b>${sh(v[i])}</b><span>Th ${+x.slice(5)}</span></div>`).join('')}</div>`;
+}
 // Fixed monthly payments: shown until they are ticked off, never written down by themselves
 const billsDue = (m = dayKey().slice(0, 7)) => (S.bills || []).filter(b => !(S.spend || []).some(x => x.bill === b.id && x.k.startsWith(m)));
 const billDay = (b, m) => { const [y, a] = m.split('-').map(Number); return `${m}-${String(Math.min(b.dom || 1, new Date(y, a, 0).getDate())).padStart(2, '0')}`; };
@@ -149,12 +177,12 @@ const monthStep = (m, n) => { const [y, a] = m.split('-').map(Number), d = new D
 function spendHtml() {
   const m = monthOf(), now = m === dayKey().slice(0, 7), l = spendIn(m).sort((a, b) => b.k.localeCompare(a.k) || b.t - a.t), sum = sumV(l), bud = S.settings.budget || 0, day = +dayKey().slice(8), [Y, M] = m.split('-').map(Number), len = new Date(Y, M, 0).getDate();
   const prev = spendIn(monthStep(m, -1)).filter(x => !now || +x.k.slice(8) <= day), ps = sumV(prev), cats = CATS.map(c => [c[0], sumV(l.filter(x => x.c === c[0]))]).filter(c => c[1]).sort((a, b) => b[1] - a[1]), left = bud - sum, bills = [...(S.bills || [])].sort((a, b) => a.dom - b.dom), due = now ? billsDue(m) : [], wait = sumV(due), free = left - wait;
-  const say = [bud ? left >= 0 ? `Còn ${vnd(left)}${wait ? `, trong đó ${vnd(wait)} chờ trả khoản cố định` : ''}${now && len > day ? free > 0 ? `. Mỗi ngày tiêu được ${vnd(Math.floor(free / (len - day + 1) / 1000) * 1000)}` : '. Đã hết phần tiêu thêm' : ''}` : `Vượt ngân sách ${vnd(-left)}` : '', ps && sum ? `${sum >= ps ? 'Nhiều' : 'Ít'} hơn ${now ? 'cùng kỳ ' : ''}tháng trước ${vnd(Math.abs(sum - ps))}` : ''].filter(Boolean);
+  const say = [bud ? left >= 0 ? `Còn ${vnd(left)}${wait ? `, trong đó ${vnd(wait)} chờ trả khoản cố định` : ''}${now && len > day ? free > 0 ? `. Mỗi ngày tiêu được ${vnd(Math.floor(free / (len - day + 1) / 1000) * 1000)}` : '. Đã hết phần tiêu thêm' : ''}` : `Vượt ngân sách ${vnd(-left)}` : '', ps && sum && Math.abs(ps - sum) >= 1000 ? `${sum >= ps ? 'Nhiều' : 'Ít'} hơn ${now ? 'cùng kỳ ' : ''}tháng trước ${vnd(Math.abs(sum - ps))}` : ''].filter(Boolean);
   const days = [...new Set(l.map(x => x.k))];
   return `<div class="lf-d"><button class="icon" data-act="spendGo" data-d="-1" aria-label="Tháng trước">${ic('back')}</button><b>Tháng ${M}${Y !== +dayKey().slice(0, 4) ? '/' + Y : ''}</b><button class="icon nx" data-act="spendGo" data-d="1" aria-label="Tháng sau"${now ? ' disabled' : ''}>${ic('chev')}</button></div>
     <div class="hw-n"><b>${fmtNum(sum)}</b><span>đồng</span></div>${bud ? `<div class="lf-bar${left < 0 ? ' over' : ''}" aria-hidden="true"><i style="width:${Math.min(100, sum / bud * 100).toFixed(1)}%"></i></div>` : ''}${say.map(t => `<p class="rk-tip">${t}</p>`).join('')}
     <button class="rk-b" data-act="budgetOpen"><span class="grow">Ngân sách tháng</span><b>${bud ? vnd(bud) : 'Chưa đặt'}</b>${ic('chev')}</button>
-    ${bills.length ? `<h2 class="lf-h">Cố định mỗi tháng<span>${vnd(sumV(bills))}</span></h2>${bills.map(b => { const ok = !due.includes(b); return `<div class="lf-r">${now ? `<button class="lf-t${ok ? ' on' : ''}" data-act="billPay" data-id="${esc(b.id)}"${ok ? ' disabled' : ''} aria-label="${ok ? 'Đã trả' : 'Ghi đã trả'} ${esc(b.n)}">${ic('check')}</button>` : ''}<button class="grow" data-act="billOpen" data-id="${esc(b.id)}">${esc(b.n)}<small class="${!ok && billDay(b, m) < dayKey() ? 'hl-bad' : ''}">Ngày ${b.dom}</small></button><em class="hl-t">${vnd(b.v)}</em></div>`; }).join('')}` : ''}<button class="text-btn" data-act="billOpen">Thêm khoản cố định</button>
+    ${bills.length ? `<h2 class="lf-h">Cố định mỗi tháng<span>${vnd(sumV(bills))}</span></h2>${bills.map(b => { const ok = !due.includes(b); return `<div class="lf-r">${now ? `<button class="lf-t${ok ? ' on' : ''}" data-act="billPay" data-id="${esc(b.id)}"${ok ? ' disabled' : ''} aria-label="${ok ? 'Đã trả' : 'Ghi đã trả'} ${esc(b.n)}">${ic('check')}</button>` : ''}<button class="grow" data-act="billOpen" data-id="${esc(b.id)}">${esc(b.n)}<small class="${!ok && billDay(b, m) < dayKey() ? 'hl-bad' : ''}">Ngày ${b.dom}</small></button><em class="hl-t">${vnd(b.v)}</em></div>`; }).join('')}` : ''}<button class="text-btn" data-act="billOpen">Thêm khoản cố định</button>${now ? debtHtml() : ''}${spendBars(m)}
     ${cats.map(([c, v]) => `<div class="dk-c"><span>${c}</span><b>${vnd(v)}</b><i aria-hidden="true"><u style="width:${(v / cats[0][1] * 100).toFixed(1)}%"></u></i></div>`).join('')}
     ${days.map(k => `<h2 class="lf-h">${capFirst(dayLabel(k))}<span>${vnd(sumV(l.filter(x => x.k === k)))}</span></h2>${l.filter(x => x.k === k).map(x => `<button class="rk-b" data-act="spendEdit" data-id="${esc(x.id)}"><span class="grow">${esc(x.n)}<small>${esc(x.c)}</small></span><b>${vnd(x.v)}</b></button>`).join('')}`).join('') || '<p class="rk-tip">Tháng này chưa ghi khoản nào. Gõ ở ô trên, ví dụ “ăn sáng 35k”.</p>'}
     ${(S.spend || []).length ? '<button class="text-btn" data-act="spendCsv">Xuất CSV</button>' : ''}`;
@@ -225,6 +253,7 @@ const deskActs = {
   todoTick: d => todoTick(d.id), todoEdit: d => openTodo(d.id), todoSave: d => todoSave(d.id), todoIcs: d => shareFile(new File([todoIcs(S.todos.find(t => t.id === d.id))], 'hen.ics', { type: 'text/calendar' })),
   spendGo: d => { const m = monthStep(monthOf(), +d.d), now = dayKey().slice(0, 7); if (m > now) return; deskM = m === now ? null : m; render(); }, spendEdit: d => openSpend(d.id),
   spendSave: d => { const x = S.spend.find(y => y.id === d.id), v = readMoney($('#spV').value, true), n = $('#spN').value.trim(), k = $('#spK').value; if (!x) return; if (!v || !n) { toast('Kiểm tra lại tên và số tiền'); return; } Object.assign(x, { n, v: v.v, c: $('#spC').value }); if (k && k <= dayKey()) x.k = k; save(); closeSheet(); render(); },
+  debtOpen: d => openDebt(d.id), debtSave: d => debtSave(d.id), debtDone: d => debtDone(d.id),
   billPay: d => billPay(d.id), billOpen: d => openBill(d.id), billSave: d => billSave(d.id),
   spendCsv: () => shareFile(new File([spendCsv()], `chi-tieu-${dayKey()}.csv`, { type: 'text/csv' })),
   budgetOpen: () => openSheet(`<div class="sheet-h"><h3>Ngân sách tháng</h3><button class="link" data-act="closeSheet">Đóng</button></div><label for="bgV">Số tiền, ví dụ 5tr</label><input id="bgV" maxlength="16" value="${S.settings.budget ? fmtNum(S.settings.budget) : ''}" autocomplete="off"><button class="btn primary big mt" data-act="budgetSave">Lưu</button><p class="rk-tip">Để trống nếu không muốn đặt.</p>`),

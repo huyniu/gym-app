@@ -62,6 +62,7 @@ function foodRun(items) {
 function quickLine(text) { // → {kind, say, run} or null
   const s = String(text).trim(), p = plain(s); if (!s) return null; let m;
   if (/^(so buoc|buoc|nhip tim|tim|can nang|can|huyet ap|ngu)\s*:?\s*\d[\d.,:\/\s-]*(kg|h)?(den)?[\d:\s]*$/.test(p)) { const x = ahText(s); if (x) x.vitals.forEach(v => { v.id = uid(); }); if (x) return { kind: 'Sức khỏe', say: s, run: () => ahSave(x) }; }
+  if (/^ngu\b/.test(p) && sleepText(fold(s).trim())) return { kind: 'Sức khỏe', say: s, run: () => ahSave(ahText(s)) };
   if ((m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = dayKey(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
   if ((m = p.match(/^(ghi chu|note)\s*:?\s+/))) { const x = s.normalize('NFC').slice(m[0].length); return { kind: 'Ghi chú', say: x, run: () => deskPush('notes', { id: uid(), t: Date.now(), x }) }; }
   const t = parseTodo(s), now = t && !t.h && !t.rep && !t.d;
@@ -200,7 +201,7 @@ function openSpend(id) {
 }
 function spendCsv() {
   const q = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  return '\uFEFF' + [['ngay', 'ten', 'nhom', 'so_tien'], ...[...(S.spend || [])].sort((a, b) => a.k.localeCompare(b.k)).map(x => [x.k, x.n, x.c, x.v])].map(r => r.map(q).join(',')).join('\r\n');
+  return '\uFEFF' + [['ngay', 'ten', 'nhom', 'so_tien'], ...[...(S.spend || []), ...(S.income || []).map(x => ({ ...x, c: 'Khoản thu' }))].sort((a, b) => a.k.localeCompare(b.k)).map(x => [x.k, x.n, x.c, x.v])].map(r => r.map(q).join(',')).join('\r\n');
 }
 
 /* ---------- notes ---------- */

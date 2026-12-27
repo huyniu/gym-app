@@ -43,6 +43,10 @@ function weekGrid(r) {
     ${row('Ngủ', sl, 480, x => x >= 420, r.sleep == null ? '—' : fmtHM(r.sleep), r.sleep != null && r.sleep < 420)}
     ${days.some(stepsOf) ? row('Bước', days.map(stepsOf), stepGoal(), x => x >= stepGoal(), fmtNum(Math.round(meanOf(days.map(stepsOf).filter(Boolean))))) : ''}</div>`;
 }
+function weekLife(ws) { // the week outside the gym: only what was written down
+  const ks = Array.from({ length: 7 }, (_, i) => addDays(dayKey(ws + 36e5), i)), md = ks.map(k => moodOf(k)?.m).filter(Boolean), hb = ks.reduce((a, k) => a + (S.habitLog?.[k]?.length || 0), 0), fo = ks.reduce((a, k) => a + focusMin(k), 0), dn = (S.todos || []).filter(t => t.done && ks.includes(dayKey(t.done))).length, sp = sumV((S.spend || []).filter(x => ks.includes(x.k)));
+  return [md.length && ['Tâm trạng', fmtNum(Math.round(meanOf(md) * 10) / 10) + ' trên 5'], hb && ['Lần giữ thói quen', fmtNum(hb)], dn && ['Việc đã xong', fmtNum(dn)], fo && ['Tập trung', fo < 60 ? fo + ' phút' : fmtHM(fo)], sp && ['Đã chi', vnd(sp)]].filter(Boolean);
+}
 function openWeekReport(ws) {
   reportWeek = ws = ws ?? (new Date().getDay() === 1 ? weekStart() - 7 * 864e5 : weekStart());
   const r = weekReport(ws), pj = tetProjection(), lbl = x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
@@ -64,6 +68,7 @@ function openWeekReport(ws) {
       <div class="wr-pj-n"><b>${fmtNum(Math.round(pj.at * 10) / 10)} kg</b>${pj.bfAt != null ? `<span>~${fmtNum(Math.round(pj.bfAt))}% mỡ nếu giữ được cơ</span>` : ''}</div>
       <div class="muted small">${S.profile?.goal === 'cut' ? (pj.perWeek > -.2 ? 'Đang giảm quá chậm: siết calo hoặc tăng vận động.' : pj.perWeek < -1 ? 'Giảm quá nhanh, dễ mất cơ: ăn thêm một chút, giữ đạm cao.' : 'Tốc độ giảm hợp lý (0,2–1 kg/tuần), giữ nguyên.') : ''}</div>`
       : `<div class="muted small">Cần cân ít nhất 4 lần trong 10 ngày trở lên để dự đoán cân nặng tới ${esc(goalDeadline().label)}.</div>`}</div>
+    ${weekLife(ws).map(([l, v]) => line(null, l, v)).join('')}
     ${niuOn() ? `<button class="rq-o nd-in" data-act="diary" data-w="${ws + 36e5}">${niuHead()}<b class="grow">Nhật ký của Niu</b>${ic('chev')}</button>` : ''}
     <div class="row gap mt"><button class="btn" data-act="weekReportNav" data-v="-1">${ic('back')} Tuần trước</button>${ws < weekStart() ? `<button class="btn" data-act="weekReportNav" data-v="1">Tuần sau ${ic('chev')}</button>` : ''}</div>`);
 }

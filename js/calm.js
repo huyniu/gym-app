@@ -53,16 +53,22 @@ function breathEnd(run) { // whole minutes only
 
 /* ---------- ways in ---------- */
 const calmRow = () => { const n = focusMin(dayKey()), c = calmMin(dayKey()); if (S.focus) setTimeout(focusGo); return `<div class="cm-g"><button data-act="focusOpen">${ic('clock')}<span>Tập trung<small class="${S.focus ? 'fc-t' : ''}">${S.focus ? '…' : n ? `${fmtNum(n)} phút hôm nay` : 'Phiên 25 phút'}</small></span></button><button data-act="breathOpen">${ic('pulse')}<span>Thở chậm<small>${c ? `${c} phút hôm nay` : '5 phút, bớt căng'}</small></span></button></div>`; };
+// Lines the quick line understands; a tap fills one in to be changed
+const SAY = [['Ăn uống', ['ăn phở bò', 'nước 500ml']], ['Tiền', ['đổ xăng 80k', 'lương 15tr', 'tiền nhà 3tr5 ngày 5 mỗi tháng', 'cho Nam vay 200k', 'để dành 500k']], ['Việc và lịch hẹn', ['gọi mẹ mai 9h', 'khám răng ngày 15', 'họp nhóm mỗi tuần', 'sinh nhật mẹ 12/3']],
+  ['Sức khỏe', ['cân 71,5', 'ngủ 23h đến 6h30', 'huyết áp 118/76', 'nhịp tim 62', 'bước 8000']], ['Ghi chép', ['mua: sữa, trứng', 'ghi chú: ý tưởng mới']]];
+function openSay() {
+  openSheet(`<div class="sheet-h"><h3>Gõ được những gì</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="rk-tip">Chạm một dòng để đưa vào ô ghi nhanh rồi sửa lại.</p>${SAY.map(([h, l]) => `<h4 class="sw-h">${h}</h4><div class="lf-ideas">${l.map(x => `<button class="chip" data-act="sayPick" data-n="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}<p class="rk-tip">Tên thói quen hoặc “uống” kèm tên thuốc thì đánh dấu luôn mục đó.</p>`);
+}
 function openQuickSheet() {
   openSheet(`<div class="sheet-h"><h3>Ghi nhanh</h3><button class="link" data-act="closeSheet">Đóng</button></div>${quickBox(undefined, 'qkS')}${oftenHtml()}
-    <p class="rk-tip">Một dòng cho mọi thứ: “ăn phở bò”, “đổ xăng 80k”, “gọi mẹ mai 9h”, “nước 500ml”, “cân 71,5”, “mua: sữa, trứng”, “cho Nam vay 200k”, “lương 15tr”, “để dành 500k”, “ghi chú: …”</p>`); setTimeout(() => $('#qkS')?.focus(), 250);
+    <button class="text-btn" data-act="sayOpen">Gõ được những gì</button>`); setTimeout(() => $('#qkS')?.focus(), 250);
 }
 
 const calmActs = {
   focusOpen: () => openFocus(), focusPick: d => { $('#fcN').value = d.n; },
   focusStart: d => { const min = +d.m, n = $('#fcN').value.trim(); S.focus = { end: Date.now() + min * 6e4, min, ...(n ? { n } : {}) }; save(); calmScreen(true); openFocus(); render(); },
   focusStop: () => { const f = S.focus; if (!f) return; const m = Math.floor(f.min - (f.end - Date.now()) / 6e4); if (m >= 5) focusLog(m, f.n); delete S.focus; calmScreen(false); save(); closeSheet(); render(); toast(m >= 5 ? `Đã ghi ${m} phút tập trung` : 'Đã dừng, dưới 5 phút nên không ghi'); },
-  breathOpen: () => openBreath(), breathStart: d => breathStart(+d.m), quickOpen: () => openQuickSheet(),
+  breathOpen: () => openBreath(), breathStart: d => breathStart(+d.m), quickOpen: () => openQuickSheet(), sayOpen: () => openSay(), sayPick: d => { openQuickSheet(); const e = $('#qkS'); e.value = d.n; e.dispatchEvent(new Event('input', { bubbles: true })); },
   often: d => { const x = oftenSpend()[+d.i]; if (!x) return; const undo = deskPush('spend', { id: uid(), k: dayKey(), t: Date.now(), n: x.n, v: x.v, c: x.c }); if (!$('#sheet').hidden) closeSheet(); toast(`Chi tiêu: ${x.n}, ${vnd(x.v)}`, 6000, undo); },
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.focus) focusGo(); });

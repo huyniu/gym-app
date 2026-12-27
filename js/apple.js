@@ -73,6 +73,10 @@ function ahSave(x) {
 }
 
 /* ---------- a few lines of text ---------- */
+function sleepText(s) { // "ngu 23:10 06:40", "ngu 23h den 6h30", "ngu 11h toi 6h"; a bedtime of 11 that would mean 19 hours of sleep is 23
+  const m = s.replace(/(\d{1,2}) ?(?:h|gio)([0-5]\d)?(?!\d)/g, (_, a, b) => a + ':' + (b || '00')).match(/^ngu\s*:?\s*(?:tu |luc )?(\d{1,2}):([0-5]\d)\D+(\d{1,2}):([0-5]\d)$/); if (!m || +m[1] > 23 || +m[3] > 23) return null;
+  let b = +m[1]; const w = +m[3]; if (b >= 7 && b < 12 && ((w * 60 + +m[4]) - (b * 60 + +m[2]) + 1440) % 1440 > 840) b += 12; return { bed: String(b).padStart(2, '0') + ':' + m[2], wake: String(w).padStart(2, '0') + ':' + m[4] };
+}
 function ahText(text) { // "bước 8123", "tim 58", "cân 71,5", "ngủ 23:10 06:40", "huyết áp 120/80"; "ngày 2026-12-28" applies to the lines after it
   let k = dayKey(), n = 0; const x = { steps: {}, sleep: {}, body: {}, vitals: [] }, big = s => /^\d{1,3}([.,]\d{3})+$/.test(s) ? +s.replace(/[.,]/g, '') : num(s);
   for (const line of String(text).split(/[\n;]+/)) {
@@ -82,7 +86,7 @@ function ahText(text) { // "bước 8123", "tim 58", "cân 71,5", "ngủ 23:10 0
     else if (/^(nhip )?tim/.test(s) && num(v) >= 25 && num(v) <= 230) x.vitals.push({ id: 'ah-hr-' + k, k: 'hr', t, v: Math.round(num(v)) });
     else if (/^can/.test(s) && num(v) >= 30 && num(v) <= 250) x.body[k] = { t, w: Math.round(num(v) * 100) / 100 };
     else if (/^huyet ap/.test(s) && (m = s.match(/(\d{2,3})\D+(\d{2,3})/)) && +m[1] > +m[2]) x.vitals.push({ id: 'ah-bp-' + t, k: 'bp', t, v: +m[1], d: +m[2] });
-    else if (/^ngu/.test(s) && (m = s.match(/(\d{1,2}):(\d\d)\D+(\d{1,2}):(\d\d)/)) && +m[1] < 24 && +m[3] < 24) x.sleep[k] = { bed: m[1].padStart(2, '0') + ':' + m[2], wake: m[3].padStart(2, '0') + ':' + m[4] };
+    else if (/^ngu/.test(s) && (m = sleepText(s))) x.sleep[k] = m;
     else continue; n++;
   }
   return n ? x : null;

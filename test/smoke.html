@@ -1226,6 +1226,12 @@ const T = {
     ev(`S.notes = [{ id: 'o', t: 1, x: 'cũ' }, { id: 'm', t: 2, x: 'mới' }]; A.notePin({ id: 'o' })`); eq(ev(`noteList().map(n => n.id)`), ['o', 'm']);
     ev(`S.habits = [{ id: 'h', n: 'Đọc', from: dayKey() }]; S.habitLog = { [dayKey()]: ['h'], [addDays(dayKey(), -1)]: ['h'] }; openHabit('h')`); eq(ev(`[document.querySelectorAll('.hb-g i').length, document.querySelectorAll('.hb-g i.on').length, $('#sheetPanel').textContent.includes('đang 2 ngày liền')]`), [35, 2, true]); ev(`closeSheet(); tab = 'workout'; render()`);
   },
+  'Bảng Gõ được những gì đúng từng dòng, báo cáo tuần có đời sống': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}`); eq(ev(`SAY.map(([h, l]) => l.map(x => quickLine(x)?.kind))`), [['Bữa ăn', 'Nước'], ['Chi tiêu', 'Khoản thu', 'Chi cố định', 'Vay mượn', 'Tiết kiệm'], ['Lịch hẹn', 'Việc', 'Việc', 'Việc'], Array(5).fill('Sức khỏe'), ['Cần mua', 'Ghi chú']]);
+    eq(ev(`['ngu 23h den 6h30', 'ngu 11h toi 6h', 'ngu 23h 06h30', 'ngu 23:10 06:40', 'ngu trua 13h', 'ngu 13h den 14h', 'ngu 25h den 6h'].map(x => (r => r && r.bed + '-' + r.wake)(sleepText(x)))`), ['23:00-06:30', '23:00-06:00', '23:00-06:30', '23:10-06:40', null, '13:00-14:00', null]);
+    ev(`openSay(); A.sayPick({ n: 'đổ xăng 80k' })`); ok(ev(`$('#qkSSay').textContent`).includes('80.000 đ')); ev(`closeSheet()`);
+    ev(`S.spend = [{ id: 'a', k: dayKey(), t: 1, n: 'x', v: 50000, c: 'Khác' }]; S.income = [{ id: 'b', k: dayKey(), t: 1, n: 'Lương', v: 7 }]; S.focusLog = { [dayKey()]: [{ t: 1, min: 25 }] }; S.mood = { [dayKey()]: { m: 4 } }`); eq(ev(`weekLife(weekStart())`), [['Tâm trạng', '4 trên 5'], ['Tập trung', '25 phút'], ['Đã chi', '50.000 đ']]); eq(ev(`weekLife(weekStart() - 7 * 864e5)`), []); ok(ev(`spendCsv()`).includes('Lương,Khoản thu,7')); ev(`openWeekReport(weekStart())`); ok(ev(`$('#sheetPanel').textContent`).includes('50.000 đ')); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

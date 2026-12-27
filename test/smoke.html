@@ -1114,6 +1114,23 @@ const T = {
     ev(`S.mood = {}; S.sleep = {}; for (let i = 0; i < 20; i++) { const k = addDays(dayKey(), -i), g = i % 2; S.sleep[k] = { bed: '23:00', wake: g ? '07:00' : '04:00' }; S.mood[k] = { m: 3 + (i % 3 === 0 ? 1 : 0), e: g ? 5 : 2 }; }`); const l = ev(`lifeLinks().map(x => [x.n, x.l, Math.round(x.d)])`); eq(l, [['ngủ từ 7 tiếng', 'năng lượng', 3]], 'chỉ nêu điều khác rõ');
     ev(`S.mood = {}; S.sleep = {}`); eq(ev(`lifeLinks()`), []); eq(ev(`hydrate({ ...JSON.parse(JSON.stringify(S)), habits: 5, mood: 'x', habitLog: { a: null } }).habitLog`), { a: [] }); ev(`tab = 'workout'; render()`);
   },
+  'Sức khỏe: số đo, thuốc, xét nghiệm, tóm tắt đi khám': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; A.tab({ tab: 'health' })`); eq(ev(`tab`), 'health');
+    ev(`openVitAdd('bp'); document.querySelector('#vtV').value = '80'; document.querySelector('#vtD').value = '120'; vitSave('bp')`); eq(ev(`(S.vitals || []).length`), 0, 'số trên phải lớn hơn số dưới');
+    ev(`document.querySelector('#vtV').value = '138'; document.querySelector('#vtD').value = '84'; vitSave('bp')`); eq(ev(`[S.vitals.length, bpMean().ok, vitNote('bp')[1]]`), [1, false, false], 'một lần đo thì chưa kết luận');
+    ev(`for (let i = 0; i < 6; i++) S.vitals.push({ id: 'b' + i, k: 'bp', t: Date.now() - (i + 1) * 864e5, v: 138, d: 84 })`); eq(ev(`[bpMean().s, vitNote('bp')[1]]`), [138, true]);
+    ev(`S.vitals.push({ id: 'z', k: 'bp', t: Date.now(), v: 185, d: 100 })`); ok(ev(`vitNote('bp')[0]`).includes('115'));
+    ev(`for (let i = 1; i < 7; i++) S.vitals.push({ id: 'h' + i, k: 'hr', t: Date.now() - i * 864e5, v: 60 }); S.vitals.push({ id: 'h', k: 'hr', t: Date.now(), v: 70 })`); ok(ev(`vitNote('hr')[0]`).includes('10 nhịp'));
+    ev(`openVitAdd('hr'); for (let i = 0; i < 11; i++) beatTap(1e6 + i * 1000)`); eq(ev(`document.querySelector('#vtV').value`), '60', 'chạm theo mạch');
+    ev(`openMed(); document.querySelector('#mdN').value = 'Thuốc A, 5mg'; document.querySelector('#mdD').value = '1 viên'; A.medTimeAdd(); medSave()`); eq(ev(`dosesOf(dayKey()).map(d => d.t)`), ['08:00', '20:00']); eq(ev(`dosesOf(addDays(dayKey(), -1)).length`), 0, 'không tính ngày chưa dùng');
+    ev(`doseTick(dosesOf(dayKey())[0].id, dayKey())`); eq(ev(`dosesOf(dayKey()).filter(d => d.on).length`), 1);
+    const ics = ev(`medIcs()`); eq([ics.split('BEGIN:VEVENT').length - 1, ics.includes('SUMMARY:Uống Thuốc A\\, 5mg'), ics.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75)], [2, true, true]);
+    ev(`S.meds[0].from = addDays(dayKey(), -3); openMed(S.meds[0].id); A.medStop()`); eq(ev(`[dosesOf(dayKey()).length, dosesOf(addDays(dayKey(), -1)).length]`), [0, 2], 'ngừng thì giữ lịch sử'); ev(`A.undo()`); eq(ev(`dosesOf(dayKey()).length`), 2);
+    ev(`openMed(S.meds[0].id); medDraft.times = ['08:00']; medSheet(); medSave()`); eq(ev(`[dosesOf(dayKey()).map(d => d.on), dosesOf(addDays(dayKey(), -1)).length]`), [[true], 2], 'đổi giờ không làm sai ngày cũ');
+    ev(`openLabAdd('ALT (GPT)'); document.querySelector('#lbV').value = '62,5'; document.querySelector('#lbHi').value = '41'; labSave()`); eq(ev(`[S.labs[0].v, S.labs[0].u, labBad(S.labs[0]), labMuscle(S.labs[0])]`), [62.5, 'U/L', true, false]);
+    const t = ev(`healthText()`); ok(t.includes('Thuốc A') && t.includes('62,5 U/L') && t.includes('mmHg') && !/NaN|undefined|null/.test(t), t); ok(!ev(`JSON.stringify(coachContext())`).includes('Thuốc A'), 'không gửi cho AI');
+    ev(`closeSheet(); render()`); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`))); ev(`tab = 'life'; render()`); ok(ev(`document.querySelector('#main').textContent`).includes('Thuốc A')); eq(ev(`hydrate({ ...JSON.parse(JSON.stringify(S)), vitals: [{ k: 'x' }, null], meds: 3 }).vitals`), []); ev(`tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

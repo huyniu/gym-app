@@ -85,12 +85,13 @@ function viewLife() {
   const k = lifeDay(), m = moodOf(k) || {}, H = habits(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), pick = (f, L) => `<div class="seg lf-s" role="group">${L.map((l, i) => `<button class="${m[f] === i + 1 ? 'on' : ''}" aria-pressed="${m[f] === i + 1}" data-act="mood" data-f="${f}" data-v="${i + 1}">${l}</button>`).join('')}</div>`;
   return `<div class="lf"><div class="lf-d"><button class="icon" data-act="lifeGo" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><b>${capFirst(dayLabel(k))}</b><button class="icon nx" data-act="lifeGo" data-d="1" aria-label="Ngày sau"${k === dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
     ${lifeCells(k)}
+    ${dosesOf(k).length ? `<h2 class="lf-h">Thuốc<span>${dosesOf(k).filter(d => d.on).length}/${dosesOf(k).length}</span></h2>${doseRows(k)}` : ''}
     <h2 class="lf-h">Thói quen${H.length ? `<span>${H.filter(h => habitDone(h.id, k)).length}/${H.length}</span>` : ''}</h2>
     ${H.map(h => { const on = habitDone(h.id, k), r = habitRun(h.id, k); return `<div class="lf-r"><button class="lf-t${on ? ' on' : ''}" data-act="habitTick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}">${ic('check')}</button><button class="grow" data-act="habitOpen" data-id="${esc(h.id)}">${esc(h.n)}<small>${r > 1 ? r + ' ngày liền' : ''}</small></button><span class="lf-w" aria-hidden="true">${wk.map(d => `<i class="${habitDone(h.id, d) ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('')}
     <button class="text-btn" data-act="habitOpen">Thêm thói quen</button>
     <h2 class="lf-h">Tâm trạng</h2>${pick('m', MOODS)}<h2 class="lf-h">Năng lượng</h2>${pick('e', POWER)}
     <textarea id="lifeN" rows="3" maxlength="1000" placeholder="Ghi vài dòng về hôm nay" aria-label="Ghi chép trong ngày">${esc(m.n || '')}</textarea>
-    ${k === dayKey() ? fastRow() : ''}
+    ${k === dayKey() ? fastRow() + healthRow() : ''}
     <h2 class="lf-h">Điều gì hợp với bạn</h2>${linksHtml()}
     <button class="rk-b" data-act="openDay" data-k="${k}"><span class="grow">Xem hết ngày này</span>${ic('chev')}</button></div>`;
 }

@@ -317,20 +317,20 @@ function renderPick(q) {
   const t = q.trim(), ql = t.toLowerCase();
   $('#pickChips').innerHTML = [['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${pickGroup === k ? 'on' : ''}" data-act="pickGroup" data-g="${k}">${l}</button>`).join('');
   if ($('#pickEq')) $('#pickEq').innerHTML = EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${pickEquip === k ? 'on' : ''}" data-act="pickEquip" data-eq="${k}">${l}</button>`).join('');
-  // Done before first, then the highest score.
+  // From the highest score down; the ones done lately first among equals.
   const items = allExercises().filter(n => exMatch(n, fold(t)) && (pickGroup === 'all' || getEx(n)?.g === pickGroup) && exEquipMatch(n, pickEquip))
-    .map(n => [n, lastDoneH(n)]).sort((a, b) => (a[1] ?? 1e9) - (b[1] ?? 1e9) || (rankTop(b[0])?.score || 0) - (rankTop(a[0])?.score || 0) || exTitle(a[0]).localeCompare(exTitle(b[0]), 'vi'));
-  const hint = !t && pickGroup === 'all' && pickEquip === 'all' && pickFor ? pickHints(...pickFor) : [];
+    .map(n => [n, lastDoneH(n)]).sort((a, b) => (rankTop(b[0])?.score || 0) - (rankTop(a[0])?.score || 0) || (a[1] ?? 1e9) - (b[1] ?? 1e9) || exTitle(a[0]).localeCompare(exTitle(b[0]), 'vi'));
+  const hint = !t && pickGroup === 'all' && pickEquip === 'all' && pickFor ? pickHints(...pickFor).map(x => [x, (rankIn(x.n, x.m) || rankTop(x.n))?.score || 0]).sort((a, b) => b[1] - a[1]).map(x => x[0]) : [];
   const exact = items.some(([n]) => n.toLowerCase() === ql);
   $('#pickList').innerHTML = (t && !exact ? `<button class="pick new" data-act="pick" data-name="${esc(t)}">${ic('plus')} Tạo bài "${esc(t)}"</button>` : '') +
     (hint.length ? `<p class="pk-h">${pickFor[0].length ? 'Hợp với buổi này' : 'Cơ đang cần tập'}</p>${hint.map(x => exRow(x.n, null, 'pick', x.m)).join('')}<p class="pk-h">Tất cả</p>` : '') +
     items.map(([n, h]) => exRow(n, h, 'pick')).join('');
 }
-function exRow(n, h, act, m) { // m: the muscle this row is about, else the one it is best for
-  const x = getEx(n), k = m ? rankIn(n, m) || rankTop(n) : rankTop(n);
+function exRow(n, h, act, m, sc) { // m: the muscle this row is about, else the one it is best for; sc: the score to show instead
+  const x = getEx(n), k = sc ?? (m ? rankIn(n, m) || rankTop(n) : rankTop(n))?.score;
   return `<button class="ex-row" data-act="${act}" data-name="${esc(n)}">${exThumb(n)}
     <div class="grow"><div class="ex-row-name">${esc(exTitle(n))}</div>${EX_VI[n] ? `<div class="ex-row-vi">${esc(n)}</div>` : ''}
-    ${m || h != null || !EX_VI[n] ? `<div class="muted small">${m ? RANKS[m].name : h != null ? agoText(h) : x ? (x.p.length ? x.p.map(m => MUSCLES[m]).join(', ') : 'Cardio') : 'Bài tự tạo'}</div>` : ''}</div>${k ? `<b class="ex-sc" aria-label="${scTxt(k.score)} điểm">${scTxt(k.score)}</b>` : ''}</button>`;
+    ${m || h != null || !EX_VI[n] ? `<div class="muted small">${m ? RANKS[m].name : h != null ? agoText(h) : x ? (x.p.length ? x.p.map(m => MUSCLES[m]).join(', ') : 'Cardio') : 'Bài tự tạo'}</div>` : ''}</div>${k ? `<b class="ex-sc" aria-label="${scTxt(k)} điểm">${scTxt(k)}</b>` : ''}</button>`;
 }
 const REST_OPTS = [0, 60, 75, 90, 120, 150, 180];
 function renderRoutineSheet() {

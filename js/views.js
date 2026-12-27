@@ -259,10 +259,10 @@ function libNames() {
 }
 function libList() {
   const names = libNames();
-  const last = {}; if (libSub) { for (const w of S.workouts) for (const e of w.exercises) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); names.sort((a, b) => (last[b] || 0) - (last[a] || 0) || subScore(b, libSub) - subScore(a, libSub)); } // the ones already done come first, then by score
-  else if (libGroup !== 'all' || libQ.trim()) names.sort((a, b) => (rankTop(b)?.score || 0) - (rankTop(a)?.score || 0));
+  const last = {}; if (libSub) { for (const w of S.workouts) for (const e of w.exercises) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); }
+  const sc = Object.fromEntries(names.map(n => [n, (libSub && subScore(n, libSub)) || rankTop(n)?.score || 0])); names.sort((a, b) => sc[b] - sc[a] || (last[b] || 0) - (last[a] || 0)); // always from the highest score down, by the number shown
   if (!names.length) return `<div class="empty">${niu('tired', 'n-e')}Không tìm thấy bài tập</div>`;
-  return `<div class="pick-list">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx')).join('')}</div>`;
+  return `<div class="pick-list">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx', null, sc[n])).join('')}</div>`;
 }
 // the lift's own line, a way to its progress page. Not while a workout is being edited or its page lies on top: leaving would lose the place
 function exHistory(name) {

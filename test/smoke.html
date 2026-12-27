@@ -931,7 +931,7 @@ const T = {
   'Thư viện: chạm cơ để chọn bài': () => {
     fresh(`S.workouts = [${workout('a', 2, [{ name: 'Incline Dumbbell Curl', sets: [{ w: 10, r: 10 }] }])}]; libQ = ''; libEquip = 'all'; libGroup = 'legs'; tab = 'library'; render()`);
     ev(`A.libSub({ k: 'bicL' })`); const n = ev(`[...document.querySelectorAll('#libList [data-name]')].map(e => e.dataset.name)`);
-    eq(n[0], 'Incline Dumbbell Curl', 'bài từng tập nằm đầu'); ok(n.length > 2 && ev(`(l => l.every(x => exSubs(x).bicL === 1))`)(n), 'chỉ gồm bài trúng cơ'); ok(ev(`document.querySelector('.lb-h').textContent`).includes(n.length + ' bài'));
+    ok(n.includes('Incline Dumbbell Curl')); ok(n.length > 2 && ev(`(l => l.every(x => exSubs(x).bicL === 1))`)(n), 'chỉ gồm bài trúng cơ'); ok(ev(`document.querySelector('.lb-h').textContent`).includes(n.length + ' bài'));
     eq(ev(`(c => [c.bicL, c.lats, c.bicS === REC_GREY])(libCols())`), ['#3d82ff', '#2b303a', true]); ev(`SUB_KEYS.forEach(k => { A.libSub({ k }); if (!document.querySelector('#libList [data-name]')) throw new Error('cơ chưa có bài: ' + k); })`);
     ev(`A.libSub({ k: 'chestMid' })`); eq(ev(`[...document.querySelectorAll('.chip[data-act="libSub"]')].map(e => e.dataset.k)`), ['chestUp', 'chestMid', 'chestLow'], 'cơ bên cạnh'); ev(`A.libGroup({ g: 'all' })`); eq(ev(`[libSub, !!document.querySelector('.lb-h')]`), [null, false]); ev(`tab = 'workout'; render()`);
   },
@@ -1078,7 +1078,7 @@ const T = {
   },
   'Chọn bài: gợi ý hợp buổi, điểm cao đứng trước, thư viện theo điểm': () => {
     fresh(`S.active = { name: 'T', startedAt: Date.now(), exercises: [{ name: 'Squat', sets: [{ w: '', r: '' }, { w: '', r: '' }, { w: '', r: '' }] }] }; tab = 'workout'; render(); A.addExercise()`);
-    const h = ev(`pickHints(S.active.exercises, true).map(x => [x.m, x.n])`); eq(h.length, 3); ok(h.every(x => ev(`getEx('${x[1]}').g`) === 'legs') && !h.some(x => x[1] === 'Squat'), 'cùng nhóm, không trùng bài'); eq(ev(`document.querySelectorAll('.pk-h').length`), 2);
+    const h = ev(`pickHints(S.active.exercises, true).map(x => [x.m, x.n]).sort((a, b) => rankIn(b[1], b[0]).score - rankIn(a[1], a[0]).score)`); eq(h.length, 3); ok(h.every(x => ev(`getEx('${x[1]}').g`) === 'legs') && !h.some(x => x[1] === 'Squat'), 'cùng nhóm, không trùng bài'); eq(ev(`document.querySelectorAll('.pk-h').length`), 2);
     eq(ev(`document.querySelector('#pickList .ex-row').dataset.name`), h[0][1]); ev(`document.querySelector('#pickList .ex-row').click()`); eq(ev(`S.active.exercises[1].name`), h[0][1]);
     ev(`A.addExercise(); A.pickGroup({ g: 'chest' })`); eq(ev(`document.querySelectorAll('.pk-h').length`), 0); eq(ev(`document.querySelector('#pickList .ex-row').dataset.name`), ev(`DEFAULT_EX.filter(n => getEx(n).g === 'chest').map(rankTop).sort((a, b) => b.score - a.score || exTitle(a.n).localeCompare(exTitle(b.n), 'vi'))[0].n`));
     ev(`closeSheet(); S.active = null`); eq(ev(`pickHints([], true).length`), 3, 'buổi trống vẫn có gợi ý'); ev(`S.me = { ...S.me, equip: 'home' }`); ok(ev(`pickHints([], true).every(x => EX_LOAD[x.n] === 'body')`), 'đúng dụng cụ');
@@ -1238,6 +1238,11 @@ const T = {
     ev(`S.habits = [{ id: 'h', n: 'Bơi', from: '2027-01-01', w: 2 }]; S.habitLog = { '2027-03-01': ['h'], '2027-03-07': ['h'], '2027-03-09': ['h'], '2027-03-10': ['h'], '2027-03-15': ['h'] }`); eq(ev(`[habitWk('h', '2027-03-04'), habitSay(S.habits[0], '2027-03-12'), habitSay(S.habits[0], '2027-03-16'), habitOk(S.habits[0], '2027-03-12'), habitOk(S.habits[0], '2027-03-16')]`), [2, '2/2 lần tuần này, 2 tuần liền', '1/2 lần tuần này, 2 tuần liền', true, false]);
     ev(`openHabit('h'); $('#hbW').value = ''; A.habitSave({ id: 'h' })`); eq(ev(`S.habits[0].w || null`), null);
     ev(`S.mood = { [dayKey()]: { m: 5, e: 2 }, x: { m: 9 } }; A.moodYear({})`); eq(ev(`[document.querySelectorAll('.my-g .q5').length, document.querySelectorAll('.my-g i').length >= 365]`), [1, true]); ev(`A.moodYear({ f: 'e' })`); eq(ev(`document.querySelectorAll('.my-g .q2').length`), 1); ev(`myF = 'm'; closeSheet(); tab = 'workout'; render()`);
+  },
+  'Điểm bài tập luôn giảm dần ở mọi danh sách': () => {
+    fresh(`S.workouts = [${workout('a', 2, [{ name: 'Cable Fly', sets: [{ w: 10, r: 10 }] }, { name: 'Leg Extension', sets: [{ w: 10, r: 10 }] }, { name: 'Burpee', sets: [{ w: 0, r: 10 }] }])}]; libQ = ''; libEquip = 'all'; libSub = null; tab = 'library'; render()`);
+    const down = (sel, at) => { const l = ev(`[...document.querySelectorAll('${sel} .ex-row')].map(r => { const b = r.querySelector('.ex-sc'); return b ? +b.textContent.replace(',', '.') : 0; })`); ok(l.length && l.every((x, i) => !i || l[i - 1] >= x), at + ': ' + l.slice(0, 12)); return l.length; };
+    ok(down('#libList', 'tất cả') > 100); for (const g of ev(`Object.keys(GROUPS)`)) { ev(`A.libGroup({ g: '${g}' })`); down('#libList', g); } for (const k of ev(`SUB_KEYS`)) { ev(`A.libSub({ k: '${k}' })`); down('#libList', k); } ev(`A.libGroup({ g: 'all' }); openPicker(() => {})`); ok(down('#pickList', 'chọn bài') > 100); ev(`A.pickGroup({ g: 'legs' })`); down('#pickList', 'chọn bài chân'); ev(`closeSheet(); tab = 'workout'; render()`);
   },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();

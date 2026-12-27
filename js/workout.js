@@ -99,6 +99,7 @@ function viewWorkout() {
       </div>`).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
     ${schedSeq().length ? (n => `<button class="fc2-l" data-act="planOpen"><span class="grow">Soát lịch</span><em>${n ? `Thiếu ${n} cơ` : 'Đủ 32 cơ'}</em>${ic('chev')}</button>`)(planShort().length) : ''}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}
+    <button class="btn ghost big mt" data-act="bdOpen">${ic('barbell')} Lịch từ bài điểm cao</button>
     <button class="btn ghost big mt" data-act="aiPlanOpen">${ic('bolt')} AI tạo lịch tập</button>`;
   }
   return viewActive();

@@ -1244,6 +1244,14 @@ const T = {
     const down = (sel, at) => { const l = ev(`[...document.querySelectorAll('${sel} .ex-row')].map(r => { const b = r.querySelector('.ex-sc'); return b ? +b.textContent.replace(',', '.') : 0; })`); ok(l.length && l.every((x, i) => !i || l[i - 1] >= x), at + ': ' + l.slice(0, 12)); return l.length; };
     ok(down('#libList', 'tất cả') > 100); for (const g of ev(`Object.keys(GROUPS)`)) { ev(`A.libGroup({ g: '${g}' })`); down('#libList', g); } for (const k of ev(`SUB_KEYS`)) { ev(`A.libSub({ k: '${k}' })`); down('#libList', k); } ev(`A.libGroup({ g: 'all' }); openPicker(() => {})`); ok(down('#pickList', 'chọn bài') > 100); ev(`A.pickGroup({ g: 'legs' })`); down('#pickList', 'chọn bài chân'); ev(`closeSheet(); tab = 'workout'; render()`);
   },
+  'Lịch từ bài điểm cao: đủ cơ, đúng giờ, nhớ bài phòng không có': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.me = { equip: 'gym', min: 60 }`);
+    const bad = ev(`(() => { const out = []; for (const equip of Object.keys(AI_EQ)) for (const days of [2, 3, 4, 5, 6]) for (const min of [45, 60, 75, 90]) { const w = buildWeek({ days, min, equip }), id = equip + days + '/' + min; if (w.days.length !== days) out.push(id + ' buổi');
+      for (const d of w.days) { if (d.name.includes('undefined')) out.push(id + ' tên'); if (d.ex.length < 3) out.push(id + ' trống'); if (estMinutes(d.ex) > min) out.push(id + ' quá giờ'); if (new Set(d.ex.map(e => e.name)).size !== d.ex.length) out.push(id + ' trùng'); if (d.ex.some(e => equip === 'home' && EX_LOAD[e.name] !== 'body')) out.push(id + ' dụng cụ'); } if (equip === 'gym' && days >= 4 && min >= 75 && w.short.length) out.push(id + ' thiếu ' + w.short); } return out; })()`); eq(bad, []);
+    const top = ev(`buildWeek({ days: 4, min: 60, equip: 'gym' }).days[0].ex[0].name`); ev(`bdSet = { days: 4, min: 60, equip: 'gym' }; openBuild(); A.bdNo({ n: ${JSON.stringify(top)} })`); ok(!ev(`JSON.stringify(buildWeek(bdSet).days)`).includes('"' + top + '"')); eq(ev(`eqOk(${JSON.stringify(top)})`), false); ev(`A.undo()`); eq(ev(`noEx()`), []);
+    ev(`S.routines = [{ id: 'cu', name: 'Cũ', day: 2, exercises: [] }, { id: 'le', name: 'Lẻ', exercises: [] }]; openBuild(); A.bdUse({ v: 'new' })`); eq(ev(`[S.routines.length, S.routines[0].id, S.routines.slice(1).map(r => r.day)]`), [5, 'le', [1, 2, 4, 5]]); ev(`A.undo()`); eq(ev(`S.routines.map(r => r.id)`), ['cu', 'le']);
+    ev(`openExercise('Bench Press'); document.querySelector('[data-act="noExTap"]').click()`); eq(ev(`noEx()`), ['Bench Press']); ok(ev(`$('#sheetPanel').textContent`).includes('Phòng đã có bài này')); ev(`closeSheet(); bdSet = null; tab = 'workout'; render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

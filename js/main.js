@@ -284,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -802,6 +802,7 @@ const A = {
     for (const [k, v] of Object.entries(d.steps || {})) { S.steps = S.steps || {}; S.steps[k] = Math.max(S.steps[k] || 0, v); }
     for (const [k, v] of Object.entries(d.focusLog || {})) { S.focusLog = S.focusLog || {}; const have = new Set((S.focusLog[k] || []).map(x => x.t)); S.focusLog[k] = [...(S.focusLog[k] || []), ...v.filter(x => !have.has(x.t))]; }
     for (const [k, v] of Object.entries(d.calmLog || {})) { S.calmLog = S.calmLog || {}; S.calmLog[k] = Math.max(S.calmLog[k] || 0, v); }
+    if (d.noEx?.length) S.noEx = [...new Set([...noEx(), ...d.noEx])];
     if (d.mood) S.mood = { ...d.mood, ...(S.mood || {}) };
     const gids = new Set((S.goals || []).map(g => g.id)); S.goals = [...(S.goals || []), ...(d.goals || []).filter(g => !gids.has(g.id))];
     const pareas = new Set((S.pain || []).map(p => p.area)); S.pain = [...(S.pain || []), ...(d.pain || []).filter(p => !pareas.has(p.area))];

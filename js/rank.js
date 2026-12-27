@@ -340,7 +340,7 @@ const rankOf = n => Object.entries(RANKS).flatMap(([m, g]) => g.l.filter(x => x.
 const rankIn = (n, m) => RANKS[m]?.l.find(x => x.n === n);
 const rkTop = new Map(); // exercise > its best place, worked out once
 const rankTop = n => { if (!rkTop.has(n)) rkTop.set(n, rankOf(n)[0] || null); return rkTop.get(n); };
-const eqOk = n => { const eq = me().equip && AI_EQ[me().equip]?.[1]; return !eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n); }; // possible with the equipment in the profile
+const eqOk = n => { const eq = me().equip && AI_EQ[me().equip]?.[1]; return !noEx().includes(n) && (!eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n)); }; // possible with the equipment in the profile
 const scTxt = v => v.toFixed(1).replace('.', ',');
 let rankM = 'chest', rankAll = false;
 const rkBars = m => m === 'cardio' ? ['Tốn calo', 'Giữ được lâu, vững', 'Nhẹ khớp'] : ['Vào đúng cơ', 'Dễ tăng tạ, vững', 'Nặng lúc cơ dài'];

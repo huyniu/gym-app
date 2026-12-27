@@ -109,7 +109,7 @@ function lastTimes() {
 function swapCandidates(name, seen = lastTimes()) {
   const x = getEx(name); if (!x) return [];
   const used = new Set((S.active?.exercises || []).map(e => e.name));
-  return EX_DB.map(e => getEx(e[0])).filter(y => y && y.name !== name && !used.has(y.name) && !isCardio(y.name) && y.p.some(m => x.p.includes(m)) && painHit(y.name)?.level !== 'p')
+  return EX_DB.map(e => getEx(e[0])).filter(y => y && y.name !== name && !used.has(y.name) && !noEx().includes(y.name) && !isCardio(y.name) && y.p.some(m => x.p.includes(m)) && painHit(y.name)?.level !== 'p')
     .map(y => ({ n: y.name, s: 3 * y.p.filter(m => x.p.includes(m)).length + (y.s || []).filter(m => (x.s || []).includes(m)).length - y.p.filter(m => !x.p.includes(m)).length + (exImg(y.name, 0) ? .5 : 0) + (name.split(' ').slice(-1)[0] === y.name.split(' ').slice(-1)[0] ? 2 : 0) + (seen[y.name] ? 1.5 : 0) }))
     .sort((a, b) => b.s - a.s).slice(0, 8).map(o => o.n);
 }
@@ -456,7 +456,7 @@ function aiPlanHtml(r) {
 }
 // Keep only exercises the app knows (exact name, else a case/diacritic-insensitive match), clamp numbers.
 function aiPlanClean(r) {
-  const pool = aiPlanPool(), byFold = new Map(pool.map(n => [fold(n), n])), days = AI_DAYS[aiPlanDraft.days];
+  const pool = aiPlanPool().filter(n => !noEx().includes(n)), byFold = new Map(pool.map(n => [fold(n), n])), days = AI_DAYS[aiPlanDraft.days];
   const routines = (r.routines || []).slice(0, aiPlanDraft.days).map((x, i) => ({
     name: String(x.name || `Buổi ${i + 1}`).slice(0, 40), day: days.includes(x.day) ? x.day : days[i],
     exercises: (x.exercises || []).map(e => ({ ...e, name: pool.includes(e.name) ? e.name : byFold.get(fold(String(e.name || ''))) })).filter(e => e.name)
@@ -466,7 +466,7 @@ function aiPlanClean(r) {
 }
 async function aiPlanRun() {
   if (!hasKey()) { toast('Cần nhập key AI trong Cài đặt trước'); return; }
-  const d = aiPlanDraft, p = S.profile, pool = aiPlanPool(), box = () => $('#aiPlanBox');
+  const d = aiPlanDraft, p = S.profile, pool = aiPlanPool().filter(n => !noEx().includes(n)), box = () => $('#aiPlanBox');
   if (box()) box().innerHTML = `<div class="empty">${niuBusy()}AI đang soạn giáo án… <span class="ai-sec" data-t0="${Date.now()}"></span></div>`;
   const recent = [...new Set(S.workouts.slice(0, 10).flatMap(w => w.exercises.map(e => e.name)))];
   const data = { daysPerWeek: d.days, allowedDays: AI_DAYS[d.days], minutesPerSession: d.min, equipment: AI_EQ[d.eq][0], focus: AI_FOCUS[d.focus],

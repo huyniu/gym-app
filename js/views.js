@@ -287,6 +287,7 @@ function openExercise(name) {
     ${x?.steps?.length ? `<h4>Cách thực hiện</h4><ol class="steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     ${n ? `<h4>Thành tích của bạn</h4><div class="kv"><div><span>Đã tập</span><b>${n} buổi</b></div>${b.maxW ? `<div><span>Tạ cao nhất</span><b>${fmtNum(kgShow(name, b.maxW))} ${wUnit(name)}</b></div><div><span>1RM ước tính</span><b>${fmtNum(Math.round(kgShow(name, b.best) * 10) / 10)} ${wUnit(name)}</b></div>` : ''}</div>` : ''}
+    ${isCustom || !x || !rankTop(name) ? '' : `<button class="text-btn" data-act="noExTap" data-n="${esc(name)}">${noEx().includes(name) ? 'Phòng đã có bài này' : 'Phòng tôi không có bài này'}</button>`}
     ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
 }
 let muscleDraft = null;

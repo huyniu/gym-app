@@ -114,7 +114,7 @@ const subRecovery = () => recoveryOf(SUB_KEYS, exSubs, k => RECOVERY_H[SUBS[k][2
 // exercises that train this muscle directly, best one first, without those that load a sore spot
 // the exercise chosen for this small muscle, then the others by their score for the muscle it belongs to
 const subScore = (n, k) => (rankIn(n, k) || rankIn(n, SUBS[k][2]))?.score || 0;
-const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)[k] === 1).map(n => [n, subScore(n, k)]).sort((a, b) => b[1] - a[1]).map(x => x[0])])].filter(n => painHit(n)?.level !== 'p');
+const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)[k] === 1).map(n => [n, subScore(n, k)]).sort((a, b) => b[1] - a[1]).map(x => x[0])])].filter(n => painHit(n)?.level !== 'p' && !noEx().includes(n));
 
 /* ---------- screen ---------- */
 let recMode = 'set', recSide = 'front', recSel = null, recAll = false;
@@ -211,7 +211,7 @@ function openSub(k) {
     <div class="kv"><div><span>${ws === weekStart() ? 'Tuần này' : 'Tuần đang xem'}</span><b>${subNum(x.n)} / ${min} hiệp</b></div><div><span>Tuần trước đó</span><b>${subNum(prev)} hiệp</b></div>
       <div><span>Hồi phục</span><b>${r.pct}%${r.hoursLeft ? `, còn ${r.hoursLeft} giờ` : ''}</b></div></div>
     ${list.length ? `<h4>Đã tính từ</h4>${list.map(([n, v]) => `<div class="food" style="align-items:center"><span class="grow">${exTag(n)}</span><b>${subNum(v)} hiệp</b></div>`).join('')}` : ''}
-    <h4>Bài tập trúng cơ này</h4>${subExs(k).slice(0, 6).map(n => `<div class="rc-r"><button class="grow" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}<small>${esc(n)}</small></button><button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button></div>`).join('') || '<div class="empty">Các bài cho cơ này đều dồn lực vào chỗ đang đau.</div>'}
+    <h4>Bài tập trúng cơ này</h4>${subExs(k).slice(0, 6).map(n => `<div class="rc-r"><button class="grow" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}<small>${esc(n)}</small></button><button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button></div>`).join('') || '<div class="empty">Không còn bài nào hợp: chỗ đang đau hoặc phòng không có máy.</div>'}
     <button class="btn big mt" data-act="muscle" data-m="${big}">Lịch sử và mức tạ: ${MUSCLES[big].toLowerCase()}</button>`);
 }
 

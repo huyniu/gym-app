@@ -57,7 +57,20 @@ function bdUse(mode) {
 }
 function noExSet(n, on) { S.noEx = on ? [...new Set([...noEx(), n])] : noEx().filter(x => x !== n); save(); }
 
+// the plans still holding an exercise the gym has not got, and the best one to put there
+function noExFor(n) {
+  const m = rankTop(n)?.m, rs = S.routines.filter(r => r.exercises.some(e => e.name === n)); if (!m || m === 'cardio' || !rs.length) return null;
+  const used = new Set(rs.flatMap(r => r.exercises.map(e => e.name))), to = RANKS[m].l.find(x => x.n !== n && !used.has(x.n) && !KEEP.has(x.n) && !painHit(x.n) && eqOk(x.n) && (!MUSCLES[m] || getEx(x.n)?.p.includes(m)) && isTimed(x.n) === isTimed(n)); return to ? { rs, to: to.n } : null;
+}
+const noExHtml = n => (f => f ? `<button class="btn big" data-act="noExFix" data-n="${esc(n)}">Đổi sang ${esc(exTitle(f.to))} trong ${f.rs.length} buổi</button>` : '')(noEx().includes(n) ? noExFor(n) : null);
+function noExFix(n) {
+  const f = noExFor(n); if (!f) return; const was = JSON.stringify(S.routines);
+  f.rs.forEach(r => r.exercises.forEach(e => { if (e.name === n) e.name = f.to; })); save(); closeSheet(); render();
+  toast(`Đã đổi sang ${exTitle(f.to)}`, 8000, () => { S.routines = JSON.parse(was); save(); render(); });
+}
+
 const buildActs = {
+  noExFix: d => noExFix(d.n), noExSwap: d => { const n = S.active.exercises[+d.i].name; noExSet(n, true); openSwap(+d.i); toast(`App sẽ không gợi ý ${exTitle(n)} nữa`, 6000, () => { noExSet(n, false); }); },
   bdOpen: () => openBuild(), bdPick: d => { bdSet[d.k] = d.k === 'equip' ? d.v : +d.v; openBuild(true); }, bdEx: d => openRankEx(d.m, d.n), bdUse: d => bdUse(d.v),
   bdNo: d => { noExSet(d.n, true); openBuild(true); toast(`Đã bỏ ${exTitle(d.n)}`, 6000, () => { noExSet(d.n, false); if (!$('#sheet').hidden && $('.bd-t')) openBuild(true); }); }, bdYes: d => { noExSet(d.n, false); openBuild(true); },
   noExTap: d => { const on = !noEx().includes(d.n); noExSet(d.n, on); openExercise(d.n); toast(on ? 'App sẽ không gợi ý bài này nữa' : 'App sẽ gợi ý lại bài này'); },

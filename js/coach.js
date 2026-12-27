@@ -118,7 +118,8 @@ function openSwap(i) {
   const row = n => { const x = seen[n]; return `<button class="swap-row" data-act="swapTo" data-i="${i}" data-name="${esc(n)}"><span class="exm">${exPic(n)}<span class="exm-t"><b>${esc(exTitle(n))}</b><small>${x ? agoText((Date.now() - x.t) / 36e5) + (best(n) ? `, ${scTxt(best(n))} điểm` : '') : exVi(n) ? esc(n) : ''}</small></span></span>${x ? `<em>${esc(fmtSet(x.s, n))}</em>` : best(n) ? `<em class="q">${scTxt(best(n))} điểm</em>` : ''}${ic('chev')}</button>`; };
   openSheet(`<div class="sheet-h"><h3>Đổi bài</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small" style="margin-bottom:8px">Thay cho <b>${esc(exTitle(ex.name))}</b>, cùng nhóm cơ chính:</div>
-    ${old.length ? `<h4 class="sw-h">Bạn đã tập</h4>${old.map(row).join('')}` : ''}${old.length && rest.length ? '<h4 class="sw-h">Bài khác</h4>' : ''}${rest.map(row).join('')}${c.length ? '' : '<div class="empty">Không có bài tương tự</div>'}`);
+    ${old.length ? `<h4 class="sw-h">Bạn đã tập</h4>${old.map(row).join('')}` : ''}${old.length && rest.length ? '<h4 class="sw-h">Bài khác</h4>' : ''}${rest.map(row).join('')}${c.length ? '' : '<div class="empty">Không có bài tương tự</div>'}
+    ${rankTop(ex.name) && !noEx().includes(ex.name) ? `<button class="text-btn" data-act="noExSwap" data-i="${i}">Phòng không có ${esc(exTitle(ex.name))}</button>` : ''}`);
 }
 function swapTo(i, name) {
   const a = S.active, before = JSON.stringify(a.exercises), at = focusEx, ex = a.exercises[i], done = ex.sets.filter(s => s.done).length, left = ex.sets.length - done;

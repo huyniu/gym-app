@@ -1252,6 +1252,13 @@ const T = {
     ev(`S.routines = [{ id: 'cu', name: 'Cũ', day: 2, exercises: [] }, { id: 'le', name: 'Lẻ', exercises: [] }]; openBuild(); A.bdUse({ v: 'new' })`); eq(ev(`[S.routines.length, S.routines[0].id, S.routines.slice(1).map(r => r.day)]`), [5, 'le', [1, 2, 4, 5]]); ev(`A.undo()`); eq(ev(`S.routines.map(r => r.id)`), ['cu', 'le']);
     ev(`openExercise('Bench Press'); document.querySelector('[data-act="noExTap"]').click()`); eq(ev(`noEx()`), ['Bench Press']); ok(ev(`$('#sheetPanel').textContent`).includes('Phòng đã có bài này')); ev(`closeSheet(); bdSet = null; tab = 'workout'; render()`);
   },
+  'Bài phòng không có: mọi gợi ý đều tránh, đổi được trong lịch': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.routines = [{ id: 'a', name: 'A', day: 1, exercises: [{ name: 'Leg Press', sets: 4, reps: '8–12', rest: 90 }, { name: 'Leg Extension', sets: 3, reps: '10–15' }] }]`);
+    ev(`S.noEx = ['Leg Press', 'Hack Squat']`); eq(ev(`Object.keys(SUBS).filter(k => subExs(k).some(n => noEx().includes(n)))`), []); eq(ev(`swapCandidates('Leg Extension', {}).filter(n => noEx().includes(n))`), []);
+    ev(`openExercise('Leg Press'); document.querySelector('[data-act="noExFix"]').click()`); const r = ev(`S.routines[0].exercises`); ok(!['Leg Press', 'Hack Squat', 'Leg Extension'].includes(r[0].name)); eq([r[0].sets, r[0].reps, r[0].rest], [4, '8–12', 90]); ev(`A.undo()`); eq(ev(`S.routines[0].exercises[0].name`), 'Leg Press');
+    eq(ev(`(() => { const was = S.routines, none = []; for (const n of DEFAULT_EX.filter(n => rankTop(n) && !isCardio(n) && !isTimed(n))) { S.noEx = [n]; S.routines = [{ id: 'x', name: 'X', exercises: [{ name: n, sets: 3 }] }]; if (!noExFor(n)) none.push(n); } S.routines = was; return none; })()`), []);
+    ev(`S.noEx = []; startFrom('Thử', [{ name: 'Leg Press', sets: 2 }]); openSwap(0); document.querySelector('[data-act="noExSwap"]').click()`); eq(ev(`noEx()`), ['Leg Press']); eq(ev(`!!document.querySelector('[data-act="noExSwap"]')`), false); ev(`A.undo()`); eq(ev(`noEx()`), []); ev(`closeSheet(); S.active = null; save(); render()`);
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

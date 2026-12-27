@@ -221,7 +221,7 @@ function openMuscle(m) {
   const hits = e => { const x = getEx(e.name); return x && (x.p.includes(m) || (x.s || []).includes(m)); };
   const sessions = S.workouts.filter(w => w.exercises.some(hits)).slice(0, 8);
   const names = new Set(S.workouts.flatMap(w => w.exercises.filter(hits).map(e => e.name))), main = x => getEx(x.n).p.includes(m), late = x => x.p[x.p.length - 1].t;
-  const lifts = liftTrends().filter(x => names.has(x.n)).sort((a, b) => main(b) - main(a) || late(b) - late(a)).slice(0, 6), suggest = DEFAULT_EX.filter(n => EX_MAP[n].p.includes(m) && !names.has(n) && !painHit(n)).sort((a, b) => (rankIn(b, m)?.score || 0) - (rankIn(a, m)?.score || 0)).slice(0, 4);
+  const lifts = liftTrends().filter(x => names.has(x.n)).sort((a, b) => main(b) - main(a) || late(b) - late(a)).slice(0, 6), suggest = DEFAULT_EX.filter(n => EX_MAP[n].p.includes(m) && !names.has(n) && !painHit(n) && !noEx().includes(n)).sort((a, b) => (rankIn(b, m)?.score || 0) - (rankIn(a, m)?.score || 0)).slice(0, 4);
   openSheet(`<div class="sheet-h"><h3>${MUSCLES[m]}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="mstat"><b style="color:${r.lastH == null ? 'var(--muted)' : recColor(r.pct)}">${r.lastH == null ? '—' : r.pct + '%'}</b>
       <div><div>${r.lastH == null ? 'Chưa tập nhóm cơ này' : r.hoursLeft ? `Còn ~${r.hoursLeft} giờ để hồi phục hoàn toàn` : 'Đã hồi phục, sẵn sàng tập'}</div>
@@ -287,7 +287,7 @@ function openExercise(name) {
     ${x?.steps?.length ? `<h4>Cách thực hiện</h4><ol class="steps">${x.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     ${n ? `<h4>Thành tích của bạn</h4><div class="kv"><div><span>Đã tập</span><b>${n} buổi</b></div>${b.maxW ? `<div><span>Tạ cao nhất</span><b>${fmtNum(kgShow(name, b.maxW))} ${wUnit(name)}</b></div><div><span>1RM ước tính</span><b>${fmtNum(Math.round(kgShow(name, b.best) * 10) / 10)} ${wUnit(name)}</b></div>` : ''}</div>` : ''}
-    ${isCustom || !x || !rankTop(name) ? '' : `<button class="text-btn" data-act="noExTap" data-n="${esc(name)}">${noEx().includes(name) ? 'Phòng đã có bài này' : 'Phòng tôi không có bài này'}</button>`}
+    ${isCustom || !x || !rankTop(name) ? '' : `<button class="text-btn" data-act="noExTap" data-n="${esc(name)}">${noEx().includes(name) ? 'Phòng đã có bài này' : 'Phòng tôi không có bài này'}</button>`}${noExHtml(name)}
     ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
 }
 let muscleDraft = null;

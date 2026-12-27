@@ -319,7 +319,7 @@ function moreTop() {
 function viewMore() {
   const wy = wrapYear(), row = ([attr, i, l, r]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div>${r ? `<small>${r}</small>` : ''}<span class="chev">${ic('chev')}</span></button>`;
   const bk = daysAgo(S.lastBackup);
-  return `<input id="findQ" type="search" class="search find" placeholder="Tìm chức năng, bài tập" aria-label="Tìm chức năng, bài tập" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}${moreTiles()}<div class="lst">${[
+  return `<input id="findQ" type="search" class="search find" placeholder="Tìm, hoặc ghi “đổ xăng 80k”" aria-label="Tìm chức năng, bài tập, hoặc ghi nhanh" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}${moreTiles()}<div class="lst">${[
     ...(wrapStats(wy) ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
     ...((n => n ? [['data-act="oddOpen"', 'info', 'Số liệu lạ', `${n} chỗ`]] : [])(oddData().length)),
     [go('settings'), 'sliders', 'Cài đặt', S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;

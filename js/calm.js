@@ -68,7 +68,7 @@ const calmActs = {
   focusOpen: () => openFocus(), focusPick: d => { $('#fcN').value = d.n; },
   focusStart: d => { const min = +d.m, n = $('#fcN').value.trim(); S.focus = { end: Date.now() + min * 6e4, min, ...(n ? { n } : {}) }; save(); calmScreen(true); openFocus(); render(); },
   focusStop: () => { const f = S.focus; if (!f) return; const m = Math.floor(f.min - (f.end - Date.now()) / 6e4); if (m >= 5) focusLog(m, f.n); delete S.focus; calmScreen(false); save(); closeSheet(); render(); toast(m >= 5 ? `Đã ghi ${m} phút tập trung` : 'Đã dừng, dưới 5 phút nên không ghi'); },
-  breathOpen: () => openBreath(), breathStart: d => breathStart(+d.m), quickOpen: () => openQuickSheet(), sayOpen: () => openSay(), sayPick: d => { openQuickSheet(); const e = $('#qkS'); e.value = d.n; e.dispatchEvent(new Event('input', { bubbles: true })); },
+  breathOpen: () => openBreath(), breathStart: d => breathStart(+d.m), quickOpen: () => openQuickSheet(), findRun: () => { const e = $('#findQ'), r = quickLine(e.value); if (!r) return; e.value = ''; e.blur(); document.body.classList.remove('finding'); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }, sayOpen: () => openSay(), sayPick: d => { openQuickSheet(); const e = $('#qkS'); e.value = d.n; e.dispatchEvent(new Event('input', { bubbles: true })); },
   often: d => { const x = oftenSpend()[+d.i]; if (!x) return; const undo = deskPush('spend', { id: uid(), k: dayKey(), t: Date.now(), n: x.n, v: x.v, c: x.c }); if (!$('#sheet').hidden) closeSheet(); toast(`Chi tiêu: ${x.n}, ${vnd(x.v)}`, 6000, undo); },
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.focus) focusGo(); });

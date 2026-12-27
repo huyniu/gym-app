@@ -233,6 +233,7 @@ const meFacts = () => { const m = me(), o = {}; if (m.equip) o.equipment = ME_EQ
 /* ---------- find any function ---------- */
 const go = k => `data-act="tab" data-tab="${k}"`;
 const FIND = [
+  ['Tâm trạng cả năm', 'mau nam cam xuc nang luong', 'data-act="moodYear"', 'calendar'],
   ['Lịch tháng', 'lich hen viec calendar', 'data-act="agShow"', 'calendar'], ['Khoản thu', 'luong thuong tien vao thu nhap', 'data-act="deskOpen" data-v="spend"', 'chart'], ['Tiết kiệm', 'de danh muc tieu tien', 'data-act="deskOpen" data-v="spend"', 'chart'],
   ['Tổng kết năm', 'bao cao ca nam nhin lai', 'data-act="yearReport"', 'chart'], ['Vay mượn', 'no cho vay tra tien', 'data-act="deskOpen" data-v="spend"', 'calendar'],
   ['Ghi nhanh', 'nhap nhanh mot dong', 'data-act="quickOpen"', 'edit'], ['Gõ được những gì', 'huong dan ghi nhanh vi du', 'data-act="sayOpen"', 'book'], ['Tập trung', 'pomodoro hen gio hoc lam viec', 'data-act="focusOpen"', 'clock'], ['Thở chậm', 'tho thu gian cang thang thien stress', 'data-act="breathOpen"', 'pulse'],
@@ -255,9 +256,10 @@ function findHtml(q) {
   const f = fold(q.trim()); if (!f) return '';
   const low = ` ${q.trim().toLowerCase()} `, near = ([l]) => ` ${l.toLowerCase()} `.includes(low) ? 2 : ` ${fold(l)} `.includes(` ${f} `) ? 1 : 0; // the exact word first
   const ws = f.split(/\s+/), hit = FIND.filter(([l, k]) => { const h = fold(l) + ' ' + k; return ws.every(w => (' ' + h).includes(' ' + w)); }).sort((x, y) => near(y) - near(x)).slice(0, 6), ex = f.length > 1 ? allExercises().filter(n => exMatch(n, f)).slice(0, 6) : [], own = f.length > 1 ? ownFind(f) : [];
-  return `<div class="lst">${hit.map(([l, , a, i]) => `<button class="lib-item" ${a}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`).join('')}
+  const r = f.length > 3 ? quickLine(q) : null, put = r && (!/^(Việc|Lịch hẹn)$/.test(r.kind) || !(hit.length + ex.length + own.length) && ws.length > 1) ? `<button class="lib-item" data-act="findRun"><span class="ti-big">${ic('plus')}</span><div class="grow">${esc(r.say)}<div class="muted small">Ghi vào ${r.kind.toLowerCase()}</div></div></button>` : '';
+  return `<div class="lst">${put}${hit.map(([l, , a, i]) => `<button class="lib-item" ${a}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div><span class="chev">${ic('chev')}</span></button>`).join('')}
     ${ex.map(n => `<button class="lib-item" data-act="showEx" data-name="${esc(n)}"><span class="ti-big">${ic('barbell')}</span><div class="grow">${esc(exTitle(n))}</div><span class="chev">${ic('chev')}</span></button>`).join('')}
-    ${own.map(([i, l, s, a]) => `<button class="lib-item" ${a}><span class="ti-big">${ic(i)}</span><div class="grow">${esc(l)}<div class="muted small">${esc(s)}</div></div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${hit.length + ex.length + own.length ? '' : '<div class="empty">Không tìm thấy</div>'}`;
+    ${own.map(([i, l, s, a]) => `<button class="lib-item" ${a}><span class="ti-big">${ic(i)}</span><div class="grow">${esc(l)}<div class="muted small">${esc(s)}</div></div><span class="chev">${ic('chev')}</span></button>`).join('')}</div>${put || hit.length + ex.length + own.length ? '' : '<div class="empty">Không tìm thấy</div>'}`;
 }
 document.addEventListener('input', e => {
   const t = e.target;

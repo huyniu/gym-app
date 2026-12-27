@@ -34,8 +34,8 @@ function readMoney(text, loose) { // "35k", "1tr2", "1,5 triệu", "35.000"; loo
 }
 const CATS = [['Ăn uống', /\b(an|com|pho|bun|banh|mi|chao|xoi|tra|ca phe|cafe|coffee|nuoc|sua|bia|ruou|lau|nuong|ga|thit|ca|trung|rau|trai cay|hoa qua|di cho|sieu thi|do an|whey)\b/], ['Đi lại', /\b(xang|grab|be|xe|taxi|ve tau|ve may bay|gui xe|rua xe|sua xe|bus)\b/], ['Nhà cửa', /\b(nha|dien|tien nuoc|mang|wifi|internet|gas|phong tro|dien thoai|4g)\b/], ['Sức khỏe', /\b(thuoc|kham|benh vien|nha khoa|gym|phong tap|creatine|vitamin|bao hiem)\b/], ['Mua sắm', /\b(ao|quan|giay|dep|shopee|lazada|tiki|tui|dong ho|my pham|qua)\b/], ['Vui chơi', /\b(phim|game|du lich|karaoke|nhau|cafe|choi|netflix|spotify|sach|khach san)\b/], ['Khác', /$^/]];
 function catOf(n) { // the category last used for the same name, then by words
-  const p = plain(n), was = (S.spend || []).filter(x => plain(x.n) === p).pop(); if (was) return was.c;
-  for (const c of ['Nhà cửa', 'Đi lại', 'Sức khỏe', 'Ăn uống', 'Mua sắm', 'Vui chơi']) if (CATS.find(x => x[0] === c)[1].test(p)) return c; return 'Khác';
+  const p = plain(n), was = (S.spend || []).filter(x => plain(x.n) === p).pop(); if (was) return was.c; const w = plain(String(n).normalize('NFC').replace(/trả|cả/giu, ' ')); // not trà, not cá
+  for (const c of ['Nhà cửa', 'Đi lại', 'Sức khỏe', 'Ăn uống', 'Mua sắm', 'Vui chơi']) if (CATS.find(x => x[0] === c)[1].test(w)) return c; return 'Khác';
 }
 const todoWhen = t => [t.d ? t.d === addDays(dayKey(), 1) ? 'Ngày mai' : capFirst(dayLabel(t.d)) : '', t.h || '', t.rep ? REP[t.rep].toLowerCase() : ''].filter(Boolean).join(', ');
 // "ăn phở bò", "2 quả trứng và 200g ức gà": only foods the app knows; one unknown part and the whole line is not a meal
@@ -44,7 +44,7 @@ function quickFood(text) {
   let s = String(text).normalize('NFC').trim(); const v = plain(s).match(/^(?:da )?(?:an|uong)(?: (?:sang|trua|chieu|toi|phu|vat)(?=\s|$))?:?\s+/); if (v) s = s.slice(v[0].length);
   const parts = plain(s).split(/\s*[,+]\s+|\s*\+\s*|\s+va\s+/).filter(Boolean), W = { nua: .5, mot: 1, hai: 2, ba: 3 }, out = []; if (!parts.length || parts.length > 8) return null;
   for (const p of parts) {
-    const m = p.match(/^(?:(\d+(?:[.,]\d+)?|nua|mot|hai|ba)\s*(kg|gam|gram|g)?(?=\s)\s*)?(?:(qua|trai|chen|bat|o|to|hop|hu|phan|suat|ly|coc|cai|goi|mieng|dia)\s+)?(.+)$/), q = m[4].trim(), n = m[1] ? W[m[1]] || num(m[1]) : 1, g = m[2] ? n * (m[2] === 'kg' ? 1000 : 1) : 0, u = m[3] === 'trai' ? 'qua' : m[3];
+    const m = p.match(/^(?:(\d+(?:[.,]\d+)?|nua|mot|hai|ba)\s*(kg|gam|gram|g)?(?=\s)\s*)?(?:(qua|trai|chen|bat|o|to|hop|hu|phan|suat|ly|coc|cai|goi|mieng|dia)\s+)?(.+)$/), q0 = m[4].trim(), q = { sua: 'sua tuoi khong duong', com: 'com trang', 'nuoc cam': 'nuoc cam ep' }[q0] || q0, n = m[1] ? W[m[1]] || num(m[1]) : 1, g = m[2] ? n * (m[2] === 'kg' ? 1000 : 1) : 0, u = m[3] === 'trai' ? 'qua' : m[3];
     if (!(n > 0) || (g ? g > 3000 : n > 10)) return null;
     const all = [...(S.customFoods || []).map(c => ['c', c.name, c]), ...DISHES.map(d => ['d', d[0], d]), ...Object.keys(FOODS).map(f => ['f', f, FOODS[f]])], can = ([k, , x]) => k === 'c' ? !g || x.g > 0 : k === 'd' ? !g || x[2] > 0 : g || x[4];
     const near = v || m[1] || u ? all.filter(x => bare(x[1]).startsWith(q + ' ') && can(x)).sort((a, b) => (plain(b[2][4]?.[0] || '') === u) - (plain(a[2][4]?.[0] || '') === u) || a[1].length - b[1].length)[0] : null;
@@ -63,7 +63,8 @@ function quickLine(text) { // → {kind, say, run} or null
   const s = String(text).trim(), p = plain(s); if (!s) return null; let m;
   if (/^(so buoc|buoc|nhip tim|tim|can nang|can|huyet ap|ngu)\s*:?\s*\d[\d.,:\/\s-]*(kg|h)?(den)?[\d:\s]*$/.test(p)) { const x = ahText(s); if (x) x.vitals.forEach(v => { v.id = uid(); }); if (x) return { kind: 'Sức khỏe', say: s, run: () => ahSave(x) }; }
   if (/^ngu\b/.test(p) && sleepText(fold(s).trim())) return { kind: 'Sức khỏe', say: s, run: () => ahSave(ahText(s)) };
-  if ((m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = dayKey(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
+  const gl = p.match(/^(?:uong )?(\d{1,2}|mot|hai|ba)? ?(?:ly|coc) nuoc(?: loc)?$/) || p.match(/^uong nuoc(?: loc)?()$/); // a glass is 250 ml
+  if (gl || (m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = gl ? 250 * ({ mot: 1, hai: 2, ba: 3 }[gl[1]] || +gl[1] || 1) : Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = dayKey(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
   if ((m = p.match(/^(ghi chu|note)\s*:?\s+/))) { const x = s.normalize('NFC').slice(m[0].length); return { kind: 'Ghi chú', say: x, run: () => deskPush('notes', { id: uid(), t: Date.now(), x }) }; }
   const t = parseTodo(s), now = t && !t.h && !t.rep && !t.d;
   if (now) {
@@ -84,7 +85,7 @@ function quickLine(text) { // → {kind, say, run} or null
 }
 function deskPush(q, x) { S[q] = [...(S[q] || []), x]; save(); render(); return () => { S[q] = S[q].filter(y => y.id !== x.id); save(); render(); }; }
 function quickGo(id = 'qkIn') { const el = $('#' + id), r = quickLine(el.value); if (!r) { toast('Gõ một dòng trước'); return; } el.blur(); if (id === 'qkS') closeSheet(); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }
-const quickBox = (ph = 'Ăn phở bò, đổ xăng 80k, gọi mẹ mai 9h', id = 'qkIn') => `<div class="qk"><input id="${id}" data-qk maxlength="200" enterkeyhint="done" placeholder="${ph}" aria-label="Ghi nhanh" autocomplete="off"><button class="icon" data-act="qkGo" data-i="${id}" aria-label="Ghi">${ic('plus')}</button></div><p class="qk-s" id="${id}Say" aria-live="polite"></p>`;
+const quickBox = (ph = 'Ăn phở bò, đổ xăng 80k', id = 'qkIn') => `<div class="qk"><input id="${id}" data-qk maxlength="200" enterkeyhint="done" placeholder="${ph}" aria-label="Ghi nhanh" autocomplete="off"><button class="icon" data-act="qkGo" data-i="${id}" aria-label="Ghi">${ic('plus')}</button></div><p class="qk-s" id="${id}Say" aria-live="polite"></p>`;
 function oftenSpend() { // the same thing at the same price, at least twice in 60 days
   const from = addDays(dayKey(), -60), m = new Map(); for (const x of S.spend || []) if (x.k >= from && !x.bill) { const q = plain(x.n) + '|' + x.v, o = m.get(q) || { n: x.n, v: x.v, c: x.c, i: 0 }; o.i++; o.c = x.c; m.set(q, o); }
   return [...m.values()].filter(o => o.i > 1).sort((a, b) => b.i - a.i || a.n.localeCompare(b.n)).slice(0, 5);

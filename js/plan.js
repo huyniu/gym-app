@@ -74,7 +74,7 @@ function svSave(id) {
 /* ---------- five weeks of a habit ---------- */
 function habitWeeks(id) {
   const td = dayKey(), from = addDays(td, -27 - dowOf(Date.now())), l = Array.from({ length: 35 }, (_, i) => addDays(from, i)), n = l.filter(k => k <= td && habitDone(id, k)).length; let run = 0; for (let k = habitDone(id, td) ? td : addDays(td, -1); habitDone(id, k); k = addDays(k, -1)) run++;
-  return `<div class="hb-g" role="img" aria-label="${n} ngày trong 5 tuần">${l.map(k => `<i class="${k > td ? 'no' : habitDone(id, k) ? 'on' : ''}"></i>`).join('')}</div><p class="rk-tip">${n} ngày trong 5 tuần${run > 1 ? `, đang ${run} ngày liền` : ''}.</p>`;
+  return `<div class="hb-g" role="img" aria-label="${n} ngày trong 5 tuần">${l.map(k => `<i class="${k > td ? 'no' : habitDone(id, k) ? 'on' : ''}"></i>`).join('')}</div><p class="rk-tip">${n} ngày trong 5 tuần${run > 1 && !habits().find(h => h.id === id)?.w ? `, đang ${run} ngày liền` : ''}.</p>`;
 }
 
 const planActs = {

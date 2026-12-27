@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.1.2';
+const APP_VERSION = '2028.1.3';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -107,7 +107,7 @@ function cleanState(s) {
   if (s.steps) { s.steps = obj(s.steps); for (const k of Object.keys(s.steps)) if (!(s.steps[k] > 0)) delete s.steps[k]; }
   if (s.vitals) s.vitals = arr(s.vitals).filter(v => (v.k === 'hr' || v.k === 'bp' && v.d > 0) && v.v > 0 && v.t); if (s.meds) s.meds = arr(s.meds).filter(m => m.id && m.n && Array.isArray(m.times) && m.from); if (s.labs) s.labs = arr(s.labs).filter(x => x.n && x.d && isFinite(x.v));
   if (s.medLog) { s.medLog = obj(s.medLog); for (const k of Object.keys(s.medLog)) s.medLog[k] = arr(s.medLog[k]); }
-  if (s.habits) s.habits = arr(s.habits).filter(h => h.id && h.n); if (s.mood) { s.mood = obj(s.mood); for (const k of Object.keys(s.mood)) if (!s.mood[k] || typeof s.mood[k] !== 'object') delete s.mood[k]; }
+  if (s.habits) { s.habits = arr(s.habits).filter(h => h.id && h.n); for (const h of s.habits) if (h.w && !(h.w >= 1 && h.w <= 6)) delete h.w; } if (s.mood) { s.mood = obj(s.mood); for (const k of Object.keys(s.mood)) if (!s.mood[k] || typeof s.mood[k] !== 'object') delete s.mood[k]; }
   if (s.water) { s.water = obj(s.water); for (const k of Object.keys(s.water)) if (!(s.water[k] > 0)) delete s.water[k]; }
   if (s.habitLog) { s.habitLog = obj(s.habitLog); for (const k of Object.keys(s.habitLog)) s.habitLog[k] = arr(s.habitLog[k]); }
   return s;

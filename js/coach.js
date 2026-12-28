@@ -188,15 +188,21 @@ function deloadCheck() {
   if (stalled.length >= 2) why.push(`${stalled.length} bài đứng yên hoặc tụt 3 buổi liền (${stalled.slice(0, 3).map(exTitle).join(', ')})`);
   if (weeks >= 6) why.push(`đã tập liên tục ${weeks} tuần chưa nghỉ giảm tải`);
   if (shortSleep && stalled.length) why.push('ngủ dưới 6 tiếng nhiều đêm trong tuần');
-  return why.length && (stalled.length >= 2 || weeks >= 6) ? why : null;
+  return why.length && (stalled.length >= 2 || weeks >= 6) ? Object.assign(why, { stalled, weeks }) : null;
 }
 function deloadCard() {
   if (deloadOn()) { const d = Math.ceil((S.deload.until - Date.now()) / 864e5);
     return `<div class="card deload on"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Tuần giảm tải</b><small>Còn ${d} ngày</small></div>
       <button class="link" data-act="deloadEnd">Kết thúc</button></div></div>`; }
   const why = deloadCheck(); if (!why) return '';
-  return `<div class="card deload"><div class="row gap"><span class="qt-ic">${ic('drop')}</span><div class="grow"><b>Nên có 1 tuần giảm tải</b><small>${capFirst(why.map(esc).join('; '))}</small></div></div>
-    <div class="row gap mt"><button class="btn" data-act="deloadSnooze">Để sau</button><button class="btn primary grow" data-act="deloadStart">Bắt đầu tuần nhẹ</button></div></div>`;
+  return `<button class="next-meal" data-act="deloadOpen">${ic('drop')}<span class="grow"><b>Nên có 1 tuần giảm tải</b><small>${why.stalled.length >= 2 ? `${why.stalled.length} bài đứng yên hoặc tụt` : `Đã tập ${why.weeks} tuần liền`}</small></span>${ic('chev')}</button>`;
+}
+// why a light week now, and what it changes
+function openDeload() {
+  const why = deloadCheck(); if (!why) return; const L = liftTrends(), rows = why.stalled.map(n => L.find(x => x.n === n)).filter(Boolean).slice(0, 5);
+  openSheet(`<div class="sheet-h"><h3>Tuần giảm tải</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="dl-w">${why.weeks >= 6 ? `<b>${why.weeks}</b><span>tuần liền chưa nghỉ nhẹ</span>` : `<b>${why.stalled.length}</b><span>bài đứng yên hoặc tụt</span>`}</div>
+    <p class="rk-tip">7 ngày tập nhẹ để hồi sức. Mỗi buổi app tự bớt 40% số hiệp và 10% mức tạ.</p>${rows.length ? `<div class="td dl-l">${rows.map(x => trendRow(x, 'exProg')).join('')}</div>` : ''}
+    <button class="btn primary big mt" data-act="deloadStart">Bắt đầu tuần nhẹ</button><button class="btn big mt" data-act="deloadSnooze">Để sau 2 tuần</button>`);
 }
 
 const PAIN = { 'Vai': ['frontDelt', 'sideDelt', 'rearDelt'], 'Khuỷu tay': ['biceps', 'triceps'], 'Cổ tay': ['forearms'], 'Cổ / cầu vai': ['traps'],

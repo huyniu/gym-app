@@ -930,6 +930,14 @@ const T = {
     ev(`recSel = 'chestMid'; render()`); ok(ev(`document.querySelector('.tw p').textContent`).includes('12 hiệp')); ok(ev(`!!document.querySelector('.tw-b u')`), 'thiếu vạch mức cần');
     ev(`twGo(11)`); eq(ev(`setsWeek`), null, 'về tuần này'); ev(`recSel = null; tab = 'workout'; render()`);
   },
+  'Trang chủ gọn: cơ chưa hồi thành thanh, giảm tải mở bảng riêng': () => {
+    const wk = Array.from({ length: 24 }, (_, i) => workout('d' + i, i * 3 + 1, [{ name: 'Bench Press', sets: Array.from({ length: 10 }, () => ({ w: 60, r: 8 })) }, { name: 'Lat Pulldown', sets: [{ w: 50, r: 8 }] }])).join(',');
+    fresh(`S.workouts = [${wk}]; S.routines = [{ id: 'r1', name: 'Thứ 2 · Đẩy', day: dowOf(Date.now()), exercises: [{ name: 'Bench Press', sets: 3 }] }]; S.deloadSnooze = 0; S.deload = null; S.cycle = null; tab = 'workout'; render()`);
+    eq(ev(`document.querySelector('.rt-name').textContent`), 'Đẩy'); ok(ev(`document.querySelector('.rt.on .rt-t').textContent`) === 'Hôm nay'); ok(ev(`[...document.querySelectorAll('.hm-rc u')].length`) >= 1, 'thanh hồi phục');
+    ok(!ev(`document.querySelector('main [data-act="deloadStart"]')`), 'không còn nút lớn thứ hai'); ev(`document.querySelector('[data-act="deloadOpen"]').click()`); eq(ev(`document.querySelectorAll('#sheetPanel .td-r').length`), 2, 'liệt kê bài đứng yên');
+    ev(`document.querySelector('#sheetPanel [data-act="deloadStart"]').click()`); eq(ev(`[document.querySelector('#sheet').hidden, !!deloadOn()]`), [true, true]); ok(ev(`document.querySelector('main').textContent.includes('Tuần giảm tải')`));
+    ev(`histMode = 'list'; histQ = ''; histPR = false; tab = 'history'; render()`); eq(ev(`document.querySelectorAll('.hist-h .mf').length`), 24); ev(`histMode = 'cal'; tab = 'workout'; S.deload = null; render(); document.querySelector('#sheetPanel').innerHTML = ''`);
+  },
   'Thêm: các ô có số thật': () => {
     fresh(`S.workouts = []; S.body = []; tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.tl:not(.lf-tl)').length`), 6, 'chưa tập thì không có ô tuần'); ok(!/undefined|NaN|Infinity/.test(ev(`document.querySelector('.tls').textContent`)));
     ev(`S.workouts = [{ id: 'n', name: 'A', startedAt: Date.now() - 1000, endedAt: Date.now(), prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 80, r: 1 }] }] }, { id: 'o', name: 'A', startedAt: weekStart() - 6048e5 + 36e5, endedAt: weekStart() - 6048e5 + 72e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 70, r: 1 }] }] }]; S.body = [{ id: 'a', t: Date.now() - 10 * 864e5, w: 70 }, { id: 'b', t: Date.now(), w: 69 }]; render()`);

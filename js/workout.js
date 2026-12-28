@@ -14,7 +14,7 @@ function homeSuggestion() {
     if (!st.trainedToday) {
       extra.skip = d.id;
       const tired = musclesOf(d).filter(m => r[m].lastH != null && r[m].pct < 60).sort((a, b) => r[a].pct - r[b].pct);
-      if (tired.length) extra.warn = `${tired.slice(0, 2).map(m => `${MUSCLES[m]} mới hồi ${r[m].pct}%`).join(', ')}, nên tập nhẹ`;
+      if (tired.length) extra.tired = tired.slice(0, 3).map(m => [MUSCLES[m], r[m].pct]), extra.warn = `${tired.slice(0, 2).map(m => `${MUSCLES[m]} mới hồi ${r[m].pct}%`).join(', ')}, nên tập nhẹ`;
       if (st.lag && st.todayR && st.todayR !== d) extra.alt = st.todayR;
     }
     if (st.dropped.length && (st.lag || st.trainedToday))

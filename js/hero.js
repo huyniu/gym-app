@@ -30,9 +30,13 @@ function figSpec(main, help = []) {
 }
 const figKey = s => `mini1:${s.c}${s.b}:${s.m.join()}:${s.h.join()}`;
 const figOf = exs => { const s = heroSpec(exs); return figSpec(s.main, s.help); };
-function figHtml(s) {
-  const url = figUrl.get(figKey(s)), box = { up: '10.5 4 179 198', low: '0 174 200 222', all: '-79 0 358 396' }[s.c];
-  return `<span class="mf" data-fig="${esc(JSON.stringify(s))}" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<svg viewBox="${box}"><g fill="#16191e">${subMir(SUB_OUT)}</g>${Object.entries(s.b ? SUB_BACK : SUB_FRONT).map(([k, d]) => `<g fill="${s.m.includes(k) ? '#3d82ff' : s.h.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</svg>`}</span>`;
+function figFlat(s) {
+  const box = { up: '10.5 4 179 198', low: '0 174 200 222', all: '-79 0 358 396' }[s.c];
+  return `<svg viewBox="${box}"><g fill="#16191e">${subMir(SUB_OUT)}</g>${Object.entries(s.b ? SUB_BACK : SUB_FRONT).map(([k, d]) => `<g fill="${s.m.includes(k) ? '#3d82ff' : s.h.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</svg>`;
+}
+// late: in a long list, leave the place empty instead of drawing hundreds of flat bodies
+function figHtml(s, late) {
+  const url = figUrl.get(figKey(s)); return `<span class="mf" data-fig="${esc(JSON.stringify(s))}" aria-hidden="true">${url ? `<img src="${url}" alt="">` : late ? '' : figFlat(s)}</span>`;
 }
 async function figDraw(s) {
   if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; recPaint(); }).catch(() => { recMapsJob = null; }); await recMapsJob; } if (!recMaps) return null;
@@ -48,7 +52,7 @@ function figFill() {
       if (!b) { b = await (heroLast = heroLast.catch(() => {}).then(() => new Promise(r => setTimeout(r, 60))).then(() => figDraw(s)).catch(() => null)); if (b) kvPut(key, b); } // one at a time, after the big picture
       if (b) figUrl.set(key, URL.createObjectURL(b)); else figJobs.delete(key);
     })());
-    figJobs.get(key).then(() => { if (el.isConnected && figUrl.has(key)) el.innerHTML = `<img src="${figUrl.get(key)}" alt="">`; });
+    figJobs.get(key).then(() => { if (!el.isConnected) return; if (figUrl.has(key)) el.innerHTML = `<img src="${figUrl.get(key)}" alt="">`; else if (!el.firstChild) el.innerHTML = figFlat(s); });
   }
 }
 function heroFill() { figFill(); document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }

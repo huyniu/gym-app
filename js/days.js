@@ -74,7 +74,7 @@ function viewCalendar() {
 }
 function monthList(days) {
   const l = days.flatMap(trainedOn).sort((a, b) => b.startedAt - a.startedAt), kg = v => tileKg(v).join(' '); if (!l.length) return '';
-  return `<div class="mo"><p><b>Buổi tập</b><span>Tổng ${kg(l.reduce((a, w) => a + volume(w), 0))}</span></p>${l.slice(0, 4).map(w => `<button data-act="reviewOpen" data-id="${w.id}"><span class="grow">${esc(plainName(w.name))}<small>${esc(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}</small></span><em>${kg(volume(w))}</em>${ic('chev')}</button>`).join('')}${l.length > 4 ? `<button data-act="histMode" data-v="list"><span class="grow">Tất cả các buổi</span>${ic('chev')}</button>` : ''}</div>`;
+  return `<div class="mo"><p><b>Buổi tập</b><span>Tổng ${kg(l.reduce((a, w) => a + volume(w), 0))}</span></p>${l.slice(0, 4).map(w => `<button data-act="reviewOpen" data-id="${w.id}">${figHtml(figOf(w.exercises), true)}<span class="grow">${esc(plainName(w.name))}<small>${esc(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}</small></span><em>${kg(volume(w))}</em>${ic('chev')}</button>`).join('')}${l.length > 4 ? `<button data-act="histMode" data-v="list"><span class="grow">Tất cả các buổi</span>${ic('chev')}</button>` : ''}</div>`;
 }
 // Everything logged on day k, read-only (edit buttons lead to the normal screens).
 function dayDetail(k) {
@@ -117,14 +117,14 @@ function viewHistoryList() {
 function histListHtml() {
   const list = histMatches();
   if (!list.length) return `<div class="empty">${niu('tired', 'n-e')}Không có buổi nào khớp${histQ.trim() ? ` "${esc(histQ.trim())}"` : ''}${histPR ? ' có PR' : ''}.</div>`;
-  let lastMonth = '';
+  let lastMonth = ''; const figs = {}, fig = w => figs[w.exercises.map(e => e.name).join('|')] ||= figHtml(figOf(w.exercises), true); // the same workout comes back many times
   return (histQ.trim() || histPR ? `<div class="muted small" style="margin:0 2px 8px">${list.length} buổi</div>` : '') + list.map(w => {
     const m = new Date(w.startedAt).toLocaleDateString('vi-VN', {month:'long', year:'numeric'});
     const head = m !== lastMonth ? `<div class="section-h"><h2>${esc(m.charAt(0).toUpperCase() + m.slice(1))}</h2></div>` : '';
     lastMonth = m;
     const open = openId === w.id;
     return head + `<div class="hist-i">
-      <button class="hist-h" data-act="toggleHist" data-id="${w.id}">
+      <button class="hist-h" data-act="toggleHist" data-id="${w.id}">${fig(w)}
         <div class="grow"><div class="title">${esc(plainName(w.name))}</div>
         <div class="muted small">${esc(new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' }))}, ${Math.round((w.endedAt - w.startedAt) / 6e4)} phút</div></div><em>${(v => v >= 1000 ? fmtNum(Math.round(v / 100) / 10) + ' tấn' : fmtNum(Math.round(v)) + ' kg')(volume(w))}</em>
         <span class="chev" style="transform:rotate(${open ? 90 : 0}deg)">${ic('chev')}</span>

@@ -598,9 +598,10 @@ const A = {
     closeSheet(); render(); toast(`Đã ghi ${fmtNum(Math.round(x.tot.kcal))} kcal`);
   },
   setRir: d => { const ls = S.active?.lastSet; if (!ls) return; const ex = S.active.exercises[ls.i]; ex.sets[ls.j].rir = +d.v; ex.sets[ls.j].g = setGrade(ex, ls.j)?.score; save(); render(); },
-  deloadStart: () => { S.deload = { from: Date.now(), until: Date.now() + 7 * 864e5 }; save(); render(); toast('Bắt đầu tuần giảm tải 7 ngày', 3000); },
+  deloadOpen: () => openDeload(),
+  deloadStart: () => { closeSheet(); S.deload = { from: Date.now(), until: Date.now() + 7 * 864e5 }; save(); render(); toast('Bắt đầu tuần giảm tải 7 ngày', 3000); },
   deloadEnd: () => { if (confirm('Kết thúc tuần giảm tải?')) { S.deload.until = Date.now(); save(); render(); } },
-  deloadSnooze: () => { S.deloadSnooze = Date.now(); save(); render(); },
+  deloadSnooze: () => { closeSheet(); S.deloadSnooze = Date.now(); save(); render(); },
   painToggle: d => { S.pain = S.pain || []; const i = S.pain.findIndex(p => p.area === d.a); if (i >= 0) S.pain.splice(i, 1); else S.pain.push({ area: d.a, t: Date.now() }); save(); render(); },
   weekReport: d => openWeekReport(d.w ? +d.w : undefined),
   yearReport: () => openYearReport(), yearReportNav: d => openYearReport(reportYear + +d.v),
@@ -846,7 +847,7 @@ document.addEventListener('input', e => {
   if (d.rep != null && repeatDraft) { repeatDraft.items[+d.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); return; }
   if (/^pd[KPCFG]$/.test(t.id) && prodDraft) { prodTot(); return; }
   if (t.id === 'qaK' || t.id === 'qaP') t.value = t.value.replace(/[^\d.,]/g, '');
-  if (t.id === 'histQ') { histQ = t.value; if ($('#histList')) $('#histList').innerHTML = histListHtml(); return; }
+  if (t.id === 'histQ') { histQ = t.value; if ($('#histList')) $('#histList').innerHTML = histListHtml(); figFill(); return; }
   if (d.f && target()) { const ex = target().exercises[+d.i], s = ex.sets[+d.j]; s[d.f] = d.f === 'w' && t.value.trim() !== '' && isLb(ex.name) ? String(kgIn(ex.name, t.value)) : t.value; save(); }
   else if (d.bind === 'activeName' && S.active) { S.active.name = t.value; save(); }
   else if (d.bind === 'editName' && editW) editW.name = t.value;

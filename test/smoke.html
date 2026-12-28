@@ -811,7 +811,14 @@ const T = {
       await clear();
       await ev(`vaultSetPassword('1111')`);
       await ev(`(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; c.getContext('2d').fillRect(0, 0, 40, 60); const b = await new Promise(r => c.toBlob(r, 'image/jpeg')); await vaultAdd(new File([b], 'a.jpg')); vault.reviews = { 7: { score: 80 } }; await saveReviews(vault.key); await vaultExport(); })()`);
-      w._vt = text; const id = JSON.parse(text).photos[0].id;
+      w._vt = text; const id = JSON.parse(text).photos[0].id; eq(ev(`vaultUn.n`), 0, 'xuất xong thì không còn ảnh chưa lưu');
+      // a new photo waits for the next file; closing the share sheet does not count as saved
+      ev(`tab = 'vault'`); await ev(`vaultUnlock('1111')`); // the vault locks itself on any other screen
+      const shot = `(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; const b = await new Promise(r => c.toBlob(r, 'image/jpeg')); await vaultAdd(new File([b], 'b.jpg')); })()`, late = d => ev(`(async () => { const o = await vGet('meta', 'saved'); o.since = Date.now() - ${d} * 864e5; await vPut('meta', o, 'saved'); await vaultCount(); })()`);
+      await ev(shot); eq(ev(`vaultUn.n`), 1); ok(!ev(`vaultDue()`), 'ảnh mới chưa nhắc ngay'); await late(13); ok(!ev(`vaultDue()`)); await late(15); ok(ev(`vaultDue()`), 'nhắc sau hai tuần');
+      ev(`vaultLock()`); ev(`S.workouts = [{ id: 'q', name: 'x', startedAt: Date.now(), endedAt: Date.now(), exercises: [], prs: [] }]`); ok(ev(`niuJobs().some(j => j[0] === 'vaultExport')`), 'Niu nhắc cả khi kho khóa');
+      const keepShare = w.navigator.share; w.navigator.share = async () => { throw new w.DOMException('x', 'AbortError'); }; await ev(`vaultExport()`); eq(ev(`vaultUn.n`), 1, 'hủy chia sẻ thì vẫn tính chưa lưu'); ok(ev(`vaultDue()`)); w.navigator.share = keepShare;
+      await ev(`vaultExport()`); eq([ev(`vaultUn.n`), ev(`vaultDue()`)], [0, false]); eq(JSON.parse(text).photos.length, 2);
       // a new vault, same password on purpose: the salt still differs
       await clear(); await ev(`vaultSetPassword('1111')`);
       eq(await ev(`vaultImport(_vt)`), null, 'hỏi mật khẩu của file');
@@ -819,7 +826,7 @@ const T = {
       ev(`tab = 'vault'; render()`); // the vault locks itself on any other screen
       await ev(`vaultImportFile(_vt)`); ok(ev(`!!document.querySelector('#vfPw')`), 'hiện ô nhập mật khẩu');
       ev(`$('#vfPw').value = '1111'`); await ev(`A.vaultImportPw({}, $('[data-act="vaultImportPw"]'))`);
-      eq(ev(`vault.items.map(i => i.id)`), [id], 'thấy ảnh trong kho mới'); ok(await ev(`vaultFull('${id}')`), 'mở được ảnh lớn'); eq(ev(`vault.reviews[7].score`), 80, 'giữ kết quả AI chấm');
+      eq(ev(`vault.items.map(i => i.id)`), [id], 'thấy ảnh trong kho mới'); eq(ev(`vaultUn.n`), 0, 'ảnh nhập từ file là đã có bản lưu'); ok(await ev(`vaultFull('${id}')`), 'mở được ảnh lớn'); eq(ev(`vault.reviews[7].score`), 80, 'giữ kết quả AI chấm');
       ev(`vaultLock()`); await fails(`vaultImport(_vt)`, /Mở khóa/);
       ok(await ev(`vaultUnlock('1111')`), 'mật khẩu kho hiện tại không đổi'); eq(ev(`vault.items.length`), 1, 'ảnh còn sau khi mở lại');
       // an empty vault takes the file with its own password

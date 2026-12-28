@@ -148,6 +148,7 @@ async function vaultLoad() {
   const reviews = await loadReviews(key);
   if (!key || vault.key !== key) { items.forEach(i => URL.revokeObjectURL(i.thumb)); return; } // locked while loading
   vaultUrls(); vault.items = items; vault.reviews = reviews; vaultIndex(items.length === rows.length);
+  await vaultCount().catch(() => {});
 }
 function vaultUrls() { vault.items.forEach(i => { URL.revokeObjectURL(i.thumb); if (i.full) URL.revokeObjectURL(i.full); }); }
 function vaultLock() { clearTimeout(vaultIdleT); vaultUrls(); vault = { ...vault, key: null, items: [], reviews: {}, cmp: null, ghost: false }; }
@@ -183,11 +184,27 @@ async function vaultFull(id) {
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const packEnc = x => ({ iv: b64(x.iv), data: b64(x.data) }), unpackEnc = x => ({ iv: unb64(x.iv), data: unb64(x.data).buffer });
+// Which photos are already in a backup file. Kept in the vault's own database, because it is about this phone only:
+// saved = { ids, since: when the first photo not in a file was noticed }. Works while the vault is locked.
+let vaultUn = { n: 0, since: 0, none: true };
+async function vaultCount(mark, exported) {
+  let out = null;
+  await vtx(['meta', 'photos'], 'readwrite', (meta, photos) => {
+    const a = meta.get('saved'), b = photos.getAllKeys();
+    b.onsuccess = () => {
+      const o = a.result || {}, ids = new Set([...(o.ids || []), ...(mark || [])]), keep = b.result.filter(x => ids.has(x)), n = b.result.length - keep.length;
+      out = { n, since: n ? !exported && o.since || Date.now() : 0, none: !keep.length }; if (b.result.length || a.result) meta.put({ ids: keep, since: out.since }, 'saved');
+    };
+  });
+  if (out) vaultUn = out;
+}
+const vaultDue = () => vaultUn.n > 0 && Date.now() - vaultUn.since >= (vaultUn.none ? 3 : 14) * 864e5;
 async function vaultExport() {
   const m = await vaultMeta(), rows = await vAll('photos'), rv = await vGet('meta', 'reviews');
   const json = JSON.stringify({ app: 'gymlog-vault', v: 1, salt: b64(m.salt), check: packEnc(m.check), ...(rv ? { reviews: packEnc(rv) } : {}), photos: rows.map(r => ({ id: r.id, t: r.t, pose: r.pose, full: packEnc(r.full), thumb: packEnc(r.thumb) })) });
   const name = `gym-anh-body-${dayKey()}.gymvault`, file = new File([json], name, { type: 'application/octet-stream' });
-  await shareFile(file, name);
+  if (!await shareFile(file, name)) return; // closed without saving
+  await vaultCount(rows.map(r => r.id), true); render(); toast(`Đã xuất ${rows.length} ảnh`, 3000);
 }
 // Every vault has its own random salt, so two vaults never share a key, even with the same password.
 // A file from another vault is opened with its own password and encrypted again with this vault's key.
@@ -203,12 +220,12 @@ async function vaultImport(text, pw) {
     const rows = []; for (const p of d.photos) rows.push({ id: p.id, t: p.t, pose: p.pose, full: await move(p.full), thumb: await move(p.thumb) }); // all readable before anything is saved
     await vtx('photos', 'readwrite', s => { rows.forEach(r => s.put(r)); });
     if (d.reviews) { vault.reviews = { ...JSON.parse(new TextDecoder().decode(await dec(old, unpackEnc(d.reviews)))), ...vault.reviews }; await saveReviews(key); }
-    return rows.length;
+    await vaultCount(rows.map(r => r.id)).catch(() => {}); return rows.length;
   }
   const check = unpackEnc(d.check), rows = d.photos.map(p => ({ id: p.id, t: p.t, pose: p.pose, full: unpackEnc(p.full), thumb: unpackEnc(p.thumb) }));
   const rev = d.reviews && !(await vGet('meta', 'reviews')) ? unpackEnc(d.reviews) : null;
   await vtx(['meta', 'photos'], 'readwrite', (meta, photos) => { if (!m) meta.put({ salt, check }, 'kdf'); rows.forEach(r => photos.put(r)); if (rev) meta.put(rev, 'reviews'); });
-  return d.photos.length;
+  await vaultCount(rows.map(r => r.id)).catch(() => {}); return d.photos.length;
 }
 let vaultFileText = null;
 async function vaultImportFile(text, pw) {
@@ -258,7 +275,8 @@ function viewVault() {
     ${wk.map(w => `<div class="section-h"><h2>${lbl(w)}</h2>${vault.reviews[w] ? `<button class="link" data-act="bodyRevView" data-w="${w}" style="color:${vault.reviews[w].photoQuality === 'Chụp lại' ? 'var(--danger)' : VC[vault.reviews[w].verdict]}">${vault.reviews[w].photoQuality === 'Chụp lại' ? 'Chụp lại' : `AI ${vault.reviews[w].score}/100`}</button>` : `<span class="muted small">${weeks[w].length} ảnh</span>`}</div>
       <div class="vgrid">${weeks[w].map(i => `<button class="vcell" data-act="vaultView" data-id="${i.id}"><img src="${i.thumb}" alt=""><span>${i.pose} · ${new Date(i.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</span></button>`).join('')}</div>`).join('') || `<div class="empty">${niu('hi', 'n-e keep')}Chưa có ảnh nào</div>`}
     ${vault.face ? '' : '<button class="btn big mt" data-act="faceSheet">Bật mở khóa bằng Face ID</button>'}
-    ${foldCard('vbk', 'Sao lưu và mật khẩu', '', `<p class="muted small">Kho ảnh không nằm trong sao lưu thường, nhớ xuất riêng.</p>
+    ${vaultDue() ? `<button class="btn big mt" data-act="vaultExport">${ic('download')} Xuất ${vaultUn.n} ảnh chưa sao lưu</button>` : ''}
+    ${foldCard('vbk', 'Sao lưu và mật khẩu', vaultUn.n ? `${vaultUn.n} ảnh chưa xuất` : vault.items.length ? 'Đã xuất hết' : '', `<p class="muted small">Kho ảnh không nằm trong sao lưu thường, nhớ xuất riêng.</p>
       <div class="row gap mt"><button class="btn grow" data-act="vaultExport">${ic('download')} Xuất</button><button class="btn grow" data-act="vaultImportBtn">Nhập</button></div>
       <button class="btn big mt" data-act="vaultPwOpen">Đổi mật khẩu</button>${vault.face ? '<button class="btn big mt" data-act="faceOff">Tắt Face ID</button>' : ''}`)}`;
 }

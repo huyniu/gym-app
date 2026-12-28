@@ -78,6 +78,7 @@ function todayTasks() {
   const wa = bodyLog().filter(b => b.waist).pop(); if (S.profile && (!wa || daysAgo(wa.t) >= 14)) out.push(['weighOpen', 'scale', 'Đo bụng', 'data-k="waist"']);
   const sp = (S.settings.supps || []).filter(s => !suppsOf(dayKey()).includes(s)); if (sp.length && hr >= 12) out.push(['tab', 'check', sp[0] + (sp.length > 1 ? ` +${sp.length - 1}` : ''), 'data-tab="nutrition"']);
   if (hr >= 15 && waterOf(dayKey()) < waterGoal() / 2) out.push(['water', 'drop', 'Uống nước', 'data-v="250"']);
+  if (vaultDue()) out.push(['vaultExport', 'download', 'Xuất ảnh', '']);
   if (backupDue(7)) out.push(['exportData', 'download', 'Sao lưu', '']);
   return out.length ? `<div class="tasks"><span>Cần làm</span><div class="tasks-row">${out.map(([a, i, l, x]) => `<button class="task" data-act="${a}" ${x}>${ic(i)}${l}</button>`).join('')}</div></div>` : '';
 }

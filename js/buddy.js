@@ -17,6 +17,7 @@ function niuJobs() {
   const since = sinceBackup(), cj = cloudJob();
   if (oldHome()) add('moveOpen', 'download', 'Chuyển sang app mới', 'App đã có địa chỉ mới', ''); if (cj) add('cloud', 'user', cj[0], cj[2], '');
   if (backupDue(14)) add('exportData', 'download', 'Sao lưu dữ liệu', cloudSafe() ? 'Sức khỏe, chi tiêu, ghi chú chỉ ở máy này' : S.lastBackup ? `Bản cũ đã ${Math.floor(since)} ngày` : 'Chưa có bản nào', '');
+  if (vaultDue()) add('vaultExport', 'download', 'Xuất kho ảnh', `${vaultUn.n} ảnh chỉ có ở máy này`, '');
   const dw = weekStart(dowOf(Date.now()) === 1 ? Date.now() - 3 * 864e5 : Date.now()); // the week is over: Sunday evening and Monday
   if ((dowOf(Date.now()) === 1 || (dowOf(Date.now()) === 7 && hr >= 18)) && !(S.niu?.read >= dw) && S.workouts.some(w => w.startedAt >= dw && w.startedAt < dw + 7 * 864e5)) add('diary', 'book', 'Đọc nhật ký tuần', 'Niu vừa vẽ xong', '');
   if (S.profile && food.length && hr >= 11) {

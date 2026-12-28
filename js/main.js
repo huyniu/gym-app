@@ -973,6 +973,7 @@ for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, aft
 document.addEventListener('change', e => { if (e.target.matches?.('.sg-n')) render(); });
 window.visualViewport?.addEventListener('resize', kbNudge);
 setTimeout(runMealQueue, 2000);
+if (!TEST) setTimeout(() => vaultCount().then(() => { if (vaultDue() && tab === 'workout' && $('#sheet').hidden && !document.activeElement?.matches('input,textarea,select')) render(); }).catch(() => {}), 2500);
 setTimeout(() => { try { checkBadges(); } catch (e) {} }, 2500);
 if (/[?&]check/.test(location.search)) { history.replaceState(null, '', location.pathname); eveningCheck(true); } else eveningCheck(false);
 // The app always opens from the phone's cache. A new version downloads in the background and is switched on

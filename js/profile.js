@@ -1,5 +1,5 @@
 // Personal profile: photo, level, lifetime numbers, records, measurements, habits the AI must respect,
-// the three-step setup for a new user, quick weigh-in and the search over every function of the app.
+// quick weigh-in and the search over every function of the app.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 // Data: S.me = { name, equip, min, exp, noEat: [], note }, S.mePic = small square JPEG, S.tape = [{ id, t, k, v }], S.profile.birth
 
@@ -102,7 +102,7 @@ function viewProfile() {
     ${next.length ? `<div class="me-b">${next.map(([[, name, desc, k, goal], q]) => `<div><div class="row"><span class="grow">${name}</span><b>${fmtNum(Math.round(Math.min(goal, st[k] || 0) * 100) / 100)}/${fmtNum(goal)}</b></div><div class="lvb one"><i><u style="width:${q * 100}%"></u></i></div><small>${desc}</small></div>`).join('')}</div>` : ''}
     ${foldCard('badges', 'Tất cả huy hiệu', '', `<div class="badges">${BADGES.map(([id, name, desc]) => `<div class="badge-c${got[id] ? ' on' : ''}"><span class="b-ic">${ic('trophy')}</span><b>${name}</b>${got[id] ? '' : `<small>${desc}</small>`}</div>`).join('')}</div>`)}
     ${ms.length ? foldCard('miles', 'Cột mốc', '', `<div class="kv">${ms.map(([d, l]) => `<div><span>${new Date(d).toLocaleDateString('vi-VN')}</span><b>${l}</b></div>`).join('')}</div>`) : ''}
-    ${meSec('Để app hiểu bạn')}
+    ${meSec('Để app hiểu bạn', '<button class="link" data-act="setupOpen">Xếp lại lịch</button>')}
     ${foldCard('mTrain', 'Cách tập', m.equip ? ME_EQ[m.equip] : '', `<h4>Dụng cụ</h4>${seg('equip', Object.entries(ME_EQ))}<h4>Mỗi buổi</h4>${seg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}<h4>Kinh nghiệm</h4>${seg('exp', Object.entries(ME_EXP))}`)}
     ${foldCard('mEat', 'Không ăn được', (m.noEat || []).length || '', `<input id="meNoEat" aria-label="Món không ăn được, cách nhau dấu phẩy" placeholder="Sữa, hải sản, đậu phộng" value="${esc((m.noEat || []).join(', '))}"><div class="muted small mt">Thực đơn và AI sẽ tránh các món này</div>`)}
     ${painCard()}
@@ -114,7 +114,7 @@ function viewProfile() {
 /* ---------- edit ---------- */
 const ME_EQ = { gym: 'Phòng gym', db: 'Tạ đơn', home: 'Không có' }, ME_EXP = { new: 'Mới', mid: 'Trên 6 tháng', adv: 'Trên 2 năm' };
 let meDraft = null; // also used by the setup; { step } only while setting up
-const meStart = () => { const p = S.profile || {}; return { name: meName(), sex: p.sex || 'm', birth: p.birth || '', age: p.age || '', height: p.height || '', weight: bodyComp().w || p.weight || '', act: p.act || 1.55, goal: p.goal || 'cut', days: 4, min: me().min || 60, equip: me().equip || 'gym', exp: me().exp || 'new' }; };
+const meStart = () => { const p = S.profile || {}; return { name: meName(), sex: p.sex || 'm', birth: p.birth || '', age: p.age || '', height: p.height || '', weight: bodyComp().w || p.weight || '', act: p.act || 1.55, goal: p.goal || 'cut', min: me().min || 60, equip: me().equip || 'gym', exp: me().exp || 'new' }; };
 // what is typed in the open sheet goes into the draft before the sheet is drawn again
 function meRead() { for (const [id, k] of [['meName', 'name'], ['meBirth', 'birth'], ['meH', 'height'], ['meW', 'weight'], ['meAct', 'act']]) { const el = $('#' + id); if (el) meDraft[k] = el.value.trim(); } }
 const meSeg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${String(meDraft[k]) === String(v) ? 'on' : ''}" data-act="meOpt" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -152,44 +152,10 @@ function logBody(o) { // one record a day
   Object.assign(b, o); if (o.w && S.profile) S.profile.weight = o.w;
 }
 
-/* ---------- setup in three steps ---------- */
+/* ---------- first questions: js/setup.js ---------- */
 const isNewUser = () => !S.profile && !S.workouts.length && !S.routines.length;
-function openSetup() {
-  const d = meDraft, s = d.step;
-  const pick = (k, opts) => `<div class="me-o">${opts.map(([v, l, x]) => `<button class="${String(d[k]) === String(v) ? 'on' : ''}" data-act="meOpt" data-k="${k}" data-v="${v}"><b>${l}</b>${x ? `<small>${x}</small>` : ''}</button>`).join('')}</div>`;
-  openSheet(`<div class="sheet-h"><h3>${['Về bạn', 'Mục tiêu', 'Lịch tập'][s]}</h3><button class="link" data-act="closeSheet">Để sau</button></div>
-    <div class="sg-s me-st">${[0, 1, 2].map(i => `<i class="${i < s ? 'ok' : i === s ? 'cur' : ''}"></i>`).join('')}</div>
-    ${niu(['hi', 'up', 'go'][s], 'n-e keep')}${s === 0 ? meBody() : s === 1 ? `${pick('goal', [['cut', 'Giảm mỡ', 'Ăn ít hơn 450 kcal mỗi ngày'], ['keep', 'Giữ cân', 'Ăn vừa đủ'], ['bulk', 'Tăng cơ', 'Ăn thêm 300 kcal mỗi ngày']])}<h4>Đã tập bao lâu</h4>${meSeg('exp', Object.entries(ME_EXP))}`
-      : `<h4>Số buổi mỗi tuần</h4>${meSeg('days', [2, 3, 4, 5, 6].map(n => [n, n]))}<h4>Dụng cụ</h4>${meSeg('equip', Object.entries(ME_EQ))}<h4>Mỗi buổi</h4>${meSeg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}`}
-    <div class="two">${s ? '<button class="cta line" data-act="setupStep" data-v="-1">Quay lại</button>' : ''}<button class="cta" data-act="setupStep" data-v="1">${s === 2 ? 'Xong' : 'Tiếp'}</button></div>`);
-}
 // "body" exercises that still need a bar, a bench station or a band
 const NEEDS_GEAR = new Set(['Chest Dip', 'Pull-up', 'Chin-up', 'Hanging Leg Raise', 'Ab Wheel', 'Inverted Row', 'Back Extension', 'Bench Dip', 'Scapular Pull-up', 'Band Pull-Apart', 'Glute Ham Raise', 'Nordic Curl', 'Monster Walk', 'Decline Crunch', 'Box Jump', 'Bench Knee Tuck', 'Incline Push-up', 'Decline Push-up']);
-// Without equipment every session is full body: there are too few exercises for a split
-const HOME_DAYS = [['Bodyweight Squat', 'Push-up', 'Single-Leg Glute Bridge', 'Plank', 'Mountain Climber'], ['Jump Squat', 'Diamond Push-up', 'Glute Kickback', 'Lying Leg Raise', 'Side Plank'], ['Bodyweight Squat', 'Wide Push-up', 'Single-Leg Glute Bridge', 'Bicycle Crunch', 'Dead Bug']];
-// A sample plan cut to the days, time, equipment and experience of this person
-function planFor({ days, equip, min, exp }) {
-  if (equip === 'home') return AI_DAYS[days].map((day, i) => ({ id: uid(), name: `${day === 7 ? 'Chủ nhật' : 'Thứ ' + (day + 1)} · Toàn thân ${'ABC'[i % 3]}`, day, tpl: true,
-    exercises: HOME_DAYS[i % 3].slice(0, min <= 30 ? 4 : 5).map(name => ({ name, sets: exp === 'new' ? 3 : 4, reps: isTimed(name) ? '30–45' : '12–20', rest: 60 })) }));
-  const list = EXTRA_TPLS[{ 2: 'fb3', 3: 'fb3', 4: 'ul4', 5: 'ppl5', 6: 'ppl6' }[days]].list.slice(0, days), eq = AI_EQ[equip][1];
-  const ok = n => !eq || (eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n)), at = days === 2 ? AI_DAYS[2] : null;
-  return list.map((t, i) => {
-    const used = new Set(), ex = [];
-    for (const [name, sets, reps, rest] of t.ex) {
-      let n = name;
-      if (!ok(n) || used.has(n)) { const m = getEx(name)?.p?.[0]; const fit = DEFAULT_EX.filter(x => ok(x) && !used.has(x) && getEx(x)?.p?.[0] === m).sort((a, b) => (rankIn(b, m)?.score || 0) - (rankIn(a, m)?.score || 0)); n = fit.find(x => EX_LOAD[x] === 'db') || fit[0]; }
-      if (n && !used.has(n)) { used.add(n); ex.push({ name: n, sets: exp === 'new' ? Math.min(3, sets) : sets, reps: isTimed(n) ? '30–45' : reps, ...(rest ? { rest } : {}) }); }
-    }
-    while (ex.length > 3 && estMinutes(ex) > min + 5) ex.pop();
-    return { id: uid(), name: at ? `${['Thứ 2', 'Thứ 5'][i]} · ${t.name.split('·')[1].trim()}` : t.name, day: at ? at[i] : t.day, tpl: true, exercises: ex };
-  });
-}
-function setupDone() {
-  const d = meDraft; d.act = d.days <= 3 ? 1.375 : d.days <= 5 ? 1.55 : 1.725;
-  meApply(d); Object.assign(S.me, { equip: d.equip, min: +d.min, exp: d.exp });
-  S.routines.push(...planFor(d)); S.schedAt = Date.now(); meDraft = null; save(); closeSheet(); tab = 'workout'; render(); window.scrollTo(0, 0); toast(`Đã xếp lịch ${d.days} buổi mỗi tuần`, 3000);
-}
-
 /* ---------- quick weigh-in and tape ---------- */
 let weigh = null;
 function openWeigh(k = 'w') {
@@ -246,7 +212,7 @@ const FIND = [
   ['Sức khỏe', 'suc khoe y te bac si benh', go('health'), 'pulse'], ['Huyết áp', 'do huyet ap mmhg', 'data-act="vitOpen" data-k="bp"', 'drop'], ['Nhịp tim nghỉ', 'mach tim', 'data-act="vitOpen" data-k="hr"', 'pulse'], ['Thuốc', 'lich uong thuoc nhac lieu', go('health'), 'clock'], ['Xét nghiệm', 'ket qua mau mo mau duong huyet cholesterol', go('health'), 'chart'], ['Tóm tắt để đi khám', 'bac si kham benh', 'data-act="healthText"', 'edit'],
   ['Hôm nay', 'mot ngay tong hop viec can lam', go('life'), 'sun'], ['Thêm thói quen', 'habit theo doi chuoi ngay', 'data-act="habitOpen"', 'check'], ['Tâm trạng', 'cam xuc nang luong nhat ky ghi chep', go('life'), 'edit'], ['Giờ nhịn ăn', 'nhin an gian doan 16 8 fasting', 'data-act="fastOpen"', 'clock'],
   ['Cân nặng', 'can nang kg do bung', 'data-act="weighOpen"', 'scale'], ['Chụp bữa ăn', 'chup anh do an calo', 'data-act="snapMeal"', 'camera'], ['Nhập món ăn', 'ghi an calo do an', 'data-act="addFoodManual"', 'apple'],
-  ['Quét mã vạch', 'ma vach barcode san pham', 'data-act="scanOpen"', 'barcode'], ['Bữa tiếp ăn gì', 'goi y mon an', 'data-act="nextMeal"', 'bulb'], ['Nấu gì từ tủ lạnh', 'nau an nguyen lieu', 'data-act="ideas"', 'bulb'], ['Thực đơn tuần AI', 'thuc don 7 ngay', 'data-act="mealPlan"', 'calendar'], ['Mâm cơm gia đình', 'mam com', 'data-act="famOpen"', 'apple'], ['Đi chợ', 'mua do danh sach', 'data-act="groceryOpen"', 'check'],
+  ['Xếp lịch theo ngày rảnh', 'thiet lap hoi lai lich tap ppl upper lower push pull legs toan than', 'data-act="setupOpen"', 'calendar'], ['Quét mã vạch', 'ma vach barcode san pham', 'data-act="scanOpen"', 'barcode'], ['Bữa tiếp ăn gì', 'goi y mon an', 'data-act="nextMeal"', 'bulb'], ['Nấu gì từ tủ lạnh', 'nau an nguyen lieu', 'data-act="ideas"', 'bulb'], ['Thực đơn tuần AI', 'thuc don 7 ngay', 'data-act="mealPlan"', 'calendar'], ['Mâm cơm gia đình', 'mam com', 'data-act="famOpen"', 'apple'], ['Đi chợ', 'mua do danh sach', 'data-act="groceryOpen"', 'check'],
   ['Ghi giấc ngủ', 'ngu dem qua', 'data-act="sleepLog"', 'moon'], ['Ngủ trưa', 'nap', 'data-act="napLog"', 'clock'], ['Uống nước', 'nuoc ly', 'data-act="water" data-v="250"', 'drop'],
   ['Tự chọn bài', 'buoi tap trong', 'data-act="startEmpty"', 'plus'], ['Tạo lịch tập', 'routine moi', 'data-act="newRoutine"', 'edit'], ['Lịch tập mẫu', 'template push pull legs', 'data-act="loadTemplate"', 'calendar'], ['AI tạo lịch tập', 'giao an', 'data-act="aiPlanOpen"', 'bolt'], ['Chu kỳ tập', 'chu ky giam tai tet', 'data-act="cycleOpen"', 'calendar'], ['HIIT', 'hen gio interval tabata', 'data-act="hiit"', 'clock'], ['Giãn cơ', 'gian co stretch', 'data-act="stretch"', 'pulse'], ['Đếm rep bằng camera', 'camera ai dem rep tu the', 'data-act="camOpen"', 'camera'], ['Tạ của phòng', 'banh ta thanh don plate dia ta nac may', 'data-act="plateCfg"', 'barbell'],
   ['Cơ còn thiếu', 'co nho thieu phuc hoi', go('recovery'), 'pulse'], ['Cơ thể 3D', '3d co the', 'data-act="open3D"', 'cube'], ['Niu', 'linh vat thu thach viec can lam', 'data-act="niuOpen"', 'star'], ['Nhật ký của Niu', 'truyen tranh tuan linh vat', 'data-act="diary"', 'book'], ['HLV AI', 'hoi chat huan luyen vien', 'data-act="coachChat"', 'chat'],
@@ -289,7 +255,7 @@ async function meCard() {
 
 const meAct = {
   meEdit: () => { meDraft = meStart(); openMe(); },
-  meOpt: d => { meRead(); meDraft[d.k] = d.v; if (d.k === 'days') meDraft.days = +d.v; meDraft.step != null ? openSetup() : openMe(); },
+  meOpt: d => { meRead(); meDraft[d.k] = d.v; meDraft.step != null ? openSetup() : openMe(); },
   meSave: () => { meRead(); const bad = meCheck(meDraft); if (bad) { toast(bad); return; } meApply(meDraft); meDraft = null; save(); closeSheet(); render(); toast('Đã lưu'); },
   mePic: () => $('#meFile').click(),
   mePicDel: () => { meRead(); delete S.mePic; save(); openMe(); render(); },
@@ -300,8 +266,6 @@ const meAct = {
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
-  setupOpen: () => { meDraft = { ...meStart(), step: 0 }; openSetup(); },
-  setupStep: d => { meRead(); const s = meDraft.step, v = +d.v; if (v > 0 && s === 0) { const bad = meCheck(meDraft, true); if (bad) { toast(bad); return; } } if (v > 0 && s === 2) return setupDone(); meDraft.step = s + v; openSetup(); },
   weighOpen: d => openWeigh(d.k || 'w'),
   weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtIn(weigh.v); },
   weighSave: () => { const { k, v } = weigh, [lo, hi] = k === 'w' ? [30, 250] : [40, 200]; if (!(v >= lo && v <= hi)) { toast('Kiểm tra lại con số'); return; } if (oddBody(k, v)) return; logBody({ [k]: v }); save(); closeSheet(); render(); toast(`Đã ghi ${fmtNum(v)} ${k === 'w' ? 'kg' : 'cm'}`); },

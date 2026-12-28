@@ -284,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...faceActs, ...boardActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...faceActs, ...boardActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -901,6 +901,7 @@ document.addEventListener('change', e => {
   else if (t.dataset.bind === 'progEx') { progEx = t.value; render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pickQ') { const f = document.querySelector('#pickList .pick, #pickList .ex-row'); if (f) f.click(); } });
+$('#labelFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) labelFromPhoto(f); });
 $('#scanFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scanFromPhoto(f); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'scanCode') lookupBarcode(e.target.value); });
 $('#famFile').addEventListener('change', async e => {
@@ -962,7 +963,7 @@ if (!TEST) mediaLoaded.then(draftBack).catch(() => {});
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runMealQueue(); if (!TEST) askOpen(); } });
-if (!TEST) mediaLoaded.then(() => setTimeout(askOpen, 1200)).catch(() => {});
+if (!TEST) mediaLoaded.then(() => setTimeout(() => { askOpen(); setupFirst(); }, 1200)).catch(() => {});
 // iOS: after the keyboard closes, fixed bars (tabs, rest timer) can stay where the keyboard's top edge was
 // until the page scrolls. A one-pixel scroll puts them back at the bottom.
 const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);

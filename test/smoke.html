@@ -34,17 +34,25 @@ const daysAgo = n => `Date.now() - ${n} * 864e5`;
 const workout = (id, ago, exs) => `{ id: '${id}', name: 'Buổi ${id}', startedAt: ${daysAgo(ago)}, endedAt: ${daysAgo(ago)} + 36e5, prs: [], exercises: ${JSON.stringify(exs)} }`;
 
 const T = {
-  'Người mới: thiết lập 3 bước tạo hồ sơ và lịch': () => {
+  'Người mới: 5 bước hỏi, lịch đúng ngày rảnh, chỗ tập và thể trạng': () => {
     ev(`S = defaults(); closeSheet(); tab = 'workout'; save(); render()`);
     ok(ev(`!!document.querySelector('[data-act="setupOpen"]')`), 'có nút thiết lập');
     for (const days of [2, 3, 4, 5, 6]) for (const equip of ['gym', 'db', 'home']) {
-      ev(`S = defaults(); A.setupOpen(); $('#meName').value = 'Minh'; $('#meBirth').value = '2000-05-10'; $('#meH').value = '172'; $('#meW').value = '72,5'; A.setupStep({ v: '1' }); A.meOpt({ k: 'goal', v: 'bulk' }); A.setupStep({ v: '1' }); A.meOpt({ k: 'days', v: '${days}' }); A.meOpt({ k: 'equip', v: '${equip}' }); A.setupStep({ v: '1' })`);
+      ev(`S = defaults(); A.setupOpen(); $('#meName').value = 'Minh'; $('#meBirth').value = '2000-05-10'; $('#meH').value = '172'; $('#meW').value = '72,5'; A.setupStep({ v: '1' }); A.meOpt({ k: 'goal', v: 'bulk' }); A.setupStep({ v: '1' }); A.meOpt({ k: 'equip', v: '${equip}' }); A.setupStep({ v: '1' }); meDraft.at = AI_DAYS[${days}]; openSetup(); A.setupStep({ v: '1' }); A.setupStep({ v: '1' })`);
       eq(ev(`S.routines.length`), days, `${days} buổi`); eq(ev(`new Set(S.routines.map(r => r.day)).size`), days, 'mỗi buổi một ngày');
       ok(ev(`S.routines.every(r => r.exercises.length >= 3)`), `${days} buổi, ${equip}: buổi quá ít bài`);
       if (equip !== 'gym') ok(ev(`S.routines.every(r => r.exercises.every(e => AI_EQ['${equip}'][1].includes(EX_LOAD[e.name]) && !NEEDS_GEAR.has(e.name)))`), 'chỉ bài làm được với dụng cụ có');
       eq(ev(`schedState().lag`), 0, 'lịch mới không bị tính lỡ buổi');
     }
     eq(ev(`[S.profile.weight, S.profile.goal, S.me.name, S.body.length]`), [72.5, 'bulk', 'Minh', 1], 'lưu hồ sơ');
+    // five free days at a gym: PPL + UL on exactly those days
+    const base = { name: 'A', sex: 'm', birth: '2000-05-10', height: '172', weight: '72', act: 1.55, goal: 'bulk', min: 60, equip: 'gym', exp: 'mid', split: 0, at: [2, 3, 5, 6, 7] }, plan = o => ev(`S = defaults(); S.pain = ${JSON.stringify((o.pain || []).map(area => ({ area, t: 1 })))}; setupWeek(${JSON.stringify({ ...base, ...o })}).days.map(d => ({ day: d.day, name: d.name, ex: d.ex.map(e => e.name), min: estMinutes(d.ex) }))`);
+    const five = plan({}); eq(five.map(d => d.day), [2, 3, 5, 6, 7]); eq(five.map(d => d.name.split('· ')[1]), ['Đẩy', 'Kéo', 'Chân', 'Thân trên', 'Thân dưới']); ok(five[4].name.startsWith('Chủ nhật'));
+    const soft = plan({ weight: '105', exp: 'new', goal: 'cut', pain: ['Gối'] }), names = soft.flatMap(d => d.ex); ok(soft.every(d => /Walk|Bike/.test(d.ex.at(-1)) && d.min <= 60), 'giảm mỡ thì cuối buổi có cardio, không quá giờ'); ok(!names.some(n => /Pull-up|Chin-up|Jump|Squat|Lunge|Leg Press/.test(n)), 'nặng cân, đau gối: ' + names);
+    const thin = []; for (const at of [[1, 4], [1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 5, 6], [1, 2, 3, 4, 5, 6]]) for (const equip of ['gym', 'db', 'home']) for (const min of [30, 45, 60, 90]) for (const exp of ['new', 'adv']) for (const goal of ['cut', 'bulk']) for (let split = 0; split < (equip === 'home' ? 1 : ev(`WEEK_SPLITS[${at.length}].length`)); split++) for (const d of plan({ at, equip, min, exp, goal, split })) if (d.ex.length < 3 || d.min > min || new Set(d.ex).size < d.ex.length) thin.push([at.length, equip, min, exp, split, d.name, d.ex.length, d.min].join(' ')); eq(thin, [], 'buổi nào cũng đủ bài và đúng giờ');
+    // asking again replaces the week, with a way back; the seventh day is refused
+    fresh(`S.routines = [{ id: 'o1', name: 'Cũ', day: 1, exercises: [{ name: 'Squat', sets: 3 }] }, { id: 'o2', name: 'Riêng', exercises: [{ name: 'Squat', sets: 3 }] }]`); ev(`A.setupOpen(); meDraft.step = 3; openSetup(); [1, 2, 3, 4, 5, 6, 7].forEach(v => { if (!meDraft.at.includes(v)) A.setupDay({ v }); })`); eq(ev(`meDraft.at.length`), 6);
+    ev(`A.setupStep({ v: 1 }); A.setupSplit({ v: 1 }); A.setupStep({ v: 1 })`); ok(ev(`S.routines.length === 7 && S.routines.some(r => r.id === 'o2') && !S.routines.some(r => r.id === 'o1')`)); ev(`A.undo()`); eq(ev(`S.routines.map(r => r.id)`), ['o1', 'o2']);
   },
   'Hồ sơ: sửa, kiểm tra số, món không ăn được, hoàn tác xóa': () => {
     fresh(); ev(`A.meEdit(); $('#meName').value = 'An'; $('#meBirth').value = '2000-01-02'; $('#meW').value = '500'; A.meSave()`);
@@ -280,8 +288,10 @@ const T = {
     const bits = ean('8934673123457'), c = document.createElement('canvas'); c.width = bits.length * 3 + 60; c.height = 160;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
     [...bits].forEach((b, i) => { if (b === '1') g.fillRect(30 + i * 3, 20, 3, 120); });
-    const code = await ev(`zxNew().decodeFromImageUrl(${JSON.stringify(c.toDataURL())}).then(r => r.getText())`);
-    eq(code, '8934673123457', 'đọc được mã EAN-13');
+    w.__bc = c; const read = (W, H, k, rot, blur, light) => ev(`(async () => { const c = document.createElement('canvas'); c.width = ${W}; c.height = ${H}; const g = c.getContext('2d'); g.fillStyle = '#b9a27c'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2); g.rotate(${rot}); g.filter = 'blur(${blur}px) contrast(${light})'; g.drawImage(__bc, -__bc.width * ${k} / 2, -__bc.height * ${k} / 2, __bc.width * ${k}, __bc.height * ${k}); return readImage(c); })()`);
+    eq(await read(c.width, c.height, 1, 0, 0, 1), '8934673123457', 'đọc được mã EAN-13');
+    eq(await read(1920, 1080, .8, 0, .6, .6), '8934673123457', 'mã nhỏ, hơi mờ, nhạt'); eq(await read(1080, 1920, 1.4, Math.PI / 2, .8, .8), '8934673123457', 'mã nằm dọc'); eq(await read(3000, 4000, 3, .12, 1.5, .8), '8934673123457', 'ảnh lớn, mã hơi nghiêng');
+    eq(await read(1200, 900, .001, 0, 0, 1), '', 'không có mã thì không đoán'); ok(ev(`eanOk('8934673123457') && !eanOk('8934673123458') && eanOk('036000291452') && eanFull('036000291452') === '0036000291452'`), 'số kiểm tra');
     let asked = 0;
     w.fetch = async url => { if (/openfoodfacts/.test(url)) { asked++; return new w.Response(JSON.stringify(/8934673123457/.test(url)
         ? { status: 1, product: { product_name: 'Sữa tươi ít đường', brands: 'Vinamilk', quantity: '180 ml', serving_quantity: 180, nutriments: { 'energy-kcal_100g': 61, proteins_100g: 3.1, carbohydrates_100g: 6.4, fat_100g: 2.5 } } }
@@ -303,6 +313,14 @@ const T = {
       ev(`$('#pdName').value = 'Bánh quy bơ'; $('#pdK').value = '480'; $('#pdP').value = '6'; $('#pdG').value = '50'; prodSave()`);
       eq(ev(`Math.round(S.food[dayKey()][1].kcal)`), 240);
       eq(ev(`S.barcodes['8930000000017'].name`), 'Bánh quy bơ');
+      // the pack is photographed instead of typed, or a sister product is taken by its name
+      const f1 = w.fetch; w.fetch = async (u, o) => /search\.openfoodfacts/.test(u) ? new w.Response(JSON.stringify({ hits: [{ product_name: 'Sữa chua', brands: ['TH'], nutriments: { 'energy-kcal_100g': 90, proteins_100g: 3 } }, { product_name: 'Không có số', nutriments: {} }] })) : /product\/8930000000024/.test(u) ? new w.Response('{}', { status: 404 }) : f1(u, o);
+      await ev(`lookupBarcode('8930000000024')`); ok(ev(`$('#sheetPanel').textContent`).includes('kho chưa có sản phẩm này') && ev(`!!$('[data-act="prodLabel"]')`), 'nói rõ là đọc được mã');
+      ev(`$('#pdName').value = 'sữa chua'`); await ev(`prodFind()`); eq(ev(`document.querySelectorAll('[data-act="prodTake"]').length`), 1, 'bỏ món thiếu calo'); ev(`A.prodTake({ i: 0 })`); eq(ev(`[prodDraft.name, prodDraft.per.kcal, prodDraft.manual, prodDraft.code]`), ['Sữa chua · TH', 90, false, '8930000000024']); ev(`closeSheet()`);
+      await ev(`lookupBarcode('8930000000031')`);
+      const pic = await new Promise(r => c.toBlob(r)); w.__pic = pic; w.fetch = async (u, o) => /generativelanguage/.test(u) ? new w.Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ ok: true, name: 'Mì ly', unit: 'g', serving: 65, kcal: 450, protein: 9, carbs: 60, fat: 19 }) }] }, finishReason: 'STOP' }] }) + '\n\n') : f1(u, o);
+      const k0 = w.localStorage.getItem('gymlog.geminikey'); w.localStorage.setItem('gymlog.geminikey', 'AIza-test'); try { await ev(`labelFromPhoto(__pic)`); eq(ev(`[prodDraft.name, prodDraft.per.kcal, prodDraft.g]`), ['Mì ly', 450, 65], 'đọc bao bì'); ev(`prodSave()`); ok(ev(`!!S.barcodes['8930000000031']`), 'lần sau quét ra ngay'); } finally { k0 == null ? w.localStorage.removeItem('gymlog.geminikey') : w.localStorage.setItem('gymlog.geminikey', k0); }
+      w.fetch = async () => { throw new TypeError('x'); }; await ev(`lookupBarcode('8930000000048')`); ok(ev(`$('#sheetPanel').textContent`).includes('mạng lỗi'), 'mất mạng thì nói là mất mạng'); ev(`closeSheet()`);
     } finally { w.fetch = realFetch; }
   },
   'Hàng chờ: mất mạng thì giữ ảnh, có mạng tự tính': async () => {
@@ -1066,7 +1084,7 @@ const T = {
     ev(`document.querySelector('.pl-r [data-act="planAdd"]').click()`); eq(ev(`S.routines[0].exercises.length`), 3); eq(ev(`S.routines[0].exercises[2].name`), 'Treadmill Walk');
     eq(ev(`SUB_KEYS.filter(k => { const l = subExs(k).slice(1).map(n => subScore(n, k)); return l.some((x, i) => i && l[i - 1] < x); })`), [], 'bài điểm cao gợi ý trước');
     for (const k of ['fb3', 'ul4', 'ppl5', 'ppl6']) { ev(`S.routines = []; A.applyTemplate({ k: '${k}' })`); eq(ev(`rankPlan().filter(x => x.vs).length`), 0, k); }
-    ok(ev(`planFor({ days: 4, equip: 'db', min: 60, exp: 'mid' }).every(r => r.exercises.length >= 3 && r.exercises.every(e => getEx(e.name)))`)); ev(`closeSheet()`);
+    ev(`closeSheet()`);
   },
   'Chấm điểm tất cả các bài, đổi hết một lần, không đổi cardio và bài phục hồi': () => {
     fresh(); eq(ev(`DEFAULT_EX.filter(n => !rankOf(n).length)`), [], 'bài chưa có điểm');

@@ -65,80 +65,23 @@ function favDel() {
   repeatDraft = null; slot = null; sheetOnClose = null; closeSheet(); render();
 }
 
-// ---------- Barcode scanning ----------
-// ZXing (MIT, lib/zxing.min.js) is loaded only when the scanner opens. Product data: Open Food Facts (only the barcode is sent).
-const loadZXing = () => window.ZXing ? Promise.resolve() : new Promise((ok, bad) => {
-  const s = document.createElement('script'); s.src = 'lib/zxing.min.js'; s.onload = ok; s.onerror = () => bad(new Error('Không tải được bộ quét mã vạch')); document.head.append(s);
-});
-const zxNew = () => new ZXing.BrowserMultiFormatReader(new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS,
-  ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'CODE_128'].map(f => ZXing.BarcodeFormat[f])]]));
-let zxReader = null;
-function scanStop() { if (zxReader) { try { zxReader.reset(); } catch (e) { /* already stopped */ } zxReader = null; } }
-async function openScan() {
-  slot = newSlot(foodDay);
-  openSheet(`<div class="sheet-h"><h3>Quét mã vạch</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="scan-box"><video id="scanVid" playsinline muted autoplay></video><i class="scan-line"></i></div>
-    <div class="muted small" id="scanMsg" style="text-align:center;margin:8px 0">Đưa mã vạch trên bao bì vào khung</div>
-    <div class="row gap"><input id="scanCode" class="grow" inputmode="numeric" placeholder="Hoặc gõ số dưới mã vạch"><button class="btn" data-act="scanType">Tìm</button></div>
-    <button class="text-btn" data-act="scanPhoto">${ic('camera')} Chụp ảnh mã vạch thay vì quét</button>`, () => { scanStop(); slot = null; });
-  try {
-    await loadZXing(); if (!$('#scanVid')) return;
-    zxReader = zxNew();
-    await zxReader.decodeFromConstraints({ video: { facingMode: 'environment' } }, $('#scanVid'), res => {
-      if (!res || !zxReader) return;
-      scanStop(); try { navigator.vibrate?.(60); } catch (e) { /* not on iPhone */ }
-      lookupBarcode(res.getText());
-    });
-  } catch (e) {
-    scanStop(); const m = $('#scanMsg');
-    if (m) m.textContent = `Không mở được camera${e.name === 'NotAllowedError' ? ' (chưa cho phép)' : ''}. Dùng nút chụp ảnh hoặc gõ số.`;
-  }
-}
-async function scanFromPhoto(file) {
-  try {
-    await loadZXing(); const url = URL.createObjectURL(file);
-    try { const res = await zxNew().decodeFromImageUrl(url); lookupBarcode(res.getText()); }
-    finally { URL.revokeObjectURL(url); }
-  } catch (e) { toast('Không đọc được mã vạch. Chụp gần, thẳng và đủ sáng hơn, hoặc gõ số.', 4000); }
-}
-function offProduct(x) {
-  const n = x.nutriments || {}, kcal = n['energy-kcal_100g'] ?? (n.energy_100g != null ? n.energy_100g / 4.184 : null);
-  const name = [x.product_name_vi || x.product_name || x.product_name_en, (x.brands || '').split(',')[0].trim()].filter(Boolean).join(' · ');
-  return { name, per: kcal != null ? { kcal, p: n.proteins_100g || 0, c: n.carbohydrates_100g || 0, f: n.fat_100g || 0 } : null,
-    serving: +x.serving_quantity || 0, unit: /ml|\bl\b/i.test(x.quantity || '') ? 'ml' : 'g', src: 'off' };
-}
-async function lookupBarcode(code) {
-  scanStop(); code = String(code || '').replace(/\D/g, '');
-  if (code.length < 6) { toast('Mã vạch phải có ít nhất 6 số'); return; }
-  const have = S.barcodes?.[code]; if (have) { openProduct(code, have); return; }
-  if (!slot) slot = newSlot(foodDay);
-  const keep = slot;
-  openSheet(`<div class="sheet-h"><h3>Mã ${esc(code)}</h3><button class="link" data-act="closeSheet">Đóng</button></div><div class="empty">${niuBusy()}Đang tìm sản phẩm…</div>`);
-  let p = null;
-  if (navigator.onLine) {
-    try {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
-      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_vi,product_name_en,brands,nutriments,serving_quantity,quantity`, { signal: ctl.signal });
-      clearTimeout(timer); const d = await r.json().catch(() => ({}));
-      if (d.status === 1 && d.product) p = offProduct(d.product);
-    } catch (e) { /* not found or no network: fill in by hand */ }
-  }
-  slot = keep; openProduct(code, p || { name: '', per: null, src: 'manual' });
-}
+// ---------- A scanned product (reading the code and looking it up: js/scan.js) ----------
 let prodDraft = null;
 function openProduct(code, p) {
   prodDraft = { code, name: p.name || '', per: p.per ? { ...p.per } : { kcal: 0, p: 0, c: 0, f: 0 }, serving: p.serving || 0, unit: p.unit || 'g',
-    g: p.lastG || p.serving || 100, manual: !p.per, src: p.src || 'manual', known: !!S.barcodes?.[code] };
+    g: p.lastG || p.serving || 100, manual: !p.per, src: p.src || 'manual', why: p.why, named: !!p.name, known: !!S.barcodes?.[code] };
   if (!slot) slot = newSlot(foodDay);
   renderProduct();
 }
 function renderProduct() {
   const d = prodDraft, u = d.unit, v = n => n ? fmtIn(Math.round(n * 10) / 10) : '';
   const sizes = [...new Set([d.serving, 100, ...(u === 'ml' ? [180, 250, 330] : [30, 50])].filter(x => x > 0))];
-  openSheet(`<div class="sheet-h"><h3>${d.manual ? 'Sản phẩm chưa có dữ liệu' : 'Sản phẩm'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  openSheet(`<div class="sheet-h"><h3>${d.manual ? 'Thêm sản phẩm mới' : 'Sản phẩm'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small">Mã ${esc(d.code)}${d.known ? ' · đã lưu trên máy' : d.src === 'off' ? ' · dữ liệu Open Food Facts' : ''}</div>
-    ${d.manual ? `<div class="small mt" style="color:var(--warn)">Chưa có sản phẩm này. Nhập theo cột 100 ${u} trên bao bì.</div>` : ''}
-    <input id="pdName" class="mt" value="${esc(d.name)}" placeholder="Tên sản phẩm">
+    ${d.manual ? `<p class="small mt pd-why">${d.why === 'net' ? 'Đọc được mã nhưng chưa hỏi được kho sản phẩm vì mạng lỗi.' : d.named ? 'Kho có tên sản phẩm này nhưng thiếu số calo.' : 'Đọc được mã, nhưng kho chưa có sản phẩm này.'} Thêm một lần, lần sau quét là ra ngay.</p>
+    <button class="btn primary big" data-act="prodLabel" ${d.busy ? 'disabled' : ''}>${ic('camera')} ${d.busy ? 'Đang đọc bao bì…' : 'Chụp bảng dinh dưỡng'}</button>` : ''}
+    <div class="row gap mt"><input id="pdName" class="grow" value="${esc(d.name)}" aria-label="Tên sản phẩm" placeholder="Tên sản phẩm">${d.manual ? '<button class="btn" data-act="prodFind">Tìm tên</button>' : ''}</div>
+    ${d.found === 'wait' ? '<div class="muted small mt">Đang tìm…</div>' : d.found === null || !d.manual ? '' : d.found?.length ? `<div class="kv mt pd-f">${d.found.map((p, i) => `<button data-act="prodTake" data-i="${i}"><span class="grow">${esc(p.name)}</span><b>${fmtNum(Math.round(p.per.kcal))} <small>kcal</small></b></button>`).join('')}</div>` : d.found ? '<div class="muted small mt">Không thấy tên này trong kho.</div>' : ''}
     <div class="muted small mt">Trong 100 ${u}:</div>
     <div class="mi-row mi4"><label>Kcal<input id="pdK" inputmode="decimal" value="${v(d.per.kcal)}"></label><label>Đạm g<input id="pdP" inputmode="decimal" value="${v(d.per.p)}"></label>
       <label>Tinh bột g<input id="pdC" inputmode="decimal" value="${v(d.per.c)}"></label><label>Béo g<input id="pdF" inputmode="decimal" value="${v(d.per.f)}"></label></div>
@@ -164,7 +107,7 @@ function prodTot() {
 function prodSave() {
   prodRead(); const d = prodDraft, k = d.g / 100;
   if (!d.name) { toast('Nhập tên sản phẩm'); return; }
-  if (!(d.per.kcal > 0) || !(d.g > 0)) { toast('Cần kcal trong 100 ' + d.unit + ' và lượng đã ăn'); return; }
+  if (!(d.per.kcal > 0 || (d.src === 'off' && !d.manual)) || !(d.g > 0)) { toast('Cần kcal trong 100 ' + d.unit + ' và lượng đã ăn'); return; }
   S.barcodes = { ...(S.barcodes || {}), [d.code]: { name: d.name, per: d.per, serving: d.serving, unit: d.unit, lastG: d.g, src: d.src } };
   addFood([{ name: `${d.name} ${fmtNum(d.g)} ${d.unit}`, g: d.g, kcal: d.per.kcal * k, p: d.per.p * k, c: d.per.c * k, f: d.per.f * k, src: 'barcode', code: d.code }]);
   const kc = Math.round(d.per.kcal * k); prodDraft = null; slot = null; sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${fmtNum(kc)} kcal`);

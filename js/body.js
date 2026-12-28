@@ -310,18 +310,22 @@ function weightTrend() {
   const now = Date.now(), a = avgWeight(now - 7 * 864e5, now + 1), b = avgWeight(now - 14 * 864e5, now - 7 * 864e5);
   return a && b ? { now: a, prev: b, rate: a - b } : null;
 }
-// Compare the real trend with the goal; suggest at most one ±150 kcal change per week.
+// Compare the real trend with the goal. Water moves the scale by half a kilo from day to day, so the slope of every weigh-in of the last
+// four weeks counts (since the last change of the calories), and a change is suggested only when the slope is clearly outside the good range
 function kcalAdvice() {
-  const p = S.profile, tr = weightTrend(); if (!p || !tr) return null;
-  const pct = tr.rate / tr.now * 100, rate = `${fmtSigned(tr.rate)} kg/tuần`;
-  let d = 0, why = '';
-  if (p.goal === 'cut') { if (pct > -0.2) { d = -150; why = `Cân gần như không giảm (${rate}).`; } else if (pct < -1) { d = 150; why = `Giảm hơi nhanh (${rate}), dễ mất cơ.`; } }
-  else if (p.goal === 'bulk') { if (tr.rate < 0.05) { d = 150; why = `Cân chưa tăng (${rate}).`; } else if (tr.rate > 0.5) { d = -150; why = `Tăng hơi nhanh (${rate}), dễ tích mỡ.`; } }
-  else if (Math.abs(tr.rate) > 0.3) { d = tr.rate > 0 ? -150 : 150; why = `Cân đang thay đổi (${rate}) dù mục tiêu là giữ cân.`; }
-  if (!d) return { text: `Đúng hướng: ${rate}. Giữ nguyên mức calo hiện tại.` };
-  if (S.adjAt && Date.now() - S.adjAt < 7 * 864e5) return { text: `${why} Đã chỉnh gần đây, đợi thêm vài ngày để xem kết quả.` };
-  const t = targets(p), floor = Math.max(p.sex === 'm' ? 1500 : 1200, t.bmr);
-  if (d < 0 && t.kcal + d < floor) return { text: `${why} Calo đã ở mức thấp an toàn, nên đi bộ thêm thay vì ăn ít hơn.` };
+  const p = S.profile; if (!p) return null; const W = 7 * 864e5, now = Date.now(), from = Math.max(now - 4 * W, p.adjT || 0), pts = bodyLog().filter(b => b.w && b.t >= from && b.t <= now + 1).map(b => [(b.t - now) / W, b.w]);
+  const span = pts.length ? pts[pts.length - 1][0] - pts[0][0] : 0, f = pts.length >= 6 && span >= 1.8 ? fitLine(pts) : null;
+  if (!f || pts[pts.length - 1][0] < -1.2) return p.adjT && now - p.adjT < 3 * W ? { text: 'Vừa đổi mức calo. Cân đều khoảng 2 tuần nữa để biết kết quả.' } : null;
+  const kg = f.at(0), k = f.k, sure = 1.15 * Math.max(f.se, .35 * f.se / (f.s || .35)), rate = `${fmtSigned(round1(k))} kg/tuần`, t = targets(p); // sure: how far the slope can be off
+  const [lo, hi] = p.goal === 'cut' ? [-.01 * kg, -.002 * kg] : p.goal === 'bulk' ? [.05, .5] : [-.25, .25];
+  if (k >= lo && k <= hi) return { text: `Đúng hướng: ${rate}. Giữ nguyên mức calo hiện tại.` };
+  const slow = k > hi, why = p.goal === 'cut' ? (slow ? `Cân gần như không giảm (${rate}).` : `Giảm hơi nhanh (${rate}), dễ mất cơ.`) : p.goal === 'bulk' ? (slow ? `Tăng hơi nhanh (${rate}), dễ tích mỡ.` : `Cân chưa tăng (${rate}).`) : `Cân đang thay đổi (${rate}) dù mục tiêu là giữ cân.`;
+  if (slow ? k - sure <= hi : k + sure >= lo) return { text: `${why} Chưa chắc vì cân còn dao động, cân thêm vài hôm rồi tính.` };
+  const ate = []; for (let i = 1; i <= 14; i++) { const x = (S.food?.[addDays(dayKey(), -i)] || []).reduce((a, q) => a + num(q.kcal), 0); if (x > 800) ate.push(x); } const mean = ate.length >= 7 ? Math.round(ate.reduce((a, x) => a + x, 0) / ate.length / 10) * 10 : 0;
+  if (mean && (slow ? mean > t.kcal + 100 : mean < t.kcal - 100)) return { text: `${why} Bạn đang ăn trung bình ${fmtNum(mean)} kcal, ${slow ? 'cao' : 'thấp'} hơn mục tiêu ${fmtNum(Math.abs(mean - t.kcal))}. Ăn sát mục tiêu trước, chưa cần đổi mức.` };
+  if (S.adjAt && now - S.adjAt < W) return { text: `${why} Đã xem gần đây, đợi thêm vài ngày.` };
+  const plan = (p.kcalDelta ?? GOALS[p.goal][1]) / 1100, d = Math.max(100, Math.min(300, Math.round(Math.abs(k - plan) * 1100 * .7 / 50) * 50)) * (slow ? -1 : 1); // 1.100 kcal a day = 1 kg a week
+  const floor = Math.max(p.sex === 'm' ? 1500 : 1200, t.bmr); if (d < 0 && t.kcal + d < floor) return { text: `${why} Calo đã ở mức thấp an toàn, nên đi bộ thêm thay vì ăn ít hơn.` };
   return { d, text: `${why} Gợi ý ${d > 0 ? 'tăng' : 'giảm'} ${Math.abs(d)} kcal/ngày (${fmtNum(t.kcal)} → ${fmtNum(t.kcal + d)}).` };
 }
 function adviceCard(always) {

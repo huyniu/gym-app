@@ -184,7 +184,7 @@ function deloadCheck() {
   const since = Math.max(S.deload?.until || 0, Math.min(...S.workouts.map(w => w.startedAt))), weeks = Math.floor((Date.now() - since) / (7 * 864e5));
   // stalled = best estimated 1RM of the last 3 sessions is not above the 3 before
   const by = {}, cut = repCuts(Infinity, true);
-  for (const w of [...S.workouts].reverse()) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
+  for (const w of [...S.workouts].reverse()) if (!easyDay(w)) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
     const ws = workSets(e.sets); if (ws.length) (by[e.name] = by[e.name] || []).push(Math.max(...ws.map(s => e1rm(s.w, s.r))));
   }
   const stalled = Object.entries(by).filter(([, v]) => v.length >= 6 && Math.max(...v.slice(-3)) <= Math.max(...v.slice(-6, -3)) * 1.005).map(([n]) => n);

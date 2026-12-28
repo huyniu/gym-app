@@ -141,7 +141,7 @@ function meApply(d) {
   if (h && w) {
     const old = S.profile || {}, p = { ...old, sex: d.sex, age: d.birth ? ageOf(d.birth) : num(d.age), height: h, weight: w, act: +d.act, goal: d.goal };
     if (d.birth) p.birth = d.birth; else delete p.birth;
-    if (old.goal && old.goal !== d.goal) for (const k of ['kcalDelta', 'protPerKg', 'adj']) delete p[k]; // those were tuned for the old goal
+    if (old.goal && old.goal !== d.goal) { p.adjT = Date.now(); for (const k of ['kcalDelta', 'protPerKg', 'adj']) delete p[k]; } // those were tuned for the old goal
     const last = bodyComp().w; S.profile = p;
     if (last !== w) logBody({ w });
   }

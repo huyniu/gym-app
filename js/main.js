@@ -423,9 +423,9 @@ const A = {
     save(); closeSheet(); render(); toast('Đã cập nhật');
   },
   delBody: d => dropUndo(() => S.body, S.body.findIndex(b => b.id === d.id), 'Đã xóa lần ghi', () => { const l = bodyLog().filter(x => x.w).pop(); if (S.profile && l) S.profile.weight = l.w; }),
-  applyAdj: d => { S.profile.adj = (S.profile.adj || 0) + +d.d; S.adjAt = Date.now(); save(); render(); toast(`Mục tiêu mới: ${fmtNum(targets(S.profile).kcal)} kcal/ngày`); },
+  applyAdj: d => { S.profile.adj = (S.profile.adj || 0) + +d.d; S.adjAt = S.profile.adjT = Date.now(); save(); render(); toast(`Mục tiêu mới: ${fmtNum(targets(S.profile).kcal)} kcal/ngày`); },
   skipAdj: () => { S.adjAt = Date.now(); save(); render(); },
-  resetAdj: () => { if (confirm('Bỏ phần điều chỉnh calo, quay về mức tính theo công thức?')) { delete S.profile.adj; S.adjAt = Date.now(); save(); render(); } },
+  resetAdj: () => { if (confirm('Bỏ phần điều chỉnh calo, quay về mức tính theo công thức?')) { delete S.profile.adj; S.adjAt = S.profile.adjT = Date.now(); save(); render(); } },
   setAi: d => { S.settings.ai = d.v; save(); render(); },
   progOpen: d => { progTop = window.scrollY; progIn = true; progEx = d.n; render(); window.scrollTo(0, 0); },
   meTrend: () => { backFrom.progress = tab; progIn = false; progEx = null; tab = 'progress'; render(); window.scrollTo(0, 0); },
@@ -754,6 +754,7 @@ const A = {
       if (ft >= 15 && ft <= 50) p.fatPct = ft;
     }
     if (p.birth && ageOf(p.birth) !== p.age) delete p.birth;
+    const was = S.profile; if (was && (was.goal !== p.goal || was.act !== p.act || (was.kcalDelta ?? null) !== (p.kcalDelta ?? null)) && targets({ ...was, weight: p.weight }).kcal !== targets(p).kcal) p.adjT = Date.now(); // another number of calories: weigh-ins from before say nothing about it
     S.profile = p; save(); nutEdit = false; pDraft = null; render(); window.scrollTo(0, 0);
   },
   editProfile: () => { nutEdit = true; pDraft = null; render(); },

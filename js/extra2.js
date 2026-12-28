@@ -180,7 +180,7 @@ function fitLine(pts) {
   const k = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / sxx, b = my - k * mx;
   const s = Math.sqrt(pts.reduce((a, p) => a + (p[1] - (k * p[0] + b)) ** 2, 0) / Math.max(1, n - 2));
   const z = n >= 8 ? 1.28 : n >= 6 ? 1.44 : 1.64;
-  return { k, b, at: x => k * x + b, band: x => z * s * Math.sqrt(1 + 1 / n + (x - mx) ** 2 / sxx), n };
+  return { k, b, at: x => k * x + b, band: x => z * s * Math.sqrt(1 + 1 / n + (x - mx) ** 2 / sxx), n, s, se: s / Math.sqrt(sxx) };
 }
 function forecast() {
   const gd = goalDeadline(), T = new Date(gd.date + 'T12:00').getTime(), now = Date.now(); if (T <= now) return null;
@@ -189,7 +189,7 @@ function forecast() {
   const weight = wf ? { now: round1(wf.at(0)), at: round1(wf.at(tw)), pm: round1(Math.max(.3, wf.band(tw))), perWeek: round1(wf.k), pts: wpts, fit: wf, tw } : null;
   // strength: best estimated 1RM per session over 10 weeks for the most-trained lifts; growth capped at 2%/week
   const by = {}, cut = repCuts(Infinity, true);
-  for (const w of S.workouts) if (w.startedAt > now - 70 * 864e5) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
+  for (const w of S.workouts) if (w.startedAt > now - 70 * 864e5 && !easyDay(w)) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
     const b = Math.max(0, ...workSets(e.sets).map(s => e1rm(num(s.w), num(s.r)))); if (b) (by[e.name] = by[e.name] || []).push([(w.startedAt - now) / W, b]);
   }
   const lifts = Object.entries(by).filter(([, v]) => v.length >= 4).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([n, v]) => {

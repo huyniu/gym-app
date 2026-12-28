@@ -1192,6 +1192,15 @@ const T = {
     fresh(`openMyths()`); eq(ev(`MYTHS.filter(m => !m[1] || !m[2] || !m[3].length || m[3].some(s => !STUDY[s])).length`), 0); eq(ev(`document.querySelectorAll('#sheetPanel details').length`), ev(`MYTHS.length`)); ok(!/NaN|undefined/.test(ev(`document.querySelector('#sheetPanel').textContent`)));
     eq(ev(`(l => l.filter((x, i) => l.indexOf(x) !== i))(Object.values(STUDY).map(s => s[2]))`), [], 'không ghi trùng nghiên cứu'); ev(`closeSheet()`);
   },
+  'Đổi khoảng rep: gợi ý tạ nhẹ lại, không chấm trượt oan': () => {
+    const go = (n, w, r, was, now) => fresh(`S.settings.dbStep = 2.5; S.workouts = [${workout('h', 3, [{ name: n, sets: [1, 2, 3].map(() => ({ w, r })) }])}]; S.workouts[0].plan = [{ name: '${n}', sets: 3, reps: '${was}' }]; S.active = { name: 'T', startedAt: Date.now() - 600e3, exercises: [{ name: '${n}', reps: '${now}', planSets: 3, sets: [1, 2, 3].map(() => ({ w: '', r: '', done: false })) }] }; tab = 'workout'; render()`);
+    const v = () => ev(`['w', 'r'].map(f => setVal(S.active.exercises[0], 0, f))`), fill = (w, r) => ev(`(e => { e.sets.forEach((s, j) => { s.w = '${w}'; s.r = '${r}'; s.done = true; }); const g = exGrade(e); return [g.fail, setGrade(e, 0).score]; })(S.active.exercises[0])`);
+    go('Bicep Curl', 12.5, 7, '6–8', '10–15'); eq(v(), [10, 15], 'nhẹ lại một nấc'); ok(ev(`document.querySelector('.sg-goal').textContent`).includes('Nhẹ lại')); eq(fill(10, 12), [false, 100], 'trong khoảng mới thì đạt');
+    eq(ev(`(w => { const t = reviewWorkout(w).items.map(i => i[1]).join(' '); return /yếu hơn/.test(t); })({ id: 'n', startedAt: Date.now(), endedAt: Date.now() + 1, plan: [{ name: 'Bicep Curl', sets: 3, reps: '10–15' }], exercises: [{ name: 'Bicep Curl', sets: [1, 2, 3].map(() => ({ w: 10, r: 12, done: true })) }] })`), false);
+    go('Lateral Raise', 7.5, 8, '6–8', '10–15'); eq(ev(`weightHint('Lateral Raise', '10–15')`), { w: 7.5, up: false, reps: 9 }, 'nấc dưới quá nhẹ thì giữ, thêm rep'); ok(!/undefined|NaN/.test(ev(`document.querySelector('#main').textContent`))); eq(fill(7.5, 9), [false, 100]); eq(fill(7.5, 6)[0], true, 'tụt rep thì vẫn báo');
+    go('Bicep Curl', 12.5, 7, '10–15', '10–15'); eq(ev(`weightHint('Bicep Curl', '10–15').fit`), undefined, 'khoảng rep không đổi thì như cũ'); eq(fill(12.5, 7)[0], true); go('Bench Press', 60, 9, '8–10', '6–8'); eq(ev(`!!weightHint('Bench Press', '6–8').fit`), false);
+    ev(`S.active = null; render()`);
+  },
   'Một ngày: thói quen, tâm trạng, nhịn ăn, điều hợp với bạn': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; A.tab({ tab: 'life' })`); eq(ev(`tab`), 'life'); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`)));
     ev(`habitAdd('Đọc sách'); habitAdd('đọc sách')`); eq(ev(`S.habits.length`), 1, 'không thêm trùng'); ev(`document.querySelector('.lf-t').click(); A.lifeGo({ d: -1 }); document.querySelector('.lf-t').click(); A.lifeGo({ d: 1 }); A.lifeGo({ d: 1 })`); eq(ev(`[habitRun(S.habits[0].id), lifeK]`), [2, null], 'không đi tới ngày mai');

@@ -138,18 +138,22 @@ function setGrade(ex, j) {
   const last = lastSets(ex.name), p = last && last[j], hint = ex.reps ? weightHint(ex.name, ex.reps) : null;
   const up = !body && w > 0 && tr ? nextLoad(ex.name, w) : 0, dn = !body && w > 0 ? nextLoad(ex.name, w, -1) : 0, need = up ? repsFirst(ex.name, w, up, tr) : 0;
   const down = () => dn > 0 && (dn >= w * .88 || tr[0] - r >= 3) ? dn : null; // a big step down only when far off
+  const fit = !body && tr && last ? repFit(ex.name, tr, last, wasRange(ex.name)) : null, climb = fit?.climb && p && w >= p.w && r >= p.r;
   let score = 100, next = null;
-  if (tr && r < tr[0]) { score -= Math.min(45, 15 * (tr[0] - r)); notes.push(`thiếu ${tr[0] - r} rep so với mục tiêu ${tr[0]}–${tr[1]}`); }
+  if (climb && r < tr[0]) notes.push(`đang lên dần tới ${tr[0]} rep`);
+  else if (tr && r < tr[0]) { score -= Math.min(45, 15 * (tr[0] - r)); notes.push(`thiếu ${tr[0] - r} rep so với mục tiêu ${tr[0]}–${tr[1]}`); }
   else if (tr && r >= tr[1]) notes.push(`chạm ${tr[1]} rep`);
   else if (tr) notes.push(`trong khoảng ${tr[0]}–${tr[1]} rep`);
   if (p) {
     const now = body ? r : e1rm(w, r), was = body ? p.r : e1rm(p.w, p.r);
     if (now > was * 1.01) notes.push(body ? `hơn lần trước ${r - p.r} rep` : `mạnh hơn lần trước (${fmtSet(p, ex.name)})`);
+    else if (fit && !fit.climb && tr && r >= tr[0]) notes.push('đúng khoảng rep mới');
     else if (now < was * .97) { score -= 10; notes.push(`yếu hơn lần trước (${fmtSet(p, ex.name)})`); }
     else notes.push(`ngang lần trước (${fmtSet(p, ex.name)})`);
   }
   if (!body && hint && !S.active?.wF && w < hint.w - .01) { score -= 10; notes.push(`nhẹ hơn mức gợi ý ${fmtNum(hint.w)} kg`); }
-  if (s.rir === 0 && tr && r < tr[0]) { score -= 5; next = down(); }
+  if (climb && r < tr[0]) { /* the next weight down is far too light */ }
+  else if (s.rir === 0 && tr && r < tr[0]) { score -= 5; next = down(); }
   else if (s.rir != null && s.rir >= 3 && tr && r >= tr[0]) { score -= 5; notes.push('còn dư sức nhiều, tạ hơi nhẹ'); if (up && (need === tr[1] || r + 3 >= need)) next = up; }
   else if (tr && r >= tr[1] && up && (s.rir == null || s.rir >= 2)) { if (r >= need) next = up; else notes.push(`cố ${need} rep rồi lên ${fmtNum(kgShow(ex.name, up))} ${wUnit(ex.name)}`); }
   else if (tr && r < tr[0] - 1) next = down();
@@ -276,11 +280,22 @@ let setsWeek = null; // week shown in the recovery tab; null = this week
 
 // Next-weight hint: every set of the last session reached the top of the rep range -> the next weight this gym has.
 // When that is a big jump, keep the weight and aim for more reps first ({ reps, next }).
+// The plan now asks for more reps than the session before did: the old weight is too heavy for them.
+// → { w, reps } on a lighter weight that fits, or { w, reps, climb } when the next one down is far too light: same weight, one rep more each time.
+function wasRange(name, t) { const w = S.workouts.find(w => (!t || w.startedAt < t) && w.exercises.some(e => e.name === name)); return parseReps(w?.plan?.find(p => p.name === name)?.reps); }
+function repFit(name, r, last, old) {
+  if (!r || !last?.length || isCardio(name) || isTimed(name) || isBodyEx(name)) return null;
+  const top = Math.max(...last.map(s => s.w)), l = last.filter(s => s.w === top).map(s => s.r).sort((a, b) => a - b), mid = l[Math.floor((l.length - 1) / 2)]; if (!top || mid >= r[0]) return null;
+  const can = w => Math.floor(30 * (top * (1 + mid / 30) / w - 1) + .01); let d = nextLoad(name, top, -1); while (d > 0 && can(d) < r[0]) d = nextLoad(name, d, -1);
+  if (!(d > 0) || can(d) > r[1] + 5) return { w: top, reps: mid + 1, climb: true };
+  return old && r[0] > old[0] ? { w: d, reps: Math.min(r[1], can(d)) } : null;
+}
 function weightHint(name, reps) {
   const r = parseReps(reps), last = lastSets(name);
   if (!r || !last || isCardio(name)) return null;
   const top = Math.max(...last.map(s => s.w));
   if (!top) return null;
+  const f = repFit(name, r, last, wasRange(name)); if (f) return f.climb ? { w: f.w, up: false, reps: f.reps } : { w: f.w, up: false, down: true, fit: f.reps };
   const rated = last.filter(s => s.rir != null), u = upPlan(name, top, r), allTop = last.every(s => s.r >= r[1]), easy = rated.length === last.length && rated.every(s => s.rir >= 3) && last.every(s => s.r >= r[0]);
   if (last.every(s => s.r >= u.reps) || (easy && (u.reps === r[1] || last.every(s => s.r + 3 >= u.reps)))) return { w: u.w, up: true };
   if (allTop) return { w: top, up: false, reps: u.reps, next: u.w };
@@ -312,11 +327,13 @@ function reviewWorkout(w) {
     if (isCardio(e.name)) { items.push(['ok', `${exTitle(e.name)}: ${e.sets.reduce((a, s) => a + s.r, 0)} phút cardio`, 'row']); continue; }
     if (isTimed(e.name)) { items.push(['ok', `${exTitle(e.name)}: giữ tổng ${ws.reduce((a, s) => a + s.r, 0)} giây`, 'row']); continue; }
     if (!ws.length) continue;
-    const pl = plan.find(p => p.name === e.name), r = parseReps(pl?.reps), top = Math.max(...ws.map(s => s.w));
+    const pl = plan.find(p => p.name === e.name), r = parseReps(pl?.reps), top = Math.max(...ws.map(s => s.w)), pv = workSets(prevSession(e.name, w.startedAt)?.sets || []), avg = l => l.reduce((a, s) => a + s.r, 0) / l.length;
+    const fit = r && pv.length ? repFit(e.name, r, pv, wasRange(e.name, w.startedAt)) : null, climb = !!fit?.climb && top >= fit.w && avg(ws) >= avg(pv);
     if (r) {
       withTarget++;
       const allTop = ws.length >= (pl?.sets || 0) && ws.every(s => s.r >= r[1]), under = ws.filter(s => s.r < r[0]).length;
       if (allTop && top > 0) { hit++; items.push(['up', `${exTitle(e.name)}: đạt ${r[1]} rep mọi hiệp → ${nextSay(e.name, ws, top, r)}`, 'row']); }
+      else if (under && climb) { hit += .8; items.push(['ok', `${exTitle(e.name)}: đang lên dần tới ${r[0]} rep, giữ ${fmtNum(top)} kg và thêm 1 rep`, 'row']); }
       else if (under) items.push(['warn', `${exTitle(e.name)}: ${under} hiệp dưới ${r[0]} rep → giữ ${fmtNum(top)} kg hoặc giảm nhẹ`, 'row']);
       else { hit += .6; items.push(['ok', `${exTitle(e.name)}: trong khoảng ${r[0]}–${r[1]} rep, giữ ${fmtNum(top)} kg và cố thêm rep`, 'row']); }
     }
@@ -327,7 +344,7 @@ function reviewWorkout(w) {
         cmp++;
         const b = Math.max(...ws.map(s => e1rm(s.w, s.r))), pb = Math.max(...pws.map(s => e1rm(s.w, s.r)));
         if (b > pb * 1.01) { better++; if (!r) items.push(['up', `${exTitle(e.name)}: mạnh hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg)`]); }
-        else if (b >= pb * .97) better += .7;
+        else if (b >= pb * .97 || (fit && !fit.climb && ws.every(s => s.r >= r[0]))) better += .7; // lighter on purpose, for the new reps
         else items.push(['warn', `${exTitle(e.name)}: yếu hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg). Ngủ đủ, ăn đủ chưa?`]);
       }
     }
@@ -403,10 +420,12 @@ function exGrade(ex) {
   // Fail = not enough work for growth: fewer sets than planned, or total reps below plan × minimum reps
   // (an extra set can make that up), or clearly weaker than last time (one back-off set settles it).
   const under = r ? sets.filter(s => s.r < r[0]) : [], allTop = r ? sets.every(s => s.r >= r[1]) : false;
-  const short = r ? plan * r[0] - sets.reduce((a, s) => a + s.r, 0) : 0, drop = !S.active.wF && pe1 > 0 && e1 > 0 && e1 < pe1 * .97;
-  let score = 100 - 15 * under.length - 15 * Math.max(0, plan - sets.length) - (drop ? 15 : 0), fail = false;
+  const fit = r && prev ? repFit(ex.name, r, pws, wasRange(ex.name, S.active.startedAt)) : null, sum = l => l.reduce((a, s) => a + s.r, 0), climb = !!fit?.climb && top >= fit.w && under.length > 0 && sum(sets) / sets.length >= sum(pws) / pws.length;
+  const short = r && !climb ? plan * r[0] - sets.reduce((a, s) => a + s.r, 0) : 0, drop = !S.active.wF && !(fit && !fit.climb && !under.length) && pe1 > 0 && e1 > 0 && e1 < pe1 * .97;
+  let score = 100 - (climb ? 0 : 15 * under.length) - 15 * Math.max(0, plan - sets.length) - (drop ? 15 : 0), fail = false;
   if (sets.length < plan) { fail = true; issues.push(`Thiếu ${plan - sets.length} hiệp so với kế hoạch`); }
   if (short > 0) { fail = true; issues.push(`${under.length} hiệp dưới ${r[0]} rep, thiếu ${short} rep so với mức tối thiểu (${plan} × ${r[0]})`); }
+  else if (climb) good.push(`Đang lên dần tới ${r[0]} rep. Nấc dưới quá nhẹ nên cứ giữ ${fmtNum(kgShow(ex.name, top))} ${wUnit(ex.name)}`);
   else if (under.length) issues.push(`${under.length} hiệp dưới ${r[0]} rep, nhưng tổng rep đã bù đủ`);
   if (drop) { if (!ex.extraAsked) fail = true; issues.push(`Yếu hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`); }
   if (allTop && top > 0) good.push(`Đạt ${r[1]} rep mọi hiệp → ${nextSay(ex.name, sets, top, r)}`);

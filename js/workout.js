@@ -153,6 +153,7 @@ function setVal(ex, j, f) {
   if (f === 'w') { const hn = ex.reps ? weightHint(ex.name, ex.reps) : null, base = hn ? hn.w : p ? p.w : 0; return S.active?.wF ? nearLoad(ex.name, base * S.active.wF) : base; }
   if (p && p.w > 0 && !isCardio(ex.name) && !isTimed(ex.name)) { // heavier than last time: offer the reps that can be expected, not last time's
     const w = num(setVal(ex, j, 'w')), same = ex.sets.slice(0, j).filter(x => x.done && x.type !== 'w' && num(x.w) === w).pop();
+    const fit = !S.active?.wF && ex.reps ? weightHint(ex.name, ex.reps)?.fit : 0; if (fit && w < p.w - .01) return same ? num(same.r) : fit;
     if (w > p.w + .01) return same ? num(same.r) : Math.max(1, Math.min(p.r, Math.floor(30 * (p.w * (1 + p.r / 30) / w - 1) + .01)));
   }
   const r = parseReps(ex.reps); return p ? p.r : r ? r[1] : isCardio(ex.name) ? 20 : isTimed(ex.name) ? 30 : 10;

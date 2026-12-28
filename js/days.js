@@ -110,15 +110,21 @@ function viewHistory() {
   return seg + (histMode === 'cal' ? viewCalendar() : viewHistoryList());
 }
 function viewHistoryList() {
+  if (!$('#histList')) histN = HIST_PAGE; // coming from another page
   if (!S.workouts.length) return `<div class="empty">${niu('hi', 'n-e keep')}Chưa có buổi tập nào.<br>Hoàn thành buổi tập đầu tiên để xem lịch sử.</div>`;
   return `<div class="hist-find"><input id="histQ" class="search" placeholder="Tìm buổi hoặc bài" value="${esc(histQ)}" autocomplete="off" autocorrect="off">
     <button class="chip ${histPR ? 'on' : ''}" data-act="histPR">Có kỷ lục</button></div><div id="histList">${histListHtml()}</div>`;
 }
+// Years of workouts are too many to draw at once: forty first, forty more when the end comes near
+const HIST_PAGE = 40; let histN = HIST_PAGE, histKey = '';
+function histMore() { const b = $('#histMore'); if (!b) return; const l = $('#histList'), had = l.children.length - 1, t = document.createElement('template'); histN += HIST_PAGE; t.innerHTML = histListHtml(); b.remove(); l.append(...[...t.content.children].slice(had)); figFill(); } // only the new rows are added, the ones on screen stay as they are
+window.addEventListener('scroll', () => { if (tab === 'history' && histMode === 'list' && $('#sheet').hidden && $('#histMore')?.getBoundingClientRect().top < innerHeight * 2) histMore(); }, { passive: true });
 function histListHtml() {
-  const list = histMatches();
+  const all = histMatches(), key = histQ.trim() + histPR; if (key !== histKey) { histKey = key; histN = HIST_PAGE; }
+  const at = openId ? all.findIndex(w => w.id === openId) : -1; while (at >= histN) histN += HIST_PAGE; const list = all.slice(0, histN);
   if (!list.length) return `<div class="empty">${niu('tired', 'n-e')}Không có buổi nào khớp${histQ.trim() ? ` "${esc(histQ.trim())}"` : ''}${histPR ? ' có PR' : ''}.</div>`;
   let lastMonth = ''; const figs = {}, fig = w => figs[w.exercises.map(e => e.name).join('|')] ||= figHtml(figOf(w.exercises), true); // the same workout comes back many times
-  return (histQ.trim() || histPR ? `<div class="muted small" style="margin:0 2px 8px">${list.length} buổi</div>` : '') + list.map(w => {
+  return (histQ.trim() || histPR ? `<div class="muted small" style="margin:0 2px 8px">${all.length} buổi</div>` : '') + list.map(w => {
     const m = new Date(w.startedAt).toLocaleDateString('vi-VN', {month:'long', year:'numeric'});
     const head = m !== lastMonth ? `<div class="section-h"><h2>${esc(m.charAt(0).toUpperCase() + m.slice(1))}</h2></div>` : '';
     lastMonth = m;
@@ -140,7 +146,7 @@ function histListHtml() {
           <button class="btn danger" data-act="deleteWorkout" data-id="${w.id}">Xóa</button>
         </div></div>` : ''}
     </div>`;
-  }).join('');
+  }).join('') + (all.length > list.length ? `<button class="btn big mt" id="histMore" data-act="histMore">Xem thêm ${all.length - list.length} buổi cũ hơn</button>` : '');
 }
 
 // 0-35 points: calories near the goal (22) and enough protein (13)

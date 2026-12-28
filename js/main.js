@@ -112,7 +112,7 @@ const A = {
     workPage(w, { done: true, offer });
   },
   saveOffer: () => { if (!routineOffer) return; draft = { id: null, ...routineOffer }; routineOffer = null; renderRoutineSheet(); },
-  histMode: d => { histMode = d.v === 'list' ? 'list' : 'cal'; if (d.v !== 'list') calMode = d.v; render(); },
+  histMore: () => histMore(), histMode: d => { histMode = d.v === 'list' ? 'list' : 'cal'; if (d.v !== 'list') calMode = d.v; render(); },
   histPR: () => { histPR = !histPR; render(); },
   menuEat: d => menuEat(+d.m),
   copyMeal: d => copyMeal(d.m),

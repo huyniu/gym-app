@@ -1373,6 +1373,7 @@ const T = {
       // a password account first, then linked
       ev(`cloud = {}; clPendSet({ v: 'x', p: 'google', t: Date.now() })`); ok(ev(`cloudBack('#dn=ABCD2345')`)); for (let i = 0; i < 50 && !ev(`!!$('[data-act=clHave]')`); i++) await sleep(20); ev(`A.clHave(); $('#clU').value = 'minh'; $('#clP').value = 'mat-khau-cu'`); ok(ev(`$('.lg-s').textContent`).includes('liên kết')); await ev(`cloudAuth()`);
       eq(log.findLast(l => l[0] === '/me/link')[1], { code: 'ABCD2345', verifier: 'x' }, 'tự liên kết sau khi đăng nhập');
+      ev(`cloud = {}; clNew = null; clPendSet({ v: 'x', p: 'google', t: Date.now(), n: 1, back: '#dnloi=loi' })`); ok(ev(`cloudBack()`) && ev(`$('#clErr').textContent`).includes('Chưa đăng nhập được'), 'nhận kết quả được chuyển về trang cũ'); ok(!ev(`cloudBack()`), 'chỉ nhận một lần');
       // opened in Safari: no secret there, so it only shows the code
       ev(`cloud = {}; clNew = null; clPendSet(null)`); const n = log.length; ok(ev(`cloudBack('#dn=ABCD2345')`)); eq(ev(`$('.lg-code').textContent`), 'ABCD 2345'); eq(log.length, n, 'không tự đăng nhập bằng mã lạ');
       ok(!ev(`cloudBack('#dn=<img>')`) && !ev(`cloudBack('')`)); ev(`cloudBack('#dnloi=loi')`); ok(ev(`$('#clErr').textContent`).includes('Chưa đăng nhập được')); ev(`cloudBack('#dnloi=huy')`); ok(ev(`$('#clErr').hidden`), 'tự hủy thì không báo lỗi');

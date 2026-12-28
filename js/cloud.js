@@ -152,10 +152,20 @@ async function clSocial(p, b, link) {
   clErr(''); clBusy(b, 'Đang mở ' + CL_NAME[p] + '…');
   try {
     await cloudApi('/api/health', null, clWaking(b)); const v = clB64(crypto.getRandomValues(new Uint8Array(32))), ch = clB64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
-    clPendSet({ v, p, t: Date.now(), ...(link ? { link: 1 } : {}) }); clGoTo(`${CLOUD_SERVER}/api/auth/social/${p}/start?challenge=${ch}&app=${encodeURIComponent(location.origin + location.pathname.replace(/[^/]*$/, ''))}`);
+    if (!TEST) history.pushState(null, ''); // now this page is the last entry, and its place is history.length
+    clPendSet({ v, p, t: Date.now(), n: history.length, ...(link ? { link: 1 } : {}) }); clGoTo(`${CLOUD_SERVER}/api/auth/social/${p}/start?challenge=${ch}&app=${encodeURIComponent(location.origin + location.pathname.replace(/[^/]*$/, ''))}`);
   } catch (e) { clBusy(b); if ($('#clErr')) clErr(e.message); else toast(e.message, 4000); }
 }
-function cloudBack(hash = location.hash) { // at start-up
+// The provider's pages must not stay in the history, or swiping back in the app opens them again. So the page that
+// receives the code hands it over and jumps to the entry the sign-in started from; a new entry there drops all the rest.
+let clLeaving = false;
+function clUnwind() {
+  const p = clPend(); if (!/^#dn(loi)?=[A-Za-z0-9-]{1,20}$/.test(location.hash) || !(p?.n > 0) || history.length <= p.n) return;
+  clPendSet({ ...p, back: location.hash }); clLeaving = true; history.replaceState(null, '', location.pathname + location.search); history.go(p.n - history.length);
+  setTimeout(() => { clLeaving = false; cloudBack(); }, 2500); // still here: go on without it
+}
+function cloudBack(hash = location.hash) { // at start-up, and when the page the sign-in started from is shown again
+  if (clLeaving) return true; const kept = !hash && clPend(); if (kept?.back) { hash = kept.back; delete kept.back; delete kept.n; clPendSet(kept); history.pushState(null, ''); }
   const m = /^#dn=([A-Z0-9]{8})$/.exec(hash), bad = /^#dnloi=([a-z-]+)$/.exec(hash); if (!m && !bad) return false; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   if (!cloudHas()) return false; const pend = clPend(); clMode = 'login';
   if (bad) { clPendSet(null); openCloud(); if (bad[1] !== 'huy') { const t = bad[1] === 'het-han' ? 'Lượt đăng nhập đã hết hạn, hãy thử lại' : 'Chưa đăng nhập được, hãy thử lại'; if ($('#clErr')) clErr(t); else toast(t, 4000); } return true; }
@@ -220,8 +230,9 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('input', e => { const t = e.target; if (!t.closest?.('.lg')) return; if (t.getAttribute('aria-invalid')) clErr(''); if (t.id === 'clP' && $('#clM')) $('#clM').outerHTML = clMeter(t.value); });
 // Back in the app after the provider's page opened somewhere else: offer the box for the code.
-const clReturn = () => { if ($('.lg [aria-busy=true]') && clPend() || $('#clForm') && clMode === 'login' && clPend() && !$('[data-v=code]')) openCloud(); else if ($('.cl-in [aria-busy=true]')) openCloud(); };
-window.addEventListener('pageshow', e => { if (e.persisted) clReturn(); });
+const clReturn = () => { if (clLeaving || clPend()?.back) return; if ($('.lg [aria-busy=true]') && clPend() || $('#clForm') && clMode === 'login' && clPend() && !$('[data-v=code]')) openCloud(); else if ($('.cl-in [aria-busy=true]')) openCloud(); };
+window.addEventListener('pageshow', e => { if (e.persisted && !cloudBack()) clReturn(); });
+if (!TEST) clUnwind();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(clReturn, 600); });
 const cloudActs = {
   cloud: () => openCloud(), cloudIn: () => { clMode = 'login'; openCloud(); }, clMode: d => { clMode = d.v; if (d.v === 'register') clNew = null; openCloud(); },

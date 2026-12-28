@@ -69,7 +69,7 @@ function setRow(ex, j, last) {
 // The ruler under the weight: the chosen weight is always in the middle, last time and the record are marks on it
 function ruler(ex, j, last) {
   const show = w => kgShow(ex.name, w), done = ex.sets.filter((s, k) => k !== j && s.done && s.type !== 'w').map(s => num(s.w)), l = last?.[j]?.w || last?.[last.length - 1]?.w || 0, b = Math.max(bestOf(ex.name).maxW, 0), best = b ? Math.max(b, ...done) : 0;
-  const v = show(setVal(ex, j, 'w')), ref = Math.max(show(best), show(l)) || v || 20, [px, t, T] = ref < 16 ? [15, 1, 5] : ref < 90 ? [7.2, 2.5, 10] : [4, 5, 20], end = Math.ceil((Math.max(ref, v) * 1.6 + 60) / T) * T;
+  const v = show(setVal(ex, j, 'w')), ref = Math.max(show(best), show(l)) || v || 20, [px, t, T] = ref < 16 ? [15, 1, 5] : ref < 90 ? [7.2, 2.5, 10] : [4, 5, 20], end = Math.min(4000, Math.ceil((Math.max(ref, v) * 1.6 + 60) / T) * T);
   let a = '', c = '', n = ''; for (let k = 0; k <= end; k += t) { const x = (k * px + .5).toFixed(1); if (k % T === 0) { c += `M${x} 30V14`; n += `<text x="${x}" y="10">${k}</text>`; } else a += `M${x} 30V${T === 10 && k % 5 ? 24 : 20}`; }
   const mark = (c, k, s) => k > 0 ? `<span class="rl-m ${c}" data-k="${k}">${s}</span>` : '';
   return `<div class="rl" data-v="${v}" data-px="${px}" data-id="${ex.name}:${j}" data-l="${show(l)}" data-b="${show(best)}" aria-hidden="true"><svg width="${end * px + 2}" height="32"><path d="${a}"/><path class="T" d="${c}"/>${n}</svg><i class="rl-f"></i><i class="rl-p"></i>${l && Math.abs(l - best) < .01 ? mark('b', show(best), 'Trước, kỷ lục') : mark('l', show(l), 'Trước') + mark('b', show(best), 'Kỷ lục')}</div>`;

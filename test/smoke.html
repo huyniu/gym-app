@@ -1217,6 +1217,14 @@ const T = {
     const grade = r => { fresh(`S.workouts = [${workout('p', 3, [{ name: 'Bicep Curl', sets: [{ w: 12.5, r: 8 }, { w: 12.5, r: 8 }] }])}]; startFrom('x', [{ name: 'Bicep Curl', sets: 2, reps: '' }]); closeSheet(); S.active.exercises[0].sets.forEach(s => Object.assign(s, { w: 10, r: ${r}, done: true }))`); return ev(`(e => [exGrade(e).fail, /yếu hơn/.test(setGrade(e, 0).notes.join())])(S.active.exercises[0])`); };
     eq(grade(12), [false, false], 'đang tập: nhẹ hơn, nhiều rep hơn thì đạt'); eq(grade(8), [true, true], 'nhẹ hơn, cùng số rep thì vẫn báo'); ev(`S.active = null; save(); render()`);
   },
+  'Gõ nhầm số tạ khổng lồ: app không đơ, dữ liệu hỏng tự sửa': () => {
+    fresh(); ev(`startFrom('x', [{ name: 'Bench Press', sets: 2, reps: '6–8' }]); closeSheet(); focusEx = 0; render()`);
+    const type = (f, v) => ev(`(() => { const el = document.querySelector('input[data-f="${f}"][data-i="0"][data-j="0"]'); el.value = '${v}'; el.dispatchEvent(new Event('input', { bubbles: true })); return [String(S.active.exercises[0].sets[0].${f}), el.value]; })()`);
+    eq(type('w', '1e9'), ['1000', '1000']); eq(type('w', '-5')[0], '0'); eq(type('w', '62,5')[0], '62,5', 'số thường giữ nguyên'); eq(type('r', '99999')[0], '9999'); eq(type('r', '8')[0], '8');
+    // a number like that saved by an older version
+    ev(`S.active.exercises[0].sets[0].w = '1e9'; S.active.exercises[0].sets[1].r = -3; S.workouts = [${workout('b', 1, [{ name: 'Bench Press', sets: [{ w: 5e12, r: 8 }, { w: 60, r: 8 }] }])}]; S = hydrate(JSON.parse(JSON.stringify(S))); render()`);
+    eq(ev(`[S.active.exercises[0].sets[0].w, S.active.exercises[0].sets[1].r, S.workouts[0].exercises[0].sets.map(s => s.w)]`), ['1000', 0, [1000, 60]]); ok(ev(`(document.querySelector('.rl svg')?.outerHTML.length || 0) < 2e5`)); ev(`S.active = null; save(); render()`);
+  },
   'Lịch sử dài: hiện dần, tìm được buổi cũ nhất': () => {
     fresh(`S.workouts = Array.from({ length: 130 }, (_, i) => ({ id: 'h' + i, name: i === 129 ? 'Buổi đầu đời' : 'Đẩy', startedAt: Date.now() - (i + 1) * 864e5, endedAt: Date.now() - (i + 1) * 864e5 + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }] })); histQ = ''; histPR = false; histN = HIST_PAGE; openId = null; histMode = 'list'; tab = 'history'; render()`);
     const n = () => ev(`document.querySelectorAll('.hist-i').length`); eq(n(), 40); ev(`document.querySelector('#histMore').click()`); eq(n(), 80); ev(`histMore(); histMore()`); eq([n(), ev(`!!document.querySelector('#histMore')`)], [130, false]);

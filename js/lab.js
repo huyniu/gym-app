@@ -14,7 +14,7 @@ function chart(vals, labels, opts = {}) {
   const all = [...vals, ...(avg || []).filter(v => v != null), ...(next ? [next.v - next.pm, next.v + next.pm] : []), ...(bars ? [0] : [])];
   let mn = opts.lo ?? Math.min(...all), mx = opts.hi ?? Math.max(...all, ...(bars && band ? [band[0] * 1.1] : [])); if (mx - mn < 1e-9) { const e = Math.max(1, Math.abs(mx) * .05); mn -= e; mx += e; }
   const st = niceStep(mx - mn); mn = opts.lo ?? Math.floor(mn / st + 1e-9) * st; mx = opts.hi ?? Math.ceil(mx / st - 1e-9) * st;
-  const ticks = []; for (let v = mn; v <= mx + st * .01; v += st) ticks.push(Math.round(v * 1000) / 1000);
+  const ticks = []; for (let v = mn; v <= mx + st * .01 && ticks.length < 40; v += st) ticks.push(Math.round(v * 1000) / 1000);
   const R = W - Math.max(...ticks.map(v => labNum(v).length)) * 6.2 - 8, L = 7, t0 = t?.[0], t1 = next ? next.t : t?.[n - 1], bw = (R - L) / n;
   const x = i => bars ? L + (i + .5) * bw : n === 1 && !next ? (L + R) / 2 : t && t1 > t0 ? L + (t[i] - t0) / (t1 - t0) * (R - L) : L + i * (R - L) / Math.max(1, n - 1);
   const y = v => B - (Math.max(mn, Math.min(mx, v)) - mn) / (mx - mn) * (B - T), f = v => v.toFixed(1), id = 'cg' + (++chartN);

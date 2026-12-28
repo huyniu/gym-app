@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.20';
+const APP_VERSION = '2028.4.21';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -53,6 +53,10 @@ const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hid
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+// A slip of the finger (100000 kg, −5 rep) must never reach the drawing code: such a number once froze the app at every start
+const SET_MAX = { w: 1000, r: 9999 };
+const setOk = (f, v) => { const n = num(v); return n < 0 ? typeof v === 'number' ? 0 : '0' : n > SET_MAX[f] ? typeof v === 'number' ? SET_MAX[f] : String(SET_MAX[f]) : v; };
+const setsClean = l => { for (const w of l) for (const e of w?.exercises || []) for (const s of Array.isArray(e?.sets) ? e.sets : []) if (s) { s.w = setOk('w', s.w); s.r = setOk('r', s.r); } };
 const fmtNum = n => (Math.round(n * 100) / 100).toLocaleString('vi-VN');
 const fmtIn = n => fmtNum(n).replace(/\./g, ''); // for input values: num() would read "1.050" as 1,05
 const numK = v => num(typeof v === 'string' && /^\s*[1-9]\d{0,2}(\.\d{3})+\s*$/.test(v) ? v.replace(/\./g, '') : v); // kcal and grams typed as "1.200"
@@ -111,6 +115,7 @@ function cleanState(s) {
   if (s.habits) { s.habits = arr(s.habits).filter(h => h.id && h.n); for (const h of s.habits) if (h.w && !(h.w >= 1 && h.w <= 6)) delete h.w; } if (s.mood) { s.mood = obj(s.mood); for (const k of Object.keys(s.mood)) if (!s.mood[k] || typeof s.mood[k] !== 'object') delete s.mood[k]; }
   if (s.water) { s.water = obj(s.water); for (const k of Object.keys(s.water)) if (!(s.water[k] > 0)) delete s.water[k]; }
   if (s.habitLog) { s.habitLog = obj(s.habitLog); for (const k of Object.keys(s.habitLog)) s.habitLog[k] = arr(s.habitLog[k]); }
+  setsClean([...(s.workouts || []), ...(s.active ? [s.active] : [])]);
   return s;
 }
 function hydrate(d) {

@@ -848,7 +848,7 @@ document.addEventListener('input', e => {
   if (/^pd[KPCFG]$/.test(t.id) && prodDraft) { prodTot(); return; }
   if (t.id === 'qaK' || t.id === 'qaP') t.value = t.value.replace(/[^\d.,]/g, '');
   if (t.id === 'histQ') { histQ = t.value; if ($('#histList')) $('#histList').innerHTML = histListHtml(); figFill(); return; }
-  if (d.f && target()) { const ex = target().exercises[+d.i], s = ex.sets[+d.j]; s[d.f] = d.f === 'w' && t.value.trim() !== '' && isLb(ex.name) ? String(kgIn(ex.name, t.value)) : t.value; save(); }
+  if (d.f && target()) { const ex = target().exercises[+d.i], s = ex.sets[+d.j], v = d.f === 'w' && t.value.trim() !== '' && isLb(ex.name) ? String(kgIn(ex.name, t.value)) : t.value, ok = d.f in SET_MAX ? setOk(d.f, v) : v; s[d.f] = ok; if (ok !== v) { t.value = fmtIn(d.f === 'w' ? kgShow(ex.name, num(ok)) : ok); toast(num(v) < 0 ? 'Không nhập số âm' : `Tối đa ${fmtNum(d.f === 'w' ? kgShow(ex.name, SET_MAX.w) : SET_MAX.r)}`); } save(); }
   else if (d.bind === 'activeName' && S.active) { S.active.name = t.value; save(); }
   else if (d.bind === 'editName' && editW) editW.name = t.value;
   else if (d.bind === 'editNote' && editW) editW.note = t.value;

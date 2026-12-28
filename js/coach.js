@@ -54,7 +54,7 @@ function nearLoad(name, w) { const a = nextLoad(name, w + .02, -1), b = nextLoad
 // the weight to go up to, and how many reps to reach first: a big jump needs extra reps, or the new weight cannot be lifted for the minimum
 function upPlan(name, w, r) {
   let n = nextLoad(name, w); const small = weightStep(name), min = small > 2.5 || !hasStep(name) ? small : 0;
-  if (isLb(name)) { if (small > 2.5) n = nextLoad(name, n); } else while (n < w + min - .01) n = nextLoad(name, n);
+  if (isLb(name)) { if (small > 2.5) n = nextLoad(name, n); } else for (let i = 0; i < 40 && n < w + min - .01; i++) n = nextLoad(name, n);
   return { w: n, reps: repsFirst(name, w, n, r) };
 }
 function repsFirst(name, w, n, r) {
@@ -393,7 +393,7 @@ function aiReviewHtml(a) {
 const REVIEW_SCHEMA = obj({ verdict: { type: 'string', enum: ['Đạt', 'Tạm', 'Không đạt'] }, verdictReason: { type: 'string' }, summary: { type: 'string' }, good: { type: 'array', items: { type: 'string' } }, improve: { type: 'array', items: { type: 'string' } },
   nextSession: { type: 'array', items: obj({ exercise: { type: 'string' }, advice: { type: 'string' } }) } });
 async function aiReviewWorkout(id, onPartial) {
-  const w = S.workouts.find(x => x.id === id);
+  const w = S.workouts.find(x => x.id === id); if (!w) throw new Error('Không còn buổi tập này');
   const sess = x => ({ date: dayKey(x.startedAt), name: x.name, minutes: Math.round((x.endedAt - x.startedAt) / 6e4),
     exercises: x.exercises.map(e => ({ name: e.name, sets: e.sets.map(s => isCardio(e.name) ? `${s.r} phút${s.w ? ' ' + s.w + ' km' : ''}` : `${s.w}kg×${s.r}`), ...(e.skipped ? { skippedRequiredExtraSet: true } : {}) })) });
   const history = S.workouts.filter(x => x.startedAt < w.startedAt && x.startedAt > w.startedAt - 28 * 864e5).slice(0, 20).map(sess);

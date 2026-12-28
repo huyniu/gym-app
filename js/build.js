@@ -39,7 +39,7 @@ function buildAt(set, skip, f) {
       const [m, x] = c, e = getEx(x.n), row = { name: x.n, sets: 2, reps: isTimed(x.n) ? '30–45' : equip === 'home' ? '12–20' : '10–15', rest: 75, m, score: x.score, big: false }; if (estMinutes([...ex, row]) > min) break;
       ex.push(row); e.p.forEach(k => { vol[k] = (vol[k] || 0) + 2; }); (e.s || []).forEach(k => { vol[k] = (vol[k] || 0) + 1; });
     }
-    ex.sort((a, b) => b.big - a.big || BD_ALL.indexOf(a.m) - BD_ALL.indexOf(b.m)); // heavy ones first, abs last
+    ex.sort((a, b) => b.big - a.big || BD_ALL.indexOf(a.m) - BD_ALL.indexOf(b.m)); ex.splice(0, ex.length, ...ordList(ex).to); // heavy ones first, abs last
     const day = (set.at || AI_DAYS[days])[i], abc = kinds.filter(k => k === kind).length > 1 ? ' ' + 'ABCDEF'[kinds.slice(0, i).filter(k => k === kind).length] : ''; return { day, name: `${dowName(day)} · ${BD_KIND[kind][0]}${abc}`, ex };
   });
   return { days: out, vol, short: BD_ALL.filter(m => vol[m] < goal(m) - 1) };

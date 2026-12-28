@@ -662,7 +662,7 @@ const A = {
   },
   newRoutine: () => { draft = { id: null, name: '', exercises: [] }; renderRoutineSheet(); },
   editRoutine: d => { draft = JSON.parse(JSON.stringify(S.routines.find(r => r.id === d.id))); renderRoutineSheet(); },
-  draftAdd: () => openPicker(name => { draft.exercises.push({ name, sets: 3 }); renderRoutineSheet(); }, renderRoutineSheet, draft.exercises),
+  draftAdd: () => openPicker(name => { exPut(draft.exercises, { name, sets: isCardio(name) ? 1 : 3, ...(repsFor(name) ? { reps: repsFor(name) } : {}) }); renderRoutineSheet(); }, renderRoutineSheet, draft.exercises),
   draftDay: d => { if (+d.v) draft.day = +d.v; else delete draft.day; renderRoutineSheet(); },
   draftMove: d => { const i = +d.i, k = i + +d.d, a = draft.exercises; if (a[k]) [a[i], a[k]] = [a[k], a[i]]; renderRoutineSheet(); },
   draftRest: d => { const e = draft.exercises[+d.i]; e.rest = REST_OPTS[(REST_OPTS.indexOf(e.rest || 0) + 1) % REST_OPTS.length]; if (!e.rest) delete e.rest; renderRoutineSheet(); },

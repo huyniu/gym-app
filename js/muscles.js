@@ -235,7 +235,7 @@ function subAdd(k, name) {
 function subAddTo(id, name, n) {
   const r = S.routines.find(x => x.id === id); if (!r) return;
   const ex = r.exercises.find(e => e.name === name);
-  if (ex) ex.sets = Math.min(8, (+ex.sets || 0) + n); else r.exercises.push({ name, sets: n, reps: '10–15' });
+  if (ex) ex.sets = Math.min(8, (+ex.sets || 0) + n); else exPut(r.exercises, { name, sets: n, reps: repsFor(name) });
   save(); closeSheet(); render(); toast(`Đã thêm ${exTitle(name)} vào ${r.name}`, 3000);
 }
 
@@ -274,6 +274,6 @@ const planBody = n => recMaps ? ['front', 'back'].map(s => `<canvas data-side="$
 function planAdd(k) {
   const f = planFix(k); if (!f) return;
   const id = f.r.id, old = JSON.stringify(f.r.exercises), ex = f.r.exercises.find(e => e.name === f.name), again = () => { save(); render(); if (document.querySelector('#sheetPanel .plchk') && !$('#sheet').hidden) { const y = $('#sheetPanel').scrollTop; openPlan(); $('#sheetPanel').scrollTop = y; } };
-  if (ex) ex.sets = +ex.sets + f.n; else { const c = f.r.exercises.findIndex(e => isCardio(e.name)); f.r.exercises.splice(c < 0 ? f.r.exercises.length : c, 0, { name: f.name, sets: f.n, reps: isTimed(f.name) ? '30–45' : '10–15', rest: 75 }); } // cardio stays last
+  if (ex) ex.sets = +ex.sets + f.n; else { exPut(f.r.exercises, { name: f.name, sets: f.n, reps: repsFor(f.name), rest: 75 }); f.r.exercises = ordList(f.r.exercises).to; }
   again(); toast(`Đã thêm vào buổi ${plainName(f.r.name)}`, 6000, () => { const r = S.routines.find(x => x.id === id); if (r) { r.exercises = JSON.parse(old); again(); } });
 }

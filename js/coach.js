@@ -468,7 +468,7 @@ function aiPlanClean(r) {
     name: String(x.name || `Buổi ${i + 1}`).slice(0, 40), day: days.includes(x.day) ? x.day : days[i],
     exercises: (x.exercises || []).map(e => ({ ...e, name: pool.includes(e.name) ? e.name : byFold.get(fold(String(e.name || ''))) })).filter(e => e.name)
       .map(e => ({ name: e.name, sets: Math.min(6, Math.max(1, Math.round(e.sets) || 3)), reps: String(e.reps || '8–12').slice(0, 20), rest: Math.min(300, Math.max(30, Math.round(e.rest) || 90)) })),
-  })).filter(x => x.exercises.length);
+  })).filter(x => x.exercises.length).map(x => ({ ...x, exercises: ordList(x.exercises).to })); // the order is not left to the AI
   return { summary: String(r.summary || ''), routines };
 }
 async function aiPlanRun() {
@@ -484,7 +484,7 @@ async function aiPlanRun() {
       'Luật: đúng daysPerWeek buổi, day là một số trong allowedDays (1 = Thứ 2 … 7 = Chủ nhật), mỗi số dùng 1 lần; name dạng "Thứ 2 · Đẩy" ngắn gọn; ' +
       'exercises.name PHẢI chép y nguyên một tên trong exerciseList (phần trước dấu ngoặc), không bịa bài; số bài vừa minutesPerSession (khoảng 1 bài / 10 phút, tính cả nghỉ); ' +
       'bài ghép nhiều khớp trước, bài cô lập sau; mỗi nhóm cơ lớn ít nhất 2 lần/tuần nếu đủ buổi; số trong ngoặc là điểm theo nghiên cứu cho nhóm cơ đó, tối đa 10: ưu tiên bài điểm cao, chênh dưới 0,5 coi như ngang nhau, một buổi đừng lặp hai bài gần giống nhau; tránh bài dồn lực vào painAreas và bài không hợp healthNotes; người mới (experience) thì bài dễ, ít hiệp; ' +
-      'reps dạng "6–8" hoặc "10–12" (cardio: "20 phút"); rest tính bằng giây (60–180). summary: 1–2 câu giải thích vì sao chia như vậy, dưới 35 từ.',
+      'reps: bài lớn nhiều khớp "6–8" (người mới "8–12"), bài nhỏ một khớp, bắp chân và bụng "10–15", cardio "20 phút"; rest tính bằng giây (60–180). summary: 1–2 câu giải thích vì sao chia như vậy, dưới 35 từ.',
       content: [{ text: JSON.stringify(data) }], schema: AI_PLAN_SCHEMA, think: 'LOW', maxTokens: 4000 });
     const c = aiPlanClean(r);
     if (!c.routines.length) throw new Error('AI không trả về bài nào có trong thư viện, thử lại nhé');

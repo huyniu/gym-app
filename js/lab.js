@@ -312,14 +312,16 @@ function repsFix() {
 /* ---------- which exercise first ----------
    Size does not care much, strength goes to what is done first. So a small lift that tires the muscle a later big lift needs goes after it. */
 const ordBig = n => !REP_ISO(n) && !isCardio(n) && !isTimed(n) && !(getEx(n)?.p || []).some(m => m === 'abs' || m === 'obliques');
-function ordPlan() { // → [{ r, to: the exercises in the new order, moved: [[small, big]] }]
-  return S.routines.map(r => {
-    const moved = []; let to = [...r.exercises]; if (to.some(e => e.ss)) return null;
-    for (const e of [...r.exercises].reverse()) { if (!REP_ISO(e.name)) continue; const p = getEx(e.name)?.p || [], i = to.indexOf(e); let j = -1; to.forEach((b, k) => { if (k > i && ordBig(b.name) && (getEx(b.name)?.p || []).some(m => p.includes(m))) j = k; });
+function ordList(l) { // → { to: the exercises in the new order, moved: [[small, big]] }
+    const moved = [], to = [...l]; if (to.some(e => e.ss)) return { to, moved };
+    for (const e of [...l].reverse()) { if (!REP_ISO(e.name)) continue; const p = getEx(e.name)?.p || [], i = to.indexOf(e); let j = -1; to.forEach((b, k) => { if (k > i && ordBig(b.name) && (getEx(b.name)?.p || []).some(m => p.includes(m))) j = k; });
       if (j > 0) { moved.unshift([e.name, to[j].name]); to.splice(i, 1); to.splice(j, 0, e); } }
-    return moved.length ? { r, to, moved } : null;
-  }).filter(Boolean);
+    return { to, moved };
 }
+const ordPlan = () => S.routines.map(r => ({ r, ...ordList(r.exercises) })).filter(x => x.moved.length);
+// the reps a newly added exercise starts with, and its place: before cardio, else last
+const repsFor = n => isCardio(n) ? '' : isTimed(n) ? '30–45' : isBodyEx(n) ? '8–15' : ordBig(n) ? me().exp === 'new' ? '8–12' : '6–8' : '10–15';
+function exPut(l, e) { const c = isCardio(e.name) ? -1 : l.findIndex(x => isCardio(x.name)); l.splice(c < 0 ? l.length : c, 0, e); }
 function openOrder() {
   const did = (orderedGet() || []).map(([id]) => S.routines.find(r => r.id === id)).filter(Boolean), l = did.length ? [] : ordPlan(), low = t => t[0].toLowerCase() + t.slice(1);
   openSheet(`<div class="sheet-h"><h3>Bài nào trước?</h3><button class="link" data-act="closeSheet">Đóng</button></div>

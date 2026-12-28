@@ -325,7 +325,9 @@ function planTune() { // → [{ id, r, name, from, to, why, add }]
   return out;
 }
 const tuneKey = l => l.map(x => x.id + x.to).sort().join();
-function tuneRow() { const l = planTune(); return l.length && S.settings.tuneOff !== tuneKey(l) ? `<button class="rk-b tn-h" data-act="tuneOpen">${ic('bolt')}<span class="grow">Cập nhật lịch của bạn<small>${l.length} thay đổi về số rep${l.some(x => x.add) ? ' và bài bụng' : ''}</small></span>${ic('chev')}</button>` : ''; }
+function tuneRow() {
+  const d = tunedGet(); if (d) return `<button class="rk-b tn-h" data-act="tunedOpen">${ic('check')}<span class="grow">Đã chỉnh lịch của bạn<small>${d.length} chỗ, bấm để xem</small></span>${ic('chev')}</button>`;
+  const l = planTune(); return l.length && S.settings.tuneOff !== tuneKey(l) ? `<button class="rk-b tn-h" data-act="tuneOpen">${ic('bolt')}<span class="grow">Cập nhật lịch của bạn<small>${l.length} thay đổi về số rep${l.some(x => x.add) ? ' và bài bụng' : ''}</small></span>${ic('chev')}</button>` : ''; }
 function openTune(keep) {
   if (!keep) tuneNo = new Set(); const l = planTune(), on = l.filter(x => !tuneNo.has(x.id)).length, at = keep ? $('#sheetPanel').scrollTop : 0;
   openSheet(`<div class="sheet-h"><h3>Cập nhật lịch của bạn</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -333,10 +335,34 @@ function openTune(keep) {
       <button class="btn primary big mt" data-act="tuneUse" ${on ? '' : 'disabled'}>Cho ${on} thay đổi vào lịch</button><button class="text-btn" data-act="tuneOff">Không cần, ẩn đi</button>` : `<div class="empty">${niu('happy', 'n-e')}Lịch của bạn không cần đổi gì</div>`}`);
   $('#sheetPanel').scrollTop = at;
 }
+function tunePut(l) { // → what was done, so that each change can be taken back later without touching other edits
+  const did = []; for (const x of l) if (x.add) { const c = x.r.exercises.findIndex(e => isCardio(e.name)); x.r.exercises.splice(c < 0 ? x.r.exercises.length : c, 0, { name: x.name, sets: 3, reps: '10–15', rest: 60 }); did.push({ r: x.r.id, n: x.name, to: '10–15', add: 1 }); }
+    else { const e = x.r.exercises.find(e => e.name === x.name && (e.reps || '') === x.from); if (!e) continue; e.reps = e.reps ? String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, x.to) : x.to; did.push({ r: x.r.id, n: x.name, from: x.from, to: e.reps }); }
+  return did;
+}
+/* The user asked for it to be done for them: once, for a plan that was in use before this version, when the home page is open and nothing is being edited. */
+const TUNED = 'gymlog.tuned' + TEST, TUNE_DAY = Date.parse('2026-12-29T00:00:00+07:00');
+const tunedGet = () => { try { const d = JSON.parse(localStorage.getItem(TUNED)); return d && Array.isArray(d.l) && Date.now() - d.t < 14 * 864e5 ? d.l : null; } catch (e) { return null; } };
+function tuneAuto() {
+  if (!stateReady || S.settings.tuned || S.settings.tuneOff || S.active || draft || tab !== 'workout' || !$('#sheet').hidden || !S.routines.length || !S.workouts.some(w => w.startedAt < TUNE_DAY)) return false;
+  const l = planTune(); if (!l.length) { S.settings.tuned = Date.now(); save(); return false; }
+  const was = JSON.stringify(S.routines), did = tunePut(l);
+  try { localStorage.setItem(TUNED, JSON.stringify({ t: Date.now(), l: did })); } catch (e) { S.routines = JSON.parse(was); return false; } // no way back, no change
+  S.settings.tuned = Date.now(); save(); render(); toast(`Đã chỉnh ${did.length} chỗ trong lịch của bạn`, 6000); return true;
+}
+function openTuned() {
+  const l = tunedGet() || [], name = id => plainName(S.routines.find(r => r.id === id)?.name || 'Buổi đã xóa');
+  openSheet(`<div class="sheet-h"><h3>Đã chỉnh lịch của bạn</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${[...new Set(l.map(x => x.r))].map(r => `<h4 class="sw-h">${esc(name(r))}</h4>${l.filter(x => x.r === r).map(x => `<div class="rk-b tn-r"><span class="grow">${esc(exTitle(x.n))}${x.add ? '<small>Bài mới, 3 hiệp</small>' : ''}</span><b>${x.from ? `<s>${esc(x.from)}</s>` : ''}${esc(x.to)}</b></div>`).join('')}`).join('')}
+    <button class="btn primary big mt" data-act="tunedOk">Ổn rồi</button><button class="text-btn" data-act="tunedBack">Trả lại lịch cũ</button>`);
+}
+function tunedBack() { // only what was changed here and not edited since
+  for (const x of tunedGet() || []) { const ex = S.routines.find(r => r.id === x.r)?.exercises, i = ex ? ex.findIndex(e => e.name === x.n && e.reps === x.to) : -1; if (i < 0) continue; if (x.add) ex.splice(i, 1); else ex[i].reps = x.from; }
+  localStorage.removeItem(TUNED); S.settings.tuneOff = tuneKey(planTune()); save(); closeSheet(); render(); toast('Đã trả lại lịch cũ');
+}
 function tuneUse() {
   const l = planTune().filter(x => !tuneNo.has(x.id)), was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])); if (!l.length) return;
-  for (const x of l) if (x.add) { const c = x.r.exercises.findIndex(e => isCardio(e.name)); x.r.exercises.splice(c < 0 ? x.r.exercises.length : c, 0, { name: x.name, sets: 3, reps: '10–15', rest: 60 }); }
-    else { const e = x.r.exercises.find(e => e.name === x.name && (e.reps || '') === x.from); if (e) e.reps = e.reps ? String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, x.to) : x.to; }
+  tunePut(l);
   const left = planTune(); if (left.length) S.settings.tuneOff = tuneKey(left); // what was turned down is not asked again
   save(); closeSheet(); render(); toast(`Đã cho ${l.length} thay đổi vào lịch`, 10000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } delete S.settings.tuneOff; save(); render(); });
 }

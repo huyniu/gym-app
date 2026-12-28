@@ -1167,6 +1167,11 @@ const T = {
     eq(ev(`S.routines[0].exercises.map(e => [e.name, e.reps])`), [['Bench Press', '8–10'], ['Lateral Raise', '10–15'], ['Pec Deck', '12–15'], ['Cable Crunch', '10–15'], ['Treadmill Walk', '20 phút']]); eq(ev(`document.querySelectorAll('.tn-h').length`), 0, 'dòng đã từ chối thì không hỏi lại');
     ev(`A.undo()`); eq(ev(`JSON.stringify(S.routines)`), was); eq(ev(`document.querySelectorAll('.tn-h').length`), 1); ev(`A.tuneOpen(); A.tuneOff()`); eq(ev(`document.querySelectorAll('.tn-h').length`), 0);
     ev(`A.tuneOpen(); A.tuneUse()`); eq(ev(`planTune()`), [], 'áp dụng hết thì hết việc');
+    // done by itself once, with a way back that leaves later edits alone
+    ev(`A.undo(); S.settings.tuned = 0; delete S.settings.tuneOff; localStorage.removeItem(TUNED); S.workouts[0].startedAt = Date.now()`); if (Date.now() >= ev(`TUNE_DAY`)) eq(ev(`tuneAuto()`), false, 'người mới thì không tự đổi');
+    ev(`S.workouts[0].startedAt = Math.min(Date.now(), TUNE_DAY) - 864e5; S.active = { exercises: [] }`); eq(ev(`tuneAuto()`), false, 'đang tập thì thôi'); ev(`S.active = null`);
+    const old = ev(`JSON.stringify(S.routines)`), n = ev(`planTune().length`); eq(ev(`[tuneAuto(), tuneAuto(), planTune().length]`), [true, false, 0], 'chỉ một lần'); ev(`document.querySelector('.tn-h').click()`); eq(ev(`document.querySelectorAll('.tn-r').length`), n); ok(!/NaN|undefined/.test(ev(`document.querySelector('#sheetPanel').textContent`)));
+    ev(`document.querySelector('[data-act="tunedBack"]').click()`); eq(ev(`JSON.stringify(S.routines)`), old, 'trả lại đúng lịch cũ'); eq(ev(`[tuneAuto(), document.querySelectorAll('.tn-h').length]`), [false, 0]);
   },
   'Một ngày: thói quen, tâm trạng, nhịn ăn, điều hợp với bạn': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; A.tab({ tab: 'life' })`); eq(ev(`tab`), 'life'); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`)));

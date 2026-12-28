@@ -541,7 +541,7 @@ const A = {
   rankEx: d => openRankEx(d.m, d.n),
   rankHow: () => openRankHow(),
   rankPlan: () => openRankPlan(),
-  how: () => openHow(), repsOpen: () => openReps(), repsFix: () => repsFix(), tuneOpen: () => openTune(), tuneUse: () => tuneUse(), tuneTap: d => { tuneNo.has(d.id) ? tuneNo.delete(d.id) : tuneNo.add(d.id); openTune(true); }, tuneOff: () => { S.settings.tuneOff = tuneKey(planTune()); save(); closeSheet(); render(); toast('Đã ẩn. Tìm “Cập nhật lịch” khi cần'); },
+  how: () => openHow(), repsOpen: () => openReps(), repsFix: () => repsFix(), tunedOpen: () => openTuned(), tunedBack: () => tunedBack(), tunedOk: () => { localStorage.removeItem(TUNED); closeSheet(); render(); }, tuneOpen: () => openTune(), tuneUse: () => tuneUse(), tuneTap: d => { tuneNo.has(d.id) ? tuneNo.delete(d.id) : tuneNo.add(d.id); openTune(true); }, tuneOff: () => { S.settings.tuneOff = tuneKey(planTune()); save(); closeSheet(); render(); toast('Đã ẩn. Tìm “Cập nhật lịch” khi cần'); },
   liftFix: d => liftFix(d.k, d.n),
   rankSwapAll: () => rankSwapAll(),
   rankSwap: d => rankSwap(d.r, d.from, d.to),
@@ -963,8 +963,8 @@ if (!TEST) mediaLoaded.then(draftBack).catch(() => {});
 // Meal photos taken without network go to the AI as soon as the phone is online again.
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runMealQueue(); if (!TEST) askOpen(); } });
-if (!TEST) mediaLoaded.then(() => { if (cloudBack()) return; setTimeout(() => { askOpen(); setupFirst(); }, 1200); }).catch(() => {}); // coming back from Google or Facebook goes first
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runMealQueue(); if (!TEST) { askOpen(); if (stateReady) tuneAuto(); } } });
+if (!TEST) mediaLoaded.then(() => { if (cloudBack()) return; setTimeout(() => { askOpen(); setupFirst(); tuneAuto(); }, 1200); }).catch(() => {}); // coming back from Google or Facebook goes first
 // iOS: after the keyboard closes, fixed bars (tabs, rest timer) can stay where the keyboard's top edge was
 // until the page scrolls. A one-pixel scroll puts them back at the bottom.
 const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);

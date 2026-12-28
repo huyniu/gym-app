@@ -506,6 +506,7 @@ const A = {
     toast(`Đã ghi: ngủ ${fmtHM(m)}${m < 360 ? '. Ngủ thiếu, hôm nay đừng ép tạ' : ''}`, 3000);
   },
   slMore: () => { const l = sleepDraft[sleepDraft.length - 1], w = l ? l.e : $('#shWake')?.value || '07:00', s = m2hm(hm2m(w) + 60); sleepDraft.push({ s, e: m2hm(hm2m(s) + 60) }); $('#slMore').innerHTML = sleepRows(); sleepLive(); },
+  nightSel: d => { nightK = d.k; render(); },
   slNow: () => { // woke up just now; already woken up once today and it was a while ago: this is one more stretch
     const now = m2hm(new Date().getHours() * 60 + new Date().getMinutes()), l = sleepDraft[sleepDraft.length - 1], w = l ? l.e : $('#shWake').value, away = gapMin(w, now), saved = !!lastNight();
     if (saved && away >= 30 && away < 720 && sleepDraft.length < 4) { sleepDraft.push({ s: m2hm(hm2m(w) + Math.min(60, Math.round(away / 2))), e: now }); $('#slMore').innerHTML = sleepRows(); toast('Sửa lại giờ ngủ tiếp nếu chưa đúng'); }

@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.26';
+const APP_VERSION = '2028.4.27';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -115,7 +115,7 @@ function cleanState(s) {
   if (s.focus && !(s.focus.end > 0 && s.focus.min > 0)) delete s.focus; if (s.calmLog) s.calmLog = obj(s.calmLog); if (s.focusLog) { s.focusLog = obj(s.focusLog); for (const k of Object.keys(s.focusLog)) s.focusLog[k] = arr(s.focusLog[k]).filter(x => x.min > 0); }
   if (s.noEx) s.noEx = arr(s.noEx).filter(n => typeof n === 'string');
   if (s.steps) { s.steps = obj(s.steps); for (const k of Object.keys(s.steps)) if (!(s.steps[k] > 0)) delete s.steps[k]; }
-  if (s.vitals) s.vitals = arr(s.vitals).filter(v => (v.k === 'hr' || v.k === 'bp' && v.d > 0) && v.v > 0 && v.t); if (s.meds) s.meds = arr(s.meds).filter(m => m.id && m.n && Array.isArray(m.times) && m.from); if (s.labs) s.labs = arr(s.labs).filter(x => x.n && x.d && isFinite(x.v));
+  if (s.vitals) s.vitals = arr(s.vitals).filter(v => (v.k === 'hr' || v.k === 'bp' && v.d > 0) && v.v > 0 && v.t); if (s.meds) { s.meds = arr(s.meds).filter(m => m.id && m.n && Array.isArray(m.times) && m.from); for (const m of s.meds) m.dw = arr(m.dw); } if (s.labs) s.labs = arr(s.labs).filter(x => x.n && x.d && isFinite(x.v));
   if (s.medLog) { s.medLog = obj(s.medLog); for (const k of Object.keys(s.medLog)) s.medLog[k] = arr(s.medLog[k]); }
   if (s.habits) { s.habits = arr(s.habits).filter(h => h.id && h.n); for (const h of s.habits) if (h.w && !(h.w >= 1 && h.w <= 6)) delete h.w; } if (s.mood) { s.mood = obj(s.mood); for (const k of Object.keys(s.mood)) if (!s.mood[k] || typeof s.mood[k] !== 'object') delete s.mood[k]; }
   if (s.water) { s.water = obj(s.water); for (const k of Object.keys(s.water)) if (!(s.water[k] > 0)) delete s.water[k]; }

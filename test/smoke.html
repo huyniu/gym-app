@@ -1274,6 +1274,11 @@ const T = {
       await ev(`zOn(0, () => { S.exNotes = { ...S.exNotes, to: 'x'.repeat(2e5) }; S.customEx = ['Bài A', 'Bài C']; })`); eq(ev(`[zP[0].c.err || '', zRows.get('kv/customEx').data]`), ['', ['Bài A', 'Bài C']], 'một bản ghi quá lớn không chặn phần còn lại');
     } finally { ev(`cloudApi = zApi; cloud = {}`); }
   },
+  'Biểu đồ ngủ theo giờ: cột đúng chỗ, chọn được đêm': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.sleep = { [addDays(dayKey(), -1)]: { bed: '23:00', wake: '07:00' }, [dayKey()]: { bed: '01:00', wake: '07:00', more: [{ s: '08:00', e: '09:00' }] } }; nightK = null`);
+    eq(ev(`nightParts(S.sleep[dayKey()])`), [[420, 780], [840, 900]]); ev(`tab = 'body'; render()`); eq(ev(`[...document.querySelectorAll('.nt-g button')].slice(-3).map(b => [b.dataset.act, b.querySelectorAll('i').length])`), [['sleepLog', 0], ['nightSel', 1], ['nightSel', 2]]);
+    eq(ev(`[...document.querySelectorAll('.nt-m b')].map(b => b.textContent)`), ['00:00', '08:00', '60 phút']); ok(ev(`document.querySelector('.nt-s small').textContent`).includes('08:00–09:00')); ev(`A.nightSel({ k: addDays(dayKey(), -1) })`); eq(ev(`document.querySelector('.nt-s small').textContent`), '23:00–07:00'); ev(`tab = 'workout'; render()`);
+  },
   'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {
     fresh(`S.workouts = [${workout('r', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); ev(`startFrom('x', [{ name: 'Bench Press', sets: 1, reps: '8' }]); closeSheet(); save()`); const was = localStorage.getItem(KEY), f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
     localStorage.setItem('gymlog.boot-test', '2'); const loaded = () => new Promise(r => f.addEventListener('load', () => setTimeout(r, 300), { once: true }));

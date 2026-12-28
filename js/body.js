@@ -470,9 +470,19 @@ function sleepSection() {
       <div class="row gap mt"><button class="btn grow" data-act="sleepLog" data-k="${dayKey()}">${ic('moon')} ${lastNight() ? 'Sửa đêm qua' : 'Ghi đêm qua'}</button>
       <button class="btn grow" data-act="napLog" data-k="${dayKey()}">${ic('clock')} ${napMin(dayKey()) ? `Trưa ${napMin(dayKey())}p` : 'Ngủ trưa'}</button></div>`);
 }
-// 14 days of sleep: night, with the counted nap on top; the zone starts at the goal
+// 14 nights as they were: every column runs from falling asleep to waking up, with the time awake left open
+let nightK = null; // the night whose times are shown
+const NIGHT0 = 1080, nightAt = t => (hm2m(t) - NIGHT0 + 1440) % 1440; // minutes after 18:00
+const nightParts = e => { const a = nightAt(e.bed), o = [[a, a + gapMin(e.bed, e.wake)]]; for (const x of e.more || []) { const s = a + gapMin(e.bed, x.s); o.push([s, s + gapMin(x.s, x.e)]); } return o; };
+const nightHm = m => m2hm(Math.round((m + NIGHT0) / 5) * 5);
 function sleepBars(days) {
-  const g = sleepGoal().h, nap = days.map(k => Math.min(napMin(k), NAP_CAP) / 60), tot = days.map((k, i) => (S.sleep?.[k] ? sleepMin(S.sleep[k]) : 0) / 60 + nap[i]);
-  return chart(tot, days.map(k => dMon(dayStart(k))), { bars: true, sub: nap, band: [g, 24, `Từ ${fmtNum(g)} giờ`], fmt: v => v ? fmtHM(v * 60) : 'Không ghi', diff: false });
+  const got = days.filter(k => S.sleep?.[k]), P = Object.fromEntries(got.map(k => [k, nightParts(S.sleep[k])])), g = sleepGoal(), sel = got.includes(nightK) ? nightK : got[got.length - 1], e = S.sleep[sel];
+  const beds = got.map(k => P[k][0][0]), ends = got.map(k => P[k][P[k].length - 1][1]), lo = Math.floor((Math.min(...beds) - 20) / 60) * 60, hi = Math.ceil((Math.max(...ends) + 20) / 60) * 60, all = hi - lo, y = v => ((v - lo) / all * 100).toFixed(2), step = all > 900 ? 240 : all > 480 ? 180 : 120;
+  const lines = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) lines.push(v); const gb = nightAt(g.bed), nap = napMin(sel), mid = l => l.reduce((a, b) => a + b, 0) / l.length, off = Math.round(mid(beds.map(b => Math.abs(b - mid(beds)))));
+  return `<div class="nt-s" role="status"><span><b>${fmtHM(sleepMin(e) + Math.min(nap, NAP_CAP))}</b>${capFirst(dayLabel(sel))}</span><button class="link" data-act="sleepLog" data-k="${sel}">Sửa</button><small>${sleepSpan(e)}${nap ? `, trưa ${nap} phút` : ''}</small></div>
+    <div class="nt"><div class="nt-y" aria-hidden="true">${lines.map(v => `<i style="top:${y(v)}%">${m2hm(v + NIGHT0).slice(0, 2)}h</i>`).join('')}</div>
+    <div class="nt-g">${lines.map(v => `<u style="top:${y(v)}%"></u>`).join('')}${gb > lo && gb < hi ? `<u class="gb" style="top:${y(gb)}%"></u>` : ''}${days.map(k => `<button ${S.sleep?.[k] ? `data-act="nightSel" data-k="${k}" aria-pressed="${k === sel}" aria-label="${dMon(dayStart(k))}, ngủ ${fmtHM(sleepMin(S.sleep[k]))}, ${sleepSpan(S.sleep[k])}"` : `data-act="sleepLog" data-k="${k}" aria-label="${dMon(dayStart(k))}, chưa ghi"`} class="${k === sel ? 'on' : ''}">${(P[k] || []).map(([a, b]) => `<i class="${sleepMin(S.sleep[k]) < 360 ? 'lo' : ''}" style="top:${y(a)}%;height:${(Math.max(8, b - a) / all * 100).toFixed(2)}%"></i>`).join('')}</button>`).join('')}</div>
+    <div class="nt-x" aria-hidden="true">${days.map((k, n) => `<span>${n % 2 ? '' : +k.slice(8)}</span>`).join('')}</div></div>
+    <div class="nt-m"><div><span>Thường ngủ</span><b>${nightHm(mid(beds))}</b></div><div><span>Thường dậy</span><b>${nightHm(mid(ends))}</b></div><div><span>Lệch giờ ngủ</span><b${off > 60 ? ' class="bad"' : ''}>${off} phút</b></div></div>`;
 }
 

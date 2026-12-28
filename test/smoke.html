@@ -1686,6 +1686,14 @@ const T = {
     const was = ev('lvState'); try { ev(`window.liveForce = 1; S.settings.live = false;`); ok(!ev('liveCan()'), 'tắt trong Cài đặt'); ev(`S.settings.live = true; lvState = 'bad'`); ok(!ev('liveCan()'), 'máy không chạy nổi thì để ảnh'); ok(!ev(`liveUp(document.querySelector('.sg>.hero'))`)); }
     finally { ev(`lvState = '${was}'; delete window.liveForce; S.active = null; render()`); }
   },
+  'Kỷ lục thành cơ vàng, video buổi tập đủ chữ': async () => {
+    fresh(`S.workouts = [${workout('b', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }, { w: 65, r: 5 }] }])}, ${workout('a', 8, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]; S.workouts[0].prs = ['Bench Press']; render();`);
+    ok(ev(`liveGold(S.workouts[0].exercises, S.workouts[0].prs).has('chestMid')`), 'cơ của bài kỷ lục'); eq(ev(`liveGold(S.workouts[1].exercises, []).size`), 0);
+    ev(`S.active = { name: 'X', startedAt: Date.now(), exercises: [{ name: 'Bench Press', sets: [{ w: '65', r: '5', done: true }, { w: '70', r: '3' }] }] }`); eq(ev(`liveGold(S.active.exercises).size`), 0, 'bằng kỷ lục cũ thì chưa vàng, hiệp chưa xong không tính');
+    ev(`S.active.exercises[0].sets[1].done = true`); ok(ev(`liveGold(S.active.exercises).has('chestMid')`)); ev(`S.active.exercises[0].sets[1].type = 'w'`); eq(ev(`liveGold(S.active.exercises).size`), 0, 'khởi động không tính'); ev(`S.active = null`);
+    const t = ev(`filmText(S.workouts[0])`); eq(t.rows.length, 1); ok(t.rows[0].rec && t.rows[0].s.includes('65'), t.rows[0].s); ok(!/NaN|undefined|null/.test(JSON.stringify([t.title, t.date, t.nums, t.rows])));
+    ok(ev(`(() => { const c = document.createElement('canvas'); c.width = FILM_W; c.height = FILM_H; const x = c.getContext('2d'); for (const q of [0, 2, 7]) filmPaint(x, null, filmText(S.workouts[0]), q); const p = x.getImageData(0, 740, 720, 200).data; let k = 0; for (let i = 0; i < p.length; i += 4) if (p[i] > 180) k++; return k > 500; })()`), 'vẽ được chữ');
+  },
 };
 
 (async () => {

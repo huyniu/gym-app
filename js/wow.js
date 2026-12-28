@@ -61,6 +61,7 @@ const wowAct = {
   reopen: (b, close) => { b.closest('.wow').gone = true; close(); reopenWorkout(b.dataset.id); },
   edit: (b, close) => { b.closest('.wow').gone = true; close(); A.dayEditW({ id: b.dataset.id }); },
   more: b => { b.setAttribute('aria-expanded', b.closest('.su-q').classList.toggle('open')); },
+  film: b => filmStart(b.dataset.id),
   share: async (b) => { b.disabled = true; try { await shareSummary(b.dataset.id); } finally { b.disabled = false; } },
 };
 
@@ -151,7 +152,7 @@ function workHtml(w, offer) {
     ${sumRows(w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div>${workNext(w, r.e)}</div>`).join('')}
     <div class="su-a">${canReopen(w) ? `<button data-wow="reopen" data-id="${w.id}">${ic('play')} Tập tiếp buổi này</button>` : ''}${last && Date.now() - w.endedAt < 7 * 864e5 ? (z => z ? `<button data-wow="routine" data-id="${w.id}">${ic('refresh')}<span>${esc(routineDiffTxt(z))}</span></button>` : '')(routineDiff(w)) : ''}${offer ? `<button data-act="saveOffer">${ic('plus')} Lưu vào lịch tập</button>` : ''}<button data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ<em>${Math.round(stretchesFor(musclesOf(w)).reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0) / 60)} phút</em></button><button data-wow="edit" data-id="${w.id}">${ic('edit')} Sửa buổi này</button>
       <div id="aiBoxW">${a ? aiReviewHtml(a) : ''}<button data-act="aiReview" data-id="${w.id}">${ic('bolt')} ${a ? 'AI nhận xét lại' : 'AI nhận xét chi tiết'}${hasKey() ? aiProv() === 'gemini' ? '' : '<em>khoảng 750đ</em>' : '<em>cần API key</em>'}</button></div></div></div>
-    <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">Lưu ảnh</button><button class="cta" data-wow="close">Xong</button></div></div>`;
+    <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">${lit && filmOk() ? 'Ảnh' : 'Lưu ảnh'}</button>${lit && filmOk() ? `<button class="cta line" data-wow="film" data-id="${w.id}">Video</button>` : ''}<button class="cta" data-wow="close">Xong</button></div></div>`;
 }
 // The page of one workout: right after finishing (done) and when an old one is opened. It lies under the sheets,
 // so a sheet that was open is put away first and comes back afterwards

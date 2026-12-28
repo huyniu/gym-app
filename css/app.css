@@ -1449,3 +1449,9 @@ main .next-meal+.next-meal{border-top:0}.dl-w{display:flex;align-items:baseline;
 .su-b .hero.alive,.hm>.hero.alive{pointer-events:auto;touch-action:pan-y}.hm>.hero{--sat:env(safe-area-inset-top)}.hm>.lv-lines{position:absolute;z-index:1;pointer-events:none}
 .lv-plus{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 76px);z-index:60;text-align:center;font:300 46px/1 var(--num);letter-spacing:-.05em;color:#fff;text-shadow:0 0 34px #3d82ff,0 2px 14px #000;pointer-events:none}
 @media (max-height:700px){.lv-plus{top:calc(env(safe-area-inset-top) + 42px);font-size:32px}}
+/* video of a workout (js/film.js) */
+.su-f:has([data-wow="film"]) .cta.line{flex:0 0 26%;padding:0}
+.film{position:fixed;inset:0;z-index:450;background:#050608;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 16px)}
+.film canvas,.film video{flex:0 1 auto;min-height:0;max-width:100%;aspect-ratio:9/16;height:100%;object-fit:contain;border-radius:22px;background:#08090b}.film p{margin:0;color:var(--muted);font-size:16px;flex:none}
+.film-p{width:100%;max-width:300px;height:4px;border-radius:2px;background:#ffffff1c;overflow:hidden;flex:none}.film-p i{display:block;height:100%;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 0}
+.film div.row{width:100%;max-width:420px;gap:10px;flex:none}.film .cta{margin:0;flex:1}.film .cta.line{flex:0 0 34%}

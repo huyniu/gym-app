@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07080a"><meta name="robots" content="noindex"><title>Gym Log, bản thử</title>
+<style>
+@font-face{font-family:Geist;font-weight:300 600;font-display:swap;src:url(fonts/geist-vi.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:Geist;font-weight:300 600;font-display:swap;src:url(fonts/geist-latin.woff2) format('woff2')}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:#07080a;color:#fff;font:400 16px/1.4 Geist,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.top{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 18px);display:flex;gap:6px}.top i{flex:1;height:3px;border-radius:2px;background:#ffffff22;overflow:hidden}.top u{display:block;height:100%;width:0;background:#3d82ff;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.kg{position:fixed;right:20px;top:calc(env(safe-area-inset-top) + 34px);text-align:right;font-variant-numeric:tabular-nums;color:#9da2af;font-size:14px}.kg b{display:block;color:#fff;font-size:24px;font-weight:400;letter-spacing:-.03em;line-height:1.1}
+.plus{position:fixed;left:0;right:0;top:46%;text-align:center;font-size:58px;letter-spacing:-.05em;font-weight:300;pointer-events:none;opacity:0;text-shadow:0 0 40px #3d82ff}
+.bot{position:fixed;left:0;right:0;bottom:0;padding:110px 20px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,#07080ae6 46%,#07080a);pointer-events:none}.bot>*{pointer-events:auto}
+.sw{transition:opacity .28s,transform .45s cubic-bezier(.2,.8,.2,1)}.sw.out{opacity:0;transform:translateY(14px)}
+h1{margin:0;font-size:30px;line-height:1.12;font-weight:500;letter-spacing:-.035em}.sub{color:#9da2af;font-size:15px;margin-top:3px}
+.num{display:flex;align-items:baseline;gap:8px;margin:8px 0 16px;font-size:72px;font-weight:300;letter-spacing:-.06em;line-height:1;font-variant-numeric:tabular-nums}.num small{font-size:20px;color:#9da2af;letter-spacing:-.01em;font-weight:400;margin-right:12px}
+.cta{width:100%;height:62px;border-radius:31px;font-size:19px;font-weight:500;background:linear-gradient(#5b93ff,#2f6df0 55%,#3d7bff);box-shadow:0 10px 34px #2f6df055,inset 0 1px #ffffff55;transition:transform .4s cubic-bezier(.2,1.9,.4,1),background .3s,box-shadow .3s}.cta:active{transform:scale(.95);transition-duration:.08s}.cta.q{background:#1b1e24;box-shadow:inset 0 1px #ffffff1c;color:#c9ced9}
+.msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:#9da2af;transition:opacity .5s;pointer-events:none}
+@media(max-height:700px){.num{font-size:56px;margin:4px 0 12px}h1{font-size:25px}}
+@media(min-width:700px){.bot{padding-left:calc(50% - 210px);padding-right:calc(50% - 210px)}}
+</style></head><body>
+<canvas></canvas><div class="top"></div><div class="kg"><b>0</b>kg đã nâng</div><div class="plus"></div>
+<div class="bot"><div class="sw"><h1></h1><div class="sub"></div><div class="num"></div></div><button class="cta">Xong hiệp 1</button></div><div class="msg">Đang tải cơ thể 3D…</div>
+<script src="js/body3d.js"></script>
+<script type="module">
+// Trial page: the 3D body alive during a workout. Uses only made-up numbers; reads and saves nothing of the app.
+const $ = q => document.querySelector(q), still = matchMedia('(prefers-reduced-motion:reduce)').matches, fmt = n => Math.round(n).toLocaleString('vi-VN');
+const EX = [
+  { n: 'Đẩy ngực tạ đòn', s: 'Ngực giữa, ngực dưới', w: 60, r: 8, on: ['chestMid', 'chestLow', 'chestUp'], help: ['frontDelt', 'triL', 'triO'], y: .40, h: .72, a: -.5 },
+  { n: 'Kéo xô', s: 'Lưng xô, lưng giữa', w: 55, r: 10, on: ['lats', 'teres', 'trapMid'], help: ['bicL', 'bicS', 'rearDelt'], y: .34, h: .86, a: Math.PI - .42 },
+  { n: 'Dang tạ vai', s: 'Vai giữa', w: 10, r: 14, on: ['sideDelt'], help: ['trapUp', 'frontDelt'], y: .44, h: .62, a: -1.0 },
+  { n: 'Squat', s: 'Đùi trước, mông', w: 80, r: 8, on: ['qR', 'qO', 'qT'], help: ['gMax', 'add'], y: -.20, h: .86, a: -.55 },
+];
+let T, g; try { [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]); } catch (e) { $('.msg').textContent = 'Không tải được hình 3D. Kiểm tra mạng rồi mở lại.'; throw e; }
+const cv = $('canvas'), ren = new T.WebGLRenderer({ canvas: cv, antialias: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.setClearColor(0x07080a);
+cv.addEventListener('webglcontextlost', () => { $('.msg').textContent = 'Máy vừa ngắt hình 3D. Mở lại trang để xem tiếp.'; $('.msg').style.opacity = 1; });
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 20), n = g.part.length;
+scene.add(new T.HemisphereLight(0xcfdcff, 0x0c0e13, .75)); const key = new T.DirectionalLight(0xffffff, 2.2), rimL = new T.DirectionalLight(0x5f95ff, 4.4), rimR = new T.DirectionalLight(0x5f95ff, 3.2); key.position.set(1.4, 2.4, 2.6); rimL.position.set(-3, 1.4, -2); rimR.position.set(3, .8, -2.2); scene.add(key, rimL, rimR);
+// for every point: which muscle, how far up in it (the fill), how close to its middle (the swelling), left and right counted apart
+const box = {}, id = i => g.part[i] * 2 + (g.pos[i * 3] > 0 ? 1 : 0);
+for (let i = 0; i < n; i++) { const b = box[id(i)] ||= { a: [9, 9, 9], b: [-9, -9, -9] }; for (let c = 0; c < 3; c++) { const v = g.pos[i * 3 + c]; if (v < b.a[c]) b.a[c] = v; if (v > b.b[c]) b.b[c] = v; } }
+const aB = new Float32Array(n), aH = new Float32Array(n), aP = new Float32Array(n), aS = new Float32Array(n);
+for (let i = 0; i < n; i++) { const b = box[id(i)]; let d = 0; for (let c = 0; c < 3; c++) { const m = (b.a[c] + b.b[c]) / 2, e = (b.b[c] - b.a[c]) / 2 + 1e-4; d += ((g.pos[i * 3 + c] - m) / e) ** 2; } aB[i] = Math.max(0, 1 - d / 1.5); aH[i] = (g.pos[i * 3 + 1] - b.a[1]) / (b.b[1] - b.a[1] + 1e-4); aP[i] = g.part[i]; aS[i] = .3 + .7 * g.shade[i] / 255; }
+const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(g.pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(g.nor, 3, true)); for (const [k, v] of Object.entries({ aB, aH, aP, aS })) geo.setAttribute(k, new T.BufferAttribute(v, 1)); geo.setIndex(new T.BufferAttribute(g.idx, 1));
+const U = { uL: { value: new Float32Array(40) }, uP: { value: new Float32Array(40) }, uE: { value: new Float32Array(40) }, uT: { value: 0 }, uC: { value: new T.Vector3() }, uR: { value: 9 }, uW: { value: 0 } };
+const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .42, side: T.DoubleSide });
+mat.onBeforeCompile = s => {
+  Object.assign(s.uniforms, U);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB,aH,aP,aS; uniform float uL[40],uP[40],uE[40]; varying float vH,vL,vE,vS,vK; varying vec3 vO;')
+    .replace('#include <begin_vertex>', 'int k=int(aP+.5); vH=aH; vL=uL[k]; vE=uE[k]; vS=aS; vK=(k>=34)?1.:0.; vO=position; vec3 transformed=position+normalize(normal)*aB*uP[k];');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT,uR,uW; uniform vec3 uC; varying float vH,vL,vE,vS,vK; varying vec3 vO;')
+    .replace('#include <color_fragment>', `float ln=vL*1.12-.06+.018*sin(vO.x*70.+uT*3.)+.012*sin(vO.z*90.-uT*2.2); float fi=vL<.001?0.:smoothstep(ln+.02,ln-.02,vH), edge=vL<.001||vL>.995?0.:exp(-pow((vH-ln)*22.,2.));
+      vec3 sk=mix(vec3(.105,.12,.15),vec3(.045,.05,.062),vK)*vS; diffuseColor.rgb=mix(sk,vec3(.035,.17,.8)*vS*vS*1.1,fi);`)
+    .replace('#include <emissivemap_fragment>', `float d=distance(vO,uC); float w=exp(-pow((d-uR)*34.,2.))*uW; float fr=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),1.6), st=.86+.14*sin((vO.x*1.3+vO.y*.55+vO.z)*260.); totalEmissiveRadiance+=vec3(.03,.17,.85)*vS*vS*fi*vE*(.3+1.9*fr)*st + vec3(.3,.55,1.)*edge*(.5+vE)*vS + vec3(.12,.36,1.)*w*vS;`);
+};
+const mesh = new T.Mesh(geo, mat); mesh.position.z = -.07; const body = new T.Group(); body.add(mesh); scene.add(body);
+// soft light behind the working muscle
+const gc = document.createElement('canvas'); gc.width = gc.height = 128; { const x = gc.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(70,130,255,.75)'); r.addColorStop(.4, 'rgba(50,100,240,.22)'); r.addColorStop(1, 'rgba(40,90,230,0)'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); }
+const halo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); halo.renderOrder = -1; scene.add(halo);
+const P = k => g.subs.indexOf(k), L = new Float32Array(40), pump = new Float32Array(40), eng = new Float32Array(40), heat = new Float32Array(40);
+const mid = k => { const b = box[P(k) * 2 + 1] || box[P(k) * 2]; return new T.Vector3((b.a[0] + b.b[0]) / 2, (b.a[1] + b.b[1]) / 2, (b.a[2] + b.b[2]) / 2); };
+
+const SETS = 3; let ei = 0, si = 0, kg = 0, shownKg = 0, rest = 0, restT = 0, done = false, busy = false;
+const v = { y: -.05, h: 2.5, a: -2.6, glow: 0 }, goal = { y: 0, h: 1, a: 0 }; let drag = 0, vel = 0, W = 0, H = 0, wave = 9, waveE = 0, spin = 0;
+const aim = () => { const e = EX[ei]; Object.assign(goal, done ? { y: -.06, h: 2.05, a: v.a } : { y: e.y, h: e.h, a: e.a + Math.round((v.a - e.a) / 6.2832) * 6.2832 }); drag = 0; };
+$('.top').innerHTML = EX.map(() => '<i><u></u></i>').join('');
+const bars = () => document.querySelectorAll('.top u').forEach((u, i) => u.style.width = (i < ei || done ? 100 : i > ei ? 0 : si / SETS * 100) + '%');
+const swap = f => { const s = $('.sw'); s.classList.add('out'); setTimeout(() => { f(); s.classList.remove('out'); }, still ? 0 : 260); };
+function show() {
+  const e = EX[ei]; swap(() => { $('h1').textContent = e.n; $('.sub').textContent = e.s; $('.num').innerHTML = `${e.w}<small>kg</small>${e.r}<small>rep</small>`; $('.cta').textContent = `Xong hiệp ${si + 1}`; $('.cta').classList.remove('q'); });
+}
+function hit() {
+  const e = EX[ei]; si++; kg += e.w * e.r; for (const k of e.on) { L[P(k)] = si / SETS; heat[P(k)] = 1; pump[P(k)] += .0; } for (const k of e.help) { L[P(k)] = Math.max(L[P(k)], .18 * si); heat[P(k)] = Math.max(heat[P(k)], .45); }
+  U.uC.value.copy(mid(e.on[0])); wave = 0; waveE = 1; bars(); navigator.vibrate?.(18);
+  const p = $('.plus'); p.textContent = `+${fmt(e.w * e.r)} kg`; p.animate([{ opacity: 0, transform: 'translateY(40px) scale(.8)' }, { opacity: 1, transform: 'none', offset: .25 }, { opacity: 1, transform: 'none', offset: .55 }, { opacity: 0, transform: 'translate(34vw,-24vh) scale(.35)' }], { duration: 1250, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function startRest() { restT = 6; rest = performance.now() + restT * 1000; swap(() => { $('h1').textContent = si < SETS ? `Nghỉ, còn ${SETS - si} hiệp` : `Tiếp theo: ${EX[ei + 1].n.toLowerCase()}`; $('.sub').textContent = 'Bản thử nghỉ 6 giây cho nhanh'; $('.num').innerHTML = '<span id="rt">0:06</span>'; $('.cta').textContent = 'Tập luôn'; $('.cta').classList.add('q'); }); }
+function next() { rest = 0; if (si >= SETS) { ei++; si = 0; bars(); aim(); } show(); }
+function finish() {
+  done = true; bars(); aim(); spin = 1; setTimeout(() => { U.uC.value.set(0, .3, 0); wave = 0; waveE = 1.3; for (let i = 0; i < 40; i++) if (L[i] > 0) heat[i] = 1; }, 900);
+  const m = L.reduce((a, x) => a + (x > 0), 0); swap(() => { $('h1').textContent = 'Xong buổi'; $('.sub').textContent = `${EX.length * SETS} hiệp, ${m} nhóm cơ sáng lên. Kéo để xoay cơ thể`; $('.num').innerHTML = `<span id="tot">0</span><small>kg</small>`; $('.cta').textContent = 'Xem lại từ đầu'; $('.cta').classList.add('q');
+    const t0 = performance.now(), f = t => { const q = Math.min(1, (t - t0) / 1600), z = $('#tot'); if (!z) return; z.textContent = fmt(kg * (1 - (1 - q) ** 4)); if (q < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+$('.cta').addEventListener('click', () => {
+  if (busy) return; busy = true; setTimeout(() => busy = false, 420);
+  if (done) { done = false; ei = si = kg = 0; shownKg = 0; spin = 0; L.fill(0); bars(); aim(); show(); return; }
+  if (rest) { next(); return; } hit(); if (si >= SETS && ei === EX.length - 1) setTimeout(finish, 1100); else setTimeout(startRest, 900);
+});
+let px = null; cv.addEventListener('pointerdown', e => { px = e.clientX; vel = 0; }); addEventListener('pointermove', e => { if (px == null) return; vel = (e.clientX - px) * .008; drag += vel; px = e.clientX; }); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => px = null);
+const size = () => { W = innerWidth; H = innerHeight; ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+let t0 = performance.now(), slow = 0, frames = 0; const step = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
+function loop(t) { requestAnimationFrame(loop); if (document.hidden) { t0 = t; return; } tick(t); }
+function tick(t) {
+  const dt = Math.min(.05, (t - t0) / 1000); t0 = t; const s = t / 1000;
+  if (++frames < 90 && dt > .03 && ++slow === 40) ren.setPixelRatio(1.25), size(); // an older phone: fewer pixels, same picture
+  if (spin && px == null) goal.a += dt * .35; if (px == null) { drag += vel; vel *= Math.exp(-3 * dt); if (!done) drag = step(drag, 0, 1.2, dt); }
+  const r = still ? 40 : 2.6; v.y = step(v.y, goal.y, r, dt); v.h = step(v.h, goal.h, r, dt); v.a = step(v.a, goal.a, r, dt);
+  const beat = rest ? Math.pow(Math.max(0, Math.sin(s * 6.6)), 6) : Math.pow(Math.max(0, Math.sin(s * 3.6)), 8) * .5; // the heart is faster right after a set
+  const e = EX[ei]; for (let i = 0; i < 40; i++) { heat[i] *= Math.exp(-(rest ? .35 : .8) * dt); U.uL.value[i] = step(U.uL.value[i], L[i], 3.2, dt); const act = L[i] > 0 ? 1 : 0; pump[i] = step(pump[i], L[i] * .011 + heat[i] * .02 * act + (e.on.some(k => P(k) === i) ? beat * .0035 : 0), 9, dt); eng[i] = step(eng[i], act * (.16 + heat[i] * 1.5 + (rest && heat[i] > .12 ? beat * .5 : 0) + (done ? .25 : 0)), 8, dt); }
+  U.uP.value.set(pump); U.uE.value.set(eng); U.uT.value = s; wave += dt * 1.25; waveE *= Math.exp(-1.9 * dt); U.uR.value = wave; U.uW.value = waveE * 1.5;
+  const low = Math.max(120, $('.bot').offsetHeight - 110), free = H - low, top = 40, full = v.h * H / Math.max(200, free - top), cy = v.y - (low - top) / 2 / H * full; const wide = Math.max(full, (done ? .8 : .45) / cam.aspect); // the muscle stands in the free part above the buttons
+  cam.position.set(Math.sin(s * .5) * .015, cy + Math.sin(s * .7) * .006, wide / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, cy, 0); body.rotation.y = v.a + drag;
+  const m = mid(e.on[0]).setZ(0).applyAxisAngle(new T.Vector3(0, 1, 0), body.rotation.y); halo.position.set(done ? 0 : m.x * .6, done ? .1 : m.y, -.35); v.glow = step(v.glow, .16 + heat[P(e.on[0])] * .8 + beat * .12, 6, dt); halo.scale.setScalar((done ? 2.2 : .95) * (1 + beat * .05)); halo.material.opacity = v.glow;
+  shownKg = step(shownKg, kg, 4, dt); if (Math.abs(shownKg - kg) < .6) shownKg = kg; $('.kg b').textContent = fmt(shownKg);
+  if (rest) { const l = Math.ceil((rest - performance.now()) / 1000), z = $('#rt'); if (z) z.textContent = '0:' + String(Math.max(0, l)).padStart(2, '0'); if (l <= 0) next(); }
+  if (!mute) ren.render(scene, cam);
+}
+let mute = false;
+aim(); show(); $('.msg').style.opacity = 0; requestAnimationFrame(loop);
+window.__t = { run(sec) { mute = true; let t = t0; const a = performance.now(); for (let i = 0; i < sec * 60; i++) tick(t += 16.7); mute = false; ren.render(scene, cam); t0 = performance.now(); return Math.round(performance.now() - a); }, ms() { const a = performance.now(); for (let i = 0; i < 20; i++) ren.render(scene, cam); ren.getContext().finish(); return Math.round((performance.now() - a) / 2) / 10; }, fps: async () => { let k = 0, a = performance.now(); await new Promise(ok => { const f = t => { k++; t - a > 1500 ? ok() : requestAnimationFrame(f); }; requestAnimationFrame(f); }); return Math.round(k / 1.5); } };
+</script></body></html>

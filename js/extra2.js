@@ -72,7 +72,7 @@ const IDEA_SCHEMA = obj({ dishes: { type: 'array', items: obj({ name: { type: 's
   ingredients: { type: 'array', items: obj({ name: { type: 'string' }, g: { type: 'integer' } }) }, steps: { type: 'array', items: { type: 'string' } },
   kcal: { type: 'integer' }, p: { type: 'integer' }, c: { type: 'integer' }, f: { type: 'integer' } }) } });
 let ideas = { q: '', img: null, res: null, busy: false };
-function leftToday() { const p = S.profile; if (!p) return null; const t = targets(p), d = dayTotals(dayKey()); return { kcal: Math.max(0, Math.round(t.kcal - d.kcal)), p: Math.max(0, Math.round(t.protein - d.p)) }; }
+function leftToday() { const p = S.profile; if (!p) return null; const t = targets(p), d = dayTotals(logDay()); return { kcal: Math.max(0, Math.round(t.kcal - d.kcal)), p: Math.max(0, Math.round(t.protein - d.p)) }; }
 function openIdeas() {
   const l = leftToday();
   openSheet(`<div class="sheet-h"><h3>Nấu gì từ đồ có sẵn?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -110,7 +110,7 @@ async function ideaRun() {
 }
 function ideaEat(i) {
   const d = ideas.res?.dishes?.[i]; if (!d) return;
-  slot = newSlot(dayKey()); foodDay = dayKey();
+  slot = newSlot(logDay()); foodDay = logDay();
   addFood([{ name: d.name, g: (d.ingredients || []).reduce((a, x) => a + (x.g || 0), 0), kcal: d.kcal, p: d.p, c: d.c, f: d.f, src: 'ai' }]);
   slot = null; closeSheet(); render(); toast(`Đã ghi ${d.name} · ${fmtNum(d.kcal)} kcal`);
 }
@@ -166,7 +166,7 @@ async function mpRun() {
 }
 function mpEat(i) {
   const m = S.mealPlan?.days?.[mpDraft.day]?.meals?.[i]; if (!m) return;
-  slot = newSlot(dayKey()); foodDay = dayKey();
+  slot = newSlot(logDay()); foodDay = logDay();
   addFood([{ name: m.name, g: (m.items || []).reduce((a, x) => a + (x.g || 0), 0) || 1, kcal: m.kcal, p: m.p, c: m.c, f: m.f, src: 'plan' }]);
   slot = null; render(); toast(`Đã ghi ${m.name}`);
 }

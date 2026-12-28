@@ -3,14 +3,14 @@
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
 let lifeK = null; // the day shown; null = today
-const lifeDay = () => lifeK || dayKey();
+const lifeDay = () => lifeK || logDay();
 const MOODS = ['Tệ', 'Kém', 'Thường', 'Tốt', 'Tuyệt'], POWER = ['Kiệt', 'Mệt', 'Thường', 'Khỏe', 'Sung'];
 const HABIT_IDEAS = ['Đi bộ 20 phút', 'Đọc sách', 'Giãn cơ', 'Không uống ngọt', 'Không rượu bia', 'Ngồi thiền', 'Tắt màn hình trước 23 giờ', 'Ăn rau hai bữa', 'Học ngoại ngữ', 'Ra nắng buổi sáng'];
 const habits = () => Array.isArray(S.habits) ? S.habits : [];
 const habitDone = (id, k) => !!S.habitLog?.[k]?.includes(id);
 const moodOf = k => S.mood?.[k] || null;
 // days in a row up to today; today itself may still be open
-function habitRun(id, k = dayKey()) { let n = 0; if (!habitDone(id, k)) k = addDays(k, -1); while (habitDone(id, k)) { n++; k = addDays(k, -1); } return n; }
+function habitRun(id, k = logDay()) { let n = 0; if (!habitDone(id, k)) k = addDays(k, -1); while (habitDone(id, k)) { n++; k = addDays(k, -1); } return n; }
 const habitWk = (id, k) => { const ws = weekStart(dayStart(k) + 432e5); let n = 0; for (let i = 0; i < 7; i++) if (habitDone(id, dayKey(ws + (i * 24 + 12) * 36e5))) n++; return n; }; // times in the week of that day
 const habitOk = (h, k) => habitDone(h.id, k) || !!h.w && habitWk(h.id, k) >= h.w;
 function habitSay(h, k) {
@@ -104,21 +104,21 @@ function lifeCells(k) {
 function viewLife() {
   const k = lifeDay(), m = moodOf(k) || {}, H = habits(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), pick = (f, L) => `<div class="seg lf-s" role="group">${L.map((l, i) => `<button class="${m[f] === i + 1 ? 'on' : ''}" aria-pressed="${m[f] === i + 1}" data-act="mood" data-f="${f}" data-v="${i + 1}">${l}</button>`).join('')}</div>`;
   return `<div class="lf"><div class="lf-d"><button class="icon" data-act="lifeGo" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><b>${capFirst(dayLabel(k))}</b><button class="icon nx" data-act="lifeGo" data-d="1" aria-label="Ngày sau"${k === dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
-    ${k === dayKey() ? quickBox() : ''}${lifeCells(k)}
-    ${stepRow(k)}${deskToday(k)}${k === dayKey() ? calmRow() : ''}
+    ${k >= logDay() ? quickBox() : ''}${lifeCells(k)}
+    ${stepRow(k)}${deskToday(k)}${k >= logDay() ? calmRow() : ''}
     ${dosesOf(k).length ? `<h2 class="lf-h">Thuốc<span>${dosesOf(k).filter(d => d.on).length}/${dosesOf(k).length}</span></h2>${doseRows(k)}` : ''}
     <h2 class="lf-h">Thói quen${H.length ? `<span>${H.filter(h => habitOk(h, k)).length}/${H.length}</span>` : ''}</h2>
     ${H.map(h => { const on = habitDone(h.id, k); return `<div class="lf-r"><button class="lf-t${on ? ' on' : ''}" data-act="habitTick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}">${ic('check')}</button><button class="grow" data-act="habitOpen" data-id="${esc(h.id)}">${esc(h.n)}<small>${habitSay(h, k)}</small></button><span class="lf-w" aria-hidden="true">${wk.map(d => `<i class="${habitDone(h.id, d) ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('')}
     <button class="text-btn" data-act="habitOpen">Thêm thói quen</button>
     <h2 class="lf-h">Tâm trạng<button class="link" data-act="moodYear">Cả năm</button></h2>${pick('m', MOODS)}<h2 class="lf-h">Năng lượng</h2>${pick('e', POWER)}
     <textarea id="lifeN" rows="3" maxlength="1000" placeholder="Ghi vài dòng về hôm nay" aria-label="Ghi chép trong ngày">${esc(m.n || '')}</textarea>
-    ${k === dayKey() ? fastRow() + healthRow() : ''}
+    ${k >= logDay() ? fastRow() + healthRow() : ''}
     <h2 class="lf-h">Điều gì hợp với bạn</h2>${linksHtml()}
     <button class="rk-b" data-act="openDay" data-k="${k}"><span class="grow">Xem hết ngày này</span>${ic('chev')}</button></div>`;
 }
 // the way in from More
 function lifeTile() {
-  const k = dayKey(), H = habits(), n = H.filter(h => habitOk(h, k)).length, m = moodOf(k), days = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6));
+  const k = logDay(), H = habits(), n = H.filter(h => habitOk(h, k)).length, m = moodOf(k), days = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6));
   if (H.length) return `<button class="tl w" ${go('life')} aria-label="Thói quen, hôm nay xong ${n}/${H.length}"><span class="tl-h">Thói quen, 7 ngày${tileUp}</span><span class="hb7">${H.slice(0, 4).map(h => `<span>${esc(h.n)}</span><span>${days.map((d, i) => `<i class="${habitDone(h.id, d) ? 'on' : ''}${i === 6 ? ' td' : ''}"></i>`).join('')}</span>`).join('')}</span>${H.length > 4 ? `<span class="tl-f">Còn ${H.length - 4} thói quen nữa</span>` : ''}</button>`;
   return `<button class="tl w lf-tl" ${go('life')}><span class="grow"><b>Hôm nay</b><small>${['Thói quen', m?.m ? 'tâm trạng ' + MOODS[m.m - 1].toLowerCase() : 'chưa chấm tâm trạng'].join(', ')}</small></span>${tileUp}</button>`;
 }
@@ -126,7 +126,7 @@ function lifeTile() {
 const lifeBits = k => { const m = moodOf(k), h = habits().filter(x => habitDone(x.id, k)); return [...(stepsOf(k) ? [`<b>${fmtNum(stepsOf(k))}</b> bước`] : []), ...(m?.m ? [`Tâm trạng <b>${MOODS[m.m - 1].toLowerCase()}</b>`] : []), ...(m?.e ? [`Năng lượng <b>${POWER[m.e - 1].toLowerCase()}</b>`] : []), ...(h.length ? [`Thói quen: <b>${h.map(x => esc(x.n)).join(', ')}</b>`] : []), ...(m?.n ? [esc(m.n)] : [])]; };
 
 const lifeActs = {
-  lifeGo: d => { const k = addDays(lifeDay(), +d.d); if (k > dayKey()) return; lifeK = k === dayKey() ? null : k; render(); },
+  lifeGo: d => { const k = addDays(lifeDay(), +d.d); if (k > dayKey()) return; lifeK = k === logDay() ? null : k; render(); },
   lifeWater: () => { const k = lifeDay(); S.water = S.water || {}; S.water[k] = waterOf(k) + 250; save(); render(); toast('Thêm 250 ml', 4000, () => { S.water[k] = Math.max(0, waterOf(k) - 250); save(); render(); }); },
   mood: d => { moodSet(lifeDay(), d.f, +d.v); render(); },
   habitTick: d => habitTick(d.id, lifeDay()),

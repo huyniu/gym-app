@@ -329,6 +329,7 @@ const TITLES = { life: 'Một ngày', health: 'Sức khỏe', desk: 'Đời số
 const backFrom = {}; // page -> the page it was opened from
 const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'profile', 'life', 'health', 'desk'];
 function render() {
+  dayRoll();
   document.body.classList.toggle('on-active', tab === 'workout' && !!S.active);
   document.body.classList.toggle('on-home', tab === 'workout' && !S.active);
   document.body.classList.toggle('on-vault', tab === 'vault');

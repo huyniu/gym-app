@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.23';
+const APP_VERSION = '2028.4.24';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -397,6 +397,8 @@ const dowOf = t => (new Date(t).getDay() + 6) % 7 + 1; // 1 = Monday … 7 = Sun
 const weekStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
 const DOW_VI = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const dayStart = k => new Date(k + 'T00:00').getTime();
+// The day that food, water, habits and pills belong to: until 4 in the morning it is still the evening before, unless the night's sleep is already logged
+const logDay = () => { const k = dayKey(); return new Date().getHours() < 4 && !S.sleep?.[k] ? addDays(k, -1) : k; };
 const addDays = (k, n) => { const d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return dayKey(d); };
 const dayLabel = k => k === dayKey() ? 'Hôm nay' : k === addDays(dayKey(), -1) ? 'Hôm qua' : new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' });
 function openSheet(html, onClose) { $('#sheetPanel').innerHTML = html; $('#sheet').hidden = false; sheetOnClose = onClose || null; heroFill(); aftPaint(); }

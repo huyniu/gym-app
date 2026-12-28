@@ -56,7 +56,7 @@ function quickFood(text) {
   return out;
 }
 function foodRun(items) {
-  const k = dayKey(), l = items.map(i => ({ id: uid(), t: Date.now(), ...i })), ids = new Set(l.map(x => x.id)); S.food[k] = [...(S.food[k] || []), ...l]; save(); render();
+  const k = logDay(), l = items.map(i => ({ id: uid(), t: logTime(k), ...i })), ids = new Set(l.map(x => x.id)); S.food[k] = [...(S.food[k] || []), ...l]; save(); render();
   return () => { S.food[k] = (S.food[k] || []).filter(x => !ids.has(x.id)); if (!S.food[k].length) delete S.food[k]; save(); render(); };
 }
 function quickLine(text) { // → {kind, say, run} or null
@@ -64,11 +64,11 @@ function quickLine(text) { // → {kind, say, run} or null
   if (/^(so buoc|buoc|nhip tim|tim|can nang|can|huyet ap|ngu)\s*:?\s*\d[\d.,:\/\s-]*(kg|h)?(den)?[\d:\s]*$/.test(p)) { const x = ahText(s); if (x) x.vitals.forEach(v => { v.id = uid(); }); if (x) return { kind: 'Sức khỏe', say: s, run: () => ahSave(x) }; }
   if (/^ngu\b/.test(p) && sleepText(fold(s).trim())) return { kind: 'Sức khỏe', say: s, run: () => ahSave(ahText(s)) };
   const gl = p.match(/^(?:uong )?(\d{1,2}|mot|hai|ba)? ?(?:ly|coc) nuoc(?: loc)?$/) || p.match(/^uong nuoc(?: loc)?()$/); // a glass is 250 ml
-  if (gl || (m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = gl ? 250 * ({ mot: 1, hai: 2, ba: 3 }[gl[1]] || +gl[1] || 1) : Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = dayKey(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
+  if (gl || (m = p.match(/^(?:uong )?nuoc (\d+(?:[.,]\d+)?)\s*(ml|l|lit)$/))) { const v = gl ? 250 * ({ mot: 1, hai: 2, ba: 3 }[gl[1]] || +gl[1] || 1) : Math.round(num(m[1]) * (m[2] === 'ml' ? 1 : 1000)); if (v >= 50 && v <= 5000) return { kind: 'Nước', say: fmtNum(v) + ' ml', run: () => { const k = logDay(); S.water = S.water || {}; S.water[k] = waterOf(k) + v; save(); render(); return () => { S.water[k] = Math.max(0, waterOf(k) - v); save(); render(); }; } }; }
   if ((m = p.match(/^(ghi chu|note)\s*:?\s+/))) { const x = s.normalize('NFC').slice(m[0].length); return { kind: 'Ghi chú', say: x, run: () => deskPush('notes', { id: uid(), t: Date.now(), x }) }; }
   const t = parseTodo(s), now = t && !t.h && !t.rep && !t.d;
   if (now) {
-    const k = dayKey(), w = p.replace(/^(da|xong) /, ''), hb = habits().find(h => plain(h.n) === w), md = (m = w.match(/^uong (.{3,})$/)) && dosesOf(k).filter(d => !d.on && (m[1] === 'thuoc' || (plain(d.m.n) + ' ').startsWith(m[1] + ' ')))[0];
+    const k = logDay(), w = p.replace(/^(da|xong) /, ''), hb = habits().find(h => plain(h.n) === w), md = (m = w.match(/^uong (.{3,})$/)) && dosesOf(k).filter(d => !d.on && (m[1] === 'thuoc' || (plain(d.m.n) + ' ').startsWith(m[1] + ' ')))[0];
     if (hb) { const on = habitDone(hb.id, k); return { kind: 'Thói quen', say: hb.n + (on ? ', đã đánh dấu rồi' : ''), run: () => { if (on) return; habitTick(hb.id, k); return () => { if (habitDone(hb.id, k)) habitTick(hb.id, k); }; } }; }
     if (md) return { kind: 'Thuốc', say: `${md.m.n}, liều ${md.t}`, run: () => { doseTick(md.id, k); return () => { if (S.medLog?.[k]?.includes(md.id)) doseTick(md.id, k); }; } };
   }

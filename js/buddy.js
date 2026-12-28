@@ -12,7 +12,7 @@ const niuStill = () => WOW_OFF || matchMedia('(prefers-reduced-motion: reduce)')
 
 /* ---------- the jobs worth doing now, most useful first: [action, icon, title, reason, attributes] ---------- */
 function niuJobs() {
-  const out = [], hr = new Date().getHours(), k = dayKey(), food = S.food[k] || [], add = (...x) => out.push(x);
+  const out = [], hr = new Date().getHours(), k = logDay(), food = S.food[k] || [], add = (...x) => out.push(x);
   if (!S.profile && !S.workouts.length && !hasLog(S)) return [];
   const since = sinceBackup(), cj = cloudJob();
   if (oldHome()) add('moveOpen', 'download', 'Chuyển sang app mới', 'App đã có địa chỉ mới', ''); if (cj) add('cloud', 'user', cj[0], cj[2], '');
@@ -47,15 +47,15 @@ const niuTodo = () => Math.min(3, niuJobs().length);
 
 /* ---------- three small tasks a day ---------- */
 const NIU_Q = { // title, amount so far, share done, icon, action
-  train: () => { const r = schedState()?.due; return { t: r ? `Tập ${plainName(r.name)}` : 'Xong một buổi tập', p: S.workouts.some(w => dayKey(w.startedAt) === dayKey()) ? 1 : 0, i: 'barbell', a: r ? ['startRoutine', `data-id="${r.id}"`] : ['tab', 'data-tab="workout"'] }; },
-  protein: () => { const t = targets(S.profile).protein, p = dayTotals(dayKey()).p; return { t: `Đủ ${t} g đạm`, s: `${Math.round(p)} g`, p: p / t, i: 'apple', a: ['nextMeal', ''] }; },
-  water: () => { const g = waterGoal(), w = waterOf(dayKey()); return { t: `Uống ${fmtNum(g / 1000)} lít nước`, s: `${fmtNum(w / 1000)} lít`, p: w / g, i: 'drop', a: ['water', 'data-v="250"'] }; },
-  meals: () => { const n = new Set((S.food[dayKey()] || []).map(f => mealOf(f.t))).size; return { t: 'Ghi đủ 3 bữa', s: `${n} bữa`, p: n / 3, i: 'edit', a: ['gotoFood', `data-k="${dayKey()}"`] }; },
-  sleep: () => ({ t: 'Ghi giấc ngủ', p: lastNight() ? 1 : 0, i: 'moon', a: ['sleepLog', `data-k="${dayKey()}"`] }),
-  weigh: () => ({ t: 'Cân một lần', p: (S.body || []).some(b => b.w && b.t >= dayStart(dayKey())) ? 1 : 0, i: 'scale', a: ['weighOpen', ''] }),
+  train: () => { const r = schedState()?.due; return { t: r ? `Tập ${plainName(r.name)}` : 'Xong một buổi tập', p: S.workouts.some(w => dayKey(w.startedAt) === logDay()) ? 1 : 0, i: 'barbell', a: r ? ['startRoutine', `data-id="${r.id}"`] : ['tab', 'data-tab="workout"'] }; },
+  protein: () => { const t = targets(S.profile).protein, p = dayTotals(logDay()).p; return { t: `Đủ ${t} g đạm`, s: `${Math.round(p)} g`, p: p / t, i: 'apple', a: ['nextMeal', ''] }; },
+  water: () => { const g = waterGoal(), w = waterOf(logDay()); return { t: `Uống ${fmtNum(g / 1000)} lít nước`, s: `${fmtNum(w / 1000)} lít`, p: w / g, i: 'drop', a: ['water', 'data-v="250"'] }; },
+  meals: () => { const n = new Set((S.food[logDay()] || []).map(f => mealOf(f.t))).size; return { t: 'Ghi đủ 3 bữa', s: `${n} bữa`, p: n / 3, i: 'edit', a: ['gotoFood', `data-k="${logDay()}"`] }; },
+  sleep: () => ({ t: 'Ghi giấc ngủ', p: lastNight() ? 1 : 0, i: 'moon', a: ['sleepLog', `data-k="${logDay()}"`] }),
+  weigh: () => ({ t: 'Cân một lần', p: (S.body || []).some(b => b.w && b.t >= dayStart(logDay())) ? 1 : 0, i: 'scale', a: ['weighOpen', ''] }),
 };
 function niuQuests() { // picked once a day, so the three do not change while the day goes on
-  const n = niuData(), k = dayKey();
+  const n = niuData(), k = logDay();
   if (n.q?.k !== k || !Array.isArray(n.q.ids)) {
     const st = schedState(), ids = [], rest = ['water', 'meals', 'sleep', 'weigh'], d = Math.round(dayStart(k) / 864e5);
     if (!offDay(k) && (st ? st.trainedToday || st.plan[st.dow] : S.workouts.length)) ids.push('train');
@@ -68,7 +68,7 @@ function niuQuests() { // picked once a day, so the three do not change while th
 
 /* ---------- Niu's page ---------- */
 let niuShown = null; // ids of the finished tasks the open page showed last
-const niuFed = () => !!niuData().days[dayKey()];
+const niuFed = () => !!niuData().days[logDay()];
 function niuHtml() {
   const lv = meLevel(), jobs = niuJobs().slice(0, 3), qs = niuQuests(), all = qs.length > 0 && qs.every(q => q.ok), fed = niuFed(), on = niuData().on;
   return `<div class="sheet-h"><h3>Niu</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -127,10 +127,10 @@ function niuJump(r) { // Niu leaps from where it stood to the top of its page
 const niuActs = {
   niu: (d, b) => { if (b.matches('.n-rest,.n-big')) { niuTap(b); return; } const r = b.getBoundingClientRect(); openNiu(); niuJump(r); },
   niuOpen: () => openNiu(),
-  niuDo: (d, b) => { const f = A[d.do]; if (!f) return; if (d.do === 'water') { f({ v: d.v }, b); return; } if (d.do === 'nextMeal') foodDay = dayKey(); closeSheet(); f(d, b); },
+  niuDo: (d, b) => { const f = A[d.do]; if (!f) return; if (d.do === 'water') { f({ v: d.v }, b); return; } if (d.do === 'nextMeal') foodDay = logDay(); closeSheet(); f(d, b); },
   niuWear: d => { niuPut(d.k, !niuData().on.includes(d.k)); save(); render(); niuTop(); niuMood($('.n-big'), d.k === 'gold' ? 'up' : 'go', 'idle', 2600); niuStars($('.n-big')); },
   niuFeed: async (d, b) => {
-    const n = niuData(), k = dayKey(); if (n.days[k] || !niuQuests().every(q => q.ok)) return;
+    const n = niuData(), k = logDay(); if (n.days[k] || !niuQuests().every(q => q.ok)) return;
     n.days[k] = 1; save(); b.disabled = true; await niuFeedFx(b);
     const el = $('.n-big'); if (el) { niuMood(el, 'eat'); niuStars(el); niuPlus(el, '+50'); await new Promise(r => setTimeout(r, niuStill() ? 0 : 1700)); }
     render(); niuGrow();

@@ -1243,6 +1243,17 @@ const T = {
     ev(`S.sleep = { [dayKey()]: { bed: m2hm(hm2m('${now}') - 600), wake: m2hm(hm2m('${now}') - 120) } }; openSleep(dayKey()); A.slNow(); A.saveSleep({ k: dayKey(), p: 'sh' })`); ok([540, 541].includes(ev(`sleepMin(lastNight())`)), 'dậy lần hai thành một giấc nữa');
     ev(`openSleep(dayKey()); document.querySelector('.sl-k button').click()`); eq(ev(`[document.querySelector('[data-act="saveSleep"]').dataset.k === addDays(dayKey(), -1), sleepDraft.length, document.querySelector('.sl-k small').textContent]`), [true, 0, 'Chưa ghi']); ev(`closeSheet()`);
   },
+  'Sau nửa đêm vẫn là hôm qua, sáng ra tự sang ngày mới': () => {
+    const at = t => ev(`window.RealD = window.RealD || Date; { const o = new RealD('${t}').getTime() - RealD.now(); window.Date = class extends RealD { constructor(...a) { a.length ? super(...a) : super(RealD.now() + o); } static now() { return RealD.now() + o; } }; }`);
+    try {
+      at('2027-03-09T21:00:00'); fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.water = {}; S.habits = [{ id: 'h', n: 'Đọc', from: '2027-03-01' }]; S.habitLog = {}; S.sleep = {}`); ev(`tab = 'nutrition'; render()`); eq(ev(`foodDay`), '2027-03-09');
+      at('2027-03-10T00:20:00'); ev(`render(); addFood([{ name: 'Mì', kcal: 400, p: 10, c: 60, f: 12 }]); tab = 'workout'; A.water({ v: 250 }); quickLine('đọc').run(); quickLine('2 cốc nước').run()`);
+      eq(ev(`[Object.keys(S.food), mealOf(S.food['2027-03-09'][0].t), dayKey(S.food['2027-03-09'][0].t), S.water, S.habitLog]`), [['2027-03-09'], 'Tối', '2027-03-09', { '2027-03-09': 750 }, { '2027-03-09': ['h'] }], 'chưa ngủ thì ghi vào hôm qua');
+      ev(`tab = 'nutrition'; render()`); ok(ev(`!!document.querySelector('.late-n')`)); eq(ev(`[newSlot(foodDay).meal, lifeDay()]`), ['Tối', '2027-03-09']); ev(`A.foodDay({ d: 1 })`); eq(ev(`foodDay`), '2027-03-10', 'vẫn tự chọn hôm nay được'); ev(`A.foodDay({ d: -1 })`);
+      at('2027-03-10T07:30:00'); ev(`Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState`); eq(ev(`[foodDay, !!document.querySelector('.late-n')]`), ['2027-03-10', false], 'mở lại buổi sáng thì sang ngày mới'); ev(`addFood([{ name: 'Phở', kcal: 450, p: 30, c: 60, f: 10 }])`); eq(ev(`S.food['2027-03-10'].length`), 1);
+      at('2027-03-11T03:30:00'); ev(`S.sleep = { '2027-03-11': { bed: '21:00', wake: '03:20' } }`); eq(ev(`logDay()`), '2027-03-11', 'đã ghi giấc ngủ thì là ngày mới');
+    } finally { ev(`window.Date = window.RealD || Date; S.sleep = {}; S.food = {}; S.water = {}; S.habits = []; S.habitLog = {}; tab = 'workout'; render()`); }
+  },
   'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {
     fresh(`S.workouts = [${workout('r', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); ev(`startFrom('x', [{ name: 'Bench Press', sets: 1, reps: '8' }]); closeSheet(); save()`); const was = localStorage.getItem(KEY), f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
     localStorage.setItem('gymlog.boot-test', '2'); const loaded = () => new Promise(r => f.addEventListener('load', () => setTimeout(r, 300), { once: true }));

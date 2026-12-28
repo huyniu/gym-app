@@ -507,7 +507,7 @@ const A = {
     else if (l) { l.e = now; $('#slMore').innerHTML = sleepRows(); } else $('#shWake').value = now; sleepLive();
   },
   slMoreDel: d => { sleepDraft.splice(+d.i, 1); $('#slMore').innerHTML = sleepRows(); sleepLive(); },
-  sleepLog: d => openSleep(d.k || dayKey()),
+  sleepLog: d => openSleep(d.k || logDay()),
   napLog: d => openNap(d.k),
   napQuick: d => { const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), e = m2hm(nm), s = m2hm(nm - +d.v); A.addNap(d.k, s, e); },
   saveNap: d => { const s = $('#napS').value, e = $('#napE').value; if (!s || !e) { toast('Nhập giờ bắt đầu và kết thúc'); return; } A.addNap(d.k, s, e); },
@@ -619,7 +619,7 @@ const A = {
   weekReportNav: d => { const first = weekStart(Math.min(...S.workouts.map(w => w.startedAt), Date.now())); openWeekReport(Math.max(first, Math.min(weekStart(), reportWeek + +d.v * 7 * 864e5))); },
   collage: () => openCollage(),
   collageSave: () => saveCollage(),
-  water: d => { const k = tab === 'nutrition' ? foodDay : dayKey(); S.water = S.water || {}; S.water[k] = Math.max(0, waterOf(k) + +d.v); save(); render(); if (+d.v > 0 && waterOf(k) >= waterGoal() && waterOf(k) - +d.v < waterGoal()) toast('Đủ nước hôm nay 💧'); },
+  water: d => { const k = tab === 'nutrition' ? foodDay : logDay(); S.water = S.water || {}; S.water[k] = Math.max(0, waterOf(k) + +d.v); save(); render(); if (+d.v > 0 && waterOf(k) >= waterGoal() && waterOf(k) - +d.v < waterGoal()) toast('Đủ nước hôm nay 💧'); },
   supp: d => { const k = foodDay; S.suppLog = S.suppLog || {}; const l = S.suppLog[k] = suppsOf(k).slice(); const i = l.indexOf(d.s); if (i >= 0) l.splice(i, 1); else l.push(d.s); save(); render(); },
   readySet: d => { readyDraft[d.k] = +d.v; renderReady(); },
   readySleep: d => { readyDraft.sleepAns = +d.v; renderReady(); },
@@ -967,7 +967,7 @@ function draftBack() {
   else if (d.draft) { draft = d.draft; tab = 'workout'; render(); renderRoutineSheet(); } else return false;
   toast('Đã mở lại bản đang sửa dở', 3500); return true;
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') draftKeep(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') draftKeep(); else { const old = shownDay !== dayKey() + logDay(); dayRoll(); if (old && $('#sheet').hidden && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) render(); } }); // back on another day
 window.addEventListener('pagehide', draftKeep);
 if (!TEST) mediaLoaded.then(draftBack).catch(() => {});
 // Meal photos taken without network go to the AI as soon as the phone is online again.

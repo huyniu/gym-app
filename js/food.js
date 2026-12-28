@@ -6,9 +6,9 @@ function foodItem(n, g) { const f = FOODS[n], k = g / 100; return { name: `${n} 
 function nextMealIdeas() {
   const p = S.profile; if (!p) return null;
   const t = targets(p), tot = dayTotals(foodDay), K = Math.round(t.kcal - tot.kcal), P = Math.round(t.protein - tot.p);
-  const late = foodDay === dayKey() && new Date().getHours() >= 20, ideas = [];
+  const night = foodDay === logDay() && foodDay !== dayKey(), late = night || foodDay === dayKey() && new Date().getHours() >= 20, ideas = [];
   if (K < 120) return { K, P, ideas, full: true };
-  const hr = foodDay === dayKey() ? new Date().getHours() : 12, meals = hr < 10 ? 3 : hr < 15 ? 2 : 1;
+  const hr = night ? 23 : foodDay === dayKey() ? new Date().getHours() : 12, meals = hr < 10 ? 3 : hr < 15 ? 2 : 1;
   const Km = K / meals, Pm = Math.max(0, P) / meals;
   const veg = foodItem('Rau xanh luộc', 200), oil = { ...foodItem('Dầu ăn', 5), name: 'Dầu nấu 1 thìa' }, fixed = veg.kcal + oil.kcal;
   // home-cooked: a protein sized to the protein gap, then rice/potato/noodles for what is left
@@ -141,7 +141,9 @@ function viewNutrition() {
 }
 let nutEdit = false, pDraft = null;
 
-let foodDay = dayKey(), mealDraft = null, slot = null;
+let foodDay = logDay(), mealDraft = null, slot = null, dayOn = foodDay, shownDay = '';
+// The app can stay in memory for days: when the day changes, what is logged goes to the new one
+function dayRoll() { const k = logDay(); shownDay = dayKey() + k; if (k !== dayOn) { dayOn = foodDay = k; lifeK = null; } }
 const dishImg = name => DISH_SRC[name] ? `img/food/${foodSlug(name)}.jpg` : null;
 function thumbOf(dataUrl, size = 112) {
   return new Promise(ok => { const img = new Image(); img.onload = () => {
@@ -153,7 +155,8 @@ const foodThumb = f => { const src = f.ph && S.photos?.[f.ph]?.src || f.dish && 
   return src ? `<img class="fthumb" src="${src}" alt="" loading="lazy">` : `<span class="fthumb ph">${ic('apple')}</span>`; };
 const MEAL_H = { 'Sáng': 8, 'Trưa': 12, 'Chiều': 15, 'Tối': 19 };
 const mealDefaultTime = m => String(MEAL_H[m]).padStart(2, '0') + ':00';
-const newSlot = k => k === dayKey() ? { k, meal: mealOf(Date.now()), time: hhmm(Date.now()) } : { k, meal: 'Trưa', time: mealDefaultTime('Trưa') };
+const newSlot = k => k === dayKey() ? { k, meal: mealOf(Date.now()), time: hhmm(Date.now()) } : k === logDay() ? { k, meal: 'Tối', time: '23:59' } : { k, meal: 'Trưa', time: mealDefaultTime('Trưa') };
+const logTime = k => k === dayKey() ? Date.now() : dayStart(k) + (k === logDay() ? 1439 * 6e4 : 12 * 36e5); // after midnight: the last minute of the evening before
 const slotTime = () => { const [hh, mm] = (slot.time || mealDefaultTime(slot.meal)).split(':').map(Number); return dayStart(slot.k) + hh * 36e5 + mm * 6e4; };
 function slotPicker() {
   const days = Array.from({ length: 7 }, (_, i) => addDays(dayKey(), -i));
@@ -241,13 +244,13 @@ function openFoodEdit(id) {
 }
 function foodHeader() {
   const d = new Date(foodDay + 'T12:00'), isToday = foodDay === dayKey();
-  return dialHead('Thực đơn', `<div class="dh-nav"><button data-act="foodDay" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><span>${isToday ? 'Hôm nay' : `${d.getDate()}/${d.getMonth() + 1}`}</span><button data-act="foodDay" data-d="1" ${isToday ? 'disabled' : ''} aria-label="Ngày sau">${ic('chev')}</button></div>`);
+  return dialHead('Thực đơn', `<div class="dh-nav"><button data-act="foodDay" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><span>${isToday ? 'Hôm nay' : foodDay === logDay() ? 'Hôm qua' : `${d.getDate()}/${d.getMonth() + 1}`}</span><button data-act="foodDay" data-d="1" ${isToday ? 'disabled' : ''} aria-label="Ngày sau">${ic('chev')}</button></div>`);
 }
 function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
   const left = t.kcal - tot.kcal;
   const mac = [['Đạm', tot.p, t.protein, 4], ['Tinh bột', tot.c, t.carbs, 4], ['Béo', tot.f, t.fat, 9]], all = Math.max(t.kcal, mac.reduce((a, [, v, , k]) => a + v * k, 0));
-  return `<section class="eatn${niuOn() ? ' has-niu' : ''}">${niu(niuAt.food(), 'n-food-at', true)}<p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
+  return `${foodDay === logDay() && foodDay !== dayKey() ? '<p class="late-n">Chưa ngủ thì vẫn ghi vào hôm qua</p>' : ''}<section class="eatn${niuOn() ? ' has-niu' : ''}">${niu(niuAt.food(), 'n-food-at', true)}<p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
     <div class="eatn-b" aria-hidden="true">${mac.map(([, v, , k], i) => v > 0 ? `<i class="m${i}" style="width:${(v * k / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
     <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b${i && v > g * 1.1 ? ' class="over"' : ''}>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
@@ -463,7 +466,7 @@ function famTotals() {
     : { kcal: a.kcal + it.n * it.kcal, p: a.p + it.n * it.p }, { kcal: 0, p: 0 });
 }
 function openFamily() {
-  slot = newSlot(foodDay); slot.meal = slot.k === dayKey() ? mealOf(Date.now()) : 'Tối'; if (slot.k !== dayKey()) slot.time = mealDefaultTime('Tối');
+  slot = newSlot(foodDay); slot.meal = slot.k === dayKey() ? mealOf(Date.now()) : 'Tối'; if (slot.k < logDay()) slot.time = mealDefaultTime('Tối');
   famDraft = { img: null, stage: 'edit', note: '', items: [{ name: 'Cơm trắng', unit: 'bát', rice: true, n: 0 }] };
   renderFamily();
 }
@@ -541,7 +544,7 @@ const MENU_HOUR = m => /sáng/i.test(m) ? 7.5 : /trưa/i.test(m) ? 12 : /phụ/i
 function menuEat(mi) {
   const p = S.profile; if (!p) return;
   const plan = planMenu(MENUS[S.menuIdx % MENUS.length], targets(p), p.goal), meal = plan[mi]; if (!meal) return;
-  const k = dayKey(), t = dayStart(k) + MENU_HOUR(meal[0]) * 36e5;
+  const k = logDay(), t = dayStart(k) + MENU_HOUR(meal[0]) * 36e5;
   (S.food[k] = S.food[k] || []).push(...meal[1].map(([f, g, m]) => ({ id: uid(), t, name: f, g: Math.round(g), kcal: m[0], p: m[1], c: m[2], f: m[3], src: 'menu' })));
   foodDay = k; save(); render(); toast(`Đã ghi ${meal[0].toLowerCase()}: ${fmtNum(Math.round(meal[1].reduce((a, [, , m]) => a + m[0], 0)))} kcal`);
 }
@@ -552,7 +555,7 @@ function copyMeal(m) {
   foodDay = k; save(); render(); window.scrollTo(0, 0); toast(`Đã chép bữa ${m.toLowerCase()} (${it.length} món) sang hôm nay`);
 }
 function addFood(items) {
-  const s = slot || newSlot(foodDay), t = slot ? slotTime() : (foodDay === dayKey() ? Date.now() : dayStart(foodDay) + 12 * 36e5);
+  const s = slot || newSlot(foodDay), t = slot ? slotTime() : logTime(foodDay);
   (S.food[s.k] = S.food[s.k] || []).push(...items.map(i => ({ id: uid(), t, ...i })));
   foodDay = s.k; save();
 }

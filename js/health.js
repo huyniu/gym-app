@@ -61,7 +61,7 @@ const medsOn = k => (S.meds || []).filter(m => m.from <= k && !(m.to && k >= m.t
 const dosesOf = k => medsOn(k).filter(m => !m.dw?.length || m.dw.includes(dowOf(dayStart(k)))).flatMap(m => m.times.map(t => ({ m, t, id: m.id + '|' + t, on: !!S.medLog?.[k]?.includes(m.id + '|' + t) }))).sort((a, b) => a.t.localeCompare(b.t));
 function doseTick(id, k) { S.medLog = S.medLog || {}; const l = (S.medLog[k] || []).slice(), i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); if (l.length) S.medLog[k] = l; else delete S.medLog[k]; save(); render(); }
 function doseRows(k) {
-  const late = d => !d.on && k === dayKey() && d.t < hhmm(Date.now());
+  const late = d => !d.on && (k === dayKey() ? d.t < hhmm(Date.now()) : k === logDay());
   return dosesOf(k).map(d => `<div class="lf-r"><button class="lf-t${d.on ? ' on' : ''}" data-act="doseTick" data-id="${esc(d.id)}" data-k="${k}" aria-pressed="${d.on}" aria-label="${esc(d.m.n)}, ${d.t}">${ic('check')}</button><button class="grow" data-act="medOpen" data-id="${esc(d.m.id)}">${esc(d.m.n)}<small>${esc(d.m.dose || '')}</small></button><em class="hl-t${late(d) ? ' late' : ''}">${d.t}</em></div>`).join('');
 }
 function medKept(m, days = 30) { // doses ticked of the doses due, today left out
@@ -156,7 +156,7 @@ function openHealthText() { openSheet(`<div class="sheet-h"><h3>Tóm tắt để
 
 /* ---------- the page ---------- */
 function viewHealth() {
-  const k = dayKey();
+  const k = logDay();
   const doses = dosesOf(k), on = medsOn(k), labs = labNames();
   return `<div class="lf">${bodyBoard()}
     <h2 class="lf-h">Thuốc hôm nay${doses.length ? `<span>${doses.filter(d => d.on).length}/${doses.length}</span>` : ''}</h2>${pillCards(k)}${on.length && !doses.length ? '<p class="rk-tip">Hôm nay không có thuốc nào.</p>' : ''}
@@ -168,7 +168,7 @@ function viewHealth() {
     <button class="rk-b" data-act="healthText"><span class="grow">Tóm tắt để đi khám<small>Số đo, thuốc, xét nghiệm trong một trang</small></span>${ic('chev')}</button>
     <p class="rk-tip">App không thay bác sĩ. Dữ liệu này chỉ nằm trên máy và không gửi cho AI.</p></div>`;
 }
-const healthRow = () => { const d = dosesOf(dayKey()), h = vitalsOf('hr').pop(), b = vitalsOf('bp').pop(); return `<button class="rk-b" ${go('health')}><span class="grow">Sức khỏe<small>${[h ? 'nhịp tim ' + h.v : '', b ? 'huyết áp ' + vitTxt(b) : '', d.length ? `thuốc ${d.filter(x => x.on).length}/${d.length}` : ''].filter(Boolean).join(', ') || 'Nhịp tim, huyết áp, thuốc, xét nghiệm'}</small></span>${ic('chev')}</button>`; };
+const healthRow = () => { const d = dosesOf(logDay()), h = vitalsOf('hr').pop(), b = vitalsOf('bp').pop(); return `<button class="rk-b" ${go('health')}><span class="grow">Sức khỏe<small>${[h ? 'nhịp tim ' + h.v : '', b ? 'huyết áp ' + vitTxt(b) : '', d.length ? `thuốc ${d.filter(x => x.on).length}/${d.length}` : ''].filter(Boolean).join(', ') || 'Nhịp tim, huyết áp, thuốc, xét nghiệm'}</small></span>${ic('chev')}</button>`; };
 const healthBits = k => { const v = (S.vitals || []).filter(x => dayKey(x.t) === k), d = dosesOf(k); return [...v.map(x => `${VIT[x.k][0]} <b>${vitTxt(x)}</b>`), ...(d.length ? [`Thuốc <b>${d.filter(x => x.on).length}/${d.length} lần</b>`] : []), ...(S.labs || []).filter(x => x.d === k).map(x => `${esc(x.n)} <b>${fmtNum(x.v)} ${esc(x.u || '')}</b>`)]; };
 
 const healthActs = {

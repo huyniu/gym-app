@@ -44,7 +44,7 @@ function niuHome() {
   const n = streakDays(); return ['idle', n >= 3 ? `${n} ngày rồi, giữ nhịp nào` : 'Vào tập thôi!'];
 }
 function niuFood() {
-  const t = targets(S.profile), d = dayTotals(foodDay), p = Math.round(t.protein - d.p), today = foodDay === dayKey();
+  const t = targets(S.profile), d = dayTotals(foodDay), p = Math.round(t.protein - d.p), today = foodDay === dayKey() || foodDay === logDay();
   if (d.kcal > t.kcal * 1.08) return ['tired', 'No quá rồi…'];
   if (!d.kcal) return today && new Date().getHours() >= 22 ? ['zz', 'Khuya rồi, ngủ thôi'] : ['idle', 'Bụng đói meo'];
   return p <= 0 ? ['go', 'Đủ đạm rồi!'] : ['idle', `Còn ${p} g đạm nữa`];

@@ -172,7 +172,7 @@ function openOdd() {
 function viewSettings() {
   const on = k => S.settings[k] !== false, sw = (k, l, v) => `<button class="swr" role="switch" aria-checked="${!!v}" data-act="toggleSetting" data-k="${k}"><span class="grow">${l}</span><i class="${v ? 'on' : ''}"></i></button>`;
   const g = goalDeadline(), key = hasKey();
-  return `<div class="fcs"><h2>Tập luyện</h2>
+  return `<div class="fcs">${cloudRow()}<h2>Tập luyện</h2>
     ${foldCard('rest', 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
     ${foldCard('sound', 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
     <button class="fc2-l" data-act="plateCfg"><span class="grow">Tạ của phòng</span><em>Thanh ${fmtNum(barKg())} kg, máy ${fmtNum(machineStep())} kg</em>${ic('chev')}</button>

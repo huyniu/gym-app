@@ -44,7 +44,7 @@ function openSetup(keep) {
   const d = meDraft, s = d.step, last = SETUP_T.length - 1, at = keep ? $('#sheetPanel').scrollTop : 0;
   const pick = (k, opts) => `<div class="me-o">${opts.map(([v, l, x]) => `<button class="${String(d[k]) === String(v) ? 'on' : ''}" aria-pressed="${String(d[k]) === String(v)}" data-act="meOpt" data-k="${k}" data-v="${v}"><b>${l}</b>${x ? `<small>${x}</small>` : ''}</button>`).join('')}</div>`;
   const page = [
-    () => meBody(),
+    () => `${cloudHas() && !cloudOn() && isNewUser() ? '<button class="btn big st-in" data-act="cloudIn">Đã có tài khoản? Đăng nhập</button>' : ''}${meBody()}`,
     () => `${pick('goal', [['cut', 'Giảm mỡ', 'Ăn ít hơn 450 kcal mỗi ngày'], ['keep', 'Giữ cân', 'Ăn vừa đủ'], ['bulk', 'Tăng cơ', 'Ăn thêm 300 kcal mỗi ngày']])}<h4>Đã tập bao lâu</h4>${meSeg('exp', Object.entries(ME_EXP))}`,
     () => `${pick('equip', [['gym', 'Phòng gym', 'Có máy, cáp, tạ đòn, tạ đơn'], ['db', 'Ở nhà, có tạ đơn', 'Tạ đơn và bài tự trọng'], ['home', 'Không có dụng cụ', 'Ở nhà hoặc công viên']])}<h4>Đang đau chỗ nào</h4><div class="chips wrap">${Object.keys(PAIN).map(a => `<button class="chip${painNow().includes(a) ? ' on' : ''}" aria-pressed="${painNow().includes(a)}" data-act="setupPain" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>`,
     () => `<h4>Tập được những ngày nào</h4><div class="st-d">${[1, 2, 3, 4, 5, 6, 7].map(x => `<button class="${d.at.includes(x) ? 'on' : ''}" aria-pressed="${d.at.includes(x)}" aria-label="${dowName(x)}" data-act="setupDay" data-v="${x}">${x === 7 ? 'CN' : 'T' + (x + 1)}</button>`).join('')}</div><p class="st-n"><b>${d.at.length}</b> buổi một tuần</p><h4>Mỗi buổi</h4>${meSeg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}`,

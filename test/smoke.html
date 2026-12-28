@@ -1321,6 +1321,34 @@ const T = {
     ev(`S.sleep = { [dayKey()]: { bed: '23:00', wake: '04:00' } }; S.steps = { [addDays(dayKey(), -3)]: 8412 }; S.vitals = [{ id: 'v', k: 'bp', v: 185, d: 121, t: Date.now() }]; S.labs = [{ id: 'l', n: 'Đường', v: 9, lo: 4, hi: 6, d: dayKey() }, { id: 'm', n: 'Khác', v: 1, d: dayKey() }]; render()`); const t = ev(`$('#main').textContent`); ok(t.includes('5h00') && t.includes('8.412') && t.includes('3 ngày trước') && t.includes('115'), 'số đo và cảnh báo'); eq(ev(`[document.querySelectorAll('.hb-i.bad').length, document.querySelectorAll('.lab-b').length, document.querySelectorAll('.lab-b.bad').length]`), [2, 1, 1]); ok(!/NaN|undefined/.test(ev(`$('#main').innerHTML`)));
     ev(`deskTab = 'all'; tab = 'workout'; render()`);
   },
+  'Tài khoản: đồng bộ hai máy, giữ riêng tư, không xóa nhầm': async () => {
+    const w = frame.contentWindow, f0 = w.fetch, db = new Map(); let seq = 0, down = false, calls = 0;
+    w.fetch = async (u, o = {}) => { // a small copy of the server
+      if (!/\/api\//.test(u)) return f0(u, o); calls++; if (down) throw new TypeError('x'); const b = o.body ? JSON.parse(o.body) : null, js = (x, s = 200) => new w.Response(JSON.stringify(x), { status: s });
+      if (/register|login/.test(u)) return b.password === 'sai' ? js({ error: 'Sai tên đăng nhập hoặc mật khẩu' }, 401) : js({ token: 't', user: { username: b.username, name: b.name || 'Minh' } });
+      for (const c of b.changes) db.set(c.kind + '/' + c.id, { ...c, data: c.data && JSON.parse(JSON.stringify(c.data)), seq: ++seq });
+      const l = [...db.values()].filter(x => x.seq > b.since).sort((a, c) => a.seq - c.seq), out = l.slice(0, 40); return js({ seq: out.length ? out.at(-1).seq : b.since, more: l.length > 40, changes: out });
+    };
+    const phone = () => ev(`({ s: S, c: cloud })`), use = p => { w.__p = p; ev(`S = __p.s; cloud = __p.c`); };
+    try {
+      fresh(`S.workouts = [${Array.from({ length: 90 }, (_, i) => workout('w' + i, i + 1, [{ name: 'Squat', sets: [{ w: 100, r: 5 }] }])).join(',')}]; S.food = { '2026-12-01': [{ id: 'f1', t: 1, name: 'Phở', kcal: 450, p: 30, c: 60, f: 10 }, { t: 2, name: 'Cũ không id', kcal: 100, p: 1, c: 1, f: 1 }] }; S.sleep = { '2026-12-01': { bed: '23:00', wake: '07:00' } };
+        S.me = { name: 'Minh', note: 'thoát vị' }; S.settings.budget = 5e6; S.pain = [{ area: 'Gối', t: 1 }]; S.vitals = [{ id: 'v', k: 'hr', v: 60, t: 1 }]; S.mood = { '2026-12-01': { m: 4 } }; S.spend = [{ id: 's', k: '2026-12-01', n: 'phở', v: 5e4 }]; S.notes = [{ id: 'n', x: 'riêng' }]; S.meds = [{ id: 'm', n: 'thuốc', times: [], from: '2026-12-01' }]; S.chat = [{ r: 'u', x: 'riêng' }]; cloud = {}`);
+      ev(`A.clMode({ v: 'login' }); $('#clU').value = 'minh'; $('#clP').value = 'sai'`); await ev(`cloudAuth()`); ok(ev(`$('#clErr').textContent`).includes('Sai tên') && !ev(`cloudOn()`), 'sai mật khẩu');
+      ev(`A.clMode({ v: 'register' }); $('#clN').value = 'Minh'; $('#clU').value = 'minh'; $('#clP').value = 'ngan'`); await ev(`cloudAuth()`); ok(ev(`$('#clErr').textContent`).includes('8 ký tự')); ev(`$('#clP').value = 'mat-khau-dai'`); await ev(`cloudAuth()`);
+      ok(ev(`cloudOn() && !cloud.err`), 'đã đăng ký: ' + ev(`cloud.err`)); eq([...db.keys()].filter(k => k.startsWith('workout/')).length, 90, 'gửi đủ buổi tập'); ok([...db.keys()].filter(k => k.startsWith('food/')).length === 2, 'món cũ được cấp id');
+      const sent = JSON.stringify([...db.values()]); ok(!/riêng|thoát vị|thuốc|budget|Gối|"mood|vitals|50000/.test(sent), 'không gửi dữ liệu riêng tư'); const n0 = seq; await ev(`syncNow()`); eq(seq, n0, 'không đổi gì thì không gửi lại');
+      // a second phone where the first questions have just been answered
+      const a = phone(); ev(`S = hydrate({}); cloud = {}; S.profile = ${JSON.stringify(PROFILE)}; S.routines = [{ id: 'moi', name: 'Mới', day: 1, exercises: [{ name: 'Squat', sets: 3 }] }]; S.me = { name: 'M', note: 'máy hai' }`); db.set('routine/cu', { kind: 'routine', id: 'cu', data: { id: 'cu', name: 'Cũ', day: 2, exercises: [{ name: 'Squat', sets: 3 }] }, seq: ++seq });
+      ev(`A.clMode({ v: 'login' }); $('#clU').value = 'minh'; $('#clP').value = 'mat-khau-dai'`); await ev(`cloudAuth()`); eq(ev(`[S.workouts.length, S.food['2026-12-01'].length, S.me.name, S.me.note, S.routines.map(r => r.id).join()]`), [90, 2, 'Minh', 'máy hai', 'cu'], 'máy thứ hai có đủ, lịch vừa tạo nhường lịch cũ');
+      ev(`A.deleteWorkout({ id: 'w3' }); S.food['2026-12-02'] = [{ id: 'f9', t: 3, name: 'Bún', kcal: 500, p: 20, c: 60, f: 10 }]; S.workouts.find(x => x.id === 'w5').name = 'Máy hai'`); await ev(`syncNow()`); const b = phone();
+      use(a); ev(`S.workouts.find(x => x.id === 'w5').name = 'Máy một'; S.water = { '2026-12-02': 900 }`); await ev(`syncNow()`); eq(ev(`[S.workouts.length, S.food['2026-12-02'][0].name, S.workouts.find(x => x.id === 'w5').name, S.me.note, S.vitals.length]`), [89, 'Bún', 'Máy một', 'thoát vị', 1], 'gộp hai máy');
+      use(b); await ev(`syncNow()`); eq(ev(`[S.water['2026-12-02'], S.workouts.find(x => x.id === 'w5').name]`), [900, 'Máy một']);
+      down = true; ev(`S.water['2026-12-03'] = 500`); await ev(`syncNow()`); ok(ev(`!!cloud.err && cloudOn()`), 'mất mạng vẫn đăng nhập'); down = false; await ev(`syncNow()`); ok(db.has('water/2026-12-03') && !ev(`cloud.err`));
+      // a phone that lost its data does not empty the account
+      ev(`S.workouts = []; S.food = {}`); await ev(`syncNow()`); ok(ev(`cloud.hold > 50`)); eq([...db.values()].filter(x => x.kind === 'workout' && !x.deleted).length, 89, 'tài khoản còn nguyên'); ev(`openCloud()`); ok(ev(`!!$('[data-act="clPull"]')`)); await ev(`A.clPull()`); eq(ev(`S.workouts.length`), 89, 'lấy lại được');
+      w.fetch = async () => new w.Response('{}', { status: 401 }); await ev(`syncNow()`); ok(!ev(`cloudOn()`) && ev(`S.workouts.length`) === 89, 'hết phiên thì đăng xuất, dữ liệu còn'); ok(ev(`cloudRow()`).includes('Chưa đăng nhập'));
+    } finally { w.fetch = f0; ev(`cloud = {}; closeSheet(); $('#toast').hidden = true`); }
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

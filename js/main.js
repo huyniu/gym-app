@@ -284,7 +284,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...faceActs, ...boardActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...cloudActs, ...faceActs, ...boardActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -827,7 +827,7 @@ const A = {
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast('Đã nhập dữ liệu');
   },
   importData: () => $('#importFile').click(),
-  clearAll: () => { if (confirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác. Kho ảnh body vẫn giữ nguyên.') && confirm('Chắc chắn chứ?')) { S = defaults(); restEnd = 0; save(); snapJob = snapJob.catch(() => {}).then(() => kvPut(SNAPS, [])); render(); toast('Đã xóa'); } },
+  clearAll: () => { if (confirm('Xóa TOÀN BỘ dữ liệu? Không thể hoàn tác. Kho ảnh body vẫn giữ nguyên.') && confirm('Chắc chắn chứ?')) { cloudOut(); S = defaults(); restEnd = 0; save(); snapJob = snapJob.catch(() => {}).then(() => kvPut(SNAPS, [])); render(); toast('Đã xóa'); } },
   snapBack: async d => { if (hasLog(S) && !confirm(`Quay lại bản lưu ${fmtDate(+d.t)}, ${hhmm(+d.t)}? Bản hiện tại được giữ lại trong danh sách.`)) return; if (await snapBack(+d.t)) { sheetOnClose = null; closeSheet(); render(); toast('Đã quay lại bản lưu'); } },
 };
 

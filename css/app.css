@@ -1392,3 +1392,7 @@ body.scrolled header{box-shadow:none}body.scrolled header::before{opacity:1}
 .st-s button{min-height:0}.st-s b{font-size:16px}
 .st-b{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,#1c1c1e 30%)}
 .kv.pd-f .grow{flex:1;min-width:0;white-space:normal}.kv.pd-f b{flex:none;white-space:nowrap}
+/* account */
+.cl-f{display:grid;gap:14px;margin-top:16px}.cl-f .lbl{margin:0}.cl-p{position:relative;display:block}.cl-p input{padding-right:72px}.cl-p button{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:44px;padding:0 12px;color:var(--muted);font-size:14px}
+.cl-e{color:var(--danger);font-size:14px}.cl-e[hidden]{display:none}.st-in{margin-bottom:16px}
+.cl-s{display:flex;align-items:center;gap:12px;margin:6px 0 14px}.cl-s i{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}.cl-s.bad i{background:var(--warn)}.cl-s b,.cl-s small{display:block}.cl-s small{color:var(--muted);font-size:14px;margin-top:2px}

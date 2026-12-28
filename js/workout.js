@@ -91,6 +91,7 @@ function viewWorkout() {
     ${niuOn() ? '' : todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}
     <div class="pills hm-p"><button data-act="tab" data-tab="life">${ic('sun')}Hôm nay</button><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
     <div class="section-h"><h2 class="hs">Các buổi của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
+    ${tuneRow()}
     ${S.routines.length ? sortedRoutines().sort((a, b) => (b === todayPlan) - (a === todayPlan)).map(r => { const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), on = r === todayPlan; return `
       <div class="rt${on ? ' on' : ''}">
         <button class="rt-main" data-act="startRoutine" data-id="${r.id}">${figHtml(f)}

@@ -279,6 +279,7 @@ function howJudge(o = howStats()) {
    For size any count from about 5 to 30 works near failure, for the calves too. What decides is the next weight up:
    where one step is a big part of the load, the reps fall too far, so those exercises need a wider range. */
 const REP_LOW = 8, REP_SMALL = /Lateral Raise|Front Raise|Rear Delt|Reverse Pec Deck|Face Pull|External Rotation|Pull-Apart|Upright Row|Dumbbell Fly|Kickback/;
+const REP_ISO = n => REP_SMALL.test(n) || (/Raise|Curl|Extension|Pushdown|Skull|Fly|Pec Deck|Crossover|Kickback|Shrug|Crunch|Adduction|Abduction|Pullover|Straight-Arm/.test(n) && !/Back Extension/.test(n)); // one joint: the big lifts stay at 6–8 unless the next weight is out of reach
 function repJump(name) { // → { w, to, left }: the reps left on the next weight for someone who gets 8 with this one
   const l = lastSets(name); if (!l?.length || isBodyEx(name)) return null; const w = Math.max(...l.map(s => s.w)), to = w > 0 ? upPlan(name, w, [6, REP_LOW]).w : 0;
   return to > w ? { w, to, left: Math.max(0, Math.round(30 * (w * (1 + REP_LOW / 30) / to - 1))) } : null;
@@ -290,7 +291,7 @@ function repTalk() { // the exercises done or planned at 8 reps or fewer that su
   for (const [n, v] of Object.entries(by)) if (!seen.has(n) && v.sort((a, b) => a - b)[Math.floor(v.length / 2)] <= REP_LOW) seen.set(n, false);
   const out = []; for (const n of seen.keys()) {
     if (isCardio(n) || isTimed(n) || isBodyEx(n)) continue; const j = repJump(n), u = v => fmtNum(kgShow(n, v)), lift = REP_SMALL.test(n);
-    if (j && j.left <= 5) out.push({ n, r: j.left <= 2 ? '10–15' : '8–12', plan: seen.get(n), hard: true, t: `${u(j.w)} lên ${u(j.to)} ${wUnit(n)} là thêm ${Math.round((j.to / j.w - 1) * 100)}%, từ 8 rep tụt còn ${j.left ? 'khoảng ' + j.left : 'không tới 1'}` });
+    if (j && j.left <= (REP_ISO(n) ? 5 : 2)) out.push({ n, r: j.left <= 2 ? '10–15' : '8–12', plan: seen.get(n), hard: true, t: `${u(j.w)} lên ${u(j.to)} ${wUnit(n)} là thêm ${Math.round((j.to / j.w - 1) * 100)}%, từ 8 rep tụt còn ${j.left ? 'khoảng ' + j.left : 'không tới 1'}` });
     else if (lift) out.push({ n, r: '10–15', plan: seen.get(n), hard: false, t: 'Tạ nhỏ, tay đòn dài, nặng quá thì dễ lấy đà' });
   }
   return out.sort((a, b) => b.hard - a.hard);
@@ -307,6 +308,37 @@ function repsFix() {
   const to = Object.fromEntries(repTalk().filter(x => x.plan).map(x => [x.n, x.r])), was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])); let n = 0;
   for (const r of S.routines) for (const e of r.exercises) { const q = parseReps(e.reps); if (to[e.name] && q && q[1] <= REP_LOW) { e.reps = String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, to[e.name]); n++; } }
   if (!n) return; save(); render(); openReps(); toast('Đã đổi số rep', 8000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); if (!$('#sheet').hidden) openReps(); });
+}
+/* ---------- the advice on reps put into the user's own schedule ----------
+   Small lifts get a wider range, the others the 6–8 that is really done, and a week without abs gets an exercise for them. Shown first, applied on one tap. */
+const REP_SETS = 6; let tuneNo = new Set();
+function planTune() { // → [{ id, r, name, from, to, why, add }]
+  const talk = new Map(repTalk().map(x => [x.n, x])), from = Date.now() - 28 * 864e5, by = {}, out = [];
+  for (const w of S.workouts) if (w.startedAt >= from && !easyDay(w)) for (const e of w.exercises) for (const s of workSets(e.sets)) if (num(s.r) > 0) (by[e.name] ||= []).push(num(s.r));
+  for (const r of S.routines) for (const e of r.exercises) {
+    if (isCardio(e.name) || isTimed(e.name) || isBodyEx(e.name)) continue;
+    const q = parseReps(e.reps), t = talk.get(e.name), v = (by[e.name] || []).sort((a, b) => a - b), mid = v.length >= REP_SETS ? v[Math.floor(v.length / 2)] : 0, put = (to, why) => out.push({ id: r.id + '|' + e.name, r, name: e.name, from: e.reps || '', to, why });
+    if (t) { if (!q || q[1] < parseReps(t.r)[1]) put(t.r, t.t); }
+    else if (q && q[1] > REP_LOW && mid >= 5 && mid <= REP_LOW) put('6–8', `Bạn đang tập ${mid} rep`);
+  }
+  if (schedSeq().length && !schedSeq().some(r => r.exercises.some(e => getEx(e.name)?.p.includes('abs')))) { const f = planFix('absU'); if (f && !f.more) out.push({ id: f.r.id + '|+', r: f.r, name: f.name, from: '', to: '3 hiệp, 10–15', why: 'Lịch chưa có bài bụng', add: true }); }
+  return out;
+}
+const tuneKey = l => l.map(x => x.id + x.to).sort().join();
+function tuneRow() { const l = planTune(); return l.length && S.settings.tuneOff !== tuneKey(l) ? `<button class="rk-b tn-h" data-act="tuneOpen">${ic('bolt')}<span class="grow">Cập nhật lịch của bạn<small>${l.length} thay đổi về số rep${l.some(x => x.add) ? ' và bài bụng' : ''}</small></span>${ic('chev')}</button>` : ''; }
+function openTune(keep) {
+  if (!keep) tuneNo = new Set(); const l = planTune(), on = l.filter(x => !tuneNo.has(x.id)).length, at = keep ? $('#sheetPanel').scrollTop : 0;
+  openSheet(`<div class="sheet-h"><h3>Cập nhật lịch của bạn</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${l.length ? `<p class="rk-tip">Bấm vào dòng nào bạn không muốn đổi.</p>${[...new Set(l.map(x => x.r))].map(r => `<h4 class="sw-h">${esc(plainName(r.name))}</h4>${l.filter(x => x.r === r).map(x => { const y = !tuneNo.has(x.id); return `<button class="rk-b tn-r${y ? '' : ' no'}" data-act="tuneTap" data-id="${esc(x.id)}" aria-pressed="${y}"><i>${y ? ic('check') : ''}</i><span class="grow">${x.add ? 'Thêm ' + esc((t => t[0].toLowerCase() + t.slice(1))(exTitle(x.name))) : esc(exTitle(x.name))}<small>${x.why}</small></span><b>${x.from ? `<s>${esc(x.from)}</s>` : ''}${x.to}</b></button>`; }).join('')}`).join('')}
+      <button class="btn primary big mt" data-act="tuneUse" ${on ? '' : 'disabled'}>Cho ${on} thay đổi vào lịch</button><button class="text-btn" data-act="tuneOff">Không cần, ẩn đi</button>` : `<div class="empty">${niu('happy', 'n-e')}Lịch của bạn không cần đổi gì</div>`}`);
+  $('#sheetPanel').scrollTop = at;
+}
+function tuneUse() {
+  const l = planTune().filter(x => !tuneNo.has(x.id)), was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])); if (!l.length) return;
+  for (const x of l) if (x.add) { const c = x.r.exercises.findIndex(e => isCardio(e.name)); x.r.exercises.splice(c < 0 ? x.r.exercises.length : c, 0, { name: x.name, sets: 3, reps: '10–15', rest: 60 }); }
+    else { const e = x.r.exercises.find(e => e.name === x.name && (e.reps || '') === x.from); if (e) e.reps = e.reps ? String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, x.to) : x.to; }
+  const left = planTune(); if (left.length) S.settings.tuneOff = tuneKey(left); // what was turned down is not asked again
+  save(); closeSheet(); render(); toast(`Đã cho ${l.length} thay đổi vào lịch`, 10000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } delete S.settings.tuneOff; save(); render(); });
 }
 function howRow() {
   if (!S.workouts.length) return ''; const j = howJudge(), n = Object.values(j).filter(x => x.bad).length;

@@ -1160,6 +1160,14 @@ const T = {
     ev(`document.querySelector('[data-act="repsFix"]').click()`); eq(ev(`S.routines[0].exercises.map(e => e.reps)`), ['10–15', '6–8', '10–15 mỗi tay', '12–15', '10–15']); ev(`A.undo()`); eq(ev(`S.routines[0].exercises[0].reps`), '6–8');
     fresh(`openReps()`); ok(!/NaN|undefined/.test(ev(`document.querySelector('#sheetPanel').textContent`))); ev(`closeSheet()`);
   },
+  'Cập nhật lịch: soạn theo cách tập thật, bỏ bớt, áp dụng, hoàn tác': () => {
+    fresh(`S.settings.dbStep = 2.5; S.routines = [{ id: 'a', name: 'Đẩy', day: 1, exercises: [{ name: 'Bench Press', sets: 3, reps: '8–10' }, { name: 'Lateral Raise', sets: 3, reps: '6–8' }, { name: 'Pec Deck', sets: 3, reps: '12–15' }, { name: 'Treadmill Walk', sets: 1, reps: '20 phút' }] }]; S.workouts = [${workout('h', 1, [{ name: 'Bench Press', sets: Array.from({ length: 6 }, () => ({ w: 50, r: 7 })) }, { name: 'Lateral Raise', sets: [{ w: 7.5, r: 8 }] }])}]; tab = 'workout'; render()`);
+    const was = ev(`JSON.stringify(S.routines)`); eq(ev(`planTune().map(x => [x.name, x.to, !!x.add])`), [['Bench Press', '6–8', false], ['Lateral Raise', '10–15', false], ['Cable Crunch', '3 hiệp, 10–15', true]]);
+    ev(`document.querySelector('.tn-h').click(); document.querySelector('.tn-r').click()`); ok(!/NaN|undefined/.test(ev(`document.querySelector('#sheetPanel').textContent`))); ev(`document.querySelector('[data-act="tuneUse"]').click()`);
+    eq(ev(`S.routines[0].exercises.map(e => [e.name, e.reps])`), [['Bench Press', '8–10'], ['Lateral Raise', '10–15'], ['Pec Deck', '12–15'], ['Cable Crunch', '10–15'], ['Treadmill Walk', '20 phút']]); eq(ev(`document.querySelectorAll('.tn-h').length`), 0, 'dòng đã từ chối thì không hỏi lại');
+    ev(`A.undo()`); eq(ev(`JSON.stringify(S.routines)`), was); eq(ev(`document.querySelectorAll('.tn-h').length`), 1); ev(`A.tuneOpen(); A.tuneOff()`); eq(ev(`document.querySelectorAll('.tn-h').length`), 0);
+    ev(`A.tuneOpen(); A.tuneUse()`); eq(ev(`planTune()`), [], 'áp dụng hết thì hết việc');
+  },
   'Một ngày: thói quen, tâm trạng, nhịn ăn, điều hợp với bạn': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; A.tab({ tab: 'life' })`); eq(ev(`tab`), 'life'); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`)));
     ev(`habitAdd('Đọc sách'); habitAdd('đọc sách')`); eq(ev(`S.habits.length`), 1, 'không thêm trùng'); ev(`document.querySelector('.lf-t').click(); A.lifeGo({ d: -1 }); document.querySelector('.lf-t').click(); A.lifeGo({ d: 1 }); A.lifeGo({ d: 1 })`); eq(ev(`[habitRun(S.habits[0].id), lifeK]`), [2, null], 'không đi tới ngày mai');

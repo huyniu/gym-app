@@ -323,7 +323,7 @@ function viewMore() {
   return `<input id="findQ" type="search" class="search find" placeholder="Tìm, hoặc ghi “đổ xăng 80k”" aria-label="Tìm chức năng, bài tập, hoặc ghi nhanh" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}${moreTiles()}<div class="lst">${[
     ...(wrapStats(wy) ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
     ...((n => n ? [['data-act="oddOpen"', 'info', 'Số liệu lạ', `${n} chỗ`]] : [])(oddData().length)),
-    [go('settings'), 'sliders', 'Cài đặt', S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;
+    [go('settings'), 'sliders', 'Cài đặt', cloudJob() ? cloudJob()[0] : cloudSafe() ? 'Đã đồng bộ' : S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;
 }
 
 const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];

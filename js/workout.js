@@ -69,7 +69,8 @@ function streakDays() {
 // Home: everything still to do today, as one row of small buttons
 function todayTasks() {
   if (!S.profile && !S.workouts.length) return '';
-  const out = [], hr = new Date().getHours(), t0 = dayStart(dayKey());
+  const out = [], hr = new Date().getHours(), t0 = dayStart(dayKey()), cj = cloudJob();
+  if (oldHome()) out.push(['moveOpen', 'download', 'App mới', '']); if (cj) out.push(['cloud', 'user', cj[1], '']);
   if (!lastNight() && hr >= 4) out.push(['sleepLog', 'moon', 'Giấc ngủ', `data-k="${dayKey()}"`]);
   if (!(S.body || []).some(b => b.w && b.t >= t0) && hr < 12) out.push(['weighOpen', 'scale', 'Cân', '']);
   const bp = bodyPending(), photoDue = !S.photoAt || daysAgo(S.photoAt) >= 7;
@@ -77,7 +78,7 @@ function todayTasks() {
   const wa = bodyLog().filter(b => b.waist).pop(); if (S.profile && (!wa || daysAgo(wa.t) >= 14)) out.push(['weighOpen', 'scale', 'Đo bụng', 'data-k="waist"']);
   const sp = (S.settings.supps || []).filter(s => !suppsOf(dayKey()).includes(s)); if (sp.length && hr >= 12) out.push(['tab', 'check', sp[0] + (sp.length > 1 ? ` +${sp.length - 1}` : ''), 'data-tab="nutrition"']);
   if (hr >= 15 && waterOf(dayKey()) < waterGoal() / 2) out.push(['water', 'drop', 'Uống nước', 'data-v="250"']);
-  if (sinceBackup() >= 7) out.push(['exportData', 'download', 'Sao lưu', '']);
+  if (backupDue(7)) out.push(['exportData', 'download', 'Sao lưu', '']);
   return out.length ? `<div class="tasks"><span>Cần làm</span><div class="tasks-row">${out.map(([a, i, l, x]) => `<button class="task" data-act="${a}" ${x}>${ic(i)}${l}</button>`).join('')}</div></div>` : '';
 }
 function viewWorkout() {

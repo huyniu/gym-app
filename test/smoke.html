@@ -1325,11 +1325,11 @@ const T = {
     const w = frame.contentWindow, f0 = w.fetch, db = new Map(); let seq = 0, down = false, calls = 0;
     w.fetch = async (u, o = {}) => { // a small copy of the server
       if (!/\/api\//.test(u)) return f0(u, o); calls++; if (down) throw new TypeError('x'); const b = o.body ? JSON.parse(o.body) : null, js = (x, s = 200) => new w.Response(JSON.stringify(x), { status: s });
-      if (/register|login/.test(u)) return b.password === 'sai' ? js({ error: 'Sai tên đăng nhập hoặc mật khẩu' }, 401) : js({ token: 't', user: { username: b.username, name: b.name || 'Minh' } });
+      if (/renew/.test(u)) return js({ token: 'moi', user: {} }); if (/register|login/.test(u)) return b.password === 'sai' ? js({ error: 'Sai tên đăng nhập hoặc mật khẩu' }, 401) : js({ token: 't', user: { username: b.username, name: b.name || 'Minh' } });
       for (const c of b.changes) db.set(c.kind + '/' + c.id, { ...c, data: c.data && JSON.parse(JSON.stringify(c.data)), seq: ++seq });
       const l = [...db.values()].filter(x => x.seq > b.since).sort((a, c) => a.seq - c.seq), out = l.slice(0, 40); return js({ seq: out.length ? out.at(-1).seq : b.since, more: l.length > 40, changes: out });
     };
-    const phone = () => ev(`({ s: S, c: cloud })`), use = p => { w.__p = p; ev(`S = __p.s; cloud = __p.c`); };
+    const server = w.fetch, phone = () => ev(`({ s: S, c: cloud })`), use = p => { w.__p = p; ev(`S = __p.s; cloud = __p.c`); };
     try {
       fresh(`S.workouts = [${Array.from({ length: 90 }, (_, i) => workout('w' + i, i + 1, [{ name: 'Squat', sets: [{ w: 100, r: 5 }] }])).join(',')}]; S.food = { '2026-12-01': [{ id: 'f1', t: 1, name: 'Phở', kcal: 450, p: 30, c: 60, f: 10 }, { t: 2, name: 'Cũ không id', kcal: 100, p: 1, c: 1, f: 1 }] }; S.sleep = { '2026-12-01': { bed: '23:00', wake: '07:00' } };
         S.me = { name: 'Minh', note: 'thoát vị' }; S.settings.budget = 5e6; S.pain = [{ area: 'Gối', t: 1 }]; S.vitals = [{ id: 'v', k: 'hr', v: 60, t: 1 }]; S.mood = { '2026-12-01': { m: 4 } }; S.spend = [{ id: 's', k: '2026-12-01', n: 'phở', v: 5e4 }]; S.notes = [{ id: 'n', x: 'riêng' }]; S.meds = [{ id: 'm', n: 'thuốc', times: [], from: '2026-12-01' }]; S.chat = [{ r: 'u', x: 'riêng' }]; cloud = {}`);
@@ -1346,7 +1346,12 @@ const T = {
       down = true; ev(`S.water['2026-12-03'] = 500`); await ev(`syncNow()`); ok(ev(`!!cloud.err && cloudOn()`), 'mất mạng vẫn đăng nhập'); down = false; await ev(`syncNow()`); ok(db.has('water/2026-12-03') && !ev(`cloud.err`));
       // a phone that lost its data does not empty the account
       ev(`S.workouts = []; S.food = {}`); await ev(`syncNow()`); ok(ev(`cloud.hold > 50`)); eq([...db.values()].filter(x => x.kind === 'workout' && !x.deleted).length, 89, 'tài khoản còn nguyên'); ev(`openCloud()`); ok(ev(`!!$('[data-act="clPull"]')`)); await ev(`A.clPull()`); eq(ev(`S.workouts.length`), 89, 'lấy lại được');
-      w.fetch = async () => new w.Response('{}', { status: 401 }); await ev(`syncNow()`); ok(!ev(`cloudOn()`) && ev(`S.workouts.length`) === 89, 'hết phiên thì đăng xuất, dữ liệu còn'); ok(ev(`cloudRow()`).includes('Chưa đăng nhập'));
+      w.fetch = async () => new w.Response('{}', { status: 401 }); await ev(`syncNow()`); ok(!ev(`cloudOn()`) && ev(`S.workouts.length`) === 89, 'hết phiên thì đăng xuất, dữ liệu còn'); ok(ev(`cloudRow()`).includes('Cần đăng nhập lại')); eq(ev(`niuJobs()[0].slice(0, 3)`), ['cloud', 'user', 'Đăng nhập lại'], 'báo ngoài trang chủ khi bị đăng xuất');
+      // signing in again goes on from the last sync: a change and a deletion made meanwhile both win
+      w.fetch = server; ev(`S.workouts.find(x => x.id === 'w5').name = 'Sửa lúc mất phiên'; A.deleteWorkout({ id: 'w8' }); clMode = 'login'; openCloud()`); eq(ev(`$('#clU').value`), 'minh'); ev(`$('#clP').value = 'mat-khau-dai'`); await ev(`cloudAuth()`);
+      eq([db.get('workout/w5').data.name, !!db.get('workout/w8').deleted, ev(`S.workouts.length`), ev(`cloud.lost`) ?? 0], ['Sửa lúc mất phiên', true, 88, 0], 'giữ thay đổi lúc mất phiên');
+      ev(`cloud.tokAt = Date.now() - 31 * 864e5`); await ev(`syncNow()`); ok(ev(`cloud.token === 'moi' && Date.now() - cloud.tokAt < 5000`), 'tự gia hạn'); ok(ev(`cloudSafe() && !cloudJob()`));
+      ev(`S.lastBackup = Date.now() - 20 * 864e5`); ok(!ev(`backupDue(7)`), 'có tài khoản thì nhắc sao lưu thưa hơn'); ev(`S.lastBackup = Date.now() - 31 * 864e5; S.spend = []`); ok(!ev(`backupDue(7)`), 'không có gì chỉ ở máy này thì không nhắc'); ev(`S.spend = [{ id: 'z', k: dayKey(), n: 'x', v: 1, c: 'Khác', t: Date.now() }]`); ok(ev(`backupDue(7)`), 'nhắc mỗi tháng'); ev(`cloud.err = 'x'; cloud.bad = Date.now() - 2.5 * 864e5`); ok(ev(`cloudJob()[2]`).startsWith('2 ngày')); ev(`openMove()`); eq(ev(`$('.mv a').href`), ev(`APP_HOME`));
     } finally { w.fetch = f0; ev(`cloud = {}; closeSheet(); $('#toast').hidden = true`); }
   },
   'Tài khoản: Google, Facebook, mã trên iPhone, quên mật khẩu': async () => {

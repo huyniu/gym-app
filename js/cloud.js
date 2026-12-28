@@ -6,7 +6,7 @@
 const CLOUD_SERVER = location.hostname === 'localhost' ? 'http://localhost:8080' : 'https://gymlog-server-15hf.onrender.com'; // empty: the account pages stay hidden
 const CLOUD_KEY = 'gymlog.account', CLOUD_LAST = 'gymlog.lastuser';
 let cloud = (() => { try { return TEST ? {} : JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; } })(); // { token, user, seq, snap, at, err }
-const cloudSave = () => { if (TEST) return; try { if (cloud.token) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); else localStorage.removeItem(CLOUD_KEY); } catch (e) { /* full: the older copy only means some records are sent again */ } };
+const cloudSave = () => { if (TEST) return; try { if (cloud.token || cloud.lost) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); else localStorage.removeItem(CLOUD_KEY); } catch (e) { /* full: the older copy only means some records are sent again */ } };
 const cloudOn = () => !!cloud.token, cloudHas = () => !!CLOUD_SERVER;
 
 async function cloudApi(path, body, onSlow) {
@@ -14,7 +14,7 @@ async function cloudApi(path, body, onSlow) {
   try {
     const r = await fetch(CLOUD_SERVER + path, { method: body ? 'POST' : 'GET', signal: ctl.signal, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401 && token && !path.startsWith('/api/auth')) { if (cloud.token === token) cloudOut(); throw new Error('Phiên đăng nhập đã hết, hãy đăng nhập lại'); }
+    if (r.status === 401 && token && !path.startsWith('/api/auth')) { if (cloud.token === token) { cloud = { lost: Date.now(), user: cloud.user, seq: cloud.seq, snap: cloud.snap }; cloudSave(); } throw new Error('Phiên đăng nhập đã hết, hãy đăng nhập lại'); }
     if (!r.ok) throw new Error(j.error || `Máy chủ lỗi (${r.status}), thử lại sau`);
     return j;
   } catch (e) {
@@ -93,8 +93,10 @@ async function syncRun(manual) {
       if (first && !r.more) { first = false; if (cloud.fresh) { delete cloud.fresh; if (S.routines.some(x => x.day && cloud.snap['routine/' + x.id])) { const n = S.routines.length; S.routines = S.routines.filter(x => !x.day || cloud.snap['routine/' + x.id]); if (S.routines.length < n) touched = true; } } if (touched) quiet(save); cloudSave(); continue; } // a plan made on a new phone gives way to the one in the account
       if (!first && !r.more && part.length === all.length) break;
     }
-    cloud.at = Date.now(); delete cloud.err; delete cloud.hold; delete cloud.wipeOk;
-  } catch (e) { ok = false; if (cloud === mine) cloud.err = e.message; if (manual) toast(e.message, 4000); }
+    cloud.at = Date.now(); delete cloud.bad; delete cloud.err; delete cloud.hold; delete cloud.wipeOk;
+    if (Date.now() - (cloud.tokAt || 0) > 30 * 864e5) try { const r = await cloudApi('/api/me/renew', {}); if (cloud === mine) { cloud.token = r.token; cloud.tokAt = Date.now(); } } catch (e) { /* next time: the old one lasts for months */ }
+    if (cloud !== mine) return false;
+  } catch (e) { ok = false; if (cloud === mine) { cloud.err = e.message; cloud.bad = cloud.bad || Date.now(); } if (manual) toast(e.message, 4000); }
   if (touched) { cleanState(S); quiet(save); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && $('#sheet').hidden) render(); }
   if (cloud === mine) cloudSave(); return ok;
 }
@@ -128,7 +130,8 @@ function clMix(u) { // someone else's data is on this phone
   return !last || last === u || !hasLog(S) || confirm(`Máy này đang có dữ liệu của tài khoản ${last}. Đăng nhập ${u || 'tài khoản khác'} sẽ gộp dữ liệu đó vào tài khoản này. Tiếp tục?`);
 }
 async function cloudEnter(r, reg, busy, social) { // signed in, whichever way
-  await snapTake('Trước khi đăng nhập'); cloud = { token: r.token, user: r.user, seq: 0, snap: {}, ...(social ? { social: Date.now() } : {}), ...(!reg && !S.workouts.length ? { fresh: 1 } : {}) }; cloudSave();
+  await snapTake('Trước khi đăng nhập'); const back = cloud.lost && cloud.seq && cloud.user?.username === r.user.username; // signed out by the server: go on from the last sync, so what was changed since is sent
+  cloud = { token: r.token, tokAt: Date.now(), user: r.user, seq: back ? cloud.seq : 0, snap: back ? cloud.snap || {} : {}, ...(social ? { social: Date.now() } : {}), ...(!reg && !back && !S.workouts.length ? { fresh: 1 } : {}) }; cloudSave();
   if (!TEST) try { localStorage.setItem(CLOUD_LAST, r.user.username); } catch (e) { /* full */ }
   if (reg && !meName()) setMe({ name: r.user.name.slice(0, 30) }); busy?.('Đang lấy dữ liệu…');
   let linked = ''; if (clNew && !social && Date.now() - clNew.t < CL_LIVE) try { cloud.user = await cloudApi('/api/me/link', { code: clNew.code, verifier: clNew.v }); cloudSave(); linked = CL_NAME[clNew.p]; } catch (e) { toast(e.message, 4000); } clNew = null;
@@ -195,10 +198,10 @@ function clForm() {
   if (clMode === 'code') return top('Nhập mã', 'Mã 8 ký tự đang hiện trong trình duyệt.', true) + '<form id="clCode" class="lg-form" novalidate><label class="lbl">Mã đăng nhập<input id="clC" class="lg-ci" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD 2345"></label>' + err + '<button class="btn primary big" id="clGo">Đăng nhập</button></form>';
   if (clMode === 'forgot') return top('Quên mật khẩu', clProv.length ? `Nếu đã liên kết ${clProv.map(p => CL_NAME[p]).join(' hoặc ')}, hãy đăng nhập bằng nút dưới rồi đặt mật khẩu mới.` : '', true) + `<div class="lg-ps">${clProvBtns()}</div>` + err + '<p class="lg-f">Chưa liên kết thì không lấy lại được mật khẩu. Dữ liệu trên máy này vẫn còn, bạn có thể tạo tài khoản mới để lưu tiếp.</p>';
   const link = clNew && Date.now() - clNew.t < CL_LIVE;
-  return top(reg ? 'Tạo tài khoản' : 'Đăng nhập', link ? `Đăng nhập để liên kết với ${CL_NAME[clNew.p]}.` : reg ? 'Đổi máy vẫn còn đủ buổi tập.' : 'Có lại buổi tập, lịch và món ăn của bạn.')
+  return top(reg ? 'Tạo tài khoản' : 'Đăng nhập', link ? `Đăng nhập để liên kết với ${CL_NAME[clNew.p]}.` : reg ? 'Đổi máy vẫn còn đủ buổi tập.' : cloud.lost ? 'Phiên cũ đã hết. Đăng nhập để lưu tiếp.' : 'Có lại buổi tập, lịch và món ăn của bạn.')
     + (clProv.length && !link ? `<div class="lg-ps">${clProvBtns()}</div><div class="lg-or"><span>hoặc</span></div>` : '')
     + `<form id="clForm" class="lg-form" novalidate>${reg ? `<label class="lbl">Tên của bạn<input id="clN" maxlength="40" autocomplete="name" enterkeyhint="next" value="${keep('clN') || esc(meName())}"></label>` : ''}
-      <label class="lbl">Tên đăng nhập<input id="clU" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="20" value="${keep('clU')}"></label>
+      <label class="lbl">Tên đăng nhập<input id="clU" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="20" value="${keep('clU') || (reg ? '' : esc(cloud.lost && cloud.user?.username || ''))}"></label>
       <div class="lbl"><label for="clP">Mật khẩu</label><span class="cl-p"><input id="clP" name="password" type="${clSee ? 'text' : 'password'}" autocomplete="${reg ? 'new-password' : 'current-password'}" enterkeyhint="go" maxlength="72" value="${keep('clP')}"><button type="button" data-act="clSee" aria-pressed="${clSee}">${clSee ? 'Ẩn' : 'Hiện'}</button></span>${reg ? clMeter($('#clP')?.value || '') : ''}</div>${err}
       ${reg ? '' : '<button type="button" class="lg-q" data-act="clMode" data-v="forgot">Quên mật khẩu?</button>'}<button class="btn primary big" id="clGo">${reg ? 'Tạo tài khoản' : 'Đăng nhập'}</button></form>
     ${!reg && clPend() ? '<button class="btn big" data-act="clMode" data-v="code">Nhập mã từ trình duyệt</button>' : ''}
@@ -223,7 +226,21 @@ async function clUserLoad() { // links may have changed on another phone
   if (Date.now() - clUserAt < 60e3 || TEST) return; clUserAt = Date.now(); const mine = cloud;
   try { const u = await cloudApi('/api/me'); if (cloud !== mine) return; const same = JSON.stringify(u) === JSON.stringify(cloud.user); cloud.user = u; cloudSave(); if (!same && $('.cl-in') && !/INPUT/.test(document.activeElement?.tagName || '')) openCloud(); } catch (e) { clUserAt = 0; }
 }
-const cloudRow = () => cloudHas() ? `<button class="fc2-l" data-act="cloud"><span class="grow">Tài khoản</span><em>${cloudOn() ? cloud.err ? 'Chưa lưu được' : esc(cloud.user?.username || '') : 'Chưa đăng nhập'}</em>${ic('chev')}</button>` : '';
+// What needs the user's hand about the account, for Niu and the home page: [title, short title, reason]
+function cloudJob() {
+  if (!cloudHas()) return null; if (cloud.lost) return ['Đăng nhập lại', 'Đăng nhập', 'Dữ liệu mới chưa được lưu lên tài khoản']; if (!cloudOn()) return null;
+  if (cloud.hold) return ['Xem lại tài khoản', 'Tài khoản', 'Máy này thiếu dữ liệu so với tài khoản']; const d = cloud.err && cloud.bad ? Math.floor((Date.now() - cloud.bad) / 864e5) : 0;
+  return d >= 1 ? ['Lưu lên tài khoản', 'Tài khoản', `${d} ngày chưa lưu được`] : null;
+}
+const cloudSafe = () => cloudOn() && !cloud.err && !!cloud.at;
+/* The app has moved: the old address keeps working, but shows how to take everything along. */
+const APP_HOME = 'https://gymlog-app-llbl.onrender.com/', oldHome = () => location.hostname === 'huyniu.github.io';
+function openMove() {
+  openSheet(`<div class="sheet-h"><h3>Chuyển sang app mới</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <ol class="mv"><li><b>Lưu dữ liệu ra file</b><button class="btn big" data-act="exportData">Xuất dữ liệu</button></li><li><b>Có ảnh cơ thể thì xuất thêm</b><button class="btn big" data-act="openVault">Mở kho ảnh</button></li>
+    <li><b>Mở app mới bằng Safari</b><small>Bấm Chia sẻ, chọn Thêm vào MH chính.</small><a class="btn primary big" href="${APP_HOME}" target="_blank" rel="noopener">Mở app mới</a></li><li><b>Nhập hai file đó ở app mới</b><small>Cài đặt, Sao lưu, Nhập. Ảnh nhập trong kho ảnh.</small></li></ol><p class="muted small">Đủ dữ liệu rồi hãy xóa app này.</p>`);
+}
+const cloudRow = () => cloudHas() ? `<button class="fc2-l" data-act="cloud"><span class="grow">Tài khoản</span><em>${cloudOn() ? cloud.err ? 'Chưa lưu được' : esc(cloud.user?.username || '') : cloud.lost ? 'Cần đăng nhập lại' : 'Chưa đăng nhập'}</em>${ic('chev')}</button>${oldHome() ? `<button class="fc2-l" data-act="moveOpen"><span class="grow">Chuyển sang app mới</span>${ic('chev')}</button>` : ''}` : '';
 document.addEventListener('submit', e => {
   if (e.target.id === 'clForm') { e.preventDefault(); if (!$('#clGo').disabled) cloudAuth(); }
   if (e.target.id === 'clCode') { e.preventDefault(); if ($('#clGo').disabled) return; const c = $('#clC').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), p = clPend(); if (c.length !== 8) clErr('Mã có 8 ký tự', 'clC'); else if (!p) clErr('Mã đã hết hạn, hãy đăng nhập lại', 'clC'); else { clErr(''); clClaim(c, p); } }
@@ -235,13 +252,13 @@ window.addEventListener('pageshow', e => { if (e.persisted && !cloudBack()) clRe
 if (!TEST) clUnwind();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(clReturn, 600); });
 const cloudActs = {
-  cloud: () => openCloud(), cloudIn: () => { clMode = 'login'; openCloud(); }, clMode: d => { clMode = d.v; if (d.v === 'register') clNew = null; openCloud(); },
+  moveOpen: openMove, cloud: () => openCloud(), cloudIn: () => { clMode = 'login'; openCloud(); }, clMode: d => { clMode = d.v; if (d.v === 'register') clNew = null; openCloud(); },
   clSocial: (d, el) => clSocial(d.p, el), clLink: (d, el) => clSocial(d.p, el, true), clMake: () => clNew && clMix('') && clClaim(clNew.code, { v: clNew.v, p: clNew.p, t: clNew.t }, true), clHave: () => { clMode = 'login'; openCloud(); },
   clUnlink: async d => { if (!confirm(`Gỡ ${CL_NAME[d.p]} khỏi tài khoản?`)) return; try { cloud.user = await cloudApi('/api/me/unlink', { provider: d.p }, cloudWake); cloudSave(); openCloud(); toast('Đã gỡ ' + CL_NAME[d.p]); } catch (e) { toast(e.message, 4000); } }, clSee: () => { clSee = !clSee; openCloud(); },
   clSync: async () => { if ($('#clWhen')) $('#clWhen').textContent = 'Đang lưu…'; await syncNow(true); $('#toast').hidden = !cloud.err; if ($('#clWhen') || $('#clForm')) openCloud(); render(); },
   clPull: async () => { await snapTake('Trước khi lấy lại'); cloud.seq = 0; cloud.snap = {}; delete cloud.hold; await A.clSync(); },
   clWipe: async () => { if (!confirm(`Xóa hẳn ${cloud.hold} mục khỏi tài khoản? Không lấy lại được.`)) return; cloud.wipeOk = 1; await A.clSync(); },
-  clPass: async () => { const n = $('#clNew').value; if (n.length < 8) { toast('Mật khẩu mới cần ít nhất 8 ký tự'); return; } try { const r = await cloudApi('/api/me/password', { old: $('#clOld')?.value, password: n }, cloudWake); cloud.token = r.token; cloud.user = r.user; delete cloud.social; cloudSave(); openCloud(); toast('Đã lưu mật khẩu mới'); } catch (e) { toast(e.message, 4000); } },
+  clPass: async () => { const n = $('#clNew').value; if (n.length < 8) { toast('Mật khẩu mới cần ít nhất 8 ký tự'); return; } try { const r = await cloudApi('/api/me/password', { old: $('#clOld')?.value, password: n }, cloudWake); cloud.token = r.token; cloud.tokAt = Date.now(); cloud.user = r.user; delete cloud.social; cloudSave(); openCloud(); toast('Đã lưu mật khẩu mới'); } catch (e) { toast(e.message, 4000); } },
   clDelete: async () => { const p = $('#clDp')?.value; if ($('#clDp') && !p) { toast('Nhập mật khẩu'); return; } if (!confirm('Xóa hẳn tài khoản trên máy chủ?')) return; try { await cloudApi('/api/me/delete', { username: cloud.user.username, password: p }, cloudWake); cloudOut(); try { localStorage.removeItem(CLOUD_LAST); } catch (e) { /* no storage */ } openCloud(); toast('Đã xóa tài khoản'); } catch (e) { toast(e.message, 4000); } },
   clLogout: async () => { if (!confirm('Đăng xuất? Dữ liệu trên máy này vẫn còn.')) return; if (!await syncNow() && cloudOn() && !confirm('Có thay đổi chưa lưu được lên tài khoản. Vẫn đăng xuất?')) return; cloudOut(); openCloud(); render(); },
 };

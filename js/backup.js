@@ -17,6 +17,9 @@ async function bkOpen(d, pw) { const key = await deriveKey(pw, await bkUn64(d.sa
 function sinceBackup() {
   const l = [...S.workouts.map(w => w.startedAt), ...['notes', 'spend', 'todos', 'vitals'].flatMap(q => (S[q] || []).map(x => x.t))]; return l.length >= 3 ? daysAgo(S.lastBackup || l.reduce((a, t) => Math.min(a, t), Infinity)) : 0;
 }
+// With an account only what never leaves the phone can be lost, and that changes slowly: once a month is enough.
+const onlyHere = () => ['notes', 'todos', 'spend', 'vitals', 'meds', 'labs', 'habits'].some(k => S[k]?.length) || ['mood', 'steps'].some(k => Object.keys(S[k] || {}).length);
+const backupDue = days => cloudSafe() ? onlyHere() && sinceBackup() >= 30 : sinceBackup() >= days;
 function openBkLock() {
   const on = bkLocked();
   openSheet(`<div class="sheet-h"><h3>Mật khẩu file sao lưu</h3><button class="link" data-act="closeSheet">Đóng</button></div>

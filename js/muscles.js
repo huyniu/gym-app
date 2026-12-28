@@ -67,25 +67,26 @@ const SUB_BACK = {
 
 /* ---------- exercise -> small muscles ---------- */
 // k: 1 = the exercise trains the big muscle directly, .5 = it only helps
+// Where a study measured the small muscles apart, its numbers decide (see STUDY in rank.js); the rest follows angle and grip.
 function subSplit(n, m, k) {
   const has = re => re.test(n), half = k / 2;
   switch (m) {
     case 'chest': return k < 1 ? { chestMid: k } : has(/Decline Push|Incline(?! Push)|Low Cable|ngực trên/i) ? { chestUp: 1, chestMid: .5 } : has(/Decline|Dip|Crossover|Incline Push|ngực dưới/i) ? { chestLow: 1, chestMid: .5 }
-      : has(/Fly|Pec Deck/i) ? { chestMid: 1 } : { chestMid: 1, chestLow: .5 };
-    case 'triceps': return k < 1 ? { triO: k, triM: k } : has(/Overhead|Skull|Lying/i) ? { triL: 1, triO: .5, triM: .5 } : { triO: 1, triM: 1, triL: .5 };
-    case 'biceps': return k < 1 ? { bicL: k, bicS: k, brach: k } : has(/Hammer|Zottman|Reverse/i) ? { brach: 1, bicL: .5 } : has(/Incline|Drag/i) ? { bicL: 1, bicS: .5 }
-      : has(/Preacher|Spider|Concentration|Overhead/i) ? { bicS: 1, bicL: .5 } : { bicL: 1, bicS: 1, brach: .5 };
+      : has(/Fly|Pec Deck/i) ? { chestMid: 1 } : { chestMid: 1, chestLow: .5, chestUp: .5 }; // a flat press works the upper part too, less than an incline (Chaves 2020)
+    case 'triceps': return k < 1 ? { triO: k, triM: k } : has(/Overhead/i) ? { triL: 1, triO: 1, triM: 1 } : has(/Skull|Lying/i) ? { triL: 1, triM: 1, triO: .5 } : { triO: 1, triM: 1, triL: has(/Kickback/i) ? .5 : .7 }; // overhead grew every head more, a pushdown gave the long head 0.7 of it (Maeo 2023); lying: Brandão 2020
+    case 'biceps': return k < 1 ? { bicL: k, bicS: k, brach: k } : has(/Hammer|Zottman|Reverse/i) ? { brach: 1, bicL: .5 } : has(/Incline|Drag/i) ? { bicL: 1, bicS: .5, brach: .5 }
+      : has(/Preacher/i) ? { bicS: 1, brach: 1, bicL: .5 } : has(/Spider|Concentration|Overhead/i) ? { bicS: 1, bicL: .5, brach: .5 } : { bicL: 1, bicS: 1, brach: .5 };
     case 'forearms': return has(/Reverse|Hammer|Zottman/i) ? { faE: k } : { faF: k };
     case 'traps': return has(/Row|Face|Rear|Pec|Scap|Pull-up/i) && !has(/Upright/i) ? { trapMid: k } : { trapUp: k };
     case 'midBack': return { rhomb: k, trapMid: k };
     case 'lats': return { lats: k, teres: has(/Pulldown|Pull-up|Chin/i) ? k : half };
     case 'abs': return has(/Raise|Reverse|Flutter|Tuck|Climber/i) ? { absL: k, absU: half } : has(/Crunch|Sit-up/i) ? { absU: k, absL: half } : { absU: k, absL: k };
     case 'obliques': return { obl: k };
-    case 'glutes': return has(/Abduction|Monster/i) ? { gMed: k } : has(/Lunge|Split|Step|Single|Kickback/i) ? { gMax: k, gMed: half } : { gMax: k };
-    case 'quads': return has(/Extension/i) ? { qR: k, qO: k, qT: k } : { qO: k, qT: k, qR: half };
+    case 'glutes': return has(/Abduction|Monster/i) ? { gMed: k, gMax: half } : has(/Lunge|Split|Step|Single|Kickback/i) ? { gMax: k, gMed: half } : { gMax: k };
+    case 'quads': return has(/Extension/i) ? { qR: k, qO: k, qT: k } : { qO: k, qT: k, ...(k < 1 ? {} : { qR: .25 }) }; // presses and squats hardly grow the rectus femoris (Kinoshita 2026, Kubo 2019, Kassiano 2026)
     case 'adductors': return { add: k };
     case 'hamstrings': return { ham: k };
-    case 'calves': return has(/Seated/i) ? { sol: k, gas: half } : { gas: k, sol: half };
+    case 'calves': return has(/Seated/i) ? { sol: k } : { gas: k, sol: k }; // bent knee: the gastrocnemius did not grow, the soleus grew the same both ways (Kinoshita 2023)
     default: return SUBS[m] ? { [m]: k } : {}; // the three delts and the lower back are not split further
   }
 }
@@ -264,7 +265,8 @@ function openPlan() {
     ${(b => b ? `<button class="rk-b" data-act="rankPlan"><span class="grow">${b} bài nên đổi<small>Theo điểm nghiên cứu</small></span>${ic('chev')}</button>` : '')(rankPlan().length)}
     ${l.map(k => { const f = planFix(k, n), c = subSetCol(n[k], SUBS[k][3]); return `<div class="pl-r"><div class="grow"><b>${SUBS[k][1]}</b><em style="color:${c}">${subNum(n[k])}<small>/${SUBS[k][3]} hiệp</small></em><p>${f ? `${f.more ? `Thêm ${f.n} hiệp ` : ''}${esc(exTitle(f.name))}, buổi ${esc(plainName(f.r.name))}` : 'Chưa có bài hợp'}</p></div>${f ? `<button class="rc-add ico" data-act="planAdd" data-k="${k}" aria-label="Thêm vào lịch">${ic('plus')}</button>` : ''}</div>`; }).join('')}
     ${over.length ? `<h4>Nhiều quá</h4><div class="kv">${over.map(m => `<div><span>${MUSCLES[m]}</span><b>${subNum(big[m])} hiệp, nên tối đa ${SET_TARGET[m][1]}</b></div>`).join('')}</div>` : ''}
-    ${foldCard('plWhy', 'Vì sao từng này hiệp', '', ['sets', 'sets20', 'sets10', 'rest'].map(studyRow).join(''))}`);
+    ${foldCard('plWhy', 'Vì sao từng này hiệp', '', ['sets', 'sets20', 'sets10', 'rest'].map(studyRow).join(''))}
+    ${foldCard('plMap', 'Vì sao bài này tính cho cơ kia', '', `<p class="rk-tip">Cơ chính tính trọn hiệp, cơ phụ nửa hiệp. Chỗ nào có nghiên cứu đo riêng từng cơ nhỏ thì theo số đo, còn lại là ước lượng.</p>` + ['legpress', 'depth', 'sqext', 'calf', 'overhead', 'order', 'curls2', 'hipext'].map(studyRow).join(''))}`);
   planPaint();
 }
 const planBody = n => recMaps ? ['front', 'back'].map(s => `<canvas data-side="${s}" width="${REC_W}" height="${REC_H}" role="img" aria-label="${s === 'front' ? 'Mặt trước' : 'Mặt sau'}"></canvas>`).join('') : exFig(k => n[k] >= SUBS[k][3] ? 1 : n[k] ? .5 : 0);

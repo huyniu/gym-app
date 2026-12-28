@@ -993,6 +993,12 @@ const T = {
     ev(`document.querySelector('#sheetPanel .td-r').click()`); eq(ev(`[tab, progEx]`), ['progress', 'Bench Press']);
     ev(`openDay(dayKey(S.workouts[0].startedAt))`); eq(ev(`document.querySelectorAll('.dd-w .sc').length`), 3); ev(`for (const m of Object.keys(MUSCLES)) openMuscle(m); closeSheet(); progEx = null; tab = 'workout'; S.cycle = null; render()`);
   },
+  'Cơ nhỏ tính theo số đo, lịch mẫu không bỏ sót cơ chính': () => {
+    fresh(); const s = (n, k) => ev(`exSubs('${n}').${k} || 0`);
+    eq([s('Seated Calf Raise', 'gas'), s('Calf Raise', 'sol'), s('Leg Extension', 'qR'), s('Squat', 'ham'), s('Leg Press', 'ham')], [0, 1, 1, 0, 0]); ok(s('Leg Press', 'qR') < .5 && s('Rope Pushdown', 'triL') < s('Cable Overhead Tricep Extension', 'triL') && s('Bench Press', 'chestUp') < s('Incline Bench Press', 'chestUp') && s('Preacher Curl', 'brach') === 1);
+    for (const k of ['fb3', 'ul4', 'ppl5', 'ppl6']) { ev(`S.routines = []; A.applyTemplate({ k: '${k}' })`); eq(ev(`planShort().filter(k => ['absU', 'absL', 'qO', 'ham', 'gMax', 'lats', 'chestMid', ...('${k}' === 'fb3' ? [] : ['qR', 'gas', 'triL'])].includes(k) && planSubs()[k] < SUBS[k][3] - 1)`), [], k); }
+    ev(`openPlan()`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Vì sao bài này tính cho cơ kia')); ev(`closeSheet()`);
+  },
   'Soát lịch: tìm cơ thiếu, thêm bài vào buổi hợp nhất, hoàn tác': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.routines = [{ id: 'a', name: 'Thứ 2 · Đẩy', day: 1, exercises: [{ name: 'Bench Press', sets: 4 }] }, { id: 'b', name: 'Thứ 3 · Kéo', day: 2, exercises: [{ name: 'Lat Pulldown', sets: 4 }, { name: 'Barbell Curl', sets: 3 }] }, { id: 'c', name: 'Tự do', exercises: [{ name: 'Squat', sets: 9 }] }]; tab = 'workout'; render()`);
     eq(ev(`planSubs().qO`), 0, 'buổi không có ngày thì không tính'); ok(ev(`document.querySelector('[data-act="planOpen"]').textContent`).includes('Thiếu ' + ev(`planShort().length`)));

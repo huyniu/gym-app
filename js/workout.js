@@ -358,24 +358,24 @@ function renderRoutineSheet() {
 }
 const EXTRA_TPLS = {
   fb3: { label: '3 buổi/tuần · Toàn thân (T2 · T4 · T6)', list: [
-    { day: 1, name: 'Thứ 2 · Toàn thân A', ex: [['Squat', 3, '6–8', 150], ['Bench Press', 3, '6–8', 150], ['Lat Pulldown', 3, '8–12', 120], ['Lateral Raise', 3, '12–15', 60], ['Leg Curl', 3, '10–12', 75]] },
-    { day: 3, name: 'Thứ 4 · Toàn thân B', ex: [['Romanian Deadlift', 3, '8–10', 150], ['Incline Dumbbell Press', 3, '8–12', 120], ['Seated Cable Row', 3, '8–12', 120], ['Leg Press', 3, '10–12', 120], ['Bicep Curl', 3, '10–12', 60]] },
+    { day: 1, name: 'Thứ 2 · Toàn thân A', ex: [['Squat', 3, '6–8', 150], ['Bench Press', 3, '6–8', 150], ['Lat Pulldown', 3, '8–12', 120], ['Lateral Raise', 3, '12–15', 60], ['Leg Curl', 4, '10–12', 75], ['Cable Crunch', 3, '10–15', 60]] },
+    { day: 3, name: 'Thứ 4 · Toàn thân B', ex: [['Romanian Deadlift', 4, '8–10', 150], ['Incline Dumbbell Press', 3, '8–12', 120], ['Seated Cable Row', 3, '8–12', 120], ['Leg Extension', 3, '10–15', 75], ['Bicep Curl', 3, '10–12', 60], ['Hanging Leg Raise', 3, '8–15', 60]] },
     { day: 5, name: 'Thứ 6 · Toàn thân C', ex: [['Leg Press', 3, '8–10', 150], ['Machine Shoulder Press', 3, '8–10', 120], ['Machine Row', 3, '10–12', 120], ['Pec Deck', 3, '12–15', 75], ['Rope Pushdown', 3, '10–12', 60], ['Calf Raise', 3, '12–15', 60]] },
   ] },
   ul4: { label: '4 buổi/tuần · Thân trên / Thân dưới', list: [
-    { day: 1, name: 'Thứ 2 · Thân trên A', ex: [['Bench Press', 3, '6–8', 150], ['Seated Cable Row', 3, '8–10', 120], ['Machine Shoulder Press', 3, '8–10', 120], ['Lat Pulldown', 3, '10–12', 90], ['Rope Pushdown', 2, '10–12', 60], ['Bicep Curl', 2, '10–12', 60]] },
-    { day: 2, name: 'Thứ 3 · Thân dưới A', ex: [['Squat', 3, '6–8', 150], ['Romanian Deadlift', 3, '8–10', 150], ['Leg Extension', 3, '10–15', 75], ['Leg Curl', 3, '10–12', 75], ['Calf Raise', 4, '12–15', 60]] },
-    { day: 4, name: 'Thứ 5 · Thân trên B', ex: [['Incline Dumbbell Press', 3, '8–12', 120], ['Machine Row', 3, '8–12', 120], ['Pec Deck', 3, '12–15', 75], ['Lateral Raise', 3, '12–20', 60], ['Reverse Pec Deck', 3, '12–15', 60], ['Hammer Curl', 2, '10–12', 60]] },
-    { day: 5, name: 'Thứ 6 · Thân dưới B', ex: [['Leg Press', 4, '8–10', 150], ['Hip Thrust', 3, '8–12', 120], ['Bulgarian Split Squat', 3, '8–10', 120], ['Seated Leg Curl', 3, '10–12', 75], ['Seated Calf Raise', 3, '12–15', 60]] },
+    { day: 1, name: 'Thứ 2 · Thân trên A', ex: [['Bench Press', 3, '6–8', 150], ['Seated Cable Row', 3, '8–10', 120], ['Machine Shoulder Press', 3, '8–10', 120], ['Lat Pulldown', 3, '10–12', 90], ['Rope Pushdown', 3, '10–12', 60], ['Bicep Curl', 2, '10–12', 60]] },
+    { day: 2, name: 'Thứ 3 · Thân dưới A', ex: [['Squat', 3, '6–8', 150], ['Romanian Deadlift', 3, '8–10', 150], ['Leg Extension', 3, '10–15', 75], ['Leg Curl', 3, '10–12', 75], ['Calf Raise', 4, '12–15', 60], ['Cable Crunch', 3, '10–15', 60]] },
+    { day: 4, name: 'Thứ 5 · Thân trên B', ex: [['Incline Dumbbell Press', 3, '8–12', 120], ['Machine Row', 3, '8–12', 120], ['Pec Deck', 3, '12–15', 75], ['Lateral Raise', 3, '12–20', 60], ['Reverse Pec Deck', 3, '12–15', 60], ['Skull Crusher', 3, '10–12', 60], ['Hammer Curl', 2, '10–12', 60]] },
+    { day: 5, name: 'Thứ 6 · Thân dưới B', ex: [['Leg Press', 4, '8–10', 150], ['Hip Thrust', 3, '8–12', 120], ['Bulgarian Split Squat', 3, '8–10', 120], ['Seated Leg Curl', 3, '10–12', 75], ['Seated Calf Raise', 3, '12–15', 60], ['Hanging Leg Raise', 3, '8–15', 60]] },
   ] },
   ppl5: { label: '5 buổi/tuần · Đẩy · Kéo · Chân · Trên · Dưới', list: ROUTINE_TPL },
   ppl6: { label: '6 buổi/tuần · Push / Pull / Legs × 2', list: [
     { day: 1, name: 'Thứ 2 · Đẩy A', ex: [['Bench Press', 3, '6–8', 150], ['Incline Dumbbell Press', 3, '8–10', 120], ['Machine Shoulder Press', 3, '8–10', 120], ['Lateral Raise', 3, '12–20', 60], ['Rope Pushdown', 3, '10–12', 60]] },
     { day: 2, name: 'Thứ 3 · Kéo A', ex: [['Lat Pulldown', 3, '8–10', 150], ['Seated Cable Row', 3, '8–10', 120], ['Reverse Pec Deck', 3, '12–15', 75], ['Bicep Curl', 3, '10–12', 75], ['Hammer Curl', 2, '10–12', 60]] },
-    { day: 3, name: 'Thứ 4 · Chân A', ex: [['Squat', 3, '6–8', 150], ['Romanian Deadlift', 3, '8–10', 150], ['Leg Extension', 3, '12–15', 75], ['Leg Curl', 3, '10–12', 75], ['Calf Raise', 4, '12–15', 60]] },
+    { day: 3, name: 'Thứ 4 · Chân A', ex: [['Squat', 3, '6–8', 150], ['Romanian Deadlift', 3, '8–10', 150], ['Leg Extension', 3, '12–15', 75], ['Leg Curl', 3, '10–12', 75], ['Calf Raise', 4, '12–15', 60], ['Cable Crunch', 3, '10–15', 60]] },
     { day: 4, name: 'Thứ 5 · Đẩy B', ex: [['Incline Machine Chest Press', 3, '8–10', 120], ['Pec Deck', 3, '12–15', 75], ['Lateral Raise', 4, '12–20', 60], ['Overhead Tricep Extension', 3, '10–12', 60]] },
     { day: 5, name: 'Thứ 6 · Kéo B', ex: [['Machine Row', 3, '8–12', 120], ['Lat Pulldown', 3, '10–12', 120], ['Face Pull', 3, '12–15', 60], ['Preacher Curl', 3, '10–12', 60]] },
-    { day: 6, name: 'Thứ 7 · Chân B', ex: [['Leg Press', 4, '8–12', 150], ['Hip Thrust', 3, '8–12', 120], ['Bulgarian Split Squat', 3, '8–10', 120], ['Leg Curl', 3, '10–12', 75], ['Seated Calf Raise', 3, '12–15', 60]] },
+    { day: 6, name: 'Thứ 7 · Chân B', ex: [['Leg Press', 4, '8–12', 150], ['Hip Thrust', 3, '8–12', 120], ['Bulgarian Split Squat', 3, '8–10', 120], ['Leg Curl', 3, '10–12', 75], ['Seated Calf Raise', 3, '12–15', 60], ['Hanging Leg Raise', 3, '8–15', 60]] },
   ] },
 };
 function openTemplates() {

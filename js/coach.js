@@ -182,8 +182,8 @@ function deloadCheck() {
   if (cycleNow() || deloadOn() || (S.deloadSnooze && Date.now() - S.deloadSnooze < 14 * 864e5) || S.workouts.length < 8) return null;
   const since = Math.max(S.deload?.until || 0, Math.min(...S.workouts.map(w => w.startedAt))), weeks = Math.floor((Date.now() - since) / (7 * 864e5));
   // stalled = best estimated 1RM of the last 3 sessions is not above the 3 before
-  const by = {};
-  for (const w of [...S.workouts].reverse()) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name)) {
+  const by = {}, cut = repCuts();
+  for (const w of [...S.workouts].reverse()) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
     const ws = workSets(e.sets); if (ws.length) (by[e.name] = by[e.name] || []).push(Math.max(...ws.map(s => e1rm(s.w, s.r))));
   }
   const stalled = Object.entries(by).filter(([, v]) => v.length >= 6 && Math.max(...v.slice(-3)) <= Math.max(...v.slice(-6, -3)) * 1.005).map(([n]) => n);
@@ -283,6 +283,15 @@ let setsWeek = null; // week shown in the recovery tab; null = this week
 // The plan now asks for more reps than the session before did: the old weight is too heavy for them.
 // → { w, reps } on a lighter weight that fits, or { w, reps, climb } when the next one down is far too light: same weight, one rep more each time.
 function wasRange(name, t) { const w = S.workouts.find(w => (!t || w.startedAt < t) && w.exercises.some(e => e.name === name)); return parseReps(w?.plan?.find(p => p.name === name)?.reps); }
+// { exercise: time of the first session done lighter because its plan asked for more reps }. The estimated 1RM from a light weight comes out lower, so strength is only compared from there on.
+function repCuts(until = Infinity) {
+  const was = {}, cut = {};
+  for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) if (w.startedAt <= until) for (const e of w.exercises) {
+    const lo = parseReps(w.plan?.find(p => p.name === e.name)?.reps)?.[0], top = Math.max(0, ...workSets(e.sets).map(s => num(s.w))); if (!lo || !top || isCardio(e.name) || isTimed(e.name)) continue;
+    const o = was[e.name]; if (o && lo > o.lo && top < o.top - .01) cut[e.name] = w.startedAt; was[e.name] = { lo, top };
+  }
+  return cut;
+}
 function repFit(name, r, last, old) {
   if (!r || !last?.length || isCardio(name) || isTimed(name) || isBodyEx(name)) return null;
   const top = Math.max(...last.map(s => s.w)), l = last.filter(s => s.w === top).map(s => s.r).sort((a, b) => a - b), mid = l[Math.floor((l.length - 1) / 2)]; if (!top || mid >= r[0]) return null;
@@ -382,7 +391,7 @@ async function aiReviewWorkout(id, onPartial) {
     exercises: x.exercises.map(e => ({ name: e.name, sets: e.sets.map(s => isCardio(e.name) ? `${s.r} phút${s.w ? ' ' + s.w + ' km' : ''}` : `${s.w}kg×${s.r}`), ...(e.skipped ? { skippedRequiredExtraSet: true } : {}) })) });
   const history = S.workouts.filter(x => x.startedAt < w.startedAt && x.startedAt > w.startedAt - 28 * 864e5).slice(0, 20).map(sess);
   const p = S.profile, data = {
-    today: sess(w), plan: w.plan || null, ruleReview: reviewWorkout(w).items.map(i => i[1]),
+    today: sess(w), plan: w.plan || null, newRepRange: Object.entries(repCuts(w.startedAt)).filter(([, t]) => t > w.startedAt - 28 * 864e5).map(([n, t]) => `${n}: từ ${dayKey(t)}`), ruleReview: reviewWorkout(w).items.map(i => i[1]),
     setsLast7DaysByMuscle: Object.fromEntries(Object.entries(weeklySets(w.startedAt)).map(([m, n]) => [MUSCLES[m], n])),
     athlete: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0] } : null,
     weekday: new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long' }),
@@ -403,6 +412,7 @@ async function aiReviewWorkout(id, onPartial) {
       '1) Cấm khen xã giao và cấm câu đệm an ủi ("không sao", "bạn đã cố gắng", "cứ từ từ", "tốt lắm", "tuyệt vời"). Không mở đầu bằng lời khen. ' +
       '2) Chỉ khen khi có số liệu chứng minh tiến bộ thật (ví dụ tăng tạ mà vẫn đủ rep), tối đa 2 ý. Không có thì good = []. ' +
       '3) Soi và gọi thẳng tên mọi lỗi có trong dữ liệu: bỏ bài, thiếu hiệp, rep dưới mục tiêu, tạ đứng yên 3 buổi trở lên, tạ hoặc 1RM giảm, buổi tập ngắn/dài lệch nhiều so với plannedMinutes, nhảy cóc thứ tự lịch tuần (bỏ qua cả buổi). Lưu ý: người tập được phép lùi lịch khi bận, tập bù đúng thứ tự vào ngày khác hoặc ngày nghỉ là HỢP LỆ, không bắt lỗi điểm này; nhóm cơ dưới 10 set/tuần. Mỗi lỗi kèm con số và cách sửa cụ thể. ' +
+      'Bài trong newRepRange vừa đổi sang nhiều rep hơn từ ngày ghi kèm, nên tạ nhẹ lại là đúng kế hoạch: chỉ so với các buổi từ ngày đó, không gọi là tụt sức. ' +
       '4) verdict: "Đạt" chỉ khi làm đủ kế hoạch và đạt rep mục tiêu; "Không đạt" khi bỏ bài, thiếu nhiều hiệp, hoặc tụt sức rõ; còn lại "Tạm". Chấm khắt khe, nghi ngờ thì hạ bậc. verdictReason: 1 câu, có số liệu. ' +
       '5) Viết NGẮN. summary: 2 câu, tổng dưới 40 từ, giọng phũ, nói điều quan trọng nhất cần sửa. improve: tối đa 3 ý, mỗi ý dưới 20 từ, ra lệnh rõ ràng. nextSession: chỉ tối đa 4 bài chính, advice dưới 12 từ, ghi mức tạ × rep cụ thể. ' +
       '6) Chỉ nói điều có căn cứ trong dữ liệu, không bịa. Phũ về hiệu suất, không xúc phạm con người. ' +

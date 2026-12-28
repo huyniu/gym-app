@@ -166,7 +166,7 @@ function tileLine(v, t) { // the last point is marked; points stand at their tru
 // Every lift with where it is going. Last 8 weeks: the best of the newest three sessions against the best before them.
 // k: up (0.5% above), down (3% below), flat, new (under 4 sessions), old (not trained in 8 weeks), cardio. u: unit of the numbers. Light sessions are left out
 function liftTrends() {
-  const from = Date.now() - 56 * 864e5, by = {}, top = l => Math.max(...l.map(x => x.v));
+  const from = Date.now() - 56 * 864e5, by = {}, cut = repCuts(), top = l => Math.max(...l.map(x => x.v));
   for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) { // of the older workouts only the latest one of each lift is needed
     const x = { t: w.startedAt, easy: w.startedAt >= from && easyDay(w) }; for (const n of new Set(w.exercises.map(e => e.name))) { const y = { ...x, w }; if (x.t < from) by[n] = [y]; else (by[n] ||= []).push(y); } }
   return Object.entries(by).map(([n, all]) => {
@@ -176,6 +176,11 @@ function liftTrends() {
     const p = l.map(x => ({ t: x.t, v: val(x) })).filter(x => x.v > 0); if (!p.length) return null;
     const o = { n, p, u: cardio ? 'phút' : timed ? 'giây' : kg ? wUnit(n) : 'rep', now: p[p.length - 1].v, r: 0, d: 0, stay: 0 }; if (!near.length) return { ...o, k: 'old' }; if (cardio) return { ...o, k: 'cardio' }; if (p.length < 4) return { ...o, k: 'new' };
     const a = top(p.slice(-3)), b = top(p.slice(0, -3)), m = Math.max(a, b); o.r = a / b - 1;
+    if (o.r < .005 && kg && cut[n] > p[0].t) { // lighter for more reps: judged by the sessions since
+      const q = p.filter(x => x.t >= cut[n]); if (q.length < 4) return { ...o, r: 0, k: 'new', re: true };
+      const c = top(q.slice(-3)), d = top(q.slice(0, -3)), h = Math.max(c, d), z = { ...o, p: q, r: c / d - 1 };
+      return z.r >= .005 ? { ...z, k: 'up', d: c - q[0].v } : z.r < -.03 ? { ...z, k: 'down', d: o.now - h } : { ...z, k: 'flat', stay: q.length - 1 - q.findIndex(x => x.v >= h * .99) };
+    }
     return o.r >= .005 ? { ...o, k: 'up', d: a - p[0].v } : o.r < -.03 ? { ...o, k: 'down', d: o.now - m } : { ...o, k: 'flat', stay: p.length - 1 - p.findIndex(x => x.v >= m * .99) };
   }).filter(Boolean);
 }
@@ -205,7 +210,7 @@ const trendBar = c => `<span class="td-b" aria-hidden="true">${Object.keys(TREND
 const trendCount = l => Object.fromEntries(Object.keys(TREND).map(k => [k, l.filter(x => x.k === k).length]));
 // The progress page before a lift is chosen: all lifts, those that need attention first
 function trendRow(x, act = 'progOpen') {
-  const d = daysAgo(x.p[0].t), sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : x.k === 'old' ? d ? `${d} ngày trước` : 'Hôm nay' : `${x.p.length} buổi`;
+  const d = daysAgo(x.p[0].t), sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : x.k === 'old' ? d ? `${d} ngày trước` : 'Hôm nay' : x.re ? 'Đổi rep' : `${x.p.length} buổi`;
   return `<button class="td-r ${x.k}" data-act="${act}" data-n="${esc(x.n)}"><span>${esc(exTitle(x.n))}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${fmtNum(round1(x.now))}${x.u === 'kg' ? '' : `<i>${x.u}</i>`}<small>${sub}</small></b></button>`;
 }
 // On top the lift that rises fastest; the others by muscle, groups with lifts that fall or stand still first
@@ -220,9 +225,9 @@ function progAll() {
   const sec = (k, name, cap) => { const l = g(k).sort(late); return l.length ? `<h2>${name}<span>${cap}</span></h2>${l.map(row).join('')}` : ''; };
   const par = n => { const s = Object.entries(exSubs(n) || {}).sort((a, b) => b[1] - a[1])[0]; return s ? SUBS[s[0]][2] : ''; }, rank = { down: 0, flat: 1, up: 2 }, judged = L.filter(x => x.k in rank && x !== best), hurt = l => l.reduce((a, x) => a + (x.k === 'down' ? 100 : x.k === 'flat' ? 1 : 0), 0);
   const G = [...PROG_G, ['Khác', ['']]].map(([n, m]) => [n, m, judged.filter(x => m.includes(par(x.n)))]).filter(q => q[2].length).sort((a, b) => hurt(b[2]) - hurt(a[2])), say = l => { const q = trendCount(l); return [['down', 'tụt'], ['flat', 'đứng yên'], ['up', 'lên']].filter(([k]) => q[k]).map(([k, t]) => `${q[k]} ${t}`).join(', '); };
-  const title = c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập` : 'Tất cả bài tập';
+  const title = c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập${g('new').some(x => x.re) ? ' hoặc mới đổi rep' : ''}` : 'Tất cả bài tập';
   return `<div class="td"><div class="td-t">${best ? progLead(best) : `<h1>${title}</h1>`}</div>
-    <div class="td-l">${G.map(([n, m, l]) => `<div class="td-g">${m[0] ? figHtml(figSpec(SUB_KEYS.filter(k => m.includes(SUBS[k][2])))) : ''}<h2>${n}</h2><span>${say(l)}</span></div>${l.sort((a, b) => rank[a.k] - rank[b.k] || (a.k === 'down' ? a.r - b.r : a.k === 'flat' ? b.stay - a.stay : b.r - a.r)).map(row).join('')}`).join('')}${sec('new', 'Mới tập', '1RM kg, số buổi')}${sec('cardio', 'Cardio', 'Lần gần nhất')}
+    <div class="td-l">${G.map(([n, m, l]) => `<div class="td-g">${m[0] ? figHtml(figSpec(SUB_KEYS.filter(k => m.includes(SUBS[k][2])))) : ''}<h2>${n}</h2><span>${say(l)}</span></div>${l.sort((a, b) => rank[a.k] - rank[b.k] || (a.k === 'down' ? a.r - b.r : a.k === 'flat' ? b.stay - a.stay : b.r - a.r)).map(row).join('')}`).join('')}${sec('new', g('new').some(x => x.re) ? 'Mới tập, mới đổi rep' : 'Mới tập', '1RM kg, số buổi')}${sec('cardio', 'Cardio', 'Lần gần nhất')}
     <div class="fcs">${old.length ? foldCard('pold', 'Lâu chưa tập', old.length + ' bài', old.map(row).join('')) : ''}${weeklyVolumeChart()}</div>${howRow()}<button class="rk-b" data-act="mythsOpen"><span class="grow">Mạng nói có đúng không?<small>${MYTHS.length} lời khuyên hay gặp, đối chiếu nghiên cứu</small></span>${ic('chev')}</button></div></div>`;
 }
 function weekTile() { // the seven days of this week next to the same days of last week, by weight lifted

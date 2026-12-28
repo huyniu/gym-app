@@ -1201,6 +1201,13 @@ const T = {
     go('Bicep Curl', 12.5, 7, '10–15', '10–15'); eq(ev(`weightHint('Bicep Curl', '10–15').fit`), undefined, 'khoảng rep không đổi thì như cũ'); eq(fill(12.5, 7)[0], true); go('Bench Press', 60, 9, '8–10', '6–8'); eq(ev(`!!weightHint('Bench Press', '6–8').fit`), false);
     ev(`S.active = null; render()`);
   },
+  'Đổi khoảng rep: không báo tụt, không khuyên nghỉ oan': () => {
+    const set = l => fresh(`S.workouts = ${JSON.stringify(l.length)} && [${l.map(([d, w, r, reps]) => workout('w' + d, d, [{ name: 'Bicep Curl', sets: [{ w, r }, { w, r }] }, { name: 'Rope Pushdown', sets: [{ w: w * 2, r }, { w: w * 2, r }] }]).replace(/}$/, `, plan: [{ name: 'Bicep Curl', sets: 2, reps: '${reps}' }, { name: 'Rope Pushdown', sets: 2, reps: '${reps}' }] }`)).join()}]; S.workouts.sort((a, b) => b.startedAt - a.startedAt)`);
+    const k = () => ev(`liftTrends().map(x => x.k)`), old = [[30, 12.5, 7, '6–8'], [27, 12.5, 7, '6–8'], [24, 12.5, 8, '6–8'], [21, 12.5, 8, '6–8']], now = (n, w, r) => Array.from({ length: n }, (_, i) => [15 - i * 3, w, r, '10–15']);
+    set([...old, ...now(3, 10, 11)]); eq(k(), ['new', 'new'], 'mới đổi rep thì chưa kết luận'); eq(ev(`liftAdvice('Bicep Curl')`), ''); ok(ev(`progAll()`).includes('mới đổi rep')); eq(ev(`sumRows(S.workouts[2])[0].txt`), 'Rep mới'); eq(ev(`coachContext().newRepRange['Bicep Curl'] === dayKey(S.workouts[2].startedAt)`), true); eq(ev(`deloadCheck()`), null);
+    set([...old, ...now(5, 10, 11)]); eq(k(), ['flat', 'flat'], 'đủ buổi thì so các buổi sau khi đổi'); set([...old, [15, 10, 10, '10–15'], [12, 10, 11, '10–15'], [9, 10, 12, '10–15'], [6, 10, 13, '10–15']]); eq(k(), ['up', 'up']); eq(ev(`liftTrends()[0].p.length`), 4);
+    set([...old, ...now(4, 10, 11).map(x => [x[0], x[1], x[2], '6–8'])]); eq(k(), ['down', 'down'], 'tụt thật thì vẫn báo');
+  },
   'Một ngày: thói quen, tâm trạng, nhịn ăn, điều hợp với bạn': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; A.tab({ tab: 'life' })`); eq(ev(`tab`), 'life'); ok(!/NaN|undefined/.test(ev(`document.querySelector('#main').textContent`)));
     ev(`habitAdd('Đọc sách'); habitAdd('đọc sách')`); eq(ev(`S.habits.length`), 1, 'không thêm trùng'); ev(`document.querySelector('.lf-t').click(); A.lifeGo({ d: -1 }); document.querySelector('.lf-t').click(); A.lifeGo({ d: 1 }); A.lifeGo({ d: 1 })`); eq(ev(`[habitRun(S.habits[0].id), lifeK]`), [2, null], 'không đi tới ngày mai');

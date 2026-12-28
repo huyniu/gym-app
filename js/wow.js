@@ -103,10 +103,10 @@ function summaryData(w) {
 const tonsTxt = v => v >= 1000 ? [fmtNum(Math.round(v / 100) / 10), 'tấn'] : [fmtNum(Math.round(v)), 'kg'];
 // every exercise with its sets and what it did against the time before
 function sumRows(w) {
-  return w.exercises.map(e => {
+  const cut = repCuts(w.startedAt); return w.exercises.map(e => {
     const plain = isCardio(e.name) || isTimed(e.name), p = prevSession(e.name, w.startedAt), rec = (w.prs || []).includes(e.name), ws = workSets(e.sets), top = l => plain ? l.reduce((a, s) => a + num(s.r), 0) : Math.max(0, ...l.map(s => e1rm(num(s.w), num(s.r)) || num(s.r)));
     const a = top(ws), b = p ? top(workSets(p.sets)) : 0, d = b ? Math.round((a - b) / b * 100) : null, mx = Math.max(0, ...ws.map(s => num(s.w)));
-    return { e, rec, k: rec ? e.sets.findIndex(s => s.type !== 'w' && num(s.w) === mx) : -1, txt: rec ? 'Kỷ lục mới' : d == null ? 'Lần đầu' : !d ? 'Bằng' : fmtSigned(d) + '%', cls: rec ? 'r' : d > 0 ? 'g' : '' };
+    return { e, rec, k: rec ? e.sets.findIndex(s => s.type !== 'w' && num(s.w) === mx) : -1, txt: rec ? 'Kỷ lục mới' : d == null ? 'Lần đầu' : d < 0 && cut[e.name] === w.startedAt ? 'Rep mới' : !d ? 'Bằng' : fmtSigned(d) + '%', cls: rec ? 'r' : d > 0 ? 'g' : '' };
   });
 }
 const exCells = (w, only) => sumRows(only ? { ...w, exercises: w.exercises.filter(only) } : w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div></div>`).join('');

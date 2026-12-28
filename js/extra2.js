@@ -24,6 +24,8 @@ function coachContext() {
     profile: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0], kcalTarget: t.kcal, proteinTarget: t.protein } : null, about: { name: meName() || undefined, ...meFacts() },
     gymWeights: gymText(), workoutsPerWeekLast8: perWeek, plannedPerWeek: schedSeq().length,
     lifts: Object.fromEntries(Object.entries(lifts).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([n, v]) => [n, v.slice(-8)])),
+    liftsNote: 'lifts là 1RM ước tính từng buổi. Bài trong newRepRange chuyển sang nhiều rep hơn từ ngày đó, tạ nhẹ lại là đúng kế hoạch, đừng coi là tụt sức',
+    newRepRange: Object.fromEntries(Object.entries(repCuts()).filter(([, t]) => t > now - 8 * W).map(([n, t]) => [n, dayKey(t)])),
     lastWorkouts: S.workouts.slice(0, 5).map(w => ({ day: dayKey(w.startedAt), name: w.name, minutes: Math.round((w.endedAt - w.startedAt) / 6e4),
       exercises: w.exercises.map(e => `${e.name}: ${workSets(e.sets).map(s => isCardio(e.name) ? `${s.r} phút` : `${num(s.w) ? num(s.w) + 'kg×' : ''}${s.r}${s.rir != null ? ` (dư ${s.rir})` : ''}`).join(', ')}`) })),
     setsPerMuscleLast7: weeklySets(now), recoveryPct: Object.fromEntries(Object.entries(rec).filter(([, r]) => r.lastH != null).map(([m, r]) => [MUSCLES[m], r.pct])),
@@ -186,8 +188,8 @@ function forecast() {
   const wf = wpts.length >= 4 && wpts[wpts.length - 1][0] - wpts[0][0] >= 1.4 ? fitLine(wpts) : null, tw = (T - now) / W;
   const weight = wf ? { now: round1(wf.at(0)), at: round1(wf.at(tw)), pm: round1(Math.max(.3, wf.band(tw))), perWeek: round1(wf.k), pts: wpts, fit: wf, tw } : null;
   // strength: best estimated 1RM per session over 10 weeks for the most-trained lifts; growth capped at 2%/week
-  const by = {};
-  for (const w of S.workouts) if (w.startedAt > now - 70 * 864e5) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name)) {
+  const by = {}, cut = repCuts();
+  for (const w of S.workouts) if (w.startedAt > now - 70 * 864e5) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
     const b = Math.max(0, ...workSets(e.sets).map(s => e1rm(num(s.w), num(s.r)))); if (b) (by[e.name] = by[e.name] || []).push([(w.startedAt - now) / W, b]);
   }
   const lifts = Object.entries(by).filter(([, v]) => v.length >= 4).sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([n, v]) => {

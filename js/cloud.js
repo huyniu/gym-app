@@ -6,6 +6,7 @@
 const CLOUD_SERVER = location.hostname === 'localhost' ? 'http://localhost:8080' : 'https://gymlog-server-15hf.onrender.com'; // empty: the account pages stay hidden
 const CLOUD_KEY = 'gymlog.account', CLOUD_LAST = 'gymlog.lastuser';
 let cloud = (() => { try { return TEST ? {} : JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; } })(); // { token, user, seq, snap, at, err }
+const cloudReload = () => { try { cloud = JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { /* unreadable: keep what this tab knows */ } }; // another tab synced, signed in or out
 const cloudSave = () => { if (TEST) return; try { if (cloud.token || cloud.lost) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); else localStorage.removeItem(CLOUD_KEY); } catch (e) { /* full: the older copy only means some records are sent again */ } };
 const cloudOn = () => !!cloud.token, cloudHas = () => !!CLOUD_SERVER;
 

@@ -13,7 +13,9 @@
   const db = () => new Promise((ok, bad) => { const r = indexedDB.open('gymlog-media' + TEST_, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); });
   const kv = async (mode, f) => { const d = await db(); try { return await new Promise((ok, bad) => { const t = d.transaction('kv', mode), r = f(t.objectStore('kv')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => bad(t.error); }); } finally { d.close(); } };
   const read = async () => (get(BIG_) === '1' && await kv('readonly', s => s.get('state')).catch(() => null)) || get(KEY_) || '';
-  const write = async txt => { if (get(BIG_) === '1') { await kv('readwrite', s => s.put(txt, 'state')); return true; } return put(KEY_, txt); };
+  const write = async txt => { // the mark tells another open tab to take this over (revTake in js/core.js)
+    if (get(BIG_) === '1') await kv('readwrite', s => s.put(txt, 'state')); else if (!put(KEY_, txt)) return false; put('gymlog.rev' + TEST_, 'cuu-ho' + Date.now()); return true;
+  };
   const keep = async () => { // what was there stays in the phone before anything is changed: in the list of saved copies, or as it is when it cannot be read
     const t = await read(); if (!t) return; let d = null; try { d = JSON.parse(t); } catch (e) { /* unreadable */ }
     if (!d) { await kv('readwrite', s => s.put({ t: Date.now(), txt: t }, 'rescue')); return; }

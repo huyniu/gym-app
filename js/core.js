@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.27';
+const APP_VERSION = '2028.4.28';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -205,10 +205,25 @@ async function stateFlush() { // one write at a time, the latest text wins. '' c
     while (stateTxt != null) {
       const txt = stateTxt; stateTxt = null;
       if (!await kvPut('state', txt || null)) { if (txt) toast('⚠️ Không lưu được dữ liệu'); continue; }
-      if (bigState && txt) bigMark();
+      if (bigState && txt) { bigMark(); revMark(); }
     }
   } finally { stateBusy = false; }
 }
+// The app open in two tabs: every save leaves a mark, and the other tab takes the new data over before it can write its old one
+const REV_KEY = 'gymlog.rev' + TEST;
+let revMine = localStorage.getItem(REV_KEY) || '', revBusy = false;
+function revMark() { revMine = uid() + Date.now().toString(36); try { localStorage.setItem(REV_KEY, revMine); } catch (e) { /* full */ } }
+async function revTake() {
+  const r = localStorage.getItem(REV_KEY) || ''; if (!r || r === revMine || revBusy || !stateReady || stateBusy || window.RESCUE) return false;
+  revBusy = true;
+  try {
+    const big = localStorage.getItem(BIG_KEY) === '1', txt = big ? await kvGet('state') : localStorage.getItem(KEY); if (!txt) return false;
+    const { photos, mealQueue } = S; S = { ...hydrate(JSON.parse(txt)), photos: photos || {}, mealQueue: mealQueue || [] }; bigState = big; revMine = r;
+    restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; if (!TEST) cloudReload(); render(); return true;
+  } catch (e) { return false; } finally { revBusy = false; }
+}
+window.addEventListener('storage', e => { if (e.key === REV_KEY) revTake(); else if (!TEST && e.key === 'gymlog.account') cloudReload(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revTake(); });
 async function stateLoad() {
   if (stateReady || window.RESCUE) return;
   for (let i = 0; ; i++) try {
@@ -225,7 +240,7 @@ function writeState() {
   const { photos, mealQueue, ...slim } = S, txt = JSON.stringify(window.indexedDB ? slim : S);
   try {
     if (window.indexedDB && txt.length > (bigState ? BIG_AT * .8 : BIG_AT)) throw 0; // no going back and forth at the edge
-    localStorage.setItem(KEY, txt);
+    localStorage.setItem(KEY, txt); revMark();
     if (bigState) { bigState = bigSlim = false; localStorage.removeItem(BIG_KEY); stateTxt = ''; stateFlush(); } // fits again, e.g. after deleting everything
   } catch (e) {
     if (window.indexedDB) { bigState = true; stateTxt = txt; stateFlush(); } else toast('⚠️ Không lưu được dữ liệu');

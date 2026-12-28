@@ -309,6 +309,31 @@ function repsFix() {
   for (const r of S.routines) for (const e of r.exercises) { const q = parseReps(e.reps); if (to[e.name] && q && q[1] <= REP_LOW) { e.reps = String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, to[e.name]); n++; } }
   if (!n) return; save(); render(); openReps(); toast('Đã đổi số rep', 8000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); if (!$('#sheet').hidden) openReps(); });
 }
+/* ---------- which exercise first ----------
+   Size does not care much, strength goes to what is done first. So a small lift that tires the muscle a later big lift needs goes after it. */
+const ordBig = n => !REP_ISO(n) && !isCardio(n) && !isTimed(n) && !(getEx(n)?.p || []).some(m => m === 'abs' || m === 'obliques');
+function ordPlan() { // → [{ r, to: the exercises in the new order, moved: [[small, big]] }]
+  return S.routines.map(r => {
+    const moved = []; let to = [...r.exercises]; if (to.some(e => e.ss)) return null;
+    for (const e of [...r.exercises].reverse()) { if (!REP_ISO(e.name)) continue; const p = getEx(e.name)?.p || [], i = to.indexOf(e); let j = -1; to.forEach((b, k) => { if (k > i && ordBig(b.name) && (getEx(b.name)?.p || []).some(m => p.includes(m))) j = k; });
+      if (j > 0) { moved.unshift([e.name, to[j].name]); to.splice(i, 1); to.splice(j, 0, e); } }
+    return moved.length ? { r, to, moved } : null;
+  }).filter(Boolean);
+}
+function openOrder() {
+  const l = ordPlan(), low = t => t[0].toLowerCase() + t.slice(1);
+  openSheet(`<div class="sheet-h"><h3>Bài nào trước?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <p class="hw-t">Bài quan trọng nhất với bạn tập đầu buổi, vì bài đầu lên sức nhiều nhất. Cơ to thì thứ tự nào cũng gần như nhau.</p>
+    <div class="kv"><div><span>1. Bài lớn</span><b>Đẩy, chèo, kéo xô, squat</b></div><div><span>2. Bài nhỏ</span><b>Ép ngực, dang tay, cuốn tay</b></div><div><span>3. Cuối buổi</span><b>Bụng, cardio</b></div></div>
+    <p class="rk-tip">Muốn ưu tiên cơ yếu, ví dụ vai giữa hay tay, thì đưa bài đó lên đầu. Ép ngực trước không làm ngực hoạt động nhiều hơn khi đẩy.</p>
+    ${l.length ? `<h4 class="sw-h">Nên xếp lại</h4>${l.map(x => x.moved.map(([a, b]) => `<div class="rk-b"><span class="grow">${esc(exTitle(a))}<small>${esc(plainName(x.r.name))}: để sau ${esc(low(exTitle(b)))}</small></span></div>`).join('')).join('')}<button class="btn primary big mt" data-act="orderFix">Xếp lại ${l.length} buổi</button>` : S.routines.length ? '<p class="rk-tip">Lịch của bạn đang xếp đúng kiểu này.</p>' : ''}
+    ${foldCard('odWhy', 'Nghiên cứu đã dùng', '', ['eorder', 'flyfirst', 'prefly', 'preex', 'prefull', 'last'].map(studyRow).join(''))}`);
+}
+function orderFix() {
+  const l = ordPlan(), was = l.map(x => [x.r.id, x.r.exercises.map(e => e.name)]); if (!l.length) return;
+  for (const x of l) x.r.exercises = x.to; save(); render(); openOrder();
+  toast('Đã xếp lại', 6000, () => { for (const [id, ns] of was) { const r = S.routines.find(r => r.id === id); if (r) { const at = n => { const i = ns.indexOf(n); return i < 0 ? 99 : i; }; r.exercises.sort((a, b) => at(a.name) - at(b.name)); } } save(); render(); if (!$('#sheet').hidden) openOrder(); });
+}
 /* ---------- the advice on reps put into the user's own schedule ----------
    Small lifts get a wider range, the others the 6–8 that is really done, and a week without abs gets an exercise for them. Shown first, applied on one tap. */
 const REP_SETS = 6; let tuneNo = new Set();

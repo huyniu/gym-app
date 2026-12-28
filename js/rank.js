@@ -88,6 +88,12 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   heavy: ['Schoenfeld 2016', '8 tuần, 19 người đã tập. Cùng số hiệp thì 8–12 rep làm đùi to hơn 2–4 rep', 27928218],
   many: ['Cumming 2025', '9 tuần, 14 người đã tập. 3–5 rep và 20–25 rep làm đùi to như nhau khi tập hết sức', 40827709],
   ache: ['Fisher 2017', '7 người, đá đùi tới hết sức. Tạ nhẹ nhiều rep khó chịu hơn và lâu hơn, sức lên như nhau', 28006852],
+  eorder: ['Nunes 2021', 'Tổng hợp 11 nghiên cứu. Bài nào tập trước thì bài đó lên sức nhiều hơn, còn cơ to như nhau', 32077380],
+  flyfirst: ['Brennecke 2009', '12 người đã tập. Ép ngực trước rồi đẩy ngực thì ngực không hoạt động hơn, tay sau phải gánh nhiều hơn', 19855317],
+  prefly: ['Gołaś 2017', '8 người, đẩy ngực rất nặng. Ép ngực dốc trước không làm ngực hoạt động hơn', 27984499],
+  preex: ['Hermann 2026', '8 tuần, 48 người đã tập, bài chân. Làm mỏi bằng bài nhỏ trước không hơn, cách thường còn nhỉnh hơn chút về cơ, chưa chắc chắn', 42516618],
+  prefull: ['Fisher 2014', '12 tuần, 39 người đã tập. Bài nhỏ trước hay bài lớn trước, sức và vóc dáng đổi như nhau', 25092528],
+  last: ['Simão 2005', '18 người. Bài nào xếp cuối buổi cũng làm được ít rep hơn', 15705026],
   rest: ['Singer 2024', 'Nghỉ hơn 60 giây giữa hiệp có lợi hơn một chút. Nghỉ hơn 90 giây không thấy khác thêm', 39205815],
 };
 // kind of proof: 4 energy measured (cardio only, its three parts are calories, easy to keep up, easy on the joints), 3 growth measured, 2 muscle activity measured, 1 no direct study: reasoned from similar exercises

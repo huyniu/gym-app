@@ -209,7 +209,7 @@ function streakCheck() {
   if (WOW_OFF) return;
   const n = streakDays(), hit = STREAK_MILES.filter(m => n >= m).pop();
   const seen = +localStorage.getItem(STREAK_KEY) || 0;
-  localStorage.setItem(STREAK_KEY, hit || 0); // drops back when the streak breaks, so the next run is celebrated again
+  try { localStorage.setItem(STREAK_KEY, hit || 0); } catch (e) { return; } // drops back when the streak breaks, so the next run is celebrated again
   if (!hit || seen >= hit) return;
   buzz([20, 40, 20, 40, 20, 40, 200]);
   const next = STREAK_MILES.find(m => m > hit);
@@ -221,4 +221,4 @@ function streakCheck() {
     <div class="wow-hint">Chạm để tiếp tục</div>`, { cls: 'wow-streak', burst: true });
 }
 // existing streaks count from now on: mark the reached milestone as seen on first run, celebrate later ones
-if (!WOW_OFF && localStorage.getItem(STREAK_KEY) == null && S.workouts.length) localStorage.setItem(STREAK_KEY, STREAK_MILES.filter(m => streakDays() >= m).pop() || 0);
+if (!WOW_OFF && localStorage.getItem(STREAK_KEY) == null && S.workouts.length) try { localStorage.setItem(STREAK_KEY, STREAK_MILES.filter(m => streakDays() >= m).pop() || 0); } catch (e) { /* full */ }

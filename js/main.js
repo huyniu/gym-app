@@ -343,7 +343,7 @@ const A = {
     if (!v) { toast('Dán API key vào ô trước'); return; }
     const p = AI[aiProv()];
     if (!p.prefix.some(x => v.startsWith(x))) { toast(`Key ${p.name} phải bắt đầu bằng ${p.prefix.join(" hoặc ")}`, 3000); return; }
-    try { localStorage.setItem(p.store, v); } catch (e) {} render(); toast('Đã lưu key ' + p.name);
+    try { localStorage.setItem(p.store, v); } catch (e) { toast('Bộ nhớ đầy nên chưa lưu được key', 4000); return; } render(); toast('Đã lưu key ' + p.name);
   },
   clearKey: () => { if (confirm('Xóa API key khỏi máy này?')) { try { localStorage.removeItem(AI[aiProv()].store); } catch (e) {} render(); } },
   aiSpeed: async () => {

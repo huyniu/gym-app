@@ -1512,11 +1512,27 @@ const T = {
     try {
       P.setItem = function (k, v) { if (k === KEY) throw new Error('QuotaExceededError'); return real.call(this, k, v); };
       ev(`S.menuIdx = 41; save(); S.menuIdx = 42; save()`); await until(() => localStorage.getItem('gymlog.big-test') === '1' && !ev(`stateBusy`));
-      ok(JSON.parse(localStorage.getItem(KEY)).menuIdx !== 42, 'bản cũ còn trong bộ nhớ thường');
-      // next start: the old copy is on screen first, and saving it must not replace the full one
+      eq(localStorage.getItem(KEY), null, 'bản cũ không chiếm chỗ trong bộ nhớ thường');
+      // next start: saving before the full copy is read must not replace it
       ev(`S = load(); bigState = true; stateReady = false; save()`); await ev(`stateLoad()`); eq(ev(`S.menuIdx`), 42, 'đọc lại bản đầy đủ');
     } finally { P.setItem = real; }
     ev(`save()`); eq([localStorage.getItem('gymlog.big-test'), JSON.parse(localStorage.getItem(KEY)).menuIdx], [null, 42], 'vừa lại thì quay về bộ nhớ thường');
+  },
+  'Dữ liệu nhiều năm: chừa chỗ cho đăng nhập, đọc lỗi thì báo, mất bản đầy đủ thì không xóa trên tài khoản': async () => {
+    fresh(`S.workouts = [${workout('g', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); await ev(`mediaLoaded`); const w = frame.contentWindow, P = w.Storage.prototype, real = P.setItem, LIM = 2.6e6;
+    const until = async f => { for (let i = 0; i < 150 && !f(); i++) await sleep(20); ok(f(), 'chờ quá lâu'); }, big = () => localStorage.getItem('gymlog.big-test') === '1' && !ev(`stateBusy`), used = () => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + localStorage.getItem(k).length; } return n; };
+    try {
+      P.setItem = function (k, v) { if (used() - (this.getItem(k) || '').length + String(v).length > LIM) throw new Error('QuotaExceededError'); return real.call(this, k, v); }; // as small as on an iPhone
+      ev(`S.notes = [{ id: 'n', t: Date.now(), x: 'ă'.repeat(1.9e6) }]; save()`); eq(ev(`bigState`), false);
+      ev(`S.notes[0].x = 'ă'.repeat(2.2e6); save()`); await until(big); const k = JSON.parse(localStorage.getItem(KEY)); eq([k.workouts.length, k.notes], [1, undefined], 'chỉ giữ bản nhỏ'); w.localStorage.setItem('gymlog.zz', 'x'.repeat(5e5)); localStorage.removeItem('gymlog.zz');
+      ev(`S.menuIdx = 7; save()`); await until(big); ev(`S = load(); stateReady = false`); await ev(`stateLoad()`); eq(ev(`[S.menuIdx, S.notes[0].x.length]`), [7, 2.2e6]);
+      // the big store cannot be read: nothing is written, and it says so
+      ev(`window._kv = kvGet; kvGet = async () => { throw new Error('x'); }; S = load(); stateReady = false`); await ev(`stateLoad()`); eq(ev(`stateReady`), false); ev(`stateBad = 1; S.menuIdx = 9; save()`); ok(/chưa lưu được/.test(ev(`$('#toast').textContent`))); ev(`kvGet = window._kv`);
+      eq(JSON.parse(await ev(`kvGet('state')`)).menuIdx, 7, 'bản đầy đủ còn nguyên'); await ev(`stateLoad()`); eq(ev(`[stateReady, stateBad, S.menuIdx]`), [true, 0, 7]);
+      // the full copy is gone while signed in: the next sync starts over
+      await ev(`kvPut('state', null)`); ev(`window._cl = cloud; cloud = { token: 't', seq: 5, snap: { 'food/a': 'h' } }; S = load(); stateReady = false`); await ev(`stateLoad()`); eq(ev(`[cloud.seq, Object.keys(cloud.snap).length, S.workouts.length]`), [0, 0, 1]); ev(`cloud = window._cl`);
+    } finally { P.setItem = real; ev(`if (window._kv) kvGet = window._kv; if (window._cl) cloud = window._cl; stateReady = true; S.notes = []; save()`); await until(() => !ev(`stateBusy`)); }
+    eq([localStorage.getItem('gymlog.big-test'), await ev(`kvGet('state')`)], [null, null], 'nhỏ lại thì dọn kho lớn');
   },
   'Ảnh bữa ăn không bị xóa khi lưu lúc app chưa nạp xong': async () => {
     fresh(`S.photos = { a: { t: Date.now(), src: 'x' } }`); await sleep(150);

@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.18';
+const APP_VERSION = '2028.4.19';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -174,33 +174,45 @@ async function mediaLoad() {
 }
 function mediaSave() { if (window.indexedDB && mediaReady) kvPut('media', { photos: S.photos || {}, mealQueue: S.mealQueue || [] }); }
 
-// The log itself lives in localStorage. Once it no longer fits there (a few years of data on iOS) it moves to IndexedDB;
-// BIG_KEY marks that, so the next start reads the full copy instead of the old one left in localStorage.
-const BIG_KEY = 'gymlog.big' + TEST;
-let bigState = localStorage.getItem(BIG_KEY) === '1', stateReady = !bigState, stateTxt = null, stateBusy = false;
-async function stateFlush() {
+// The log itself lives in localStorage. Before it fills that (about 5 MB on iOS, two bytes a letter) it moves to IndexedDB;
+// BIG_KEY marks that, so the next start reads the full copy. localStorage then keeps only a small copy without the food log:
+// room is needed there for the sign-in, the AI key and an edit in progress.
+const BIG_KEY = 'gymlog.big' + TEST, BIG_AT = 2e6;
+let bigState = localStorage.getItem(BIG_KEY) === '1', stateReady = !bigState, stateTxt = null, stateBusy = false, stateBad = 0, bigSlim = false;
+function bigMark() {
+  try { localStorage.setItem(BIG_KEY, '1'); } catch (e) { localStorage.removeItem(KEY); localStorage.setItem(BIG_KEY, '1'); }
+  if (bigSlim) return; bigSlim = true; // once per start
+  const txt = JSON.stringify({ workouts: S.workouts, routines: S.routines, body: S.body, profile: S.profile, settings: S.settings, customEx: S.customEx, exMeta: S.exMeta });
+  try { if (txt.length > BIG_AT / 2) throw 0; localStorage.setItem(KEY, txt); } catch (e) { localStorage.removeItem(KEY); }
+}
+async function stateFlush() { // one write at a time, the latest text wins. '' clears the big copy
   if (stateBusy) return; stateBusy = true;
-  while (stateTxt != null) {
-    const txt = stateTxt; stateTxt = null;
-    if (!await kvPut('state', txt)) { toast('⚠️ Không lưu được dữ liệu'); continue; }
-    if (bigState) try { localStorage.setItem(BIG_KEY, '1'); } catch (e) { localStorage.removeItem(KEY); localStorage.setItem(BIG_KEY, '1'); }
-  }
-  stateBusy = false;
+  try {
+    while (stateTxt != null) {
+      const txt = stateTxt; stateTxt = null;
+      if (!await kvPut('state', txt || null)) { if (txt) toast('⚠️ Không lưu được dữ liệu'); continue; }
+      if (bigState && txt) bigMark();
+    }
+  } finally { stateBusy = false; }
 }
 async function stateLoad() {
   if (stateReady) return;
-  try {
+  for (let i = 0; ; i++) try {
     const txt = await kvGet('state');
-    if (txt) { S = hydrate(JSON.parse(txt)); restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; }
-    stateReady = true; render();
-  } catch (e) { toast('⚠️ Chưa đọc được dữ liệu. Đóng app rồi mở lại.', 8000); } // keep stateReady off: nothing may overwrite the full copy
+    if (txt) S = hydrate(JSON.parse(txt));
+    else if (typeof cloud === 'object' && cloud.token) { cloud.seq = 0; cloud.snap = {}; cloudSave(); } // the full copy is gone: take everything from the account again, never report the missing records as deleted
+    if (txt) { restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; } else toast('⚠️ Mất một phần dữ liệu trong máy. Lấy lại ở Cài đặt, mục Sao lưu.', 9000);
+    stateReady = true; stateBad = 0; render(); return;
+  } catch (e) { if (i < 3) { await new Promise(r => setTimeout(r, 300 * (i + 1))); continue; } stateBad = 1; stateWarn(); return; } // keep stateReady off: nothing may overwrite the full copy
 }
+function stateWarn() { if (Date.now() - stateBad < 15e3) return; stateBad = Date.now(); toast('⚠️ Chưa đọc được dữ liệu nên chưa lưu được gì. Đóng app rồi mở lại.', 8000); }
 function writeState() {
-  if (!stateReady) return;
+  if (!stateReady) { if (stateBad) stateWarn(); return; }
   const { photos, mealQueue, ...slim } = S, txt = JSON.stringify(window.indexedDB ? slim : S);
   try {
-    localStorage.setItem(KEY, txt); stateTxt = null;
-    if (bigState) { bigState = false; localStorage.removeItem(BIG_KEY); kvPut('state', null); } // fits again, e.g. after deleting everything
+    if (window.indexedDB && txt.length > (bigState ? BIG_AT * .8 : BIG_AT)) throw 0; // no going back and forth at the edge
+    localStorage.setItem(KEY, txt);
+    if (bigState) { bigState = bigSlim = false; localStorage.removeItem(BIG_KEY); stateTxt = ''; stateFlush(); } // fits again, e.g. after deleting everything
   } catch (e) {
     if (window.indexedDB) { bigState = true; stateTxt = txt; stateFlush(); } else toast('⚠️ Không lưu được dữ liệu');
   }

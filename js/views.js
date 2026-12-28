@@ -123,7 +123,8 @@ async function fillSnaps() {
 async function fillStorage() {
   fillSnaps();
   const el = $('#storeUse'); if (!el) return;
-  let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('gymlog')) ls += (k.length + (localStorage.getItem(k) || '').length) * 2; }
+  let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('gymlog') && !(bigState && k === KEY)) ls += (k.length + (localStorage.getItem(k) || '').length) * 2; }
+  if (bigState) { const { photos, mealQueue, ...log } = S; ls += JSON.stringify(log).length * 2; } // kept in the big store
   const mb = b => b >= 1048576 ? fmtNum(Math.round(b / 104857.6) / 10) + ' MB' : fmtNum(Math.max(1, Math.round(b / 1024))) + ' KB';
   let txt = `Dữ liệu ghi chép: <b>${mb(ls)}</b>`;
   try { const e = await navigator.storage?.estimate?.(); if (e?.usage) txt += ` · Tổng app (cả ảnh và bộ nhớ đệm): <b>${mb(e.usage)}</b>`; } catch (e) { /* not supported */ }

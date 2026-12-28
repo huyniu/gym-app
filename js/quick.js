@@ -95,7 +95,7 @@ function renderProduct() {
   prodTot();
 }
 function prodRead() {
-  const d = prodDraft; d.name = $('#pdName').value.trim(); d.g = num($('#pdG').value);
+  const d = prodDraft; d.name = $('#pdName').value.trim(); d.g = numK($('#pdG').value);
   d.per = { kcal: num($('#pdK').value), p: num($('#pdP').value), c: num($('#pdC').value), f: num($('#pdF').value) };
 }
 function prodTot() {
@@ -104,10 +104,18 @@ function prodTot() {
   $('#pdTot').textContent = `${fmtNum(Math.round(d.per.kcal * k))} kcal · ${Math.round(d.per.p * k)} g đạm`;
   document.querySelectorAll('[data-act="prodG"]').forEach(b => b.classList.toggle('on', +b.dataset.v === d.g));
 }
+// numbers no food can have: pure fat is 900 kcal in 100 g, so more than that is nearly always the kJ of the label
+function prodBad(d) {
+  const { kcal, p, c, f } = d.per;
+  if (kcal > 910) return `${fmtNum(kcal)} kcal trong 100 ${d.unit} là quá cao. Nếu số này là kJ thì nhập ${fmtNum(Math.round(kcal / 4.184))}`;
+  if (Math.min(kcal, p, c, f) < 0 || p + c + f > 105) return `Đạm, tinh bột và béo cộng lại không thể quá 100 g`;
+  return d.g > 5000 ? 'Kiểm tra lại lượng đã ăn' : '';
+}
 function prodSave() {
   prodRead(); const d = prodDraft, k = d.g / 100;
   if (!d.name) { toast('Nhập tên sản phẩm'); return; }
   if (!(d.per.kcal > 0 || (d.src === 'off' && !d.manual)) || !(d.g > 0)) { toast('Cần kcal trong 100 ' + d.unit + ' và lượng đã ăn'); return; }
+  const bad = prodBad(d); if (bad) { toast(bad, 5000); return; }
   S.barcodes = { ...(S.barcodes || {}), [d.code]: { name: d.name, per: d.per, serving: d.serving, unit: d.unit, lastG: d.g, src: d.src } };
   addFood([{ name: `${d.name} ${fmtNum(d.g)} ${d.unit}`, g: d.g, kcal: d.per.kcal * k, p: d.per.p * k, c: d.per.c * k, f: d.per.f * k, src: 'barcode', code: d.code }]);
   const kc = Math.round(d.per.kcal * k); prodDraft = null; slot = null; sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${fmtNum(kc)} kcal`);

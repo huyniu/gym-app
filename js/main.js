@@ -690,6 +690,7 @@ const A = {
   draftSets: d => { const e = draft.exercises[+d.i]; e.sets = Math.min(10, Math.max(1, e.sets + +d.d)); renderRoutineSheet(); },
   draftRemove: d => { draft.exercises.splice(+d.i, 1); renderRoutineSheet(); },
   saveRoutine: () => {
+    if (!draft) return;
     if (!draft.name.trim()) { toast('Đặt tên cho buổi nhé'); return; }
     if (!draft.exercises.length) { toast('Thêm ít nhất 1 bài tập'); return; }
     draft.name = draft.name.trim();
@@ -697,7 +698,7 @@ const A = {
     if (draft.id) S.routines = S.routines.map(r => r.id === draft.id ? draft : r); else S.routines.push({ ...draft, id: uid() });
     save(); sheetOnClose = null; closeSheet(); draft = null; tab = 'workout'; render(); toast('Đã lưu buổi tập');
   },
-  deleteRoutine: () => { closeSheet(); dropUndo(() => S.routines, S.routines.findIndex(r => r.id === draft.id), `Đã xóa ${draft.name}`); },
+  deleteRoutine: () => { const i = S.routines.findIndex(r => r.id === draft?.id), n = draft?.name; closeSheet(); if (i >= 0) dropUndo(() => S.routines, i, `Đã xóa ${n}`); }, // a second tap finds nothing left
   pick: d => {
     const name = d.name, cb = pickCb || (() => {}); pickCb = null;
     const isNew = !DEFAULT_EX.includes(name) && !S.customEx.includes(name) && !getEx(name);

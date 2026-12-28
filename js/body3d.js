@@ -4,7 +4,7 @@
 // It shows what the 2D map shows: sets done this week, or recovery (recMode).
 // three.js and the model are fetched on first use and then kept by the service worker.
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', BODY3D_URL = './lib/body3d.bin?v=1';
-let m3 = null, body3d = null;
+let m3 = null, body3d = null, m3Lost = []; // m3Lost: when the phone took the 3D away
 
 async function loadBody3D() {
   if (body3d) return body3d;
@@ -20,7 +20,18 @@ async function loadBody3D() {
   return body3d = { pos, nor, idx, part, shade, base: h.base * 3, subs: h.subs };
 }
 
-async function open3D() {
+// The phone can take the 3D away (short of memory, or the app was in the background): open it again where it was, at most twice a minute
+function m3Again(el) {
+  if (!m3?.run || m3.el !== el) return;
+  if (document.visibilityState !== 'visible') { document.addEventListener('visibilitychange', () => m3Again(el), { once: true }); return; }
+  const now = Date.now(), at = m3.state?.(); m3Lost = m3Lost.filter(t => now - t < 60e3); if (m3Lost.length >= 2) { m3.run = false; try { m3.off?.(); } catch (e) {} m3Fail(el, true); return; }
+  m3Lost.push(now); open3D(null, null, null, at);
+}
+function m3Fail(el, loaded) {
+  el.querySelector('canvas').hidden = true; const l = el.querySelector('.cam-load'), old = typeof DecompressionStream === 'undefined'; l.hidden = false;
+  l.innerHTML = `${ic('info')} ${old ? 'Cần iOS 16.4 trở lên để xem 3D.' : loaded ? 'Máy đang thiếu bộ nhớ để hiện 3D.<small>Đóng bớt app khác rồi thử lại.</small>' : 'Không tải được hình 3D. Lần đầu cần có mạng.'}${old ? '' : '<button class="btn" data-m3="again">Thử lại</button>'}`;
+}
+async function open3D(d, b, e, at) { // at: the view to come back to
   close3D();
   const el = document.createElement('div'); el.id = 'm3d'; el.className = 'hiit m3';
   el.innerHTML = `<canvas class="m3-cv"></canvas>
@@ -30,16 +41,17 @@ async function open3D() {
     <div class="cam-load">${ic('refresh')} Đang tải hình 3D…<small>Chỉ tải lần đầu, khoảng 1 MB.</small></div>`;
   document.body.appendChild(el); document.body.classList.add('on-m3'); // sheets open above this screen
   m3 = { el, run: true };
-  el.addEventListener('click', e => { const b = e.target.closest('[data-m3]'); if (b) b.dataset.m3 === 'close' ? close3D() : m3?.act?.(b.dataset.m3); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-m3]'); if (b) b.dataset.m3 === 'close' ? close3D() : b.dataset.m3 === 'again' ? (m3Lost = [], open3D()) : m3?.act?.(b.dataset.m3); });
+  let loaded = false;
   try {
     const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]); if (!m3 || m3.el !== el) return;
-    build3D(T, g, el); el.querySelector('.cam-load').hidden = true;
+    loaded = true; el.querySelector('canvas').addEventListener('webglcontextlost', () => setTimeout(() => m3Again(el), 300)); build3D(T, g, el, at); el.querySelector('.cam-load').hidden = true;
   } catch (e) {
-    const l = el.querySelector('.cam-load'); l.innerHTML = `${ic('info')} ${typeof DecompressionStream === 'undefined' ? 'Cần iOS 16.4 trở lên để xem 3D.' : 'Không tải được hình 3D. Lần đầu cần có mạng.'}`;
+    if (m3?.el === el) m3Fail(el, loaded);
   }
 }
 
-function build3D(T, g, el) {
+function build3D(T, g, el, at) {
   const cv = el.querySelector('canvas'), sets = recMode === 'set', rec = subRecovery(), week = weekSubs(sets ? setsWeek ?? weekStart() : weekStart()), colOf = k => sets ? subSetCol(week[k].n, SUBS[k][3]) : subRecCol(rec[k].pct), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio));
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 20);
@@ -51,7 +63,7 @@ function build3D(T, g, el) {
   const mesh = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .52, metalness: 0, side: T.DoubleSide })); mesh.position.z = -.07;
   const body = new T.Group(); body.add(mesh); scene.add(body);
 
-  let sel = null, deep = false, dirty = true, rotY = -.45, tilt = 0, goal = null, vel = 0, zoom = 1, pan = 0, auto = !still, moved = 0, gap = 0, W = 0, H = 0, top = 0, bot = 0;
+  let sel = at?.sel || null, deep = false, dirty = true, rotY = at?.rotY ?? -.45, tilt = 0, goal = null, vel = 0, zoom = at?.zoom || 1, pan = 0, auto = !still && !at, moved = 0, gap = 0, W = 0, H = 0, top = 0, bot = 0;
   const paint = () => {
     const pal = []; for (let i = 0; i < 40; i++) {
       const k = g.subs[i], c = new T.Color(k ? colOf(k) : i === 34 ? '#3b414c' : i === 35 ? '#252932' : '#2b303a');
@@ -111,6 +123,6 @@ function build3D(T, g, el) {
     if (dirty) { dirty = false; body.rotation.set(tilt, rotY, 0); marks(); ren.render(scene, cam); if (lines.tick({ turn: rotY, tilt, y: cam.position.y, dist: cam.position.z, W, H, lo: top + 58, hi: H - bot - 60 }, W > H && H < 480 ? 2 : 3)) dirty = true; }
     m3.raf = requestAnimationFrame(loop);
   };
-  size(); paint(); tell(); loop(t0);
+  size(); paint(); tell(); if (sel) tip(); loop(t0);
 }
 function close3D() { if (!m3) return; m3.run = false; cancelAnimationFrame(m3.raf); try { m3.off?.(); } catch (e) {} m3.el.remove(); m3 = null; document.body.classList.remove('on-m3'); }

@@ -1279,6 +1279,15 @@ const T = {
     eq(ev(`nightParts(S.sleep[dayKey()])`), [[420, 780], [840, 900]]); ev(`tab = 'body'; render()`); eq(ev(`[...document.querySelectorAll('.nt-g button')].slice(-3).map(b => [b.dataset.act, b.querySelectorAll('i').length])`), [['sleepLog', 0], ['nightSel', 1], ['nightSel', 2]]);
     eq(ev(`[...document.querySelectorAll('.nt-m b')].map(b => b.textContent)`), ['00:00', '08:00', '60 phút']); ok(ev(`document.querySelector('.nt-s small').textContent`).includes('08:00–09:00')); ev(`A.nightSel({ k: addDays(dayKey(), -1) })`); eq(ev(`document.querySelector('.nt-s small').textContent`), '23:00–07:00'); ev(`tab = 'workout'; render()`);
   },
+  'Cơ thể 3D xoay: bị ngắt thì mở lại, ngắt mãi thì báo': () => {
+    fresh(); ev(`document.querySelector('#m3d')?.remove(); m3Lost = [Date.now(), Date.now()]; { const el = document.createElement('div'); el.id = 'm3d'; el.innerHTML = '<canvas class="m3-cv"></canvas><div class="cam-load" hidden></div>'; document.body.append(el); m3 = { el, run: true }; m3Again(el); }`);
+    ok(ev(`document.querySelector('#m3d .cam-load').textContent.includes('thiếu bộ nhớ') && !!document.querySelector('#m3d [data-m3="again"]') && document.querySelector('#m3d canvas').hidden && !m3.run`)); ev(`close3D(); m3Lost = []`); eq(ev(`[!!document.querySelector('#m3d'), m3]`), [false, null]);
+    ev(`draft = null; A.deleteRoutine({})`);
+  },
+  'Sản phẩm: chép nhầm kJ hay số vô lý thì hỏi lại': () => {
+    fresh(); const bad = (per, g = 100) => ev(`prodBad(${JSON.stringify({ unit: 'g', g, per: { p: 0, c: 0, f: 0, ...per } })})`);
+    ok(bad({ kcal: 2100, p: 7, c: 60, f: 25 }).includes('502'), 'gợi ý số kcal'); eq(bad({ kcal: 502, p: 7, c: 60, f: 25 }), ''); eq(bad({ kcal: 900, f: 100 }), '', 'dầu ăn'); ok(bad({ kcal: 300, p: 70, c: 60 })); ok(bad({ kcal: 300 }, 22000));
+  },
   'Ảnh cơ thể 3D: ảnh trống không được giữ lại hay hiện ra': async () => { const F = frame.contentWindow;
     fresh(); const pic = fill => ev(`new Promise(ok => { const c = document.createElement('canvas'); c.width = 78; c.height = 120; const x = c.getContext('2d'); x.fillStyle = '#5a6475'; if (${fill}) x.fillRect(20, 10, 40, 100); c.toBlob(ok, 'image/webp', .9); })`);
     const blank = await pic(false), good = await pic(true); eq([await F.picOk(blank), await F.picOk(good), await F.picOk(null), await F.picOk(new F.Blob(["x"]))], [false, true, false, false]);
@@ -1290,6 +1299,8 @@ const T = {
       await new Promise(r => { f.addEventListener('load', () => setTimeout(r, 300), { once: true }); document.body.append(f); }); const w = f.contentWindow;
       w.eval(`S.workouts = [${workout('t2', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]; save()`); for (let i = 0; i < 20 && !ev(`S.workouts.length`); i++) await wait(100); eq(ev(`S.workouts.map(x => x.id)`), ['t2'], 'tab kia nhận buổi mới');
       ev(`S.body = [{ id: 'z', t: Date.now(), w: 70 }]; save()`); for (let i = 0; i < 20 && !w.eval(`S.body.length`); i++) await wait(100); eq(w.eval(`[S.workouts.length, S.body.length]`), [1, 1]); eq((d => [d.workouts.length, d.body.length])(JSON.parse(localStorage.getItem(KEY))), [1, 1], 'không bên nào mất');
+      w.eval(`{ const q = localStorage.setItem.bind(localStorage), p = Object.getPrototypeOf(localStorage); window.__w = 0; p.setItem = function (k, v) { if (k === KEY) __w++; return q(k, v); }; }`);
+      ev(`S.workouts = [${workout('t3', 0, [{ name: 'Squat', sets: [{ w: 90, r: 5 }] }])}, ...S.workouts]; save()`); for (let i = 0; i < 20 && w.eval(`S.workouts.length`) < 2; i++) await wait(100); await wait(80); eq(w.eval(`[S.workouts.length, __w]`), [2, 0], 'tab chỉ nhận thì không được ghi');
     } finally { f.remove(); }
   },
   'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {

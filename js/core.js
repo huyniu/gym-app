@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.29';
+const APP_VERSION = '2028.4.30';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -211,7 +211,7 @@ async function stateFlush() { // one write at a time, the latest text wins. '' c
 }
 // The app open in two tabs: every save leaves a mark, and the other tab takes the new data over before it can write its old one
 const REV_KEY = 'gymlog.rev' + TEST;
-let revMine = localStorage.getItem(REV_KEY) || '', revBusy = false;
+let revMine = localStorage.getItem(REV_KEY) || '', revBusy = false, revDraw = false; // revDraw: showing what the other tab wrote. Drawing can save by itself (Niu grows), and that would put this copy over a newer one
 function revMark() { revMine = uid() + Date.now().toString(36); try { localStorage.setItem(REV_KEY, revMine); } catch (e) { /* full */ } }
 async function revTake() {
   const r = localStorage.getItem(REV_KEY) || ''; if (!r || r === revMine || revBusy || !stateReady || stateBusy || window.RESCUE) return false;
@@ -219,7 +219,7 @@ async function revTake() {
   try {
     const big = localStorage.getItem(BIG_KEY) === '1', txt = big ? await kvGet('state') : localStorage.getItem(KEY); if (!txt) return false;
     const { photos, mealQueue } = S; S = { ...hydrate(JSON.parse(txt)), photos: photos || {}, mealQueue: mealQueue || [] }; bigState = big; revMine = r;
-    restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; if (!TEST) cloudReload(); render(); return true;
+    restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; if (!TEST) cloudReload(); revDraw = true; try { render(); } finally { revDraw = false; } return true;
   } catch (e) { return false; } finally { revBusy = false; }
 }
 window.addEventListener('storage', e => { if (e.key === REV_KEY) revTake(); else if (!TEST && e.key === 'gymlog.account') cloudReload(); });
@@ -236,6 +236,8 @@ async function stateLoad() {
 }
 function stateWarn() { if (Date.now() - stateBad < 15e3) return; stateBad = Date.now(); toast('⚠️ Chưa đọc được dữ liệu nên chưa lưu được gì. Đóng app rồi mở lại.', 8000); }
 function writeState() {
+  if (revDraw) return;
+  if (stateReady && document.hidden && (localStorage.getItem(REV_KEY) || revMine) !== revMine) { revTake(); return; } // out of sight and behind: nobody is typing here, take the newer data instead
   if (!stateReady) { if (stateBad) stateWarn(); return; }
   const { photos, mealQueue, ...slim } = S, txt = JSON.stringify(window.indexedDB ? slim : S);
   try {

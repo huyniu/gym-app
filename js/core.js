@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.24';
+const APP_VERSION = '2028.4.25';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -57,6 +57,9 @@ const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); retu
 const SET_MAX = { w: 1000, r: 9999 };
 const setOk = (f, v) => { const n = num(v); return n < 0 ? typeof v === 'number' ? 0 : '0' : n > SET_MAX[f] ? typeof v === 'number' ? SET_MAX[f] : String(SET_MAX[f]) : v; };
 const setsClean = l => { for (const w of l) for (const e of w?.exercises || []) for (const s of Array.isArray(e?.sets) ? e.sets : []) if (s) { s.w = setOk('w', s.w); s.r = setOk('r', s.r); } };
+// One dish: no negative numbers, nothing beyond what a person can eat in one go
+const FOOD_MAX = { kcal: 10000, g: 10000, p: 1000, c: 2000, f: 1000 };
+const foodClean = f => { for (const k in FOOD_MAX) if (f[k] != null) { const n = num(f[k]); if (typeof f[k] !== 'number' || n < 0 || n > FOOD_MAX[k] || !isFinite(f[k])) f[k] = Math.max(0, Math.min(FOOD_MAX[k], n)); } return f; };
 const fmtNum = n => (Math.round(n * 100) / 100).toLocaleString('vi-VN');
 const fmtIn = n => fmtNum(n).replace(/\./g, ''); // for input values: num() would read "1.050" as 1,05
 const numK = v => num(typeof v === 'string' && /^\s*[1-9]\d{0,2}(\.\d{3})+\s*$/.test(v) ? v.replace(/\./g, '') : v); // kcal and grams typed as "1.200"
@@ -104,7 +107,8 @@ function cleanState(s) {
   if (s.active && !Array.isArray(s.active.exercises)) s.active = null;
   if (s.active) { s.active.name = String(s.active.name || 'Buổi tập'); s.active.startedAt = s.active.startedAt || Date.now(); s.active.exercises = exs(s.active.exercises); for (const e of s.active.exercises) if (!(e.sets = arr(e.sets).filter(x => typeof x === 'object')).length) e.sets = [{ w: '', r: '', done: false }]; }
   if (s.profile && (typeof s.profile !== 'object' || Array.isArray(s.profile))) s.profile = null; if (s.profile && !['bulk', 'cut', 'keep'].includes(s.profile.goal)) s.profile.goal = 'keep'; s.menuIdx = Math.max(0, Math.floor(num(s.menuIdx))) || 0;
-  s.food = obj(s.food); for (const k of Object.keys(s.food)) s.food[k] = arr(s.food[k]);
+  if (s.goals) s.goals = arr(s.goals).filter(g => ['weight', 'waist', 'bf', 'lift'].includes(g.kind) && isFinite(g.target) && (g.kind !== 'lift' || g.ex));
+  s.food = obj(s.food); for (const k of Object.keys(s.food)) s.food[k] = arr(s.food[k]).filter(f => typeof f === 'object').map(foodClean);
   s.body = arr(s.body).filter(b => Number.isFinite(b.t)); s.customEx = arr(s.customEx); s.customFoods = arr(s.customFoods); s.exMeta = obj(s.exMeta); s.exNotes = obj(s.exNotes);
   if (s.todos) s.todos = arr(s.todos).filter(x => x.id && x.n); if (s.spend) s.spend = arr(s.spend).filter(x => x.id && x.k && x.v > 0 && x.n); if (s.income) s.income = arr(s.income).filter(x => x.id && x.n && typeof x.k === 'string' && x.v > 0); if (s.saves) { s.saves = arr(s.saves).filter(x => x.id && x.n); for (const x of s.saves) { x.v = num(x.v); if (!/^\d{4}-\d\d-\d\d$/.test(x.d)) delete x.d; x.h = arr(x.h).filter(y => typeof y.k === 'string' && Number.isFinite(y.v)); } }
   if (s.debts) s.debts = arr(s.debts).filter(x => x.id && x.n && x.k && x.v > 0); if (s.bills) { s.bills = arr(s.bills).filter(x => x.id && x.n && x.v > 0); for (const b of s.bills) if (!(b.dom >= 1 && b.dom <= 31)) b.dom = 1; } if (s.notes) s.notes = arr(s.notes).filter(x => x.id && typeof x.x === 'string');

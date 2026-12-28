@@ -221,9 +221,9 @@ function foodScale(k) {
   document.querySelectorAll('[data-act="feScale"]').forEach(e => e.classList.toggle('on', +e.dataset.k === k));
 }
 function foodDrop(k, id) {
-  const f = (S.food[k] || []).find(x => x.id === id); if (!f) return;
+  const i = (S.food[k] || []).findIndex(x => x.id === id), f = S.food[k]?.[i]; if (!f) return;
   S.food[k] = S.food[k].filter(x => x !== f); if (!S.food[k].length) delete S.food[k]; save(); render();
-  toast(`Đã xóa ${f.name}`, 6000, () => { (S.food[k] = S.food[k] || []).push(f); save(); render(); });
+  toast(`Đã xóa ${f.name}`, 6000, () => { (S.food[k] = S.food[k] || []).splice(i, 0, f); save(); render(); });
 }
 function findFood(id) { for (const [k, l] of Object.entries(S.food)) { const f = l.find(x => x.id === id); if (f) return { k, f }; } return null; }
 function openFoodEdit(id) {
@@ -556,7 +556,7 @@ function copyMeal(m) {
 }
 function addFood(items) {
   const s = slot || newSlot(foodDay), t = slot ? slotTime() : logTime(foodDay);
-  (S.food[s.k] = S.food[s.k] || []).push(...items.map(i => ({ id: uid(), t, ...i })));
+  (S.food[s.k] = S.food[s.k] || []).push(...items.map(i => foodClean({ id: uid(), t, ...i })));
   foodDay = s.k; save();
 }
 

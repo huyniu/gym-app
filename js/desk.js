@@ -56,7 +56,7 @@ function quickFood(text) {
   return out;
 }
 function foodRun(items) {
-  const k = logDay(), l = items.map(i => ({ id: uid(), t: logTime(k), ...i })), ids = new Set(l.map(x => x.id)); S.food[k] = [...(S.food[k] || []), ...l]; save(); render();
+  const k = logDay(), l = items.map(i => foodClean({ id: uid(), t: logTime(k), ...i })), ids = new Set(l.map(x => x.id)); S.food[k] = [...(S.food[k] || []), ...l]; save(); render();
   return () => { S.food[k] = (S.food[k] || []).filter(x => !ids.has(x.id)); if (!S.food[k].length) delete S.food[k]; save(); render(); };
 }
 function quickLine(text) { // → {kind, say, run} or null

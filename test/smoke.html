@@ -1254,6 +1254,15 @@ const T = {
       at('2027-03-11T03:30:00'); ev(`S.sleep = { '2027-03-11': { bed: '21:00', wake: '03:20' } }`); eq(ev(`logDay()`), '2027-03-11', 'đã ghi giấc ngủ thì là ngày mới');
     } finally { ev(`window.Date = window.RealD || Date; S.sleep = {}; S.food = {}; S.water = {}; S.habits = []; S.habitLog = {}; tab = 'workout'; render()`); }
   },
+  'Gõ nhầm số không làm mất hay hỏng dữ liệu, lỡ xóa lấy lại được': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.body = [{ id: 'a', t: Date.now() - 864e5, w: 72, waist: 80 }, { id: 'b', t: Date.now(), w: 92, waist: 80 }]; S.profile.weight = 92`);
+    ev(`openBodyEdit('a'); document.querySelector('#ebW').value = '725'; A.saveBodyEdit({ id: 'a' })`); eq(ev(`S.body.find(x => x.id === 'a').w`), 72, 'số sai không xóa số cũ'); ev(`closeSheet(); A.delBody({ id: 'b' })`); eq(ev(`S.profile.weight`), 72, 'xóa lần cân sai thì hồ sơ theo lần còn lại'); ev(`A.undo()`); eq(ev(`S.profile.weight`), 92);
+    ev(`foodDay = dayKey(); addFood([{ name: 'X', kcal: 1e7, p: -5, c: NaN, f: 10 }])`); eq(ev(`(f => [f.kcal, f.p, f.c, f.f])(S.food[dayKey()][0])`), [10000, 0, 0, 10]);
+    ev(`S.food = { [dayKey()]: ['1', '2', '3'].map(id => ({ id, t: 5, name: id, kcal: 1, p: 0, c: 0, f: 0 })) }; foodDrop(dayKey(), '2'); A.undo()`); eq(ev(`S.food[dayKey()].map(f => f.id)`), ['1', '2', '3'], 'món về đúng chỗ cũ');
+    ev(`S.naps = { [dayKey()]: [{ s: '12:00', e: '12:30' }] }; openNap(dayKey()); A.delNap({ k: dayKey(), i: 0 })`); eq(ev(`S.naps`), {}); ev(`A.undo()`); eq(ev(`napMin(dayKey())`), 30); ev(`closeSheet()`);
+    ev(`S.customFoods = [{ id: 'c', name: 'Bánh', kcal: 9, p: 1, c: 1, f: 1 }]; S.barcodes = { 893: { name: 'Sữa' } }; A.delCustomFood({ id: 'c' })`); eq(ev(`S.customFoods.length`), 0); ev(`A.undo(); A.delBarcode({ code: '893' })`); eq(ev(`[S.customFoods.length, Object.keys(S.barcodes).length]`), [1, 0]); ev(`A.undo()`); eq(ev(`S.barcodes[893].name`), 'Sữa');
+    ev(`startFrom('x', [{ name: 'Bench Press', sets: 3, reps: '8' }]); if (!$('#sheet').hidden) closeSheet(); A.delSetAt({ i: 0, j: 1 })`); eq(ev(`[S.active.exercises[0].sets.length, JSON.parse(localStorage.getItem(KEY)).active.exercises[0].sets.length]`), [2, 2], 'xóa hiệp thì lưu ngay'); ev(`A.undo()`); eq(ev(`S.active.exercises[0].sets.length`), 3); ev(`S.active = null; save(); render()`);
+  },
   'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {
     fresh(`S.workouts = [${workout('r', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); ev(`startFrom('x', [{ name: 'Bench Press', sets: 1, reps: '8' }]); closeSheet(); save()`); const was = localStorage.getItem(KEY), f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
     localStorage.setItem('gymlog.boot-test', '2'); const loaded = () => new Promise(r => f.addEventListener('load', () => setTimeout(r, 300), { once: true }));

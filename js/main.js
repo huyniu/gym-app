@@ -6,6 +6,9 @@ setInterval(tick, 250);
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && vault.key) vaultAutoLock(); if (document.visibilityState === 'visible') { requestWake(); tick(); if ($('#sheet').hidden) eveningCheck(false); } });
 
+// a number that was typed but cannot be right (725 for 72,5) is named; before, it was dropped without a word
+const bodyBad = (w, waist, neck, hip) => { const x = [['Cân nặng', w, 30, 250, 'kg'], ['Vòng bụng', waist, 40, 200, 'cm'], ['Vòng cổ', neck, 20, 70, 'cm'], ['Vòng mông', hip, 50, 200, 'cm']].find(([, v, a, b]) => v && !(v >= a && v <= b)); if (x) toast(`${x[0]} từ ${x[2]} đến ${x[3]} ${x[4]}, kiểm tra lại`, 3500); return !!x; };
+const savedAgain = () => { if (!$('#sheet').hidden) openSavedFoods(); }; // the list is open: draw it again
 const A = {
   tab: d => {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
@@ -35,7 +38,7 @@ const A = {
     if (S.lastActive?.id === w.id) S.lastActive = null; // reopening would lose the edit
     recomputePRs(); save(); editW = null; tab = 'history'; openId = w.id; render(); window.scrollTo(0, 0); toast('Đã lưu thay đổi');
   },
-  delSetAt: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.splice(+d.j, 1); render(); } else toast('Mỗi bài cần ít nhất 1 hiệp (hoặc xóa cả bài)'); },
+  delSetAt: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) dropUndo(() => ex.sets, +d.j, 'Đã xóa hiệp'); else toast('Mỗi bài cần ít nhất 1 hiệp (hoặc xóa cả bài)'); },
   startEmpty: () => startFrom('Buổi tập ' + new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }), []),
   startRoutine: d => { const r = S.routines.find(x => x.id === d.id); if (r) openReady(r.name, r.exercises, { routineId: r.id }); },
   startSplit: d => { const sp = SPLITS[d.k]; if (sp) openReady(sp.name, sp.ex.map(name => ({ name, sets: 3 })), {}); },
@@ -44,7 +47,7 @@ const A = {
   removeEx: d => { const w = target(), ex = w.exercises[+d.i]; dropUndo(() => w.exercises, +d.i, `Đã xóa ${exTitle(ex.name)}`, () => { focusEx = null; }); },
   moveEx: d => { const i = +d.i, a = target().exercises; [a[i - 1], a[i]] = [a[i], a[i - 1]]; focusEx = null; save(); render(); },
   addSet: d => { const ex = target().exercises[+d.i], p = ex.sets[ex.sets.length - 1]; ex.sets.push({ w: p ? p.w : '', r: p ? p.r : '', done: tab === 'edit' }); save(); render(); },
-  delSet: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) { ex.sets.pop(); save(); render(); } },
+  delSet: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) dropUndo(() => ex.sets, ex.sets.length - 1, 'Đã xóa hiệp'); },
   toggleSet: d => {
     const i = +d.i, j = +d.j, ex = S.active.exercises[i], s = ex.sets[j];
     if (!s.done) {
@@ -158,10 +161,10 @@ const A = {
   foodEdit: d => openFoodEdit(d.id),
   foodEditSave: () => {
     const x = findFood(foodEditing?.id); if (!x) return; const f = x.f, k = numK($('#feK').value);
-    if (!(k >= 0)) { toast('Kcal không hợp lệ'); return; }
+    if (!(k >= 0) || k > FOOD_MAX.kcal) { toast('Số calo quá lớn, kiểm tra lại'); return; }
     const newK = $('#feDay')?.value || x.k;
     const [hh, mm] = ($('#feTime').value || hhmm(f.t)).split(':').map(Number);
-    Object.assign(f, { name: $('#feName').value.trim() || f.name, g: Math.round(numK($('#feG').value)) || 0, kcal: k, p: num($('#feP').value), c: num($('#feC').value), f: num($('#feF').value), t: dayStart(newK) + hh * 36e5 + mm * 6e4, edited: true });
+    Object.assign(f, { name: $('#feName').value.trim() || f.name, g: Math.round(numK($('#feG').value)) || 0, kcal: k, p: num($('#feP').value), c: num($('#feC').value), f: num($('#feF').value), t: dayStart(newK) + hh * 36e5 + mm * 6e4, edited: true }); foodClean(f);
     const dish = DISHES.find(z => z[0] === f.name); if (dish) f.dish = dish[0];
     if (newK !== x.k) {
       S.food[x.k] = S.food[x.k].filter(z => z.id !== f.id);
@@ -270,7 +273,7 @@ const A = {
   },
   mfQ: d => { $('#mfG').value = d.v; $('#mfG').dispatchEvent(new Event('input', { bubbles: true })); },
   mfPickSave: d => {
-    const g = num($('#mfG').value); if (g <= 0) { toast('Khối lượng phải > 0'); return; }
+    const g = numK($('#mfG').value); if (g <= 0) { toast('Khối lượng phải > 0'); return; } if (g > 5000) { toast('Khối lượng quá lớn, kiểm tra lại'); return; }
     const [k, p, c, f] = macro(d.name, g); addFood([{ name: d.name, g, kcal: k, p, c, f, src: 'manual' }]); slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(k)} kcal`);
   },
   foodQuick: d => foodQuick(d.src, d.i),
@@ -326,7 +329,7 @@ const A = {
   quickAgain: d => { const r = (S.quickRecent || [])[+d.i]; if (r) quickLog({ ...r }); },
   mfSave: () => {
     const name = $('#mfName').value.trim(), k = numK($('#mfKcal').value), p = num($('#mfP').value);
-    if (!name || k <= 0) { toast('Nhập tên món và số calo'); return; }
+    if (!name || k <= 0) { toast('Nhập tên món và số calo'); return; } if (k > 5000) { toast('Số calo quá lớn, kiểm tra lại'); return; }
     if ($('#mfKeep')?.checked) S.customFoods = [{ id: uid(), name, g: 0, kcal: k, p, c: 0, f: 0 }, ...(S.customFoods || []).filter(x => fold(x.name) !== fold(name))].slice(0, 50);
     addFood([{ name, g: 0, kcal: k, p, c: 0, f: 0, src: 'manual' }]); slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(k)} kcal`);
   },
@@ -335,9 +338,9 @@ const A = {
   groceryShare: () => groceryShare(),
   groceryClear: () => { S.groceryDone = []; save(); openGrocery(); },
   savedFoodsOpen: () => openSavedFoods(),
-  delCustomFood: d => { S.customFoods = (S.customFoods || []).filter(c => c.id !== d.id); save(); openSavedFoods(); },
-  delBarcode: d => { if (S.barcodes) delete S.barcodes[d.code]; save(); openSavedFoods(); },
-  delFamRecent: d => { S.famRecent = (S.famRecent || []).filter((_, i) => i !== +d.i); save(); openSavedFoods(); },
+  delCustomFood: d => dropUndo(() => S.customFoods = S.customFoods || [], (S.customFoods || []).findIndex(c => c.id === d.id), 'Đã xóa món đã lưu', savedAgain),
+  delBarcode: d => { const x = S.barcodes?.[d.code]; if (!x) return; const put = v => { if (v) (S.barcodes = S.barcodes || {})[d.code] = v; else delete S.barcodes[d.code]; save(); savedAgain(); }; put(null); toast('Đã xóa mã vạch', 6000, () => put(x)); },
+  delFamRecent: d => dropUndo(() => S.famRecent = S.famRecent || [], +d.i, 'Đã xóa món đã lưu', savedAgain),
   saveKey: () => {
     const v = $('#apiKey').value.trim();
     if (!v) { toast('Dán API key vào ô trước'); return; }
@@ -392,6 +395,7 @@ const A = {
   saveBody: () => {
     const w = num($('#bW').value), waist = num($('#bWaist').value), neck = num($('#bNeck')?.value), hip = num($('#bHip')?.value);
     const dk = $('#bDate')?.value || dayKey();
+    if (bodyBad(w, waist, neck, hip)) return;
     const okNeck = neck >= 20 && neck <= 70, okHip = hip >= 50 && hip <= 200;
     if (!(w >= 30 && w <= 250) && !(waist >= 40 && waist <= 200) && !okNeck && !okHip) { toast('Nhập cân nặng (kg) hoặc số đo (cm)'); return; }
     const at = dk === dayKey() ? Date.now() : dayStart(dk) + 8 * 36e5; if (w >= 30 && w <= 250 && oddBody('w', w, at) || waist >= 40 && waist <= 200 && oddBody('waist', waist, at)) return;
@@ -409,6 +413,7 @@ const A = {
     const b = (S.body || []).find(x => x.id === d.id); if (!b) return;
     const dk = $('#ebDate')?.value || dayKey(b.t), w = num($('#ebW').value), waist = num($('#ebWaist').value), neck = num($('#ebNeck').value), hip = num($('#ebHip')?.value);
     if (!(w >= 30 && w <= 250) && !(waist >= 40 && waist <= 200) && !(neck >= 20 && neck <= 70) && !(hip >= 50 && hip <= 200)) { toast('Cần ít nhất 1 số đo hợp lệ'); return; }
+    if (bodyBad(w, waist, neck, hip)) return;
     b.t = dk === dayKey(b.t) ? b.t : dayStart(dk) + 8 * 36e5;
     if (w >= 30 && w <= 250) b.w = w; else delete b.w;
     if (waist >= 40 && waist <= 200) b.waist = waist; else delete b.waist;
@@ -417,7 +422,7 @@ const A = {
     const latest = bodyLog().filter(x => x.w).pop(); if (S.profile && latest) S.profile.weight = latest.w;
     save(); closeSheet(); render(); toast('Đã cập nhật');
   },
-  delBody: d => dropUndo(() => S.body, S.body.findIndex(b => b.id === d.id), 'Đã xóa lần ghi'),
+  delBody: d => dropUndo(() => S.body, S.body.findIndex(b => b.id === d.id), 'Đã xóa lần ghi', () => { const l = bodyLog().filter(x => x.w).pop(); if (S.profile && l) S.profile.weight = l.w; }),
   applyAdj: d => { S.profile.adj = (S.profile.adj || 0) + +d.d; S.adjAt = Date.now(); save(); render(); toast(`Mục tiêu mới: ${fmtNum(targets(S.profile).kcal)} kcal/ngày`); },
   skipAdj: () => { S.adjAt = Date.now(); save(); render(); },
   resetAdj: () => { if (confirm('Bỏ phần điều chỉnh calo, quay về mức tính theo công thức?')) { delete S.profile.adj; S.adjAt = Date.now(); save(); render(); } },
@@ -521,7 +526,7 @@ const A = {
     const bad = napBad(k);
     toast(bad === 'long' ? `Đã ghi. Tổng ${napMin(k)} phút, chỉ tính ${NAP_CAP}; ngủ trưa dài dễ khó ngủ tối` : bad === 'late' ? 'Đã ghi. Ngủ sau 16 giờ dễ làm tối khó ngủ' : `Đã ghi ngủ trưa ${m} phút`, 3000);
   },
-  delNap: d => { const l = napsOf(d.k).filter((_, i) => i !== +d.i); if (l.length) S.naps[d.k] = l; else delete S.naps[d.k]; save(); openNap(d.k); render(); },
+  delNap: d => dropUndo(() => (S.naps = S.naps || {})[d.k] ??= [], +d.i, 'Đã xóa giấc ngủ trưa', () => { if (!S.naps[d.k].length) delete S.naps[d.k]; if (!$('#sheet').hidden) openNap(d.k); }),
   delSleep: d => { const old = S.sleep[d.k]; delete S.sleep[d.k]; save(); closeSheet(); render(); toast('Đã xóa giấc ngủ', 6000, () => { S.sleep[d.k] = old; save(); render(); }); },
   setSleepH: d => { S.settings.sleepH = +d.v; save(); render(); },
   step: d => { stepSet(+d.i, +d.j, d.f, +d.v); save(); render(); },
@@ -851,7 +856,7 @@ document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (t.id === 'slRange' && $('#sliderBox')) { $('#sliderBox').style.setProperty('--pos', t.value + '%'); return; }
   if (t.id === 'dishN') { const btn = $('[data-act="dishSave"]'); const x = btn && DISHES[+btn.dataset.i]; if (x && $('#dishTot')) { const n = Math.max(0, num(t.value)); $('#dishTot').textContent = `${fmtNum(Math.round(x[3] * n))} kcal · ${Math.round(x[4] * n)} g đạm`; } return; }
-  if (t.id === 'mfG') { const btn = $('[data-act="mfPickSave"]'); const f = btn && FOODS[btn.dataset.name]; if (f && $('#mfTot')) { const g = Math.max(0, num(t.value)) / 100; $('#mfTot').textContent = `${fmtNum(Math.round(f[0] * g))} kcal · ${Math.round(f[1] * g)} g đạm`; } return; }
+  if (t.id === 'mfG') { const btn = $('[data-act="mfPickSave"]'); const f = btn && FOODS[btn.dataset.name]; if (f && $('#mfTot')) { const g = Math.max(0, numK(t.value)) / 100; $('#mfTot').textContent = `${fmtNum(Math.round(f[0] * g))} kcal · ${Math.round(f[1] * g)} g đạm`; } return; }
   if (d.dr != null && draft) { draft.exercises[+d.dr].reps = t.value; return; }
   if (d.rep != null && repeatDraft) { repeatDraft.items[+d.rep].on = t.checked; $('#repTot').textContent = repeatTotText(); return; }
   if (/^pd[KPCFG]$/.test(t.id) && prodDraft) { prodTot(); return; }

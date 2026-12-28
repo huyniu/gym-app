@@ -9,9 +9,10 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   nordic: ['Maeo 2024', '34 buổi, 42 người. Cuốn chân khi gập hông sâu: đùi sau +18%. Nordic: +11%', 38857522],
   calf: ['Kinoshita 2023', '12 tuần, 14 người. Nhón đứng: bắp chân +5,6%. Nhón ngồi: +2,1%, hai đầu cơ sinh đôi gần như không to', 38156065],
   calfpart: ['Kassiano 2023', '8 tuần, 42 người, nhón trên máy đạp chân. Nửa dưới của động tác: +15,2%. Cả hành trình: +6,7% (đầu trong bắp chân)', 37015016],
-  thrust: ['Plotkin 2023', '9 tuần, 34 người. Đẩy hông và squat làm mông to ngang nhau, squat làm đùi to hơn', 37877099],
+  thrust: ['Plotkin 2023', '9 tuần, 34 người. Đẩy hông và squat làm mông to ngang nhau, squat làm đùi to hơn. Hai tác giả có bán đồ tập', 37877099],
   depth: ['Kubo 2019', '10 tuần, 17 người. Squat sâu: mông +6,7%, cơ khép +6,2%. Nửa squat: +2,2% và +2,7%. Đùi sau không to', 31230110],
   smith: ['Zabaleta-Korta 2021', 'Squat máy Smith làm to cơ rộng ngoài, đá đùi làm to cơ thẳng đùi', 34743671],
+  sqext: ['Kassiano 2026', '8 tuần, 63 người. Đá đùi làm to cơ thẳng đùi hơn (+11% đến +18%, squat máy Smith +2% đến +8%). Squat làm to phần dưới cơ rộng ngoài hơn', 41379528],
   lean: ['Larsen 2025', '10 tuần, 22 người. Đá đùi ngả lưng ra sau: cơ thẳng đùi to hơn ngồi thẳng', 39699974],
   glute: ['Neto 2020', 'Tổng hợp 16 nghiên cứu điện cơ mông: bước lên bục, deadlift, đẩy hông, chùng chân đều trên 60% mức tối đa', 32132843],
   incline: ['Chaves 2020', '8 tuần, 47 người. Đẩy dốc lên: ngực phần trên dày hơn đẩy ngang 0,62 cm', 32922646],
@@ -25,14 +26,15 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   rear: ['Franke 2015', 'Điện cơ, 12 người. Ép ngược trên máy dùng vai sau nhiều hơn kéo cáp ngồi và kéo xô', 24947920],
   curls: ['Kassiano 2025', '63 người. Cuốn tay ghế dốc làm to phần trên bắp tay, cuốn tay tựa đệm làm to phần dưới', 39809454],
   preach: ['Zabaleta-Korta 2023', '9 tuần, 38 người. Cuốn tay tựa đệm làm to phần dưới bắp tay, cuốn tay ghế dốc không thấy to', 37559762],
-  rows: ['Lehman 2004', 'Điện cơ. Kéo cáp ngồi dùng lưng giữa nhiều nhất, xô thì ngang kéo xô tay rộng', 15228624],
+  curls2: ['Kobayashi 2026', '12 tuần, 21 người, đo bằng cộng hưởng từ. Ghế dốc: bắp tay +22,1%, cơ cánh tay +17,1%. Tựa đệm: +18,9% và +21,1%. Cộng cả tay trước thì ngang nhau', 42829982],
+  rows: ['Lehman 2004', 'Điện cơ. Kéo cáp ngồi dùng lưng giữa nhiều nhất, xô cũng nhỉnh hơn kéo xô tay rộng', 15228624],
   met: ['Compendium 2024', 'Bảng năng lượng của 1.114 hoạt động, gộp từ 701 bài báo. Cho biết mỗi bài đốt gấp mấy lần lúc ngồi yên', 38242596],
   hiit: ['Wewege 2017', 'Tổng hợp 13 nghiên cứu ở người thừa cân. HIIT và cardio đều giảm mỡ như nhau, HIIT tốn ít hơn khoảng 40% thời gian', 28401638],
   mix: ['Wilson 2012', 'Tổng hợp nhiều nghiên cứu. Tập tạ kèm chạy làm cơ to ít hơn, kèm đạp xe thì không', 22002517],
   mix2: ['Schumann 2022', 'Tổng hợp mới hơn. Tập thêm cardio không làm cơ to ít đi, chạy hay đạp xe đều vậy', 34757594],
   grip: ['Lusk 2010', 'Điện cơ. Kéo xô úp tay dùng xô nhiều hơn ngửa tay, rộng hay hẹp như nhau', 20543740],
   width: ['Andersen 2014', 'Điện cơ. Kéo xô tay hẹp, vừa hay rộng gần như nhau', 24662157],
-  latrev: ['Di Fonza 2026', 'Tổng quan điện cơ. Kéo xô trước ngực là lựa chọn tốt cho xô, pullover lại vào ngực nhiều hơn', 42647355],
+  latrev: ['Di Fonza 2026', 'Tổng quan điện cơ. Kéo xô trước ngực là lựa chọn tốt cho xô, pullover lại vào ngực nhiều hơn. Kéo người nằm ngang dùng xô mạnh nhất trong các bài chèo, nhưng chỉ đo 7 người', 42647355],
   part: ['Wolf 2025', 'Người đã tập lâu. Nửa hành trình lúc cơ dài và cả hành trình làm cơ to như nhau', 39959841],
   absx: ['Escamilla 2006', 'Điện cơ, 21 người. Lăn bánh xe, treo người co gối và gập bụng ngược trên ghế dốc dùng bụng nhiều nhất', 16649890],
   shrug: ['Ekstrom 2003', 'Điện cơ, 30 người. Nhún vai dùng cầu vai trên nhiều nhất trong 10 bài', 12774999],
@@ -83,7 +85,7 @@ Lat Pulldown|9.5|8|10|2|grip latrev rows|Dùng xô mạnh, chỉnh tạ từng n
 Close-Grip Lat Pulldown|8.5|8|9.5|2|width|Gần như ngang tay rộng
 Pull-up|9.5|8|7|1|grip|Cùng động tác kéo xô, phải đeo tạ khi đã khỏe
 Single-Arm Lat Pulldown|8.5|9|8|1||Sửa được lệch hai bên
-Seated Cable Row|8.5|7|9|2|rows|Xô ngang kéo xô, thêm cả lưng giữa
+Seated Cable Row|9|7|9|2|rows|Xô ngang hoặc nhỉnh hơn kéo xô, thêm cả lưng giữa
 Underhand Lat Pulldown|8|8|9|2|grip|Ngửa tay dùng xô ít hơn úp tay
 Chin-up|8.5|8|7|1|grip|Thêm tay trước
 Machine Row|8|6|9|1|rows|Vững, tựa ngực nên lưng dưới khỏi mỏi
@@ -100,7 +102,7 @@ Chest-Supported Dumbbell Row|7.5|6|7.5|1||Vào lưng giữa nhiều hơn xô
 Bent-Over Dumbbell Row|7.5|6|6.5|1||Lưng dưới mỏi trước
 Smith Machine Row|7.5|6|7.5|1||Đường kéo cố định
 Iso-Lateral Row|8|7|9|1||Từng tay, vững, dễ tăng tạ
-Inverted Row|7|5|5|1||Vào lưng giữa nhiều hơn xô
+Inverted Row|8|5|5|2|latrev|Xô hoạt động mạnh trong một nghiên cứu rất nhỏ, khó thêm tạ
 Renegade Row|5|5|3|1||Mất sức giữ thăng bằng
 Scapular Pull-up|3|5|3|1||Chỉ nhích bả vai, hợp khởi động`],
   midBack: ['Lưng giữa', 'Kéo ngang về phía bụng, cuối động tác ép hai bả vai lại.', `
@@ -149,11 +151,11 @@ Seated Cable Row|6.5|6|9|2|rear|Có vai sau nhưng ít hơn máy ép ngược
 Seated Rear Delt Raise|8|5|7|1||Giống bản đứng cúi người
 Band Pull-Apart|6|3|4|1||Hợp khởi động
 Cable External Rotation|4|6|6|1||Bài cho khớp vai khỏe, không nhằm làm to vai sau`],
-  biceps: ['Tay trước', 'Tựa đệm làm to phần dưới, ghế dốc làm to phần trên. Tập cả hai là đủ.', `
-Preacher Curl|9.5|8.5|8|3|preach curls|Bắp tay to lên ở cả hai nghiên cứu
+  biceps: ['Tay trước', 'Ghế dốc nghiêng về bắp tay, tựa đệm nghiêng về cơ cánh tay nằm dưới. Tập cả hai là đủ.', `
+Preacher Curl|9.5|8.5|8|3|curls2 preach curls|Tay trước to lên ở cả ba nghiên cứu
 Machine Preacher Curl|9|8|9|1|preach free|Cùng tư thế, dễ tăng tạ
 Cable Preacher Curl|9|8|8.5|1|preach|Cùng tư thế, căng đều
-Incline Dumbbell Curl|9|9|7|3|curls preach|Phần trên bắp tay to hơn, nhưng một nghiên cứu khác không thấy to
+Incline Dumbbell Curl|9.5|9|7|3|curls2 curls preach|Bắp tay to hơn tựa đệm một chút khi đo bằng cộng hưởng từ, dù một nghiên cứu khác không thấy to
 Cable Curl|8.5|7|9|1||Căng đều, chỉnh từng nấc
 Machine Bicep Curl|8.5|7|9|1|free|Vững, khó gian lận
 EZ Bar Curl|8.5|6|8.5|1||Đỡ mỏi cổ tay hơn thanh thẳng
@@ -176,7 +178,7 @@ Lying Dumbbell Tricep Extension|8.5|8|7|1|order|Giống bản thanh đòn
 Machine Tricep Extension|8|6|9|1||Vững, dễ tăng tạ
 Tricep Pushdown|8|5|9.5|3|overhead|Vẫn to, nhưng ít hơn bản qua đầu
 V-Bar Pushdown|8|5|9.5|1|overhead|Như kéo cáp thường
-Rope Pushdown|8|5|9|3|overhead|Vẫn to, nhưng ít hơn bản qua đầu
+Rope Pushdown|8|5|9|1|overhead|Như kéo cáp thường, nghiên cứu không đo riêng dây thừng
 Tricep Dip Machine|7.5|6|9|1||Nặng được, thêm ngực
 Close-Grip Bench Press|7|6|8|1|order|Đẩy ngực làm to đầu ngoài, đầu dài thì không
 Dumbbell Kickback|7|2|6|1||Chỉ nặng ở cuối động tác
@@ -184,11 +186,11 @@ Diamond Push-up|7|5|4|1||Hợp tập ở nhà
 Bench Dip|6|6|4|1||Dễ đau vai
 Reverse-Grip Pushdown|7.5|5|7|1||Ngửa tay nên phải nhẹ hơn kéo cáp thường
 Single-Arm Cable Pushdown|8|5|8.5|1|overhead|Như kéo cáp thường, sửa lệch hai bên`],
-  quads: ['Đùi trước', 'Đạp chân hoặc squat, cộng thêm đá đùi. Đạp và squat gần như không làm to cơ thẳng đùi.', `
+  quads: ['Đùi trước', 'Đạp chân hoặc squat, cộng thêm đá đùi. Đạp và squat làm to cơ thẳng đùi ít hơn hẳn.', `
 Leg Press|9.5|8|9.5|3|legpress|Đùi to ngang đá đùi, được thêm mông và cơ khép
 Hack Squat|9|9|9|1|depth free|Xuống sâu mà lưng vẫn tựa
-Smith Machine Squat|9|9|8.5|3|smith|Vững, xuống sâu được
-Leg Extension|9|7|9.5|3|legpress lean smith|Làm to rõ cơ thẳng đùi. Ngả lưng ra sau càng tốt
+Smith Machine Squat|9|9|8.5|3|smith sqext|Vững, xuống sâu được
+Leg Extension|9|7|9.5|3|legpress sqext lean smith|Làm to rõ cơ thẳng đùi. Ngả lưng ra sau càng tốt
 Squat|9.5|9|6.5|3|depth thrust|Đùi to rõ, nhưng mệt toàn thân và cần kỹ thuật
 Front Squat|9|9|6|1|depth|Thân thẳng, cổ tay dễ mỏi
 Bulgarian Split Squat|8.5|8|6.5|1||Từng chân, tạ nhẹ mà nặng chân
@@ -330,7 +332,7 @@ Recumbent Bike|5.5|10|9.5|1||Như xe đạp thường, có tựa lưng nên nh�
 Rowing Machine|6.5|8.5|8|4|met|Đốt gấp 7,3 lần lúc ngồi yên, lưng và tay cũng mỏi
 Jump Rope|10|4|5|4|met|Đốt gấp 11 lần lúc ngồi yên, khó giữ lâu, nặng bắp chân
 Jumping Jack|7|5|4.5|4|met|Đo chung nhóm tập tay không gắng sức: gấp 7,5 lần lúc ngồi yên
-Burpee|7|4|3.5|4|met|Đo chung nhóm tập tay không gắng sức: gấp 7,5 lần lúc ngồi yên. Mệt rất nhanh`],
+Burpee|7|4|3.5|4|met|Đo chung nhóm tập tay không gắng sức: gấp 7,5 lần lúc ngồi yên. Tập ngắt quãng thật mạnh thì tới 11 lần, mệt rất nhanh`],
 }).map(([m, [name, tip, rows]]) => {
   const l = rows.trim().split('\n').map(r => { const [n, k, s, t, proof, refs, why] = r.split('|'); return { n, k: +k, l: +s, t: +t, proof: +proof, refs: refs ? refs.split(' ') : [], why, score: Math.round((k * 5 + s * 2 + t * 3)) / 10 }; }).sort((a, b) => b.score - a.score || b.proof - a.proof);
   l.forEach((x, i) => { x.no = i && l[i - 1].score === x.score ? l[i - 1].no : i + 1; }); // equal scores share a place
@@ -341,6 +343,8 @@ const rankIn = (n, m) => RANKS[m]?.l.find(x => x.n === n);
 const rkTop = new Map(); // exercise > its best place, worked out once
 const rankTop = n => { if (!rkTop.has(n)) rkTop.set(n, rankOf(n)[0] || null); return rkTop.get(n); };
 const eqOk = n => { const eq = me().equip && AI_EQ[me().equip]?.[1]; return !noEx().includes(n) && (!eq || eq.includes(EX_LOAD[n]) && !NEEDS_GEAR.has(n)); }; // possible with the equipment in the profile
+const rkLead = (x, m) => RANKS[m].l[0].score - x.score < .45; // within half a point of the first: the studies cannot tell them apart
+const rkPlace = (x, m) => `Hạng ${x.no} trong ${RANKS[m].l.length} bài${x.no > 1 && rkLead(x, m) ? ', ngang bài đầu' : ''}`;
 const scTxt = v => v.toFixed(1).replace('.', ',');
 let rankM = 'chest', rankAll = false;
 const rkBars = m => m === 'cardio' ? ['Tốn calo', 'Giữ được lâu, vững', 'Nhẹ khớp'] : ['Vào đúng cơ', 'Dễ tăng tạ, vững', 'Nặng lúc cơ dài'];
@@ -453,7 +457,7 @@ function openRank(m, keep) {
   openSheet(`<div class="sheet-h"><h3>Xếp hạng bài tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     ${better ? `<button class="rk-b" data-act="rankPlan"><span class="grow">${better} bài trong lịch nên đổi</span>${ic('chev')}</button>` : ''}
     <div class="chips" id="rkChips"><button class="chip ${rankM === 'all' ? 'on' : ''}" data-act="rankM" data-m="all">Tất cả</button>${mine.length ? `<button class="chip ${own ? 'on' : ''}" data-act="rankM" data-m="me">Của bạn</button>` : ''}${Object.entries(RANKS).map(([k, x]) => `<button class="chip ${k === rankM ? 'on' : ''}" data-act="rankM" data-m="${k}">${x.name}</button>`).join('')}</div>
-    <p class="rk-tip">${esc(g.tip)}</p>
+    <p class="rk-tip">${esc(g.tip)}${all ? '' : ' Chênh dưới 0,5 điểm coi như ngang nhau.'}</p>
     ${l.map(x => `<button class="rk-r${!own && x.no === 1 ? ' top' : ''}" data-act="${x.m || !own ? 'rankEx' : 'exProg'}" data-m="${x.m || rankM}" data-n="${esc(x.n)}">${all ? '' : `<i>${x.no}</i>`}${exThumb(x.n)}<span class="grow">${esc(exTitle(x.n))}<small>${own ? x.m ? `${RANKS[x.m].name}, ${scTxt(x.score)} điểm` : 'Bài tự tạo' : all ? `${RANKS[x.m].name}, hạng ${x.no}` : painHit(x.n)?.level === 'p' ? 'Đang tránh vì đau' : x.n in rates ? `Bạn: ${rateTxt(rates[x.n])} mỗi 4 tuần` : plan.has(x.n) ? 'Trong lịch, ' + PROOF[x.proof][0].toLowerCase() : PROOF[x.proof][0]}</small></span><b>${own ? rateTxt(rates[x.n]) : scTxt(x.score)}</b></button>`).join('')}
     ${g.l.length > cut && !rankAll ? `<button class="text-btn" data-act="rankAll">Xem cả ${g.l.length} bài</button>` : ''}
     <button class="text-btn" data-act="rankHow">Điểm được chấm thế nào</button>`);
@@ -464,7 +468,7 @@ function openRankEx(m, n) {
   const x = rankIn(n, m); if (!x) return;
   const inPlan = S.routines.filter(r => r.exercises.some(e => e.name === n)).map(r => plainName(r.name)), bar = (l, v) => `<div class="rk-m"><span>${l}</span><i><u style="width:${v * 10}%"></u></i><b>${fmtNum(v)}</b></div>`;
   openSheet(`<div class="sheet-h"><h3>${esc(exTitle(n))}</h3><button class="link" data-act="rankM" data-m="${m}">Xếp hạng</button></div>
-    <div class="rk-top"><b>${scTxt(x.score)}</b><span>Hạng ${x.no} trong ${RANKS[m].l.length} bài<br>${RANKS[m].name}</span></div>
+    <div class="rk-top"><b>${scTxt(x.score)}</b><span>${rkPlace(x, m)}<br>${RANKS[m].name}</span></div>
     <p class="rk-why">${esc(x.why)}</p>
     ${rkBars(m).map((l, i) => bar(l, [x.k, x.t, x.l][i])).join('')}
     ${ownHtml(n)}
@@ -486,5 +490,5 @@ function openRankHow() {
 // the line on an exercise's own sheet
 function rankLine(n) {
   const x = rankOf(n)[0]; if (!x) return '';
-  return `<button class="rk-b" data-act="rankEx" data-m="${x.m}" data-n="${esc(n)}"><span class="grow">Điểm nghiên cứu<small>Hạng ${x.no} trong ${RANKS[x.m].l.length} bài ${RANKS[x.m].name.toLowerCase()}</small></span><b>${scTxt(x.score)}</b>${ic('chev')}</button>`;
+  return `<button class="rk-b" data-act="rankEx" data-m="${x.m}" data-n="${esc(n)}"><span class="grow">Điểm app chấm<small>${RANKS[x.m].name}, ${rkPlace(x, x.m).toLowerCase()}. ${PROOF[x.proof][0]}</small></span><b>${scTxt(x.score)}</b>${ic('chev')}</button>`;
 }

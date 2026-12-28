@@ -85,7 +85,7 @@ function coSumItems(w, W, H, ox = 0, oy = 0) { // in pixels of a box W × H fill
   return coSides([a, b].filter(Boolean).map(k => ({ k, num: subNum(n[k]), of: ' hiệp', col: gold.has(k) ? '#f2b544' : '#8fb8ff' })), at);
 }
 function coSum() {
-  const b = document.querySelector('.su-b'), w = b?.closest('.wow')?.sumW; if (!b?.querySelector('img') || !w) return;
+  const b = document.querySelector('.su-b'), w = b?.closest('.wow')?.sumW; if (!b?.querySelector('img') || !w || b.querySelector('.alive')) return;
   const im = b.querySelector('img'), W = b.clientWidth, H = im.clientHeight, top = im.offsetTop, lim = [top + Math.max(70, H * .2), top + H * .68]; coDraw(b, coSumItems(w, W, H, 0, top), 'sum' + w.id, { L: 18, R: W - 18, w: W < 330 ? 78 : CO_W, l: lim, r: lim, up: 76, wait: .5 });
 }
 

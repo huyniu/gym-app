@@ -1442,3 +1442,10 @@ main .next-meal+.next-meal{border-top:0}.dl-w{display:flex;align-items:baseline;
 .nt-g i{position:absolute;left:22%;right:22%;border-radius:5px;background:#5b6b8c}.nt-g i.lo{background:var(--warn);opacity:.75}.nt-g .on i{background:var(--accent)}.nt-g .on i.lo{background:var(--warn);opacity:1}
 .nt-x{grid-column:2;display:flex;margin-top:6px}.nt-x span{flex:1;text-align:center;font:500 11px/1 var(--num);color:var(--muted)}
 .nt-m{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.nt-m span{display:block;font-size:12px;color:var(--muted)}.nt-m b{font:500 19px/1.3 var(--num)}.nt-m b.bad{color:var(--warn)}
+/* the living 3D body (js/live.js): the still picture steps aside */
+.lv-cv{position:absolute;inset:0;width:100%;height:100%;display:block}.hero.alive>:not(.lv-cv){visibility:hidden}
+.sg>.hero.alive,.abot.full>.hero.alive{-webkit-mask:linear-gradient(transparent 1%,#000 10%,#000 66%,transparent 97%);mask:linear-gradient(transparent 1%,#000 10%,#000 66%,transparent 97%)}
+.hero.alive::before{content:"";position:absolute;inset:0;background:radial-gradient(75% 38% at 50% var(--ly,40%),#3d82ff,transparent);opacity:var(--lg,.1)}
+.su-b .hero.alive{pointer-events:auto;touch-action:pan-y}
+.lv-plus{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 76px);z-index:60;text-align:center;font:300 46px/1 var(--num);letter-spacing:-.05em;color:#fff;text-shadow:0 0 34px #3d82ff,0 2px 14px #000;pointer-events:none}
+@media (max-height:700px){.lv-plus{top:calc(env(safe-area-inset-top) + 42px);font-size:32px}}

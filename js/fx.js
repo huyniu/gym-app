@@ -27,7 +27,7 @@
   const copy = (c, cls) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.className = 'hx ' + cls; n.getContext('2d').drawImage(c, 0, 0); return n; };
   const lit = {}; // what was last lit up on home and on the workout screen
   async function dress(el) {
-    const img = el.querySelector('img'), place = el.closest('.hm') ? 'hm' : el.closest('.abot') ? 'rest' : 'sg', key = el.dataset.hero; if (!img || el._fx === img) return;
+    const img = el.querySelector('img'), place = el.closest('.hm') ? 'hm' : el.closest('.abot') ? 'rest' : 'sg', key = el.dataset.hero; if (!img || el._fx === img || el.classList.contains('alive')) return;
     el._fx = img;
     try { if (!img.complete || !img.naturalWidth) await img.decode(); } catch (e) { return; }
     if (!img.isConnected) return;
@@ -67,7 +67,7 @@
     if (s && s.done && !was) {
       ring(tapX, tapY);
       const h = document.querySelector('.abot.full>.hero') || document.querySelector('.sg>.hero');
-      h?.animate([{ filter: 'brightness(1)', scale: 1 }, { filter: 'brightness(1.55)', scale: 1.035, offset: .22 }, { filter: 'brightness(1)', scale: 1 }], { duration: 760, easing: OUT });
+      if (!h?.classList.contains('alive')) h?.animate([{ filter: 'brightness(1)', scale: 1 }, { filter: 'brightness(1.55)', scale: 1.035, offset: .22 }, { filter: 'brightness(1)', scale: 1 }], { duration: 760, easing: OUT });
       h?.querySelector('.hx.on')?.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
       const t = document.querySelector(`[data-act="toggleSet"][data-i="${+d.i}"][data-j="${+d.j}"]`);
       t?.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1)' }], { duration: 420, easing: SPRING }); draw(t?.querySelector('path'));

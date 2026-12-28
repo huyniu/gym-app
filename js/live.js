@@ -1,0 +1,165 @@
+// The 3D body alive during a workout: every finished set makes the worked muscles swell and fill with light, the camera flies to the next muscle,
+// the muscle beats with the heart while resting, and the summary shows the whole body lit. It takes the place of the still picture (js/hero.js) on the
+// workout screen, the rest screen and the summary. One canvas is moved between them. Without 3D, or on a phone that is too slow, the picture simply stays.
+// A muscle is full when all its sets of the session are done. It draws only for a while after something happened, so the phone stays cool.
+// Classic script loaded last: shares the global scope with the other js/*.js files.
+const LIVE_AT = '.wow-sum .su-b>.hero,.abot.full>.hero,.sg>.hero';
+let lv = null, lvState = '', lvLost = [], lvDrop = 0; // lvState: '' | 'load' | 'on' | 'bad'
+const liveCan = () => S.settings.live !== false && lvState !== 'bad' && !(WOW_OFF && !window.liveForce) && !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof DecompressionStream !== 'undefined';
+// js/hero.js asks: does the living body stand here, so no still picture has to be drawn?
+const liveUp = el => (lvState === 'on' || lvState === 'load') && liveCan() && el.matches(LIVE_AT);
+const liveHost = () => { for (const q of LIVE_AT.split(',')) { const el = document.querySelector(q); if (el) return el; } return null; };
+
+// how full every muscle is: [share of its sets done, 1 as main muscle or .4 as helper]
+function liveLevels(exs, all) {
+  const n = {}, d = {}, main = new Set();
+  for (const e of exs) { const sets = workSets(e.sets), dn = all ? sets.length : sets.filter(s => s.done).length;
+    for (const [k, v] of Object.entries(exSubs(e.name) || {})) { if (v === 1) main.add(k); n[k] = n[k] || [0, 0]; d[k] = d[k] || [0, 0]; const i = v === 1 ? 0 : 1; n[k][i] += sets.length; d[k][i] += dn; } }
+  const out = {}; for (const k in n) { const i = main.has(k) ? 0 : 1; out[k] = [n[k][i] ? d[k][i] / n[k][i] : 0, i ? .4 : 1]; }
+  return out;
+}
+
+function liveStop(again, why) { if (why) liveStop.why = why; // give the 3D back; the still pictures return
+  if (lv) { const o = lv; lv = null; cancelAnimationFrame(o.raf); try { o.off(); } catch (e) { /* already gone */ } }
+  lvState = again || ''; clearTimeout(lvDrop);
+  document.querySelectorAll('.hero.alive').forEach(el => el.classList.remove('alive')); document.querySelectorAll('.su-b>.co.spin').forEach(e => e.remove());
+  document.querySelectorAll(LIVE_AT).forEach(el => { if (!el.querySelector('img') && lvState !== 'load') { el.innerHTML = ''; heroFillOne(el); } });
+  window.fxHero?.(); if (typeof coSum === 'function') coSum();
+}
+function liveGone() { // the phone took the 3D away: once more, at most twice in five minutes
+  const now = Date.now(); lvLost = lvLost.filter(t => now - t < 3e5); lvLost.push(now); liveStop(lvLost.length > 2 ? 'bad' : '', 'lost');
+  if (lvState === 'bad') return; const go = () => setTimeout(liveSync, 1200);
+  document.hidden ? document.addEventListener('visibilitychange', go, { once: true }) : go();
+}
+async function liveStart() {
+  lvState = 'load';
+  try {
+    await new Promise(r => setTimeout(r, 350)); // the page and its animation first
+    const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]); if (lvState !== 'load') return;
+    if (!liveHost()) { lvState = ''; return; }
+    lv = liveBuild(T, g); lvState = 'on'; liveSync(); if (!lv) return; if (!lv.ok()) return liveGone(); lv.cv.animate?.([{ opacity: 0 }, { opacity: 1 }], 450);
+  } catch (e) { lv = null; liveStop('bad', String(e?.stack || e)); }
+}
+// called after every render, before the still pictures are filled in
+function liveSync() {
+  const el = liveHost();
+  if (!el || !liveCan()) { if (lv && !lvDrop) lvDrop = setTimeout(() => { lvDrop = 0; if (!liveHost()) liveStop(); }, 9e3); if (lvState === 'on' && !liveCan()) liveStop(); return; }
+  clearTimeout(lvDrop); lvDrop = 0;
+  if (lvState === 'on') lv.at(el); else if (!lvState) liveStart();
+}
+
+function liveBuild(T, g) {
+  const cv = document.createElement('canvas'), n = g.part.length, V3 = T.Vector3; cv.className = 'lv-cv';
+  const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); let ratio = Math.min(2, devicePixelRatio); ren.setClearColor(0, 0);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 20);
+  scene.add(new T.HemisphereLight(0xcfdcff, 0x0c0e13, .8)); for (const [c, i, x, y, z] of [[0xffffff, 2.3, 1.4, 2.4, 2.6], [0x5f95ff, 4.4, -3, 1.4, -2], [0x5f95ff, 3.2, 3, .8, -2.2]]) { const l = new T.DirectionalLight(c, i); l.position.set(x, y, z); scene.add(l); }
+  // for every point: which muscle, how far up in it (the fill), how close to its middle (the swelling); left and right apart
+  const box = {}, id = i => g.part[i] * 2 + (g.pos[i * 3] > 0 ? 1 : 0), P = {}; g.subs.forEach((k, i) => { if (k) P[k] = i; });
+  for (let i = 0; i < n; i++) { const b = box[id(i)] ||= { a: [9, 9, 9], b: [-9, -9, -9] }; for (let c = 0; c < 3; c++) { const v = g.pos[i * 3 + c]; if (v < b.a[c]) b.a[c] = v; if (v > b.b[c]) b.b[c] = v; } }
+  const aB = new Float32Array(n), aH = new Float32Array(n), aP = new Float32Array(n), aS = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const b = box[id(i)]; let d = 0; for (let c = 0; c < 3; c++) { const e = (b.b[c] - b.a[c]) / 2 + 1e-4; d += ((g.pos[i * 3 + c] - (b.a[c] + b.b[c]) / 2) / e) ** 2; } aB[i] = Math.max(0, 1 - d / 1.5); aH[i] = (g.pos[i * 3 + 1] - b.a[1]) / (b.b[1] - b.a[1] + 1e-4); aP[i] = g.part[i]; aS[i] = .3 + .7 * g.shade[i] / 255; }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(g.pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(g.nor, 3, true)); for (const [k, v] of Object.entries({ aB, aH, aP, aS })) geo.setAttribute(k, new T.BufferAttribute(v, 1)); geo.setIndex(new T.BufferAttribute(g.idx, 1));
+  const arr = () => new Float32Array(40), U = { uL: { value: arr() }, uP: { value: arr() }, uE: { value: arr() }, uA: { value: arr() }, uG: { value: arr().fill(1) }, uT: { value: 0 }, uC: { value: new V3() }, uR: { value: 9 }, uW: { value: 0 } };
+  const mat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .42, side: T.DoubleSide });
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aB,aH,aP,aS; uniform float uL[40],uP[40],uE[40],uA[40],uG[40]; varying float vH,vL,vE,vS,vK,vA,vG; varying vec3 vO;')
+      .replace('#include <begin_vertex>', 'int k=int(aP+.5); vH=aH; vL=uL[k]; vE=uE[k]; vA=uA[k]; vG=uG[k]; vS=aS; vK=(k>=34)?1.:0.; vO=position; vec3 transformed=position+normalize(normal)*aB*uP[k];');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT,uR,uW; uniform vec3 uC; varying float vH,vL,vE,vS,vK,vA,vG; varying vec3 vO;')
+      .replace('#include <color_fragment>', `float ln=vL*1.12-.06+.018*sin(vO.x*70.+uT*3.)+.012*sin(vO.z*90.-uT*2.2); float fi=vL<.004?0.:smoothstep(ln+.02,ln-.02,vH), edge=(vL<.004||vL>.99)?0.:exp(-pow((vH-ln)*22.,2.));
+        vec3 sk=mix(vec3(.105,.12,.15),vec3(.045,.05,.062),vK); sk=mix(sk,vec3(.05,.13,.36),vA)*vS; diffuseColor.rgb=mix(sk,mix(vec3(.05,.1,.24),vec3(.035,.17,.8)*1.1,vG)*vS*vS,fi);`)
+      .replace('#include <emissivemap_fragment>', `float d=distance(vO,uC), w=exp(-pow((d-uR)*34.,2.))*uW, fr=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),1.6), st=.86+.14*sin((vO.x*1.3+vO.y*.55+vO.z)*260.);
+        totalEmissiveRadiance+=vec3(.03,.17,.85)*vS*vS*fi*vE*vG*(.3+1.9*fr)*st + vec3(.3,.55,1.)*edge*(.3+vE)*vG*vS + vec3(.12,.36,1.)*w*vS;`);
+  };
+  const mesh = new T.Mesh(geo, mat), body = new T.Group(); mesh.position.z = -.07; mesh.frustumCulled = false; body.add(mesh); scene.add(body);
+  cv.addEventListener('webglcontextlost', () => { if (lv && lv.cv === cv) setTimeout(() => { if (lv?.cv === cv) liveGone(); }, 60); });
+
+  const L = arr(), Lg = arr(), pump = arr(), heat = arr(), act = arr(), v = { y: -.05, h: 1.7, a: -2.4, mid: .5 }, goal = { y: 0, h: 1, a: 0 };
+  let host = null, W = 0, H = 0, top = 0, low = 0, mode = '', ex = '', sumW = null, wave = 9, waveE = 0, spin = 0, drag = 0, vel = 0, px = null, holdT = 0, holdEx = null, until = 0, fast = 0, t0 = 0, ph = 0, resting = 0, lines = null, raf = 0, slow = 0, seen = 0, fresh = true;
+  const step = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), wrap = (a, b) => b + Math.round((a - b) / 6.2832) * 6.2832;
+  // where the camera looks for one exercise: the middle of its main muscles, from the side where they show
+  function aim(name) {
+    const s = name ? heroSpec([{ name }]) : { main: [] }; let a = 9, b = -9;
+    for (const k of s.main) for (const q of [0, 1]) { const x = box[P[k] * 2 + q]; if (x) { a = Math.min(a, x.a[1]); b = Math.max(b, x.b[1]); } }
+    if (a > b) return { y: -.05, h: 2.1, a: -.45 };
+    const side = s.main.every(k => ['sideDelt', 'obl', 'gMed'].includes(k)); return { y: (a + b) / 2, h: Math.max(.42, Math.min(1.1, (b - a) * 1.45)), a: s.back ? Math.PI - .42 : side ? -.95 : -.5 };
+  }
+  function lookAt(name) { const t = aim(name); Object.assign(goal, t, { a: wrap(v.a, t.a) }); for (let i = 0; i < 40; i++) act[i] = 0; for (const [k, x] of Object.entries(exSubs(name) || {})) if (P[k] != null) act[P[k]] = x === 1 ? 1 : .35; }
+  const lift = (keys, h) => { for (const k of keys) if (P[k] != null) heat[P[k]] = Math.max(heat[P[k]], h); };
+  function hit(name) { // a set was just finished
+    const s = heroSpec([{ name }]), b = box[P[s.main[0]] * 2 + 1]; lift(s.main, 1); lift(s.help, .45);
+    if (b) { U.uC.value.set(...b.a.map((x, c) => (x + b.b[c]) / 2)); wave = 0; waveE = 1; }
+    holdEx = name; holdT = performance.now() + 3400; ph = 0; lookAt(name); wake(6e3, 4200);
+  }
+  function wake(ms, quick = 0) { const now = performance.now(); until = Math.max(until, now + ms); fast = Math.max(fast, now + quick); if (!raf) { t0 = now; raf = requestAnimationFrame(loop); } }
+  function measure() {
+    W = host.clientWidth; H = host.clientHeight; if (!W || !H) return false; const r = host.getBoundingClientRect(), num = mode === 'sum' ? null : host.parentNode.querySelector('.sg-w,#abRest')?.getBoundingClientRect(); // the muscle stands between the top bar and the number
+    top = mode === 'sum' ? 12 : Math.min(76, H * .13); low = num && num.left < r.right - 20 && num.top > r.top + H * .3 ? Math.min(H, num.top - r.top) : H * (mode === 'sum' ? .9 : 1);
+    ren.setPixelRatio(ratio); ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); return true;
+  }
+  function levels(exs, all) { const l = liveLevels(exs, all); for (let i = 0; i < 40; i++) L[i] = 0; for (const k in l) if (P[k] != null) { L[P[k]] = l[k][0] ** .7; /* the first sets show more; full is still full */ Lg[P[k]] = l[k][1]; } if (fresh) { U.uL.value.set(L); fresh = false; } }
+  function sumLines(w) {
+    host.parentNode.querySelectorAll('.co').forEach(e => e.remove()); const c = {}, gold = new Set();
+    for (const e of w.exercises) for (const [k, x] of Object.entries(exSubs(e.name) || {})) if (x === 1) { c[k] = (c[k] || 0) + workSets(e.sets).length; if ((w.prs || []).includes(e.name)) gold.add(k); }
+    lines = coSpin(host.parentNode); lines.set(Object.keys(c).filter(k => c[k] && CO_PT[k]).sort((a, b) => gold.has(b) - gold.has(a) || c[b] - c[a]).slice(0, 8).map(k => ({ k, num: subNum(c[k]), of: ' hiệp', col: gold.has(k) ? '#f2b544' : '#8fb8ff' })));
+  }
+  function at(el) {
+    const sum = !!el.closest('.wow'), moved = el !== host || cv.parentNode !== el, was = mode; mode = sum ? 'sum' : el.closest('.abot') ? 'rest' : 'set'; const old = host; host = el;
+    if (moved) { cv.getAnimations?.().forEach(a => a.finish()); old?.classList.remove('alive'); el.append(cv); el.classList.add('alive'); el.querySelector('.hero-flat')?.remove(); lines = null; if (!measure()) return; }
+    resting = mode === 'rest' ? restEnd - restTotal * 1000 : 0;
+    if (sum) { const w = el.closest('.wow').sumW; if (!w) return;
+      if (w !== sumW || moved) { const end = w === S.workouts[0] && Date.now() - w.endedAt < 2e4; sumW = w; levels(w.exercises, true); act.fill(0); const s = heroSpec(w.exercises), c = s.cam === 'up' ? [.34, .98] : s.cam === 'low' ? [-.4, 1.2] : [-.05, 1.95];
+        Object.assign(goal, { y: c[0], h: c[1], a: wrap(v.a, s.back ? Math.PI - .4 : -.4) }); holdT = 0; drag = vel = 0; spin = 6.2832; if (!was || !end) Object.assign(v, { y: c[0], h: c[1] * 1.25, a: goal.a - 1.2 });
+        if (end) { lift(Object.keys(P).filter(k => L[P[k]] > 0), .9); U.uC.value.set(0, .3, .05); wave = -.5; waveE = 2.2; } sumLines(w); wake(25e3, 3500); } }
+    else if (S.active) {
+      sumW = null; spin = 0; if (was === 'sum') drag = 0; levels(S.active.exercises); const { i } = openPos(), nm = S.active.exercises[i]?.name || ''; if (nm !== ex && ex && holdT < performance.now()) wake(5e3, 2600);
+      ex = nm; if (performance.now() > holdT) lookAt(ex); wake(mode === 'rest' ? Math.max(5e3, 45e3 - (Date.now() - resting)) : 7e3, moved ? 1500 : 500);
+    }
+    if (moved) draw(0);
+  }
+  function draw(dt) {
+    const s = performance.now() / 1000, now = performance.now(), calm = Math.max(0, Math.min(1, (until - now) / 1500)); // the movement fades before the picture stops
+    if (holdT && now > holdT && mode !== 'sum') { if (!$('#sheet').hidden) holdT = now + 900; else { holdT = 0; const was = holdEx; holdEx = null; lookAt(ex); if (was !== ex) { fast = now + 2600; until = Math.max(until, now + 4e3); } } }
+    if (spin && px == null) { const q = Math.min(spin, dt * .3); goal.a += q; spin -= q; } // one whole turn, back to where it began
+    if (px == null) { drag += vel; vel *= Math.exp(-3 * dt); }
+    v.y = step(v.y, goal.y, 2.6, dt); v.h = step(v.h, goal.h, 2.6, dt); v.a = step(v.a, goal.a, 2.6, dt);
+    const gone = resting ? (Date.now() - resting) / 1000 : 0; ph += dt * (resting ? 15 - 7 * Math.min(1, gone / 50) : 5.5); // the heart slows down while resting
+    const beat = Math.pow(Math.max(0, Math.sin(ph)), 6) * calm * (resting ? 1 : .35);
+    for (let i = 0; i < 40; i++) { heat[i] *= Math.exp(-(resting ? .3 : .7) * dt); U.uL.value[i] = step(U.uL.value[i], L[i], 3.2, dt); U.uA.value[i] = step(U.uA.value[i], act[i], 4, dt); U.uG.value[i] = Lg[i] || 1; const on = L[i] > 0 ? 1 : 0;
+      pump[i] = step(pump[i], L[i] * .009 * (Lg[i] || 0) + heat[i] * .02 * on + (act[i] === 1 ? beat * .0045 : 0), 9, dt); U.uE.value[i] = step(U.uE.value[i], on * (.2 + heat[i] * 1.5 + (resting && act[i] === 1 ? beat * .6 : 0) + (sumW ? .25 : 0)), 8, dt); }
+    U.uP.value.set(pump); U.uT.value = s; wave += dt * 1.25; waveE *= Math.exp(-1.9 * dt); U.uR.value = wave; U.uW.value = waveE * 1.5;
+    const free = Math.max(120, low - top), full = Math.max(mode === 'sum' ? v.h * H / free : Math.min(v.h * H / free, Math.max(1.12, v.h * 1.1)), (mode === 'sum' ? .62 : .45) / cam.aspect * (H / free > 1.2 ? 1 : .9)), cy = v.y - (H / 2 - (top + low) / 2) / H * full;
+    cam.position.set(0, cy + Math.sin(s * .7) * .004 * calm, full / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, cam.position.y, 0); body.rotation.y = v.a + drag;
+    host.style.setProperty('--lg', (.1 + Math.min(1, Math.max(...heat)) * .5 + beat * .08).toFixed(3)); host.style.setProperty('--ly', ((top + low) / 2 / H * 100).toFixed(1) + '%');
+    ren.render(scene, cam); lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: 70, hi: H * .7 }, 2);
+  }
+  function loop(t) {
+    raf = 0; if (!lv || lv.cv !== cv) return; if (!cv.isConnected) { host = null; liveSync(); return; }
+    if (document.hidden || t > until && px == null) return; raf = requestAnimationFrame(loop); if (document.getElementById('m3d')) { t0 = t; return; }
+    const gap = t - t0; if (t > fast && px == null && gap < 30) return; t0 = t;
+    if (t < fast && seen < 60 && gap < 250) { seen++; if (gap > 34) slow++; if (seen === 60 && slow > 30) { if (ratio > 1.25) { ratio = 1.25; seen = slow = 0; measure(); } else if (gap > 90) { if (!window.liveForce) { setTimeout(() => liveStop('bad', 'slow')); return; } } } } // an older phone: fewer pixels first, then the still picture
+    draw(Math.min(.05, gap / 1000));
+  }
+  const down = e => { if (mode !== 'sum' || !e.target.closest?.('.su-b')) return; px = e.clientX; vel = 0; wake(9e3, 9e3); }, move = e => { if (px == null) return; vel = (e.clientX - px) * .008; drag += vel; px = e.clientX; }, up = () => { if (px != null) { px = null; wake(9e3, 1500); } };
+  const size = () => { if (host && cv.isConnected && measure()) { draw(0); wake(600, 600); } }, back = () => { if (!document.hidden && cv.isConnected) { draw(0); wake(4e3); } };
+  document.addEventListener('pointerdown', down); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); addEventListener('resize', size); document.addEventListener('visibilitychange', back);
+  return { cv, at, hit, get raf() { return raf; }, get host() { return host; }, info: () => ({ mode, ex, L: [...L], goal: { ...goal }, v: { ...v }, act: [...act], ratio, awake: !!raf, P }),
+    ok() { if (!host || !W) return true; draw(0); const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = 26; c.height = 40; x.drawImage(cv, 0, 0, 26, 40); const p = x.getImageData(0, 0, 26, 40).data; let k = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 40 && p[i] + p[i + 1] + p[i + 2] > 40) k++; return k > 5; }, // the phone can hand out an empty picture; the body may still be small and far
+    skip(sec) { for (let i = 0; i < sec * 60; i++) { const r = ren.render; ren.render = () => {}; draw(.0167); ren.render = r; } draw(0); }, // for looking at one moment while testing
+    off() { document.removeEventListener('pointerdown', down); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); removeEventListener('resize', size); document.removeEventListener('visibilitychange', back); geo.dispose(); mat.dispose(); ren.dispose(); ren.forceContextLoss(); cv.remove(); if (!m3) body3d = null; } };
+}
+
+/* ---------- a finished set ---------- */
+(() => {
+  const base = A.toggleSet;
+  A.toggleSet = function (d) {
+    const ex = S.active?.exercises[+d.i], s = ex?.sets[+d.j], was = s?.done, r = base.apply(this, arguments);
+    if (!s || was || !s.done || lvState !== 'on' || !S.active) return r;
+    if (s.type !== 'w') lv.hit(ex.name);
+    const kg = volume({ exercises: [{ name: ex.name, sets: [s] }] }); if (!(kg > 0)) return r;
+    const p = document.createElement('div'); p.className = 'lv-plus'; p.textContent = `+${fmtNum(Math.round(kg))} kg`; p.setAttribute('aria-hidden', 'true'); document.body.append(p);
+    p.animate([{ opacity: 0, transform: 'translateY(40px) scale(.8)' }, { opacity: 1, transform: 'none', offset: .25 }, { opacity: 1, transform: 'none', offset: .6 }, { opacity: 0, transform: 'translateY(-60px) scale(.9)' }], { duration: 1300, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => p.remove(); setTimeout(() => p.remove(), 1600);
+    return r;
+  };
+})();
+if (S.active) liveSync();

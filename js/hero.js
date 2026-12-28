@@ -68,15 +68,17 @@ function figFill() {
     figJobs.get(key).then(() => { if (!el.isConnected) return; if (figUrl.has(key)) el.innerHTML = `<img src="${figUrl.get(key)}" alt="">`; else if (!el.firstChild) el.innerHTML = figFlat(s); });
   }
 }
-function heroFill() { figFill(); document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }
+function heroFill() { figFill(); if (typeof liveSync === 'function') liveSync(); document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }
+const heroLive = el => typeof liveUp === 'function' && liveUp(el); // the living 3D body stands there (js/live.js)
 async function heroFillOne(el) {
-  const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
+  if (heroLive(el) && lvState === 'on') return;
+  const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected && !el.classList.contains('alive')) el.innerHTML = html; };
   const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); if (el.closest('.su-b')) coSum(); };
   let blob = null; try { blob = await kvGet(key); } catch (e) { /* private mode */ }
   if (blob && await picOk(blob)) return show(blob);
   put(heroFlat(s));
   heroJobs.set(key, heroJobs.get(key) || (heroLast = heroLast.then(() => new Promise(r => setTimeout(r, 500))) // let the page and its animation finish first; one at a time
-    .then(() => [...document.querySelectorAll('.hero')].some(x => heroKey(JSON.parse(x.dataset.hero)) === key) ? twice(() => heroDraw(s), picOk) : null) // already on another exercise
+    .then(() => [...document.querySelectorAll('.hero')].some(x => !heroLive(x) && heroKey(JSON.parse(x.dataset.hero)) === key) ? twice(() => heroDraw(s), picOk) : null) // already on another exercise
     .then(b => { if (b) kvPut(key, b); return b; }).catch(() => null).finally(() => heroJobs.delete(key))));
   blob = await heroJobs.get(key);
   if (blob) show(blob); else if (el.isConnected) el.dataset.miss = 1;

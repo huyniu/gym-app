@@ -252,7 +252,7 @@ function deskToday(k) { // on the day page
 }
 function deskTile() {
   const n = todosFor(dayKey()).length, s = sumV(spendIn(dayKey().slice(0, 7)));
-  return `<button class="tl w lf-tl" ${go('desk')}><span class="grow"><b>Đời sống</b><small>${[n ? `${n} việc hôm nay` : 'Việc, chi tiêu, ghi chú', s ? `tháng này ${shortMoney(s)}` : ''].filter(Boolean).join(', ')}</small></span>${miniSpend()}${tileUp}</button>`;
+  return `<button class="tl w lf-tl" ${go('desk')}><span class="grow"><b>Đời sống</b><small>${[n ? `${n} việc hôm nay` : 'Việc, chi tiêu, ghi chú', s ? `tháng này ${shortMoney(s)}` : ''].filter(Boolean).join(', ')}</small></span>${tileUp}</button>`;
 }
 const deskBits = k => { const inc = sumV((S.income || []).filter(x => x.k === k)), d = (S.todos || []).filter(t => t.done && dayKey(t.done) === k), s = sumV((S.spend || []).filter(x => x.k === k)); return [...(focusMin(k) ? [`Tập trung <b>${fmtNum(focusMin(k))} phút</b>`] : []), ...(calmMin(k) ? [`Thở chậm <b>${calmMin(k)} phút</b>`] : []), ...(d.length ? [`Xong <b>${d.length} việc</b>: ${d.slice(0, 5).map(t => esc(t.n)).join(', ')}`] : []), ...(inc ? [`Thu <b>${vnd(inc)}</b>`] : []), ...(s ? [`Đã chi <b>${vnd(s)}</b>`] : [])]; };
 

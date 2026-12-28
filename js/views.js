@@ -309,13 +309,10 @@ function renderMuscleChooser() {
 }
 
 // More starts with the score of the day; tapping it opens the details
-function moreTop() {
+function moreTop() { // today's score next to the six days before
   if (!S.profile && !S.workouts.length) return '';
-  const t = dayScore(dayKey()), y = dayScore(addDays(dayKey(), -1)), all = t.parts.reduce((a, p) => a + p[2], 0), short = { 'Tập luyện': 'Tập', 'Ăn uống': 'Ăn', 'Giấc ngủ': 'Ngủ', 'Theo dõi': 'Ghi chép' };
-  return `<button class="eatn" data-act="openDay" data-k="${t.k}"><p>Điểm hôm nay</p><b>${t.score}</b><span>/ 100</span>
-    <div class="eatn-b" aria-hidden="true">${t.parts.map(([, v], i) => v > 0 ? `<i class="m${i}" style="width:${(v / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
-    <div class="eatn-m">${t.parts.map(([n, v, g], i) => `<div><i class="m${i}"></i>${short[n] || n}<b>${v}<small>/${g}</small></b></div>`).join('')}</div></button>
-    <div class="kv"><button data-act="openDay" data-k="${y.k}"><span>Hôm qua</span><b>${y.score}</b></button></div>`;
+  const l = Array.from({ length: 7 }, (_, i) => { const k = addDays(dayKey(), i - 6); return [k, dayScore(k).score]; }), wd = k => { const d = dowOf(dayStart(k) + 432e5); return d < 7 ? 'T' + (d + 1) : 'CN'; };
+  return `<button class="dsc" data-act="openDay" data-k="${l[6][0]}" aria-label="Điểm hôm nay ${l[6][1]} trên 100, hôm qua ${l[5][1]}"><span><small>Điểm hôm nay</small><b>${l[6][1]}</b></span><span class="dsc-b" aria-hidden="true">${l.map(([k, v], i) => `<span class="${i === 6 ? 'on' : ''}"><i style="height:${Math.max(4, Math.round(v * .74))}px"></i>${wd(k)}</span>`).join('')}</span></button>`;
 }
 function viewMore() {
   const wy = wrapYear(), row = ([attr, i, l, r]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div>${r ? `<small>${r}</small>` : ''}<span class="chev">${ic('chev')}</span></button>`;
@@ -342,6 +339,6 @@ function render() {
   main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit, life: viewLife, health: viewHealth, desk: viewDesk })[tab]();
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
-  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .me, .sg')); heroFill(); recPaint(); libPaint(); restDial(); rulerSettle();
+  document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .dsc, .me, .sg')); heroFill(); recPaint(); libPaint(); restDial(); rulerSettle();
 }
 

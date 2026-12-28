@@ -97,7 +97,7 @@
     const t0 = performance.now(), step = now => { if (!n.isConnected) return; const k = Math.min(1, (now - t0) / D); n.textContent = k < 1 ? fmtNum(Math.round(from + (to - from) * (1 - (1 - k) ** 3))) : end; if (k < 1) requestAnimationFrame(step); };
     step(t0);
   }
-  const NUMS = '.eatn>b,.eatn-m b', viewNow = () => tab + (S.active ? 1 : 0);
+  const NUMS = '.eatn>b,.eatn-m b,.dsc b', viewNow = () => tab + (S.active ? 1 : 0);
   let view = viewNow();
   const base = render;
   render = function () {

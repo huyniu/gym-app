@@ -208,13 +208,21 @@ function trendRow(x, act = 'progOpen') {
   const d = daysAgo(x.p[0].t), sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : x.k === 'old' ? d ? `${d} ngày trước` : 'Hôm nay' : `${x.p.length} buổi`;
   return `<button class="td-r ${x.k}" data-act="${act}" data-n="${esc(x.n)}"><span>${esc(exTitle(x.n))}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${fmtNum(round1(x.now))}${x.u === 'kg' ? '' : `<i>${x.u}</i>`}<small>${sub}</small></b></button>`;
 }
+// On top the lift that rises fastest; the others by muscle, groups with lifts that fall or stand still first
+const PROG_G = [['Ngực', ['chest']], ['Lưng', ['lats', 'midBack', 'traps', 'lowerBack']], ['Vai', ['frontDelt', 'sideDelt', 'rearDelt']], ['Tay', ['biceps', 'triceps', 'forearms']], ['Chân', ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']], ['Bụng', ['abs', 'obliques']]];
+function progLead(x) {
+  const v = x.p.map(q => q.v), mn = Math.min(...v), r = Math.max(...v) - mn || 1, t0 = x.p[0].t, t1 = x.p[x.p.length - 1].t, P = x.p.map(q => [6 + (q.t - t0) / (t1 - t0 || 1) * 336, 112 - (q.v - mn) / r * 100]), e = P[P.length - 1], d = smoothPath(P), dm = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
+  return `<button class="td-x" data-act="progOpen" data-n="${esc(x.n)}"><small>Lên nhanh nhất</small><strong>${esc(exTitle(x.n))}</strong><span class="td-xn"><b>${fmtNum(round1(x.now))}</b><span>${x.u}${['kg', 'lb'].includes(x.u) ? ' 1RM' : ''}</span><em>${fmtSigned(round1(x.d))} ${x.u}, 8 tuần</em></span>
+    <svg viewBox="0 0 350 122" aria-hidden="true"><defs><linearGradient id="tdxg" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#3d82ff" stop-opacity=".38"/><stop offset="1" stop-color="#3d82ff" stop-opacity="0"/></linearGradient></defs><path d="${d}L${e[0].toFixed(1)} 122L6 122Z" fill="url(#tdxg)"/><path d="${d}" class="ln"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="6"/></svg><span class="td-xd"><span>${dm(t0)}</span><span>${dm(t1)}</span></span></button>`;
+}
 function progAll() {
-  const L = liftTrends(), c = trendCount(L), g = k => L.filter(x => x.k === k), judged = c.up + c.flat + c.down;
-  const row = x => trendRow(x);
-  const sec = (k, name, cap, sort) => { const l = g(k).sort(sort); return l.length ? `<h2>${name}<span>${cap}</span></h2>${l.map(row).join('')}` : ''; }, late = (a, b) => b.p[b.p.length - 1].t - a.p[a.p.length - 1].t, old = g('old').sort(late);
-  const title = c.up ? `${c.up} bài đang lên` : c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập` : 'Tất cả bài tập';
-  return `<div class="td"><div class="td-t"><h1>${title}</h1>${judged ? `${trendBar(c)}<div class="td-k">${Object.entries(TREND).map(([k, l]) => `<span><b>${c[k]}</b><i class="${k}"></i>${l}</span>`).join('')}</div>` : ''}</div>
-    <div class="td-l">${sec('down', TREND.down, '1RM kg, kém lúc cao nhất', (a, b) => a.r - b.r)}${sec('flat', TREND.flat, '1RM kg, số buổi chưa lên', (a, b) => b.stay - a.stay)}${sec('up', TREND.up, '1RM kg, tăng trong 8 tuần', (a, b) => b.r - a.r)}${sec('new', 'Mới tập', '1RM kg, số buổi', late)}${sec('cardio', 'Cardio', 'Lần gần nhất', late)}
+  const L = liftTrends(), c = trendCount(L), g = k => L.filter(x => x.k === k), row = x => trendRow(x), late = (a, b) => b.p[b.p.length - 1].t - a.p[a.p.length - 1].t, old = g('old').sort(late), best = g('up').sort((a, b) => b.r - a.r)[0];
+  const sec = (k, name, cap) => { const l = g(k).sort(late); return l.length ? `<h2>${name}<span>${cap}</span></h2>${l.map(row).join('')}` : ''; };
+  const par = n => { const s = Object.entries(exSubs(n) || {}).sort((a, b) => b[1] - a[1])[0]; return s ? SUBS[s[0]][2] : ''; }, rank = { down: 0, flat: 1, up: 2 }, judged = L.filter(x => x.k in rank && x !== best), hurt = l => l.reduce((a, x) => a + (x.k === 'down' ? 100 : x.k === 'flat' ? 1 : 0), 0);
+  const G = [...PROG_G, ['Khác', ['']]].map(([n, m]) => [n, m, judged.filter(x => m.includes(par(x.n)))]).filter(q => q[2].length).sort((a, b) => hurt(b[2]) - hurt(a[2])), say = l => { const q = trendCount(l); return [['down', 'tụt'], ['flat', 'đứng yên'], ['up', 'lên']].filter(([k]) => q[k]).map(([k, t]) => `${q[k]} ${t}`).join(', '); };
+  const title = c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập` : 'Tất cả bài tập';
+  return `<div class="td"><div class="td-t">${best ? progLead(best) : `<h1>${title}</h1>`}</div>
+    <div class="td-l">${G.map(([n, m, l]) => `<div class="td-g">${m[0] ? figHtml(figSpec(SUB_KEYS.filter(k => m.includes(SUBS[k][2])))) : ''}<h2>${n}</h2><span>${say(l)}</span></div>${l.sort((a, b) => rank[a.k] - rank[b.k] || (a.k === 'down' ? a.r - b.r : a.k === 'flat' ? b.stay - a.stay : b.r - a.r)).map(row).join('')}`).join('')}${sec('new', 'Mới tập', '1RM kg, số buổi')}${sec('cardio', 'Cardio', 'Lần gần nhất')}
     <div class="fcs">${old.length ? foldCard('pold', 'Lâu chưa tập', old.length + ' bài', old.map(row).join('')) : ''}${weeklyVolumeChart()}</div>${howRow()}</div></div>`;
 }
 function weekTile() { // the seven days of this week next to the same days of last week, by weight lifted
@@ -233,7 +241,7 @@ function moreTiles() {
   const seen = []; for (const w of [...S.workouts].sort((a, b) => b.startedAt - a.startedAt)) for (const e of w.exercises) if (!seen.includes(e.name)) seen.push(e.name);
   const lib = allExercises(), done = seen.filter(n => lib.includes(n)).length, pics = [...new Set([...seen, ...lib])].filter(n => exImg(n, 0)).slice(0, 3);
   return `<div class="tls"><button class="tl w me" ${go('profile')}>${meAva('')}<span class="grow"><b>${esc(meName() || 'Hồ sơ')}</b><small>Cấp ${lv.lv}</small><span class="tl-x"><i style="width:${Math.round(Math.max(0, Math.min(1, lv.p)) * 100)}%"></i></span></span>${tileUp}</button>
-    ${lifeTile()}${deskTile()}${healthTile()}${S.workouts.length ? weekTile() : ''}
+    ${lifeTile()}${liveTiles()}${S.workouts.length ? weekTile() : ''}
     ${tile(go('history'), 'Lịch sử', S.workouts.length ? hit.reduce((a, n) => a + n, 0) : '', S.workouts.length ? 'buổi, 4 tuần' : '', lastW ? dn > 1 ? `Lần cuối ${dn} ngày trước` : dn === 1 ? 'Hôm qua có tập' : 'Hôm nay đã tập' : '', `<span class="tl-p tl-d" aria-hidden="true">${days.map((k, i) => `<i class="${hit[i] ? 'on' : k > today ? 'nx' : ''}${k === today ? ' td' : ''}"></i>`).join('')}</span>`)}
     ${tile(go('progress'), 'Tiến độ', lj ? lc.up : L.length || '', lj ? 'bài đang lên' : L.length ? 'bài' : '', lj ? lc.down ? `${lc.down} bài đang tụt` : lc.flat ? `${lc.flat} bài đứng yên` : 'Lên hết' : L.length ? 'Mới tập' : '', lj ? `<span class="tl-p tl-t">${trendBar(lc)}</span>` : '')}
     ${tile(go('body'), 'Cơ thể', b1 ? fmtNum(b1.w) : '', b1 ? 'kg' : '', b1 ? bAgo > 14 ? `Cân ${bAgo} ngày trước` : bs.length > 1 ? `${bd ? fmtSigned(bd) + ' kg' : 'Giữ nguyên'}, ${Math.max(1, Math.round((b1.t - bs[0].t) / 864e5))} ngày` : 'Lần cân đầu' : '', tileLine(bs.map(b => b.w), bs.map(b => b.t)))}

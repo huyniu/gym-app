@@ -21,7 +21,37 @@ const heroFlat = s => `<svg viewBox="10 0 180 396" class="hero-flat ${s.cam}"><g
   .map(([k, d]) => `<g fill="${s.main.includes(k) ? '#3d82ff' : s.help.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</g></svg>`;
 
 // called after every render: fills the pictures that are not there yet
-function heroFill() { document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }
+/* ---------- small bodies in lists: the muscles of a workout or a group, cut out of the recovery picture ----------
+   Each one is made once and kept in IndexedDB, so a list only shows pictures; the flat figure stands in until then. */
+const FIG_CUT = { up: [.015, .5], low: [.44, .56], all: [0, 1] }, FIG_W = 312, FIG_H = 345, figUrl = new Map(), figJobs = new Map();
+function figSpec(main, help = []) {
+  const low = main.filter(k => HERO_LOW.includes(k)).length / (main.length || 1), only = (a, b) => main.filter(k => k in a && !(k in b)).length;
+  return { m: main, h: help, c: low >= .75 ? 'low' : low <= .3 ? 'up' : 'all', b: !main.includes('chestMid') && only(SUB_BACK, SUB_FRONT) > only(SUB_FRONT, SUB_BACK) ? 1 : 0 };
+}
+const figKey = s => `mini1:${s.c}${s.b}:${s.m.join()}:${s.h.join()}`;
+const figOf = exs => { const s = heroSpec(exs); return figSpec(s.main, s.help); };
+function figHtml(s) {
+  const url = figUrl.get(figKey(s)), box = { up: '10.5 4 179 198', low: '0 174 200 222', all: '-79 0 358 396' }[s.c];
+  return `<span class="mf" data-fig="${esc(JSON.stringify(s))}" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<svg viewBox="${box}"><g fill="#16191e">${subMir(SUB_OUT)}</g>${Object.entries(s.b ? SUB_BACK : SUB_FRONT).map(([k, d]) => `<g fill="${s.m.includes(k) ? '#3d82ff' : s.h.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</svg>`}</span>`;
+}
+async function figDraw(s) {
+  if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; recPaint(); }).catch(() => { recMapsJob = null; }); await recMapsJob; } if (!recMaps) return null;
+  const a = document.createElement('canvas'), c = document.createElement('canvas'), x = c.getContext('2d'), [y, h] = FIG_CUT[s.c], sh = h * REC_H, sw = sh * FIG_W / FIG_H; a.width = REC_W; a.height = REC_H; c.width = FIG_W; c.height = FIG_H;
+  a.getContext('2d').putImageData(recFill(k => recLut(s.m.includes(k) ? '#3d82ff' : s.h.includes(k) ? '#234a8f' : REC_GREY), null, s.b ? 'back' : 'front'), 0, 0);
+  x.imageSmoothingQuality = 'high'; x.drawImage(a, (REC_W - sw) / 2, y * REC_H, sw, sh, 0, 0, FIG_W, FIG_H); return new Promise(ok => c.toBlob(ok, 'image/webp', .9));
+}
+function figFill() {
+  for (const el of document.querySelectorAll('.mf')) { if (el.querySelector('img')) continue;
+    const s = JSON.parse(el.dataset.fig), key = figKey(s);
+    if (!figJobs.has(key)) figJobs.set(key, (async () => {
+      let b = null; try { b = await kvGet(key); } catch (e) { /* private mode */ }
+      if (!b) { b = await (heroLast = heroLast.catch(() => {}).then(() => new Promise(r => setTimeout(r, 60))).then(() => figDraw(s)).catch(() => null)); if (b) kvPut(key, b); } // one at a time, after the big picture
+      if (b) figUrl.set(key, URL.createObjectURL(b)); else figJobs.delete(key);
+    })());
+    figJobs.get(key).then(() => { if (el.isConnected && figUrl.has(key)) el.innerHTML = `<img src="${figUrl.get(key)}" alt="">`; });
+  }
+}
+function heroFill() { figFill(); document.querySelectorAll('.hero:empty').forEach(heroFillOne); window.fxHero?.(); coHome(); niuSettle(); }
 async function heroFillOne(el) {
   const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
   const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); if (el.closest('.su-b')) coSum(); };

@@ -118,8 +118,9 @@ function viewLife() {
 }
 // the way in from More
 function lifeTile() {
-  const k = dayKey(), H = habits(), n = H.filter(h => habitOk(h, k)).length, m = moodOf(k);
-  return `<button class="tl w lf-tl" ${go('life')}><span class="grow"><b>Hôm nay</b><small>${[H.length ? `${n}/${H.length} thói quen` : 'Thói quen', m?.m ? 'tâm trạng ' + MOODS[m.m - 1].toLowerCase() : 'chưa chấm tâm trạng'].join(', ')}</small></span>${H.length ? miniRing(n, H.length) : ''}${tileUp}</button>`;
+  const k = dayKey(), H = habits(), n = H.filter(h => habitOk(h, k)).length, m = moodOf(k), days = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6));
+  if (H.length) return `<button class="tl w" ${go('life')} aria-label="Thói quen, hôm nay xong ${n}/${H.length}"><span class="tl-h">Thói quen, 7 ngày${tileUp}</span><span class="hb7">${H.slice(0, 4).map(h => `<span>${esc(h.n)}</span><span>${days.map((d, i) => `<i class="${habitDone(h.id, d) ? 'on' : ''}${i === 6 ? ' td' : ''}"></i>`).join('')}</span>`).join('')}</span>${H.length > 4 ? `<span class="tl-f">Còn ${H.length - 4} thói quen nữa</span>` : ''}</button>`;
+  return `<button class="tl w lf-tl" ${go('life')}><span class="grow"><b>Hôm nay</b><small>${['Thói quen', m?.m ? 'tâm trạng ' + MOODS[m.m - 1].toLowerCase() : 'chưa chấm tâm trạng'].join(', ')}</small></span>${tileUp}</button>`;
 }
 // what the calendar shows for a day
 const lifeBits = k => { const m = moodOf(k), h = habits().filter(x => habitDone(x.id, k)); return [...(stepsOf(k) ? [`<b>${fmtNum(stepsOf(k))}</b> bước`] : []), ...(m?.m ? [`Tâm trạng <b>${MOODS[m.m - 1].toLowerCase()}</b>`] : []), ...(m?.e ? [`Năng lượng <b>${POWER[m.e - 1].toLowerCase()}</b>`] : []), ...(h.length ? [`Thói quen: <b>${h.map(x => esc(x.n)).join(', ')}</b>`] : []), ...(m?.n ? [esc(m.n)] : [])]; };

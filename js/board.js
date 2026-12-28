@@ -36,13 +36,18 @@ function boardHtml() {
 }
 
 /* ---------- small pictures on the tiles ---------- */
-const miniRing = (n, of) => { const C = 2 * Math.PI * 17; return `<svg class="mini" viewBox="0 0 42 42" width="42" height="42" fill="none" stroke-width="5" aria-hidden="true"><circle cx="21" cy="21" r="17" stroke="#262b35"/>${n ? `<circle cx="21" cy="21" r="17" stroke="var(--accent)" stroke-linecap="round" transform="rotate(-90 21 21)" stroke-dasharray="${(Math.min(1, n / of) * C).toFixed(1)} ${C.toFixed(1)}"/>` : ''}</svg>`; };
-function miniSpend() { // the last seven days
-  const v = Array.from({ length: 7 }, (_, i) => { const k = addDays(dayKey(), i - 6); return sumV((S.spend || []).filter(x => x.k === k)); }), mx = Math.max(...v); return mx ? `<span class="mini mini-b" aria-hidden="true">${v.map((x, i) => `<i class="${i === 6 ? 'on' : ''}" style="height:${Math.max(4, Math.round(x / mx * 34))}px"></i>`).join('')}</span>` : '';
-}
 function miniLine(v) {
   if (v.length < 2) return ''; const a = Math.min(...v), b = Math.max(...v), p = v.map((x, i) => [3 + i / (v.length - 1) * 58, 31 - (b > a ? (x - a) / (b - a) : .5) * 26]);
   return `<svg class="mini" viewBox="0 0 66 36" width="66" height="36" fill="none" aria-hidden="true"><path d="M${p.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${p[p.length - 1][0]}" cy="${p[p.length - 1][1].toFixed(1)}" r="3.5" fill="#fff"/></svg>`;
+}
+// Spending and sleep of the last seven days side by side. With neither, the two plain rows; with one, the other half says what is missing.
+function liveTiles() {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(dayKey(), i - 6)), sp = days.map(k => sumV((S.spend || []).filter(x => x.k === k))), sl = days.map(k => S.sleep?.[k] || null), got = sl.filter(e => e && sleepMin(e) > 0), sum = sumV(sp.map(v => ({ v }))); if (!sum && !got.length) return deskTile() + healthTile();
+  const n = todosFor(dayKey()).length, mx = Math.max(...sp), d = dosesOf(dayKey()), last = sl[6], avg = got.length ? got.reduce((a, e) => a + sleepMin(e), 0) / got.length : 0, foot = t => `<em>${t}</em>`;
+  const at = got.map(e => (hm2m(e.bed) - 1200 + 1440) % 1440), top = Math.min(...at), all = Math.max(...got.map((e, i) => at[i] + sleepMin(e))) - top || 1, px = v => (v / all * 58).toFixed(1);
+  return tile(go('desk'), 'Chi tiêu', sum ? shortMoney(sum) : '', '', foot((sum ? '7 ngày' : '7 ngày chưa ghi') + (n ? `, ${n} việc hôm nay` : '')), sum ? `<span class="sp7" aria-hidden="true">${sp.map(v => `<i style="height:${Math.max(3, Math.round(v / mx * 58))}px"></i>`).join('')}</span>` : '')
+    + tile(go('health'), 'Giấc ngủ', last ? fmtHM(sleepMin(last)) : got.length ? fmtHM(avg) : '', '', foot(d.length ? `Thuốc ${d.filter(q => q.on).length}/${d.length}` : !got.length ? 'Ghi đêm qua' : !last ? 'Trung bình, đêm qua chưa ghi' : got.length > 1 ? 'Trung bình ' + fmtHM(avg) : 'Đêm qua'),
+      got.length ? `<span class="sl7" aria-hidden="true">${sl.map((e, i) => { const j = got.indexOf(e); return `<span>${j < 0 ? '' : `<i class="${i === 6 ? 'on' : ''}" style="top:${px(at[j] - top)}px;height:${px(sleepMin(e))}px"></i>`}</span>`; }).join('')}</span>` : '');
 }
 function healthTile() {
   const h = vitalsOf('hr'), b = vitalsOf('bp').pop(), d = dosesOf(dayKey()), x = h[h.length - 1];

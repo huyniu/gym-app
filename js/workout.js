@@ -91,14 +91,14 @@ function viewWorkout() {
     ${niuOn() ? '' : todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}
     <div class="pills hm-p"><button data-act="tab" data-tab="life">${ic('sun')}Hôm nay</button><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
     <div class="section-h"><h2 class="hs">Các buổi của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
-    ${S.routines.length ? sortedRoutines().map(r => `
-      <div class="rt${r === todayPlan ? ' on' : ''}">
-        <button class="rt-main" data-act="startRoutine" data-id="${r.id}">
-          <span class="grow"><div class="rt-name">${esc(r.name)}</div>
-          <div class="rt-sub">${r === todayPlan ? '<span class="tag-lime">Hôm nay</span> ' : ''}${[`${r.exercises.length} bài`, `${estMinutes(r.exercises)} phút`, (w => w ? agoText((Date.now() - w.endedAt) / 36e5) : '')(S.workouts.find(w => w.routineId ? w.routineId === r.id : w.name === r.name))].filter(Boolean).join(', ')}</div></span>
+    ${S.routines.length ? sortedRoutines().sort((a, b) => (b === todayPlan) - (a === todayPlan)).map(r => { const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), on = r === todayPlan; return `
+      <div class="rt${on ? ' on' : ''}">
+        <button class="rt-main" data-act="startRoutine" data-id="${r.id}">${figHtml(f)}
+          <span class="grow">${on ? '<small class="rt-t">Hôm nay</small>' : ''}<div class="rt-name">${esc(r.name.replace(/^(Thứ \d|Chủ nhật|CN)\s*·\s*(?=\S)/, ''))}</div>
+          ${ms.length ? `<div class="rt-sub">${ms.map((m, i) => i ? m.toLowerCase() : m).join(', ')}</div>` : ''}<div class="rt-sub">${[r.day && !on ? (r.day < 7 ? 'T' + (r.day + 1) : 'CN') : '', `${r.exercises.length} bài`, `${estMinutes(r.exercises)} phút`].filter(Boolean).join(', ')}</div></span>
         </button>
         <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi">${ic('edit')}</button>
-      </div>`).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
+      </div>`; }).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
     ${schedSeq().length ? (n => `<button class="fc2-l" data-act="planOpen"><span class="grow">Soát lịch</span><em>${n ? `Thiếu ${n} cơ` : 'Đủ 32 cơ'}</em>${ic('chev')}</button>`)(planShort().length) : ''}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}
     <button class="btn ghost big mt" data-act="bdOpen">${ic('barbell')} Lịch từ bài điểm cao</button>

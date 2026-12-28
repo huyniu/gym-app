@@ -26,6 +26,10 @@ async function cloudApi(path, body, onSlow) {
 /* ---------- sync: every record is its own item, the last write of each one wins ---------- */
 const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'badges', 'adjAt'];
 const SYNC_KEEP = { me: ['note'], settings: ['budget', 'bkLock'] }; // parts of those that stay on this phone
+// These travel as one piece, so two phones that both added to them must be put together, not one over the other. What was deleted on one and kept on the other stays.
+const byKey = f => (theirs, own) => { const l = Array.isArray(theirs) ? theirs : [], k = new Set(l.map(f)); return [...l.map(x => typeof x === 'object' && own.find(y => f(y) === f(x)) || x), ...own.filter(x => !k.has(f(x)))]; };
+const byMap = (theirs, own) => ({ ...theirs, ...own }), byId = byKey(x => x?.id), byWord = byKey(x => x);
+const SYNC_MERGE = { exMeta: byMap, exNotes: byMap, exUnit: byMap, exStep: byMap, barcodes: byMap, offDays: byMap, badges: byMap, customEx: byWord, noEx: byWord, customFoods: byId, favMeals: byId, goals: byId, tape: byId, skips: byKey(x => x?.id + '|' + x?.t), niu: (a, b) => ({ ...a, ...b, days: { ...a?.days, ...b?.days } }) };
 const SYNC_ID = /^[A-Za-z0-9_.:\-]{1,64}$/, SYNC_LISTS = { workout: 'workouts', routine: 'routines', body: 'body' };
 function syncHash(v) { const s = JSON.stringify(v) ?? ''; let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 function syncKv(k) { const v = S[k]; if (v == null || !SYNC_KEEP[k]) return v ?? undefined; const o = { ...v }; for (const x of SYNC_KEEP[k]) delete o[x]; return o; }
@@ -63,7 +67,9 @@ function syncApply(list, sent, first) {
   const snap = cloud.snap = cloud.snap || {}; let touched = false;
   for (const c of list || []) {
     const k = c.kind + '/' + c.id; if (sent.has(k)) { if (c.deleted) delete snap[k]; else snap[k] = sent.get(k); continue; }
-    const cur = syncGet(c.kind, c.id), h = cur == null ? undefined : syncHash(cur); if (h !== snap[k] && !first) continue;
+    const cur = syncGet(c.kind, c.id), h = cur == null ? undefined : syncHash(cur), merge = c.kind === 'kv' && SYNC_MERGE[c.id];
+    if (merge && cur != null && c.data != null && !c.deleted && h !== snap[k]) { syncPut('kv', c.id, merge(c.data, cur)); snap[k] = syncHash(c.data); if (syncHash(syncGet('kv', c.id)) !== h) touched = true; continue; } // sent back next when it is more than what the server has
+    if (h !== snap[k] && !first) continue;
     if (c.deleted) { if (cur != null) { syncDel(c.kind, c.id); touched = true; } delete snap[k]; continue; }
     syncPut(c.kind, c.id, c.data); const now = syncGet(c.kind, c.id); if (now == null) continue; // a kind this version does not know
     snap[k] = syncHash(now); if (snap[k] !== h) touched = true;
@@ -72,7 +78,7 @@ function syncApply(list, sent, first) {
   return touched;
 }
 function syncDiff() { // what this phone has changed since the last sync
-  const items = syncItems(), snap = cloud.snap || {}, out = [], gone = []; for (const [k, x] of items) if (snap[k] !== syncHash(x.data)) out.push(x);
+  const items = syncItems(), snap = cloud.snap || {}, out = [], gone = []; for (const [k, x] of items) if (snap[k] !== syncHash(x.data) && JSON.stringify(x.data).length < 190000) out.push(x); // the server refuses bigger ones, and one refusal would hold up all the rest
   for (const k of Object.keys(snap)) if (!items.has(k)) { const i = k.indexOf('/'); gone.push({ kind: k.slice(0, i), id: k.slice(i + 1), deleted: true }); }
   // Most of the records missing at once looks like a phone that lost its data, not like someone deleting them.
   if (gone.length > 20 && gone.length > Object.keys(snap).length / 2 && !cloud.wipeOk) { cloud.hold = gone.length; throw new Error('Máy này thiếu nhiều dữ liệu so với tài khoản'); }
@@ -85,13 +91,13 @@ async function syncRun(manual) {
   if (!cloudOn() || !stateReady) return false; clearTimeout(syncTimer);
   const mine = cloud; let touched = false, ok = true; const quiet = f => { syncQuiet = true; try { f(); } finally { syncQuiet = false; } };
   try {
-    if (syncIds()) quiet(save); let first = !cloud.seq && !Object.keys(cloud.snap || {}).length;
+    if (syncIds()) quiet(save); let first = !cloud.seq && !Object.keys(cloud.snap || {}).length, pulled = first;
     for (let round = 0; round < 60; round++) {
-      const all = first ? [] : syncDiff(), part = all.slice(0, 300), sent = new Map(part.map(c => [c.kind + '/' + c.id, c.deleted ? undefined : syncHash(c.data)]));
+      const all = first ? [] : syncDiff(), look = !pulled && all.some(c => c.kind === 'kv' && SYNC_MERGE[c.id]), part = look ? [] : all.slice(0, 300), sent = new Map(part.map(c => [c.kind + '/' + c.id, c.deleted ? undefined : syncHash(c.data)]));
       const r = await cloudApi('/api/sync', { since: cloud.seq || 0, changes: part }, manual ? cloudWake : null); if (cloud !== mine) return false; // signed out meanwhile
-      if (syncApply(r.changes, sent, first)) touched = true; cloud.seq = r.seq;
+      if (syncApply(r.changes, sent, first)) touched = true; cloud.seq = r.seq; if (!r.more) pulled = true; // lists are only sent after looking at what another phone added to them
       if (first && !r.more) { first = false; if (cloud.fresh) { delete cloud.fresh; if (S.routines.some(x => x.day && cloud.snap['routine/' + x.id])) { const n = S.routines.length; S.routines = S.routines.filter(x => !x.day || cloud.snap['routine/' + x.id]); if (S.routines.length < n) touched = true; } } if (touched) quiet(save); cloudSave(); continue; } // a plan made on a new phone gives way to the one in the account
-      if (!first && !r.more && part.length === all.length) break;
+      if (!first && !r.more && !look && part.length === all.length) break;
     }
     cloud.at = Date.now(); delete cloud.bad; delete cloud.err; delete cloud.hold; delete cloud.wipeOk;
     if (Date.now() - (cloud.tokAt || 0) > 30 * 864e5) try { const r = await cloudApi('/api/me/renew', {}); if (cloud === mine) { cloud.token = r.token; cloud.tokAt = Date.now(); } } catch (e) { /* next time: the old one lasts for months */ }

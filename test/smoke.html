@@ -1263,6 +1263,17 @@ const T = {
     ev(`S.customFoods = [{ id: 'c', name: 'Bánh', kcal: 9, p: 1, c: 1, f: 1 }]; S.barcodes = { 893: { name: 'Sữa' } }; A.delCustomFood({ id: 'c' })`); eq(ev(`S.customFoods.length`), 0); ev(`A.undo(); A.delBarcode({ code: '893' })`); eq(ev(`[S.customFoods.length, Object.keys(S.barcodes).length]`), [1, 0]); ev(`A.undo()`); eq(ev(`S.barcodes[893].name`), 'Sữa');
     ev(`startFrom('x', [{ name: 'Bench Press', sets: 3, reps: '8' }]); if (!$('#sheet').hidden) closeSheet(); A.delSetAt({ i: 0, j: 1 })`); eq(ev(`[S.active.exercises[0].sets.length, JSON.parse(localStorage.getItem(KEY)).active.exercises[0].sets.length]`), [2, 2], 'xóa hiệp thì lưu ngay'); ev(`A.undo()`); eq(ev(`S.active.exercises[0].sets.length`), 3); ev(`S.active = null; save(); render()`);
   },
+  'Hai máy cùng thêm vào một danh sách: không mất bên nào': async () => {
+    fresh(); ev(`window.zApi = window.zApi || cloudApi; window.zRows = new Map(); window.zSeq = 0; cloudApi = async (p, b) => { b = JSON.parse(JSON.stringify(b)); for (const c of b.changes) zRows.set(c.kind + '/' + c.id, { ...c, seq: ++zSeq }); const l = [...zRows.values()].filter(r => r.seq > b.since).sort((a, c) => a.seq - c.seq); return JSON.parse(JSON.stringify({ seq: l.length ? l[l.length - 1].seq : b.since, more: false, changes: l })); };
+      window.zP = [0, 1].map(i => ({ S: hydrate({ ...defaults() }), c: { token: 'x' + i, user: { username: 'u' }, tokAt: Date.now() } })); window.zOn = async (i, f, go = true) => { const k = [S, cloud]; S = zP[i].S; cloud = zP[i].c; try { f && f(); if (go) await syncRun(); } finally { zP[i] = { S, c: cloud }; [S, cloud] = k; } };`);
+    try {
+      await ev(`(async () => { await zOn(0, () => { S.exNotes = { a: 'ghế nấc 4' }; S.customFoods = [{ id: 'f1', name: 'Bánh', kcal: 1 }]; S.customEx = ['Bài A']; }); await zOn(1, () => { S.exNotes = { b: 'tay hẹp' }; S.customFoods = [{ id: 'f2', name: 'Chè', kcal: 2 }]; S.customEx = ['Bài B']; });
+        await zOn(0, () => { S.barcodes = { 1: { name: 'x' } }; }, false); await zOn(1, () => { S.barcodes = { 2: { name: 'y' } }; }); await zOn(0); await zOn(1); await zOn(0); })()`);
+      for (const i of [0, 1]) eq(ev(`(s => [s.exNotes, s.customFoods.map(f => f.id).sort(), [...s.customEx].sort(), Object.keys(s.barcodes)])(zP[${i}].S)`), [{ a: 'ghế nấc 4', b: 'tay hẹp' }, ['f1', 'f2'], ['Bài A', 'Bài B'], ['1', '2']], 'máy ' + (i + 1));
+      await ev(`(async () => { await zOn(0, () => { S.customEx = ['Bài A']; }); await zOn(1); })()`); eq(ev(`zP[1].S.customEx`), ['Bài A'], 'xóa ở một máy thì máy kia cũng xóa');
+      await ev(`zOn(0, () => { S.exNotes = { ...S.exNotes, to: 'x'.repeat(2e5) }; S.customEx = ['Bài A', 'Bài C']; })`); eq(ev(`[zP[0].c.err || '', zRows.get('kv/customEx').data]`), ['', ['Bài A', 'Bài C']], 'một bản ghi quá lớn không chặn phần còn lại');
+    } finally { ev(`cloudApi = zApi; cloud = {}`); }
+  },
   'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {
     fresh(`S.workouts = [${workout('r', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); ev(`startFrom('x', [{ name: 'Bench Press', sets: 1, reps: '8' }]); closeSheet(); save()`); const was = localStorage.getItem(KEY), f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
     localStorage.setItem('gymlog.boot-test', '2'); const loaded = () => new Promise(r => f.addEventListener('load', () => setTimeout(r, 300), { once: true }));

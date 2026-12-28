@@ -89,7 +89,7 @@ const A = {
   restSkip: () => stopRest(),
   restMin: d => { restMin = !!d.v; swapAbot(); },
   homePick: d => { homePick = +d.v; render(); },
-  cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { closeSheet(); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); } },
+  cancelWorkout: () => { if (confirm('Hủy buổi tập này? Dữ liệu buổi này sẽ không được lưu.')) { const a = S.active; closeSheet(); S.active = null; restEnd = 0; holdRun = null; save(); releaseWake(); render(); toast('Đã hủy buổi tập', 6000, () => { if (S.active) return; S.active = a; save(); requestWake(); render(); }); } },
   oddOpen: () => openOdd(),
   oddOk: d => { S.oddOk = [...(S.oddOk || []), d.k].slice(-300); save(); render(); openOdd(); },
   oddDur: d => { const w = S.workouts.find(x => x.id === d.id); if (!w) return; const was = w.endedAt; w.endedAt = w.startedAt + +d.v * 6e4; save(); render(); openOdd(); toast(`Đã đặt ${d.v} phút`, 6000, () => { w.endedAt = was; save(); render(); if (!$('#sheet').hidden) openOdd(); }); },

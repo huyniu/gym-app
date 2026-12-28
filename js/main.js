@@ -541,7 +541,7 @@ const A = {
   rankEx: d => openRankEx(d.m, d.n),
   rankHow: () => openRankHow(),
   rankPlan: () => openRankPlan(),
-  how: () => openHow(),
+  how: () => openHow(), repsOpen: () => openReps(), repsFix: () => repsFix(),
   liftFix: d => liftFix(d.k, d.n),
   rankSwapAll: () => rankSwapAll(),
   rankSwap: d => rankSwap(d.r, d.from, d.to),

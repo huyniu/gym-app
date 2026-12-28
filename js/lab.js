@@ -275,6 +275,39 @@ function howJudge(o = howStats()) {
     out.reps = { p, bad: false, t: p[0] < .05 ? 'Cơ vẫn to tốt. Muốn sức tối đa lên nhanh hơn thì thêm vài hiệp nặng dưới 8 rep.' : 'Tạ nặng hay nhẹ cơ to như nhau, miễn là gần hết sức. Tạ nặng tăng sức nhiều hơn.' }; }
   return out;
 }
+/* ---------- is 6–8 reps right for every exercise ----------
+   For size any count from about 5 to 30 works near failure, for the calves too. What decides is the next weight up:
+   where one step is a big part of the load, the reps fall too far, so those exercises need a wider range. */
+const REP_LOW = 8, REP_SMALL = /Lateral Raise|Front Raise|Rear Delt|Reverse Pec Deck|Face Pull|External Rotation|Pull-Apart|Upright Row|Dumbbell Fly|Kickback/;
+function repJump(name) { // → { w, to, left }: the reps left on the next weight for someone who gets 8 with this one
+  const l = lastSets(name); if (!l?.length || isBodyEx(name)) return null; const w = Math.max(...l.map(s => s.w)), to = w > 0 ? upPlan(name, w, [6, REP_LOW]).w : 0;
+  return to > w ? { w, to, left: Math.max(0, Math.round(30 * (w * (1 + REP_LOW / 30) / to - 1))) } : null;
+}
+function repTalk() { // the exercises done or planned at 8 reps or fewer that suit a wider range
+  const seen = new Map(), from = Date.now() - 28 * 864e5;
+  for (const r of S.routines) for (const e of r.exercises) { const q = parseReps(e.reps); if (q && q[1] <= REP_LOW) seen.set(e.name, true); }
+  const by = {}; for (const w of S.workouts) if (w.startedAt >= from && !easyDay(w)) for (const e of w.exercises) for (const s of workSets(e.sets)) if (num(s.r) > 0) (by[e.name] ||= []).push(num(s.r));
+  for (const [n, v] of Object.entries(by)) if (!seen.has(n) && v.sort((a, b) => a - b)[Math.floor(v.length / 2)] <= REP_LOW) seen.set(n, false);
+  const out = []; for (const n of seen.keys()) {
+    if (isCardio(n) || isTimed(n) || isBodyEx(n)) continue; const j = repJump(n), u = v => fmtNum(kgShow(n, v)), lift = REP_SMALL.test(n);
+    if (j && j.left <= 5) out.push({ n, r: j.left <= 2 ? '10–15' : '8–12', plan: seen.get(n), hard: true, t: `${u(j.w)} lên ${u(j.to)} ${wUnit(n)} là thêm ${Math.round((j.to / j.w - 1) * 100)}%, từ 8 rep tụt còn ${j.left ? 'khoảng ' + j.left : 'không tới 1'}` });
+    else if (lift) out.push({ n, r: '10–15', plan: seen.get(n), hard: false, t: 'Tạ nhỏ, tay đòn dài, nặng quá thì dễ lấy đà' });
+  }
+  return out.sort((a, b) => b.hard - a.hard);
+}
+function openReps() {
+  const l = repTalk(), fix = l.filter(x => x.plan).length;
+  openSheet(`<div class="sheet-h"><h3>6–8 rep cho mọi bài?</h3><button class="link" data-act="how">Soát cách tập</button></div>
+    <p class="hw-t">Ổn để cơ to, miễn là hiệp nào cũng gần hết sức. Chưa thấy nhóm cơ nào bắt buộc phải tạ nhẹ nhiều rep, kể cả bắp chân.</p>
+    ${l.length ? `<h4 class="sw-h">Nên nhiều rep hơn</h4>${l.map(x => `<button class="rk-b" data-act="showEx" data-name="${esc(x.n)}"><span class="grow">${esc(exTitle(x.n))}<small>${x.t}${x.hard ? '' : '. Suy luận, chưa có nghiên cứu riêng'}</small></span><b>${x.r}</b></button>`).join('')}${fix ? `<button class="btn primary big mt" data-act="repsFix">Đổi số rep ${fix} bài trong lịch</button>` : ''}` : S.workouts.length || S.routines.length ? '<p class="rk-tip">Không có bài nào của bạn đang tập 8 rep trở xuống mà cần đổi.</p>' : ''}
+    <p class="rk-tip">Bài khớp nào đau khi tạ nặng thì cũng nên nhẹ lại, 12–20 rep. Cơ vẫn to như vậy.</p>
+    ${foldCard('rpWhy', 'Nghiên cứu đã dùng', '', ['loadnet', 'rm', 'calfload', 'many', 'heavy', 'ache', 'fail'].map(studyRow).join(''))}`);
+}
+function repsFix() {
+  const to = Object.fromEntries(repTalk().filter(x => x.plan).map(x => [x.n, x.r])), was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])); let n = 0;
+  for (const r of S.routines) for (const e of r.exercises) { const q = parseReps(e.reps); if (to[e.name] && q && q[1] <= REP_LOW) { e.reps = String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, to[e.name]); n++; } }
+  if (!n) return; save(); render(); openReps(); toast('Đã đổi số rep', 8000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); if (!$('#sheet').hidden) openReps(); });
+}
 function howRow() {
   if (!S.workouts.length) return ''; const j = howJudge(), n = Object.values(j).filter(x => x.bad).length;
   return `<button class="rk-b" data-act="how"><span class="grow">Soát cách tập<small>${!Object.keys(j).length ? 'Chưa đủ số' : n ? n + ' điều nên sửa' : 'Đang ổn'}</small></span>${ic('chev')}</button>`;
@@ -286,5 +319,6 @@ function openHow() {
     <h4 class="hw-h">Nghỉ giữa hiệp</h4>${j.rest ? `<div class="hw-n"><b>${fmtDur(j.rest.m * 1000)}</b><span>thường nghỉ, ước tính</span></div>${say(j.rest)}` : none(o.rest, 'App bắt đầu đo từ buổi tập tới, bạn cứ đánh dấu từng hiệp ngay khi xong.')}
     <h4 class="hw-h">Gắng sức</h4>${j.rir ? `${RIR.map(([k, l]) => bar(l + (k ? ' rep' : ''), j.rir.p[k])).join('')}${say(j.rir)}` : none(o.rir, 'Xong mỗi hiệp, chọn còn sức mấy rep thì app mới soát được.')}
     <h4 class="hw-h">Số rep mỗi hiệp</h4>${j.reps ? `${[['Tới 7 rep', 0], ['8–15 rep', 1], ['Từ 16 rep', 2]].map(([l, i]) => bar(l, j.reps.p[i])).join('')}${say(j.reps)}` : none(o.reps, 'Tập thêm vài hiệp là có số.')}
+    <button class="rk-b" data-act="repsOpen"><span class="grow">6–8 rep cho mọi bài?<small>${(n => n ? `${n} bài nên nhiều rep hơn` : 'Bài nào nên nhiều rep hơn')(repTalk().length)}</small></span>${ic('chev')}</button>
     ${foldCard('hwWhy', 'Nghiên cứu đã dùng', '', ['rest', 'fail', 'failm', 'guess', 'load', 'load2'].map(studyRow).join(''))}`);
 }

@@ -82,6 +82,12 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   guess: ['Halperin 2022', 'Người tập thường đoán thiếu khoảng 1 rep so với sức thật. Đoán đúng hơn khi gần hết sức và khi hiệp từ 12 rep trở xuống', 34542869],
   load: ['Carvalho 2022', 'Tổng hợp nhiều nghiên cứu, cùng khối lượng tập. Tạ nặng hay nhẹ cơ to như nhau, tạ nặng tăng sức tối đa nhiều hơn', 35015560],
   load2: ['Schoenfeld 2017b', 'Tổng hợp 21 nghiên cứu, hiệp nào cũng tập tới hết sức. Tạ nặng và nhẹ làm cơ to ngang nhau', 28834797],
+  calfload: ['Schoenfeld 2020', '8 tuần, 26 người mới tập. Nhón chân 6–10 rep và 20–30 rep làm bắp chân to như nhau, cả cơ dép', 32342648],
+  rm: ['Kubo 2021', '10 tuần, đẩy ngực, cùng khối lượng tập. 4, 8 hay 12 rep làm ngực to như nhau. 12 rep tăng sức tối đa ít hơn', 32304514],
+  loadnet: ['Lopez 2021', 'Tổng hợp 28 nghiên cứu, 747 người. Tạ nặng, vừa hay nhẹ cơ to như nhau, tạ nặng tăng sức nhiều hơn', 33433148],
+  heavy: ['Schoenfeld 2016', '8 tuần, 19 người đã tập. Cùng số hiệp thì 8–12 rep làm đùi to hơn 2–4 rep', 27928218],
+  many: ['Cumming 2025', '9 tuần, 14 người đã tập. 3–5 rep và 20–25 rep làm đùi to như nhau khi tập hết sức', 40827709],
+  ache: ['Fisher 2017', '7 người, đá đùi tới hết sức. Tạ nhẹ nhiều rep khó chịu hơn và lâu hơn, sức lên như nhau', 28006852],
   rest: ['Singer 2024', 'Nghỉ hơn 60 giây giữa hiệp có lợi hơn một chút. Nghỉ hơn 90 giây không thấy khác thêm', 39205815],
 };
 // kind of proof: 4 energy measured (cardio only, its three parts are calories, easy to keep up, easy on the joints), 3 growth measured, 2 muscle activity measured, 1 no direct study: reasoned from similar exercises

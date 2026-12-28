@@ -52,7 +52,7 @@ function liftNext(ps, key) {
 // Everything with a time on day k, in minutes from midnight: sleep, nap, workouts, meals (dishes close together are one meal)
 function dayLine(k) {
   const t0 = dayStart(k), m = t => (t - t0) / 6e4, out = { sleep: [], nap: [], work: [], meals: [] }, sl = S.sleep?.[k], nx = S.sleep?.[addDays(k, 1)];
-  if (sl) { const b = hm2m(sl.bed), w = hm2m(sl.wake); out.sleep.push([b < w ? b : 0, w]); }
+  if (sl) { const b = hm2m(sl.bed), w = hm2m(sl.wake), l = sl.more || []; if (!(b < w && l.some(x => hm2m(x.s) < b))) out.sleep.push([b < w ? b : 0, w]); for (const x of l) { const a = hm2m(x.s), z = hm2m(x.e); if (z > 0) out.sleep.push([a < z ? a : 0, z]); } }
   if (nx && hm2m(nx.bed) > hm2m(nx.wake)) out.sleep.push([hm2m(nx.bed), 1440]);
   for (const n of napsOf(k)) out.nap.push([hm2m(n.s), Math.max(hm2m(n.s) + 5, hm2m(n.e))]);
   for (const w of trainedOn(k)) out.work.push([m(w.startedAt), Math.min(1440, m(w.endedAt))]);

@@ -385,7 +385,15 @@ function viewBody() {
 const sleepGoal = () => ({ bed: S.settings.sleepBed || '23:30', h: S.settings.sleepH || 7.5 });
 const hm2m = s => { const [a, b] = String(s).split(':').map(Number); return a * 60 + (b || 0); };
 const m2hm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-const sleepMin = e => e ? (hm2m(e.wake) - hm2m(e.bed) + 1440) % 1440 : 0;
+const gapMin = (a, b) => (hm2m(b) - hm2m(a) + 1440) % 1440;
+// One night: { bed, wake, more: [{ s, e }] }. more = went back to sleep after waking up; the time awake in between is not counted
+const sleepMin = e => e ? gapMin(e.bed, e.wake) + (e.more || []).reduce((a, x) => a + gapMin(x.s, x.e), 0) : 0;
+const sleepSpan = e => [`${e.bed}–${e.wake}`, ...(e.more || []).map(x => `${x.s}–${x.e}`)].join(', ');
+function sleepBad(e) { // what is wrong with the times, or ''
+  const m = sleepMin(e); let at = gapMin(e.bed, e.wake);
+  for (const x of e.more || []) { const a = gapMin(e.bed, x.s), b = a + gapMin(x.s, x.e); if (a < at || b === a || b > 1440) return 'Giờ ngủ tiếp phải sau giờ dậy trước đó'; at = b; }
+  return m < 60 || m > 960 ? `${fmtHM(m)} nghe không hợp lý, kiểm tra lại giờ` : '';
+}
 const fmtHM = m => { m = Math.round(m); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
 const lastNight = () => S.sleep?.[dayKey()] || null;
 const shortSleep = () => { const e = lastNight(); return e && sleepMin(e) < 360 ? e : null; };
@@ -408,24 +416,28 @@ function sleepPts(k) { // out of 15
 function sleepPrefill(k) {
   const e = S.sleep?.[k]; if (e) return e;
   const keys = Object.keys(S.sleep || {}).sort(), prev = keys.length ? S.sleep[keys[keys.length - 1]] : null, g = sleepGoal();
-  return prev || { bed: g.bed, wake: m2hm(hm2m(g.bed) + g.h * 60) };
+  return prev ? { bed: prev.bed, wake: prev.wake } : { bed: g.bed, wake: m2hm(hm2m(g.bed) + g.h * 60) };
 }
 const sleepInputs = (k, p) => { const v = sleepPrefill(k); return `<div class="sleep-in">
     <label class="slot-time">Ngủ<input type="time" id="${p}Bed" value="${esc(v.bed)}" aria-label="Giờ đi ngủ"></label>
-    <label class="slot-time">Dậy<input type="time" id="${p}Wake" value="${esc(v.wake)}" aria-label="Giờ thức dậy"></label>
-    <button class="btn primary" data-act="saveSleep" data-k="${k}" data-p="${p}">Lưu</button></div>`; };
-function openSleep(k) {
-  const e = S.sleep?.[k];
+    <label class="slot-time">Dậy<input type="time" id="${p}Wake" value="${esc(v.wake)}" aria-label="Giờ thức dậy"></label></div>`; };
+let sleepDraft = [];
+const sleepRows = () => sleepDraft.map((x, i) => `<div class="sleep-in sl-m"><label class="slot-time">Ngủ<input type="time" data-slm="${i}" data-f2="s" value="${esc(x.s)}" aria-label="Giờ ngủ tiếp lần ${i + 1}"></label>
+    <label class="slot-time">Dậy<input type="time" data-slm="${i}" data-f2="e" value="${esc(x.e)}" aria-label="Giờ dậy lần ${i + 2}"></label>
+    <button class="del" data-act="slMoreDel" data-i="${i}" aria-label="Bỏ lần ngủ tiếp">${ic('x')}</button></div>`).join('') + (sleepDraft.length < 4 ? `<button class="text-btn" data-act="slMore">Dậy rồi ngủ tiếp</button>` : '');
+function openSleep(k, more) { // more: add one more stretch right away
+  const e = S.sleep?.[k]; sleepDraft = (e?.more || []).map(x => ({ ...x }));
   openSheet(`<div class="sheet-h"><h3>Giấc ngủ đêm trước</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="muted small" style="margin-bottom:4px">Sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}.</div>
     <div class="sl-d"><b id="slH"></b><span id="slT"></span></div>
-    ${sleepInputs(k, 'sh')}
+    ${sleepInputs(k, 'sh')}<div id="slMore">${sleepRows()}</div>
+    <button class="btn primary big mt" data-act="saveSleep" data-k="${k}" data-p="sh">Lưu</button>
     ${e ? `<button class="text-btn" data-act="delSleep" data-k="${k}">Xóa lần ghi này</button>` : ''}`);
-  sleepLive();
+  if (more) A.slMore(); else sleepLive();
 }
 function sleepLive() {
   const bed = $('#shBed')?.value, wake = $('#shWake')?.value, h = $('#slH'); if (!h) return;
-  const m = bed && wake ? sleepMin({ bed, wake }) : 0, ok = m >= 60 && m <= 960, miss = Math.round(sleepGoal().h * 60 - m); h.textContent = m ? fmtHM(m) : '—';
+  const v = { bed, wake, more: sleepDraft }, m = bed && wake && sleepDraft.every(x => x.s && x.e) ? sleepMin(v) : 0, ok = m > 0 && !sleepBad(v), miss = Math.round(sleepGoal().h * 60 - m); h.textContent = m ? fmtHM(m) : '—';
   $('#slT').textContent = !m ? '' : !ok ? 'Kiểm tra lại giờ' : miss > 5 ? `Thiếu ${miss < 60 ? miss + ' phút' : fmtHM(miss)}` : 'Đủ giấc'; $('#slT').style.color = ok && miss <= 5 ? 'var(--ok)' : 'var(--warn)';
 }
 function openNap(k) {

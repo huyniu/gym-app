@@ -1225,6 +1225,24 @@ const T = {
     ev(`S.active.exercises[0].sets[0].w = '1e9'; S.active.exercises[0].sets[1].r = -3; S.workouts = [${workout('b', 1, [{ name: 'Bench Press', sets: [{ w: 5e12, r: 8 }, { w: 60, r: 8 }] }])}]; S = hydrate(JSON.parse(JSON.stringify(S))); render()`);
     eq(ev(`[S.active.exercises[0].sets[0].w, S.active.exercises[0].sets[1].r, S.workouts[0].exercises[0].sets.map(s => s.w)]`), ['1000', 0, [1000, 60]]); ok(ev(`(document.querySelector('.rl svg')?.outerHTML.length || 0) < 2e5`)); ev(`S.active = null; save(); render()`);
   },
+  'Dậy rồi ngủ tiếp: ghi nhiều lần trong một đêm': () => {
+    fresh(`S.sleepSince = addDays(dayKey(), -3); S.settings.sleepH = 8`); const q = s => ev(`document.querySelector('${s}')`), set = (el, v) => { el.value = v; el.dispatchEvent(new (frame.contentWindow.Event)('input', { bubbles: true })); };
+    ev(`openSleep(dayKey())`); set(q('#shBed'), '00:00'); set(q('#shWake'), '07:00'); eq(q('#slH').textContent, '7h00'); q('[data-act="slMore"]').click(); eq([q('[data-slm="0"][data-f2="s"]').value, q('[data-slm="0"][data-f2="e"]').value], ['08:00', '09:00'], 'gợi ý một tiếng sau khi dậy');
+    set(q('[data-slm="0"][data-f2="e"]'), '09:30'); eq(q('#slH').textContent, '8h30'); q('[data-act="saveSleep"]').click(); eq(ev(`S.sleep[dayKey()]`), { bed: '00:00', wake: '07:00', more: [{ s: '08:00', e: '09:30' }] }); eq(ev(`sleepMin(lastNight())`), 510, 'không tính lúc thức');
+    ok(ev(`dayDetail(dayKey())`).includes('00:00–07:00, 08:00–09:30')); eq(ev(`dayLine(dayKey()).sleep.slice(0, 2)`), [[0, 420], [480, 570]]); eq(ev(`sleepPrefill(addDays(dayKey(), 1)).more`), undefined, 'đêm khác không chép lần ngủ tiếp');
+    ev(`openSleep(dayKey())`); set(q('[data-slm="0"][data-f2="s"]'), '06:00'); q('[data-act="saveSleep"]').click(); eq(ev(`S.sleep[dayKey()].more[0].s`), '08:00', 'giờ chồng nhau thì không lưu'); q('[data-act="slMoreDel"]').click(); q('[data-act="saveSleep"]').click(); eq(ev(`S.sleep[dayKey()]`), { bed: '00:00', wake: '07:00' });
+    ev(`A.addNap(dayKey(), '08:00', '09:00')`); eq([ev(`sleepMin(lastNight())`), ev(`napMin(dayKey())`)], [480, 0], 'ngủ lại buổi sáng là ngủ tiếp'); ev(`A.addNap(dayKey(), '13:00', '13:30')`); eq(ev(`napMin(dayKey())`), 30);
+    eq(ev(`hydrate({ ...JSON.parse(JSON.stringify(S)), sleep: { a: 5, b: { bed: 'x', wake: '07:00' }, c: { bed: '23:00', wake: '07:00', more: [{ s: 1 }, null] } }, naps: { d: [{ s: 'x' }] } })`).sleep, { c: { bed: '23:00', wake: '07:00' } }); ev(`closeSheet()`);
+  },
+  'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {
+    fresh(`S.workouts = [${workout('r', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); ev(`startFrom('x', [{ name: 'Bench Press', sets: 1, reps: '8' }]); closeSheet(); save()`); const was = localStorage.getItem(KEY), f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
+    localStorage.setItem('gymlog.boot-test', '2'); const loaded = () => new Promise(r => f.addEventListener('load', () => setTimeout(r, 300), { once: true }));
+    try {
+      let l = loaded(); document.body.append(f); await l; const b = [...f.contentDocument.querySelectorAll('#rescue button')], t = b.map(x => x.textContent); ok(t.includes('Lưu dữ liệu ra file') && t.includes('Bỏ buổi đang tập rồi mở'), 'có các nút: ' + t.join());
+      f.contentWindow.eval(`save()`); eq(localStorage.getItem(KEY), was, 'không ghi đè gì'); l = loaded(); b[t.indexOf('Bỏ buổi đang tập rồi mở')].click(); await l;
+      eq([!!f.contentDocument.querySelector('#rescue'), f.contentWindow.eval(`[S.workouts.length, S.active, stateReady]`)], [false, [1, null, true]], 'mở lại được, giữ buổi cũ'); ok(await f.contentWindow.eval(`snapList().then(l => l.some(x => x.why === 'Trước khi cứu hộ' && JSON.parse(x.txt).active))`), 'bản trước khi sửa vẫn lấy lại được');
+    } finally { f.remove(); localStorage.removeItem('gymlog.boot-test'); ev(`S.active = null; save(); render()`); }
+  },
   'Lịch sử dài: hiện dần, tìm được buổi cũ nhất': () => {
     fresh(`S.workouts = Array.from({ length: 130 }, (_, i) => ({ id: 'h' + i, name: i === 129 ? 'Buổi đầu đời' : 'Đẩy', startedAt: Date.now() - (i + 1) * 864e5, endedAt: Date.now() - (i + 1) * 864e5 + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }] })); histQ = ''; histPR = false; histN = HIST_PAGE; openId = null; histMode = 'list'; tab = 'history'; render()`);
     const n = () => ev(`document.querySelectorAll('.hist-i').length`); eq(n(), 40); ev(`document.querySelector('#histMore').click()`); eq(n(), 80); ev(`histMore(); histMore()`); eq([n(), ev(`!!document.querySelector('#histMore')`)], [130, false]);

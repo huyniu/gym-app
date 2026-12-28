@@ -409,7 +409,7 @@ async function aiReviewWorkout(id, onPartial) {
     weeklySchedule: S.routines.filter(r => r.day).map(r => r.name), history4Weeks: history,
     painAreas: painNow(), gymWeights: gymText(),
     readiness: w.ready || null, quickSession: !!w.quick,
-    sleepBeforeSession: (e => e ? { hours: Math.round(sleepMin(e) / 6) / 10, bed: e.bed, wake: e.wake } : 'không ghi')(S.sleep?.[dayKey(w.startedAt)]),
+    sleepBeforeSession: (e => e ? { hours: Math.round(sleepMin(e) / 6) / 10, bed: e.bed, wake: e.wake, ...(e.more ? { backToSleep: e.more.map(x => `${x.s}–${x.e}`) } : {}) } : 'không ghi')(S.sleep?.[dayKey(w.startedAt)]),
   };
   return askAI({
     system: 'Bạn là huấn luyện viên thể hình cực kỳ khó tính, nói tiếng Việt, phũ và thẳng như một HLV quân đội. Nhiệm vụ: soi lỗi buổi tập để người tập tiến bộ, KHÔNG phải để họ vui. ' +

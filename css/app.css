@@ -1430,3 +1430,6 @@ main .next-meal+.next-meal{border-top:0}.dl-w{display:flex;align-items:baseline;
 .back::after{content:'';position:absolute;inset:-7px -4px -7px -8px}
 .ring-btn::after{content:'';position:absolute;inset:-5px}
 .del[data-act]::after{content:'';position:absolute;inset:-7px}
+/* night: went back to sleep */
+.sl-d+.sleep-in{grid-template-columns:1fr 1fr}.sl-m .del{width:36px;align-self:stretch;display:grid;place-items:center;color:var(--muted)}.sl-m .del .ic{width:16px;height:16px}#slMore .text-btn{margin-top:10px}
+@media(max-width:360px){.sl-d~* .slot-time,.sl-d+.sleep-in .slot-time{padding:0 6px;gap:4px;font-size:12px}.sl-d~* input::-webkit-calendar-picker-indicator,.sl-d+.sleep-in input::-webkit-calendar-picker-indicator{display:none}.sl-m{gap:6px}.sl-m .del{width:28px}}

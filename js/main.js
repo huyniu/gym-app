@@ -493,20 +493,24 @@ const A = {
   saveSleep: d => {
     const bed = $('#' + d.p + 'Bed').value, wake = $('#' + d.p + 'Wake').value;
     if (!bed || !wake) { toast('Nhập giờ ngủ và giờ dậy'); return; }
-    const m = sleepMin({ bed, wake });
-    if (m < 60 || m > 16 * 60) { toast(`${fmtHM(m)} nghe không hợp lý, kiểm tra lại giờ`); return; }
-    S.sleep = S.sleep || {}; S.sleep[d.k] = { bed, wake };
+    const more = d.p === 'sh' ? sleepDraft.map(x => ({ ...x })) : S.sleep?.[d.k]?.more || [], e = { bed, wake, ...(more.length ? { more } : {}) }; if (more.some(x => !x.s || !x.e)) { toast('Nhập giờ ngủ tiếp và giờ dậy'); return; }
+    const m = sleepMin(e), bad = sleepBad(e); if (bad) { toast(bad, 3500); return; }
+    S.sleep = S.sleep || {}; S.sleep[d.k] = e;
     if (!S.sleepSince || d.k < S.sleepSince) S.sleepSince = d.k;
     save(); if (d.p === 'sh') closeSheet(); render();
     toast(`Đã ghi: ngủ ${fmtHM(m)}${m < 360 ? '. Ngủ thiếu, hôm nay đừng ép tạ' : ''}`, 3000);
   },
-  sleepLog: d => openSleep(d.k),
+  slMore: () => { const l = sleepDraft[sleepDraft.length - 1], w = l ? l.e : $('#shWake')?.value || '07:00', s = m2hm(hm2m(w) + 60); sleepDraft.push({ s, e: m2hm(hm2m(s) + 60) }); $('#slMore').innerHTML = sleepRows(); sleepLive(); },
+  slMoreDel: d => { sleepDraft.splice(+d.i, 1); $('#slMore').innerHTML = sleepRows(); sleepLive(); },
+  sleepLog: d => openSleep(d.k || dayKey()),
   napLog: d => openNap(d.k),
   napQuick: d => { const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), e = m2hm(nm), s = m2hm(nm - +d.v); A.addNap(d.k, s, e); },
   saveNap: d => { const s = $('#napS').value, e = $('#napE').value; if (!s || !e) { toast('Nhập giờ bắt đầu và kết thúc'); return; } A.addNap(d.k, s, e); },
   addNap: (k, s, e) => {
     const m = sleepMin({ bed: s, wake: e });
     if (m < 5 || m > 4 * 60) { toast(`${m} phút nghe không hợp lý, kiểm tra lại giờ`); return; }
+    const n = S.sleep?.[k], after = n && { ...n, more: [...(n.more || []), { s, e }] };
+    if (after && hm2m(s) < 660 && hm2m(e) > hm2m(s) && !sleepBad(after)) { S.sleep[k] = after; save(); closeSheet(); render(); toast(`Buổi sáng nên tính là ngủ tiếp: tổng ${fmtHM(sleepMin(after))}`, 3500); return; } // back to bed in the morning is part of the night
     S.naps = S.naps || {}; S.naps[k] = [...napsOf(k), { s, e }].sort((a, b) => hm2m(a.s) - hm2m(b.s));
     save(); openNap(k); render();
     const bad = napBad(k);
@@ -864,6 +868,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'goalEx' && goalDraft) { goalDraft.ex = t.value; goalDraft.t = null; openGoalAdd(); }
   else if (t.id === 'goalT' && goalDraft) { goalDraft.t = num(t.value) || null; goalVerdict(); }
   else if (t.id === 'shBed' || t.id === 'shWake') sleepLive();
+  else if (d.slm != null) { if (sleepDraft[+d.slm]) sleepDraft[+d.slm][d.f2] = t.value; sleepLive(); }
   else if (t.id === 'setBed' && t.value) { S.settings.sleepBed = t.value; save(); }
   else if (t.id === 'setSupps') { S.settings.supps = t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8); save(); }
   else if ((t.id === 'vCmpA' || t.id === 'vCmpB') && vault.key) cmpPick(t.id === 'vCmpB' ? 1 : 0, +t.value, '');
@@ -937,7 +942,7 @@ $('#importFile').addEventListener('change', async e => {
   } catch (err) { toast('File không hợp lệ'); }
 });
 
-render(); tick(); requestWake(); mediaLoaded = stateLoad().then(mediaLoad); mediaLoaded.then(foodRepair).catch(() => {}); mediaLoaded.then(focusGo).catch(() => {}); // a focus session goes on after iOS closed the app
+render(); window.gymOk?.(); tick(); requestWake(); mediaLoaded = stateLoad().then(mediaLoad); mediaLoaded.then(foodRepair).catch(() => {}); mediaLoaded.then(focusGo).catch(() => {}); // a focus session goes on after iOS closed the app
 // once a day a copy of everything; an empty app with copies still there offers the latest one
 if (!TEST) mediaLoaded.then(async () => {
   if (hasLog(S)) return setTimeout(snapTake, 3000);

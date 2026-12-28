@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.21';
+const APP_VERSION = '2028.4.22';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -97,12 +97,13 @@ function cleanState(s) {
   s.workouts = arr(s.workouts).filter(w => Number.isFinite(w.startedAt) && Array.isArray(w.exercises));
   for (const w of s.workouts) {
     w.id = w.id || 'w' + w.startedAt; w.name = String(w.name || 'Buổi tập'); w.prs = arr(w.prs); if (!(w.endedAt >= w.startedAt)) w.endedAt = w.startedAt;
-    w.exercises = exs(w.exercises); for (const e of w.exercises) { e.sets = arr(e.sets); for (const x of e.sets) { x.w = num(x.w); x.r = num(x.r); } }
+    w.exercises = exs(w.exercises); for (const e of w.exercises) { e.sets = arr(e.sets).filter(x => typeof x === 'object'); for (const x of e.sets) { x.w = num(x.w); x.r = num(x.r); } }
   }
   s.workouts.sort((a, b) => b.startedAt - a.startedAt);
   s.routines = arr(s.routines).filter(r => r.id && Array.isArray(r.exercises)); for (const r of s.routines) { r.name = String(r.name || 'Buổi tập'); r.exercises = exs(r.exercises); for (const e of r.exercises) e.sets = num(e.sets) || 3; }
   if (s.active && !Array.isArray(s.active.exercises)) s.active = null;
-  if (s.active) { s.active.name = String(s.active.name || 'Buổi tập'); s.active.startedAt = s.active.startedAt || Date.now(); s.active.exercises = exs(s.active.exercises); for (const e of s.active.exercises) if (!arr(e.sets).length) e.sets = [{ w: '', r: '', done: false }]; }
+  if (s.active) { s.active.name = String(s.active.name || 'Buổi tập'); s.active.startedAt = s.active.startedAt || Date.now(); s.active.exercises = exs(s.active.exercises); for (const e of s.active.exercises) if (!(e.sets = arr(e.sets).filter(x => typeof x === 'object')).length) e.sets = [{ w: '', r: '', done: false }]; }
+  if (s.profile && (typeof s.profile !== 'object' || Array.isArray(s.profile))) s.profile = null; if (s.profile && !['bulk', 'cut', 'keep'].includes(s.profile.goal)) s.profile.goal = 'keep'; s.menuIdx = Math.max(0, Math.floor(num(s.menuIdx))) || 0;
   s.food = obj(s.food); for (const k of Object.keys(s.food)) s.food[k] = arr(s.food[k]);
   s.body = arr(s.body).filter(b => Number.isFinite(b.t)); s.customEx = arr(s.customEx); s.customFoods = arr(s.customFoods); s.exMeta = obj(s.exMeta); s.exNotes = obj(s.exNotes);
   if (s.todos) s.todos = arr(s.todos).filter(x => x.id && x.n); if (s.spend) s.spend = arr(s.spend).filter(x => x.id && x.k && x.v > 0 && x.n); if (s.income) s.income = arr(s.income).filter(x => x.id && x.n && typeof x.k === 'string' && x.v > 0); if (s.saves) { s.saves = arr(s.saves).filter(x => x.id && x.n); for (const x of s.saves) { x.v = num(x.v); if (!/^\d{4}-\d\d-\d\d$/.test(x.d)) delete x.d; x.h = arr(x.h).filter(y => typeof y.k === 'string' && Number.isFinite(y.v)); } }
@@ -114,6 +115,9 @@ function cleanState(s) {
   if (s.medLog) { s.medLog = obj(s.medLog); for (const k of Object.keys(s.medLog)) s.medLog[k] = arr(s.medLog[k]); }
   if (s.habits) { s.habits = arr(s.habits).filter(h => h.id && h.n); for (const h of s.habits) if (h.w && !(h.w >= 1 && h.w <= 6)) delete h.w; } if (s.mood) { s.mood = obj(s.mood); for (const k of Object.keys(s.mood)) if (!s.mood[k] || typeof s.mood[k] !== 'object') delete s.mood[k]; }
   if (s.water) { s.water = obj(s.water); for (const k of Object.keys(s.water)) if (!(s.water[k] > 0)) delete s.water[k]; }
+  const hm = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v), hmTo = (o, f) => { for (const k of Object.keys(o)) if (!f(o[k])) delete o[k]; return o; };
+  if (s.sleep) s.sleep = hmTo(obj(s.sleep), e => { if (!e || !hm(e.bed) || !hm(e.wake)) return false; if (e.more) { e.more = arr(e.more).filter(x => hm(x.s) && hm(x.e)); if (!e.more.length) delete e.more; } return true; });
+  if (s.naps) s.naps = hmTo(Object.fromEntries(Object.entries(obj(s.naps)).map(([k, l]) => [k, arr(l).filter(x => hm(x.s) && hm(x.e))])), l => l.length);
   if (s.habitLog) { s.habitLog = obj(s.habitLog); for (const k of Object.keys(s.habitLog)) s.habitLog[k] = arr(s.habitLog[k]); }
   setsClean([...(s.workouts || []), ...(s.active ? [s.active] : [])]);
   return s;
@@ -124,6 +128,7 @@ function hydrate(d) {
   return s;
 }
 function load() {
+  if (window.RESCUE) return defaults(); // js/rescue.js: nothing is read or written until the person has chosen
   const raw = localStorage.getItem(KEY);
   try { const d = JSON.parse(raw); if (d) return hydrate(d); } catch (e) { try { localStorage.setItem(KEY + '.bad', raw); } catch (e2) { /* full */ } } // unreadable: keep a copy, the next save writes over it
   return defaults();
@@ -183,7 +188,7 @@ function mediaSave() { if (window.indexedDB && mediaReady) kvPut('media', { phot
 // BIG_KEY marks that, so the next start reads the full copy. localStorage then keeps only a small copy without the food log:
 // room is needed there for the sign-in, the AI key and an edit in progress.
 const BIG_KEY = 'gymlog.big' + TEST, BIG_AT = 2e6;
-let bigState = localStorage.getItem(BIG_KEY) === '1', stateReady = !bigState, stateTxt = null, stateBusy = false, stateBad = 0, bigSlim = false;
+let bigState = localStorage.getItem(BIG_KEY) === '1', stateReady = !bigState && !window.RESCUE, stateTxt = null, stateBusy = false, stateBad = 0, bigSlim = false;
 function bigMark() {
   try { localStorage.setItem(BIG_KEY, '1'); } catch (e) { localStorage.removeItem(KEY); localStorage.setItem(BIG_KEY, '1'); }
   if (bigSlim) return; bigSlim = true; // once per start
@@ -201,7 +206,7 @@ async function stateFlush() { // one write at a time, the latest text wins. '' c
   } finally { stateBusy = false; }
 }
 async function stateLoad() {
-  if (stateReady) return;
+  if (stateReady || window.RESCUE) return;
   for (let i = 0; ; i++) try {
     const txt = await kvGet('state');
     if (txt) S = hydrate(JSON.parse(txt));

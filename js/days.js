@@ -91,7 +91,7 @@ function dayDetail(k) {
     (food.length ? foodGroups(food) : '<div class="muted small">Không ghi bữa nào</div>') +
     `<button class="text-btn" data-act="gotoFood" data-k="${k}">${food.length ? 'Sửa / thêm bữa ăn' : 'Ghi bù bữa ăn'}</button>`);
   const bodyBits = [
-    sl ? `Ngủ <b>${fmtHM(sleepMin(sl))}</b> (${sl.bed}–${sl.wake})` : 'Không ghi giấc ngủ',
+    sl ? `Ngủ <b>${fmtHM(sleepMin(sl))}</b> (${sleepSpan(sl)})` : 'Không ghi giấc ngủ',
     ...(napMin(k) ? [`Ngủ trưa <b>${napMin(k)} phút</b> (${napsOf(k).map(n => `${esc(n.s)}–${esc(n.e)}`).join(', ')})`] : []),
     ...(waterOf(k) ? [`Nước <b>${fmtNum(waterOf(k) / 1000)} lít</b>`] : []), ...(suppsOf(k).length ? [`Bổ sung: <b>${suppsOf(k).map(esc).join(', ')}</b>`] : []),
     ...body.map(b => [b.w ? `Cân <b>${fmtNum(b.w)} kg</b>` : '', b.waist ? `Vòng bụng <b>${fmtNum(b.waist)} cm</b>` : ''].filter(Boolean).join(' · ')),
@@ -190,7 +190,7 @@ function dayScore(k) {
     if (!sp) { items.push(['warn', 'Chưa ghi giấc ngủ đêm trước']); todo.push({ act: 'sleepLog', k, label: 'Ghi giấc ngủ' }); }
     else {
       sleep = sp.p;
-      items.push([sp.hrs >= 7 && sp.late <= 60 ? 'ok' : 'warn', `Ngủ ${fmtHM(sleepMin(sp.e))} (${sp.e.bed}–${sp.e.wake})${sp.nap ? ` + trưa ${sp.nap}p${sp.nap > sp.napUsed ? ` (tính ${sp.napUsed}p)` : ''}` : ''}${sp.hrs < 6 ? ', thiếu ngủ nặng' : sp.hrs < 7 ? ', thiếu ngủ' : ''}${sp.late > 60 ? `, lên giường muộn ${fmtHM(sp.late)} so với mục tiêu` : ''}`]);
+      items.push([sp.hrs >= 7 && sp.late <= 60 ? 'ok' : 'warn', `Ngủ ${fmtHM(sleepMin(sp.e))} (${sleepSpan(sp.e)})${sp.nap ? ` + trưa ${sp.nap}p${sp.nap > sp.napUsed ? ` (tính ${sp.napUsed}p)` : ''}` : ''}${sp.hrs < 6 ? ', thiếu ngủ nặng' : sp.hrs < 7 ? ', thiếu ngủ' : ''}${sp.late > 60 ? `, lên giường muộn ${fmtHM(sp.late)} so với mục tiêu` : ''}`]);
       const nb = napBad(k); if (nb) items.push(['warn', nb === 'long' ? `Ngủ trưa ${sp.nap} phút, quá dài` : 'Ngủ trưa sau 16 giờ, dễ khó ngủ tối']);
     }
   }
@@ -237,7 +237,7 @@ async function aiReviewDay(k, onPartial) {
     totals: { kcal: Math.round(tot.kcal), protein: Math.round(tot.p), carbs: Math.round(tot.c), fat: Math.round(tot.f) },
     targets: t ? { kcal: t.kcal, protein: t.protein, goal: GOALS[p.goal][0] } : null,
     weight: (S.body || []).find(b => b.w && dayKey(b.t) === k)?.w || null,
-    sleepNightBefore: d.sleep ? { hours: Math.round(d.sleep.hrs * 10) / 10, bed: d.sleep.e.bed, wake: d.sleep.e.wake, minutesLaterThanGoalBedtime: d.sleep.late } : 'không ghi',
+    sleepNightBefore: d.sleep ? { hours: Math.round(d.sleep.hrs * 10) / 10, bed: d.sleep.e.bed, wake: d.sleep.e.wake, ...(d.sleep.e.more ? { backToSleep: d.sleep.e.more.map(x => `${x.s}–${x.e}`) } : {}), minutesLaterThanGoalBedtime: d.sleep.late } : 'không ghi',
     naps: napsOf(k).length ? { totalMinutes: napMin(k), countedMinutes: Math.min(napMin(k), NAP_CAP), times: napsOf(k).map(n => `${n.s}–${n.e}`) } : 'không ngủ trưa',
     sleepGoal: { hours: sleepGoal().h, bedBefore: sleepGoal().bed },
   };

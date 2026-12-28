@@ -963,7 +963,7 @@ if (!TEST) mediaLoaded.then(draftBack).catch(() => {});
 window.addEventListener('online', () => { render(); setTimeout(runMealQueue, 1500); });
 window.addEventListener('offline', () => render());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runMealQueue(); if (!TEST) askOpen(); } });
-if (!TEST) mediaLoaded.then(() => setTimeout(() => { askOpen(); setupFirst(); }, 1200)).catch(() => {});
+if (!TEST) mediaLoaded.then(() => { if (cloudBack()) return; setTimeout(() => { askOpen(); setupFirst(); }, 1200); }).catch(() => {}); // coming back from Google or Facebook goes first
 // iOS: after the keyboard closes, fixed bars (tabs, rest timer) can stay where the keyboard's top edge was
 // until the page scrolls. A one-pixel scroll puts them back at the bottom.
 const kbNudge = () => setTimeout(() => { if (document.activeElement?.matches('input,textarea,select')) return; const y = scrollY; scrollTo(scrollX, y + 1); scrollTo(scrollX, y); }, 150);

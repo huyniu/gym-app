@@ -1349,6 +1349,37 @@ const T = {
       w.fetch = async () => new w.Response('{}', { status: 401 }); await ev(`syncNow()`); ok(!ev(`cloudOn()`) && ev(`S.workouts.length`) === 89, 'hết phiên thì đăng xuất, dữ liệu còn'); ok(ev(`cloudRow()`).includes('Chưa đăng nhập'));
     } finally { w.fetch = f0; ev(`cloud = {}; closeSheet(); $('#toast').hidden = true`); }
   },
+  'Tài khoản: Google, Facebook, mã trên iPhone, quên mật khẩu': async () => {
+    const w = frame.contentWindow, f0 = w.fetch, js = (x, s = 200) => new w.Response(JSON.stringify(x), { status: s }), log = []; let known = false, gone = '';
+    const user = { username: 'minh', name: 'Minh <b>', hasPass: false, links: [{ provider: 'google', label: 'Minh G' }] };
+    w.fetch = async (u, o = {}) => {
+      if (!/\/api\//.test(u)) return f0(u, o); const p = u.replace(/^.*\/api/, ''), b = o.body ? JSON.parse(o.body) : null; log.push([p, b]);
+      if (p === '/auth/providers') return js({ providers: ['google', 'facebook', 'la'] }); if (p === '/health') return js({ ok: true });
+      if (p === '/auth/social') return b.code !== 'ABCD2345' ? js({ error: 'Mã đã hết hạn hoặc không đúng, hãy đăng nhập lại' }, 400) : !known && !b.create ? js({ unknown: true, provider: 'google', name: 'Minh <b>' }) : js({ token: 't', user });
+      if (p === '/auth/login') return js({ token: 't2', user: { ...user, hasPass: true, links: [] } }); if (p === '/me/link') return js({ ...user, hasPass: true }); if (p === '/me/unlink') return js({ error: 'Hãy đặt mật khẩu trước' }, 409);
+      if (p === '/me/password') return js({ token: 't3', user: { ...user, hasPass: true } }); return js({ seq: 1, more: false, changes: [] });
+    };
+    const tap = async q => { ev(`$(${JSON.stringify(q)}).click()`); for (let i = 0; i < 60; i++) { await sleep(20); if (!ev(`!!$('.lg [aria-busy=true], .lg-w')`)) break; } };
+    try {
+      fresh(`S.workouts = [${workout('a', 1, [{ name: 'Squat', sets: [{ w: 100, r: 5 }] }])}]; cloud = {}; clProv = []; clProvAt = 0; clPendSet(null); clNew = null; clMode = 'login'`); w.__go = u => { gone = u; }; ev(`clGoTo = __go`);
+      ev(`openCloud()`); await sleep(60); eq(ev(`[...document.querySelectorAll('.lg-p')].map(b => b.dataset.p).join()`), 'google,facebook', 'chỉ nút máy chủ có');
+      ev(`$('.lg-p').click()`); for (let i = 0; i < 50 && !gone; i++) await sleep(20); const pend = ev(`clPend()`), q = new URL(gone).searchParams;
+      ok(gone.includes('/api/auth/social/google/start') && q.get('challenge').length === 43 && !gone.includes(pend.v), 'chỉ gửi mã băm, không gửi bí mật');
+      ev(`openCloud()`); ok(ev(`!!$('[data-v=code]')`), 'có chỗ nhập mã'); ev(`$('[data-v=code]').click(); $('#clC').value = 'abc'; $('#clCode').requestSubmit()`); ok(ev(`$('#clErr').textContent`).includes('8 ký tự'));
+      ev(`$('#clC').value = 'zzzz 9999'`); await tap('#clGo'); ok(ev(`$('#clErr').textContent`).includes('hết hạn'), 'mã sai'); ev(`$('#clC').value = 'abcd 2345'`); await tap('#clGo');
+      ok(ev(`$('.lg h3').textContent`) === 'Chào Minh <b>' && !ev(`cloudOn()`), 'hỏi trước khi tạo tài khoản'); await tap('[data-act=clMake]'); ok(ev(`cloudOn() && !clPend()`)); await sleep(60);
+      ok(ev(`$('.cl-ls').textContent`).includes('Minh G') && ev(`!$('#clOld')`), 'chưa có mật khẩu thì không hỏi mật khẩu cũ');
+      w.confirm = () => true; await ev(`A.clUnlink({ p: 'google' })`); ok(ev(`$('#toast').textContent`).includes('đặt mật khẩu')); ev(`$('#clNew').value = 'mat-khau-moi'`); await ev(`A.clPass()`); ok(ev(`cloud.token === 't3' && !!$('#clOld')`)); eq(log.filter(l => l[0] === '/me/password').length, 1);
+      // a password account first, then linked
+      ev(`cloud = {}; clPendSet({ v: 'x', p: 'google', t: Date.now() })`); ok(ev(`cloudBack('#dn=ABCD2345')`)); for (let i = 0; i < 50 && !ev(`!!$('[data-act=clHave]')`); i++) await sleep(20); ev(`A.clHave(); $('#clU').value = 'minh'; $('#clP').value = 'mat-khau-cu'`); ok(ev(`$('.lg-s').textContent`).includes('liên kết')); await ev(`cloudAuth()`);
+      eq(log.findLast(l => l[0] === '/me/link')[1], { code: 'ABCD2345', verifier: 'x' }, 'tự liên kết sau khi đăng nhập');
+      // opened in Safari: no secret there, so it only shows the code
+      ev(`cloud = {}; clNew = null; clPendSet(null)`); const n = log.length; ok(ev(`cloudBack('#dn=ABCD2345')`)); eq(ev(`$('.lg-code').textContent`), 'ABCD 2345'); eq(log.length, n, 'không tự đăng nhập bằng mã lạ');
+      ok(!ev(`cloudBack('#dn=<img>')`) && !ev(`cloudBack('')`)); ev(`cloudBack('#dnloi=loi')`); ok(ev(`$('#clErr').textContent`).includes('Chưa đăng nhập được')); ev(`cloudBack('#dnloi=huy')`); ok(ev(`$('#clErr').hidden`), 'tự hủy thì không báo lỗi');
+      ev(`A.clMode({ v: 'register' }); $('#clP').value = 'abcdefgh1234'; $('#clP').dispatchEvent(new Event('input', { bubbles: true }))`); eq(ev(`$('#clM').dataset.n`), '3'); ev(`$('#clN').value = 'M'; $('#clU').value = 'có dấu'; $('#clForm').requestSubmit()`); ok(ev(`$('#clU').getAttribute('aria-invalid') === 'true' && $('#clErr').previousElementSibling.contains($('#clU'))`), 'lỗi nằm dưới đúng ô');
+      ev(`A.clMode({ v: 'forgot' })`); eq(ev(`document.querySelectorAll('.lg-p').length`), 2); known = true;
+    } finally { w.fetch = f0; ev(`cloud = {}; clNew = null; clMode = 'login'; clProv = []; clPendSet(null); closeSheet(); $('#toast').hidden = true`); }
+  },
   'Kho ảnh: không mất ảnh khi bị ngắt, khóa giữa chừng hay lỗi đọc': async () => {
     fresh();
     const w = frame.contentWindow, DB = 'gymlog-vault-smoke', real = w.vdb, P = w.IDBObjectStore.prototype, put = P.put, get = P.get;

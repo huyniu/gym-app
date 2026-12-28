@@ -3,7 +3,7 @@
 // Never goes there: body photos, AI keys, health, medicine, mood, habits, spending, notes, tasks, sore spots, AI chat.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-const CLOUD_SERVER = location.hostname === 'localhost' ? 'http://localhost:8080' : ''; // empty: the account pages stay hidden
+const CLOUD_SERVER = location.hostname === 'localhost' ? 'http://localhost:8080' : 'https://gymlog-server-15hf.onrender.com'; // empty: the account pages stay hidden
 const CLOUD_KEY = 'gymlog.account', CLOUD_LAST = 'gymlog.lastuser';
 let cloud = (() => { try { return TEST ? {} : JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}; } catch (e) { return {}; } })(); // { token, user, seq, snap, at, err }
 const cloudSave = () => { if (TEST) return; try { if (cloud.token) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud)); else localStorage.removeItem(CLOUD_KEY); } catch (e) { /* full: the older copy only means some records are sent again */ } };

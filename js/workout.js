@@ -149,7 +149,7 @@ function openPos() {
 // value shown for a set field: typed value, else target hint, else last time
 function setVal(ex, j, f) {
   const s = ex.sets[j]; if (s[f] !== '') return num(s[f]);
-  const last = lastSets(ex.name), p = last && (last[j] || last[last.length - 1]);
+  const last = baseSets(ex.name), p = last && (last[j] || last[last.length - 1]);
   if (f === 'w') { const hn = ex.reps ? weightHint(ex.name, ex.reps) : null, base = hn ? hn.w : p ? p.w : 0; return S.active?.wF ? nearLoad(ex.name, base * S.active.wF) : base; }
   if (p && p.w > 0 && !isCardio(ex.name) && !isTimed(ex.name)) { // heavier than last time: offer the reps that can be expected, not last time's
     const w = num(setVal(ex, j, 'w')), same = ex.sets.slice(0, j).filter(x => x.done && x.type !== 'w' && num(x.w) === w).pop();

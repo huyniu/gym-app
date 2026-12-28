@@ -135,7 +135,7 @@ const RIR = [[0, 'Hết sức'], [1, 'Còn 1'], [2, 'Còn 2'], [3, 'Còn 3+']];
 function setGrade(ex, j) {
   const s = ex.sets[j]; if (!s?.done || s.type === 'w' || isCardio(ex.name) || isTimed(ex.name)) return null;
   const w = num(s.w), r = num(s.r), tr = parseReps(ex.reps), body = isBodyEx(ex.name), notes = [];
-  const last = lastSets(ex.name), p = last && last[j], hint = ex.reps ? weightHint(ex.name, ex.reps) : null;
+  const last = baseSets(ex.name), p = last && last[j], hint = ex.reps ? weightHint(ex.name, ex.reps) : null;
   const up = !body && w > 0 && tr ? nextLoad(ex.name, w) : 0, dn = !body && w > 0 ? nextLoad(ex.name, w, -1) : 0, need = up ? repsFirst(ex.name, w, up, tr) : 0;
   const down = () => dn > 0 && (dn >= w * .88 || tr[0] - r >= 3) ? dn : null; // a big step down only when far off
   const fit = !body && tr && last ? repFit(ex.name, tr, last, wasRange(ex.name)) : null, climb = fit?.climb && p && w >= p.w && r >= p.r;
@@ -306,8 +306,10 @@ function repFit(name, r, last, old) {
   if (!(d > 0) || can(d) > r[1] + 5) return { w: top, reps: mid + 1, climb: true };
   return old && r[0] > old[0] ? { w: d, reps: Math.min(r[1], can(d)) } : null;
 }
+// What the next weight is built on: the last session done at full strength. After a light week the way goes on from before it, not from its lighter weights
+const baseSets = name => { const from = Date.now() - 42 * 864e5; return lastSets(name, w => w.startedAt < from || easyDay(w)) || lastSets(name); };
 function weightHint(name, reps) {
-  const r = parseReps(reps), last = lastSets(name);
+  const r = parseReps(reps), last = baseSets(name);
   if (!r || !last || isCardio(name)) return null;
   const top = Math.max(...last.map(s => s.w));
   if (!top) return null;

@@ -53,8 +53,8 @@ const A = {
     if (!s.done) {
       if (holdRun && holdRun.i === i && holdRun.j === j) { if (s.r === '') s.r = String(Math.max(1, holdSec())); holdRun = null; }
       const last = lastSets(ex.name), p = last && (last[j] || last[last.length - 1]);
-      const hn = weightHint(ex.name, ex.reps); if (s.w === '' && (hn || p)) s.w = String(hn ? hn.w : p.w);
-      if (s.r === '' && p) s.r = String(p.r);
+      if (s.w === '' && p) s.w = String(setVal(ex, j, 'w')); // exactly what the row shows, also in a light week
+      if (s.r === '' && p) s.r = String(setVal(ex, j, 'r'));
       if (s.r === '' || num(s.r) <= 0) { toast(isCardio(ex.name) ? 'Nhập số phút trước nhé' : isTimed(ex.name) ? 'Nhập số giây trước nhé' : 'Nhập số reps trước nhé'); return; }
       const w = num(s.w), maxW = bestOf(ex.name).maxW;
       if (!isCardio(ex.name) && !isTimed(ex.name) && s.type !== 'w' && (w > 300 && w > maxW || (maxW > 0 && w > maxW * 1.6 && w > maxW + 10)) && !confirm(`${fmtNum(w)} kg cho ${exTitle(ex.name)}${maxW ? ` (cao nhất trước đây ${fmtNum(maxW)} kg)` : ''}. Có đúng không?`)) return;
@@ -651,8 +651,7 @@ const A = {
   focusEx: d => { focusEx = +d.i; render(); requestAnimationFrame(() => $('#ex' + d.i)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); },
   bump: d => {
     const ex = target().exercises[+d.i], cur = ex.sets.findIndex(s => !s.done); if (cur < 0) return;
-    const hint = ex.reps ? weightHint(ex.name, ex.reps) : null, last = lastSets(ex.name), p = last && (last[cur] || last[last.length - 1]);
-    const base = ex.sets[cur].w !== '' ? num(ex.sets[cur].w) : hint ? hint.w : p ? p.w : 0, v = Math.max(0, Math.round((base + +d.v) * 100) / 100);
+    const base = num(setVal(ex, cur, 'w')), v = Math.max(0, Math.round((base + +d.v) * 100) / 100);
     for (let j = cur; j < ex.sets.length; j++) if (!ex.sets[j].done) ex.sets[j].w = String(v);
     save(); render();
   },

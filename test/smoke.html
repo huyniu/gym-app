@@ -1279,6 +1279,12 @@ const T = {
     eq(ev(`nightParts(S.sleep[dayKey()])`), [[420, 780], [840, 900]]); ev(`tab = 'body'; render()`); eq(ev(`[...document.querySelectorAll('.nt-g button')].slice(-3).map(b => [b.dataset.act, b.querySelectorAll('i').length])`), [['sleepLog', 0], ['nightSel', 1], ['nightSel', 2]]);
     eq(ev(`[...document.querySelectorAll('.nt-m b')].map(b => b.textContent)`), ['00:00', '08:00', '60 phút']); ok(ev(`document.querySelector('.nt-s small').textContent`).includes('08:00–09:00')); ev(`A.nightSel({ k: addDays(dayKey(), -1) })`); eq(ev(`document.querySelector('.nt-s small').textContent`), '23:00–07:00'); ev(`tab = 'workout'; render()`);
   },
+  'Tuần giảm tải: ghi đúng mức nhẹ, tuần sau tiếp từ mức cũ': () => {
+    fresh(`S.workouts = [${workout('n', 3, [{ name: 'Squat', reps: '6-8', sets: [{ w: 80, r: 7, rir: 1 }, { w: 80, r: 7, rir: 1 }, { w: 80, r: 6, rir: 0 }] }])}]; S.deload = { from: Date.now() - 36e5, until: Date.now() + 864e5 }; startFrom('x', [{ name: 'Squat', sets: 3, reps: '6-8' }])`);
+    const shown = ev(`setVal(S.active.exercises[0], 0, 'w')`); ok(shown >= 70 && shown < 80, 'gợi ý nhẹ ' + shown); ev(`A.toggleSet({ i: '0', j: '0' })`); eq(ev(`+S.active.exercises[0].sets[0].w`), shown, 'tích hiệp ghi đúng số đang hiện'); ev(`stopRest(); S.active = null; closeSheet()`);
+    ev(`S.workouts.unshift({ id: 'd', name: 'x', easy: true, startedAt: Date.now() - 864e5, endedAt: Date.now() - 8e7, exercises: [{ name: 'Squat', sets: [{ w: ${shown}, r: 6, rir: 3 }, { w: ${shown}, r: 6, rir: 3 }] }] }); S.deload = null`);
+    eq(ev(`[weightHint('Squat', '6-8').w, lastSets('Squat')[0].w]`), [80, shown], 'hết tuần nhẹ về lại 80');
+  },
   'Cơ thể 3D xoay: bị ngắt thì mở lại, ngắt mãi thì báo': () => {
     fresh(); ev(`document.querySelector('#m3d')?.remove(); m3Lost = [Date.now(), Date.now()]; { const el = document.createElement('div'); el.id = 'm3d'; el.innerHTML = '<canvas class="m3-cv"></canvas><div class="cam-load" hidden></div>'; document.body.append(el); m3 = { el, run: true }; m3Again(el); }`);
     ok(ev(`document.querySelector('#m3d .cam-load').textContent.includes('thiếu bộ nhớ') && !!document.querySelector('#m3d [data-m3="again"]') && document.querySelector('#m3d canvas').hidden && !m3.run`)); ev(`close3D(); m3Lost = []`); eq(ev(`[!!document.querySelector('#m3d'), m3]`), [false, null]);
@@ -1299,6 +1305,7 @@ const T = {
       await new Promise(r => { f.addEventListener('load', () => setTimeout(r, 300), { once: true }); document.body.append(f); }); const w = f.contentWindow;
       w.eval(`S.workouts = [${workout('t2', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]; save()`); for (let i = 0; i < 20 && !ev(`S.workouts.length`); i++) await wait(100); eq(ev(`S.workouts.map(x => x.id)`), ['t2'], 'tab kia nhận buổi mới');
       ev(`S.body = [{ id: 'z', t: Date.now(), w: 70 }]; save()`); for (let i = 0; i < 20 && !w.eval(`S.body.length`); i++) await wait(100); eq(w.eval(`[S.workouts.length, S.body.length]`), [1, 1]); eq((d => [d.workouts.length, d.body.length])(JSON.parse(localStorage.getItem(KEY))), [1, 1], 'không bên nào mất');
+      w.eval(`S.photos = { ...S.photos, pz: { src: 'data:image/jpeg;base64,BB', t: Date.now() } }; save()`); for (let i = 0; i < 20 && !ev(`!!S.photos?.pz`); i++) await wait(100); ok(ev(`!!S.photos?.pz`), 'ảnh bữa ăn chụp ở tab kia'); ev(`S.photos.py = { src: 'data:image/jpeg;base64,CC', t: Date.now() }; save()`); await ev(`mediaJob`); eq(Object.keys((await ev(`kvGet('media')`)).photos).sort(), ['py', 'pz'], 'không ghi đè ảnh của nhau');
       w.eval(`{ const q = localStorage.setItem.bind(localStorage), p = Object.getPrototypeOf(localStorage); window.__w = 0; p.setItem = function (k, v) { if (k === KEY) __w++; return q(k, v); }; }`);
       ev(`S.workouts = [${workout('t3', 0, [{ name: 'Squat', sets: [{ w: 90, r: 5 }] }])}, ...S.workouts]; save()`); for (let i = 0; i < 20 && w.eval(`S.workouts.length`) < 2; i++) await wait(100); await wait(80); eq(w.eval(`[S.workouts.length, __w]`), [2, 0], 'tab chỉ nhận thì không được ghi');
     } finally { f.remove(); }

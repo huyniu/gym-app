@@ -286,7 +286,7 @@ function howJudge(o = howStats()) {
 const REP_LOW = 8, REP_SMALL = /Lateral Raise|Front Raise|Rear Delt|Reverse Pec Deck|Face Pull|External Rotation|Pull-Apart|Upright Row|Dumbbell Fly|Kickback/;
 const REP_ISO = n => REP_SMALL.test(n) || (/Raise|Curl|Extension|Pushdown|Skull|Fly|Pec Deck|Crossover|Kickback|Shrug|Crunch|Adduction|Abduction|Pullover|Straight-Arm/.test(n) && !/Back Extension/.test(n)); // one joint: the big lifts stay at 6–8 unless the next weight is out of reach
 function repJump(name) { // → { w, to, left }: the reps left on the next weight for someone who gets 8 with this one
-  const l = lastSets(name); if (!l?.length || isBodyEx(name)) return null; const w = Math.max(...l.map(s => s.w)), to = w > 0 ? upPlan(name, w, [6, REP_LOW]).w : 0;
+  const l = baseSets(name); if (!l?.length || isBodyEx(name)) return null; const w = Math.max(...l.map(s => s.w)), to = w > 0 ? upPlan(name, w, [6, REP_LOW]).w : 0;
   return to > w ? { w, to, left: Math.max(0, Math.round(30 * (w * (1 + REP_LOW / 30) / to - 1))) } : null;
 }
 function repTalk() { // the exercises done or planned at 8 reps or fewer that suit a wider range

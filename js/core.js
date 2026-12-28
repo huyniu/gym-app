@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.4.30';
+const APP_VERSION = '2028.5.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -174,8 +174,8 @@ let mediaLoaded = Promise.resolve(); // set at startup; export waits for it so p
 let mediaReady = !window.indexedDB;  // until the stored photos are read, saving must not write the (still empty) list over them
 async function mediaLoad() {
   try {
-    const d = await kvGet('media'); mediaReady = true;
-    if (!d) { mediaSave(); return; }
+    await mediaJob; const d = await kvGet('media'); mediaReady = true;
+    if (!d) { mediaSave(); return; } mediaSig = mediaSigOf(d);
     let changed = false;
     if (d.photos && Object.keys(d.photos).length) { S.photos = prunePhotos({ ...d.photos, ...(S.photos || {}) }); changed = true; }
     if (d.mealQueue?.length) {
@@ -186,7 +186,14 @@ async function mediaLoad() {
     mediaSave(); if (changed && typeof render === 'function') render();
   } catch (e) {}
 }
-function mediaSave() { if (window.indexedDB && mediaReady) kvPut('media', { photos: S.photos || {}, mealQueue: S.mealQueue || [] }); }
+// written only when a picture or the queue changed, one write after the other
+let mediaSig = null, mediaJob = Promise.resolve();
+const mediaSigOf = d => JSON.stringify([d.photos || {}, d.mealQueue || []], (k, v) => typeof v === 'string' && v.length > 200 ? v.length : v);
+function mediaSave() {
+  if (!window.indexedDB || !mediaReady) return;
+  const d = { photos: { ...S.photos }, mealQueue: [...(S.mealQueue || [])] }, sig = mediaSigOf(d); if (sig === mediaSig) return; mediaSig = sig;
+  mediaJob = mediaJob.then(() => kvPut('media', d)).then(ok => { if (!ok && mediaSig === sig) mediaSig = null; }); // failed: the next save tries again
+}
 
 // The log itself lives in localStorage. Before it fills that (about 5 MB on iOS, two bytes a letter) it moves to IndexedDB;
 // BIG_KEY marks that, so the next start reads the full copy. localStorage then keeps only a small copy without the food log:
@@ -219,7 +226,8 @@ async function revTake() {
   try {
     const big = localStorage.getItem(BIG_KEY) === '1', txt = big ? await kvGet('state') : localStorage.getItem(KEY); if (!txt) return false;
     const { photos, mealQueue } = S; S = { ...hydrate(JSON.parse(txt)), photos: photos || {}, mealQueue: mealQueue || [] }; bigState = big; revMine = r;
-    restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; if (!TEST) cloudReload(); revDraw = true; try { render(); } finally { revDraw = false; } return true;
+    restEnd = S.active?.restEnd || 0; restTotal = S.active?.restTotal || S.settings.rest; if (!TEST) cloudReload(); revDraw = true; try { render(); } finally { revDraw = false; }
+    const m = await kvGet('media').catch(() => null), more = m?.photos && Object.keys(m.photos).some(k => !S.photos[k]); if (more) { S.photos = prunePhotos({ ...m.photos, ...S.photos }); revDraw = true; try { render(); } finally { revDraw = false; } } return true; // meal pictures taken in the other tab
   } catch (e) { return false; } finally { revBusy = false; }
 }
 window.addEventListener('storage', e => { if (e.key === REV_KEY) revTake(); else if (!TEST && e.key === 'gymlog.account') cloudReload(); });
@@ -277,8 +285,9 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 let tab = 'workout', openId = null, progEx = null, draft = null, sheetOnClose = null, pickCb = null;
 let restEnd = S.active?.restEnd || 0, restTotal = S.active?.restTotal || S.settings.rest;
 
-function lastSets(name) {
+function lastSets(name, skip) { // skip(workout): sessions to pass over
   for (const w of S.workouts) {
+    if (skip?.(w)) continue;
     // While editing a saved workout, "last time" means the session before it.
     if (tab === 'edit' && editW && (w.id === editW.id || w.startedAt >= editW.startedAt)) continue;
     const ex = w.exercises.find(e => e.name === name);

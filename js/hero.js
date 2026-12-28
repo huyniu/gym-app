@@ -6,6 +6,18 @@ const HERO_V = 3, HERO_LOW = ['qR', 'qO', 'qT', 'ham', 'add', 'gMax', 'gMed', 'g
 const HERO_CAM = { up: [.435, .96], low: [-.37, 1.12], all: [-.07, 1.9] }; // centre height and visible height, in model units
 const heroUrl = new Map(); const heroJobs = new Map(); let heroLast = Promise.resolve();
 
+// A phone short of memory can take the 3D away in the middle of a drawing: the picture is then empty, and a kept one would stay empty forever.
+// So a picture is looked at before it is kept or shown: enough of it has to be filled, and not all black
+async function picOk(blob) {
+  if (!blob?.size) return false; const im = new Image(), u = URL.createObjectURL(blob);
+  try {
+    await new Promise((ok, bad) => { im.onload = ok; im.onerror = bad; im.src = u; });
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = 26; c.height = 40; x.drawImage(im, 0, 0, 26, 40); return pxOk(x.getImageData(0, 0, 26, 40).data);
+  } catch (e) { return false; } finally { URL.revokeObjectURL(u); }
+}
+function pxOk(p) { let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 40 && p[i] + p[i + 1] + p[i + 2] > 60) n++; return n > p.length / 4 * .03; }
+async function twice(draw, good) { for (let i = 0; i < 2; i++) { const r = await draw(); if (r && await good(r)) return r; await new Promise(ok => setTimeout(ok, 400)); } return null; }
+
 function heroSpec(exs) {
   const on = {}; for (const e of exs) for (const [k, v] of Object.entries(exSubs(e.name) || {})) on[k] = Math.max(on[k] || 0, v);
   const main = SUB_KEYS.filter(k => on[k] === 1), low = main.filter(k => HERO_LOW.includes(k)).length / (main.length || 1);
@@ -49,7 +61,8 @@ function figFill() {
     const s = JSON.parse(el.dataset.fig), key = figKey(s);
     if (!figJobs.has(key)) figJobs.set(key, (async () => {
       let b = null; try { b = await kvGet(key); } catch (e) { /* private mode */ }
-      if (!b) { b = await (heroLast = heroLast.catch(() => {}).then(() => new Promise(r => setTimeout(r, 60))).then(() => figDraw(s)).catch(() => null)); if (b) kvPut(key, b); } // one at a time, after the big picture
+      if (b && !await picOk(b)) b = null;
+      if (!b) { b = await (heroLast = heroLast.catch(() => {}).then(() => new Promise(r => setTimeout(r, 60))).then(() => figDraw(s)).then(async p => await picOk(p) ? p : null).catch(() => null)); if (b) kvPut(key, b); } // one at a time, after the big picture
       if (b) figUrl.set(key, URL.createObjectURL(b)); else figJobs.delete(key);
     })());
     figJobs.get(key).then(() => { if (!el.isConnected) return; if (figUrl.has(key)) el.innerHTML = `<img src="${figUrl.get(key)}" alt="">`; else if (!el.firstChild) el.innerHTML = figFlat(s); });
@@ -60,10 +73,10 @@ async function heroFillOne(el) {
   const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected) el.innerHTML = html; };
   const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); if (el.closest('.su-b')) coSum(); };
   let blob = null; try { blob = await kvGet(key); } catch (e) { /* private mode */ }
-  if (blob) return show(blob);
+  if (blob && await picOk(blob)) return show(blob);
   put(heroFlat(s));
   heroJobs.set(key, heroJobs.get(key) || (heroLast = heroLast.then(() => new Promise(r => setTimeout(r, 500))) // let the page and its animation finish first; one at a time
-    .then(() => [...document.querySelectorAll('.hero')].some(x => heroKey(JSON.parse(x.dataset.hero)) === key) ? heroDraw(s) : null) // already on another exercise
+    .then(() => [...document.querySelectorAll('.hero')].some(x => heroKey(JSON.parse(x.dataset.hero)) === key) ? twice(() => heroDraw(s), picOk) : null) // already on another exercise
     .then(b => { if (b) kvPut(key, b); return b; }).catch(() => null).finally(() => heroJobs.delete(key))));
   blob = await heroJobs.get(key);
   if (blob) show(blob); else if (el.isConnected) el.dataset.miss = 1;
@@ -119,7 +132,8 @@ async function recDraw() {
 }
 async function recLoad() {
   let d = null; try { d = await kvGet(REC_KEY); } catch (e) { /* private mode */ }
-  if (!d) { d = await recDraw(); kvPut(REC_KEY, d); }
+  const good = async r => await picOk(r.front?.img) && await picOk(r.back?.img) && [r.front, r.back].every(m => m.id?.some(v => v));
+  if (!d || !await good(d)) { d = await twice(recDraw, good); if (!d) throw new Error('no picture'); kvPut(REC_KEY, d); }
   const out = { subs: d.subs }, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = REC_W; c.height = REC_H;
   for (const side of ['front', 'back']) {
     const im = new Image(), u = URL.createObjectURL(d[side].img); im.src = u; await im.decode(); URL.revokeObjectURL(u);
@@ -182,3 +196,10 @@ document.addEventListener('click', e => {
   const c = e.target.closest?.('.rc-cv'); if (!c) return;
   const b = c.getBoundingClientRect(), k = recAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); if (k) { recSel = k === recSel ? null : k; render(); } // a second tap: back to the muscles that lack the most
 });
+// a picture that was fine can become unreadable later (iOS drops the file behind it): draw it again, once per picture
+const heroRetry = new Set();
+document.addEventListener('error', e => {
+  const im = e.target, h = im.tagName === 'IMG' && im.closest('.hero[data-hero]'); if (!h) return;
+  const s = JSON.parse(h.dataset.hero), key = heroKey(s); heroUrl.delete(key); h.innerHTML = ''; h.parentNode.querySelector(':scope>.co')?.remove();
+  if (heroRetry.has(key)) { h.innerHTML = heroFlat(s); return; } heroRetry.add(key); kvPut(key, null).then(() => heroFillOne(h));
+}, true);

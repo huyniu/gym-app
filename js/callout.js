@@ -68,7 +68,8 @@ function coHome() {
   for (const e of homeInfo().exs) for (const [k, v] of Object.entries(exSubs(e.name) || {})) if (v === 1) n[k] = (n[k] || 0) + (+e.sets || 0);
   const W = h.clientWidth, H = h.clientHeight, top = img.offsetTop, z = Math.max(W / 780, H / 1200), pw = 780 * z, ph = 1200 * z, turn = s.back ? Math.PI + .38 : -.38, dist = cam[1] / 2 / CO_T;
   const at = p => { const q = coAt(p, turn, cam[0], dist, .65), x = (W - pw) / 2 + q.u * pw; return { x: h.offsetLeft + x, y: h.offsetTop + top + q.v * ph, f: q.f, left: x < W / 2 }; };
-  const low = h.offsetTop + H * .74, ok = k => (CO_PT[k] || []).some(p => { const q = at(p); return q.f > .25 && q.y < low && q.x > 4 && q.x < hm.clientWidth - 4; });
+  const low = h.offsetTop + H * .74, high = h.offsetTop + top + (s.cam === 'low' ? H * .12 : 0), ok = k => (CO_PT[k] || []).some(p => { const q = at(p); return q.f > .25 && q.y < low && q.y > high && // a leg picture starts at the hips: no line to the belly above it
+    q.x > 4 && q.x < hm.clientWidth - 4; });
   const l = Object.keys(n).filter(k => n[k] && ok(k)).sort((a, b) => n[b] - n[a]), a = l[0], b = l.find(k => SUBS[k][2] !== SUBS[a][2]) || l[1];
   const wide = Math.max(0, h.offsetLeft), right = Math.min(hm.clientWidth, h.offsetLeft + W), items = coSides([a, b].filter(Boolean).map(k => ({ k, num: subNum(n[k]), of: ' hiệp', col: '#8fb8ff' })), at);
   coDraw(hm, items, 'home' + h.dataset.hero, { L: wide, R: right, w: hm.clientWidth < 330 ? 78 : CO_W, l: [50, h.offsetTop + H * .5], r: [50, h.offsetTop + H * .5], up: s.cam === 'up' ? 100 : 40, wait: .9 });
@@ -80,7 +81,7 @@ function coSumItems(w, W, H, ox = 0, oy = 0) { // in pixels of a box W × H fill
   for (const e of w.exercises) for (const [k, v] of Object.entries(exSubs(e.name) || {})) if (v === 1) { n[k] = (n[k] || 0) + workSets(e.sets).length; if ((w.prs || []).includes(e.name)) gold.add(k); }
   const z = s.cam === 'up' ? Math.max(W / 780, H / 1200) : H / 1200, pw = 780 * z, ph = 1200 * z, turn = s.back ? Math.PI + .38 : -.38, dist = cam[1] / 2 / CO_T;
   const at = p => { const q = coAt(p, turn, cam[0], dist, .65), x = (W - pw) / 2 + q.u * pw; return { x: ox + x, y: oy + q.v * ph, f: q.f, left: x < W / 2 }; };
-  const l = Object.keys(n).filter(k => n[k] && (CO_PT[k] || []).some(p => { const q = at(p); return q.f > .25 && q.y < oy + H * .84 && q.x > ox + 8 && q.x < ox + W - 8; })).sort((a, b) => gold.has(b) - gold.has(a) || n[b] - n[a]), a = l[0], b = l.find(k => SUBS[k][2] !== SUBS[a][2]) || l[1];
+  const l = Object.keys(n).filter(k => n[k] && (CO_PT[k] || []).some(p => { const q = at(p); return q.f > .25 && q.y > oy + (s.cam === 'low' ? H * .08 : 0) && q.y < oy + H * .84 && q.x > ox + 8 && q.x < ox + W - 8; })).sort((a, b) => gold.has(b) - gold.has(a) || n[b] - n[a]), a = l[0], b = l.find(k => SUBS[k][2] !== SUBS[a][2]) || l[1];
   return coSides([a, b].filter(Boolean).map(k => ({ k, num: subNum(n[k]), of: ' hiệp', col: gold.has(k) ? '#f2b544' : '#8fb8ff' })), at);
 }
 function coSum() {

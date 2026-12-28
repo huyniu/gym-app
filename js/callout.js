@@ -63,7 +63,7 @@ function coRec(wait = 0) { // called after the figure is painted
 
 /* ---------- home: the sets of today's workout ---------- */
 function coHome() {
-  const hm = document.querySelector('.hm'), h = hm?.querySelector(':scope>.hero'), img = h?.querySelector('img'); if (!img) return;
+  const hm = document.querySelector('.hm'), h = hm?.querySelector(':scope>.hero'), img = h?.querySelector('img'); if (!img || h.classList.contains('alive')) return;
   const s = JSON.parse(h.dataset.hero), cam = HERO_CAM[s.cam], n = {}; if (!cam) { hm.querySelector(':scope>.co')?.remove(); return; }
   for (const e of homeInfo().exs) for (const [k, v] of Object.entries(exSubs(e.name) || {})) if (v === 1) n[k] = (n[k] || 0) + (+e.sets || 0);
   const W = h.clientWidth, H = h.clientHeight, top = img.offsetTop, z = Math.max(W / 780, H / 1200), pw = 780 * z, ph = 1200 * z, turn = s.back ? Math.PI + .38 : -.38, dist = cam[1] / 2 / CO_T;

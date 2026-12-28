@@ -32,7 +32,7 @@ function m3Fail(el, loaded) {
   l.innerHTML = `${ic('info')} ${old ? 'Cần iOS 16.4 trở lên để xem 3D.' : loaded ? 'Máy đang thiếu bộ nhớ để hiện 3D.<small>Đóng bớt app khác rồi thử lại.</small>' : 'Không tải được hình 3D. Lần đầu cần có mạng.'}${old ? '' : '<button class="btn" data-m3="again">Thử lại</button>'}`;
 }
 async function open3D(d, b, e, at) { // at: the view to come back to
-  close3D();
+  close3D(); if (typeof liveStop === 'function' && lvState !== 'bad') liveStop(); // one 3D at a time
   const el = document.createElement('div'); el.id = 'm3d'; el.className = 'hiit m3';
   el.innerHTML = `<canvas class="m3-cv"></canvas>
     <div class="hi-top"><button class="cam-b" data-m3="close" aria-label="Đóng">${ic('x')}</button><div class="seg"><button class="on" data-m3="front">Trước</button><button data-m3="back">Sau</button></div><button class="m3-deep" data-m3="deep" aria-pressed="false">Cơ bên trong</button></div>
@@ -125,4 +125,4 @@ function build3D(T, g, el, at) {
   };
   size(); paint(); tell(); if (sel) tip(); loop(t0);
 }
-function close3D() { if (!m3) return; m3.run = false; cancelAnimationFrame(m3.raf); try { m3.off?.(); } catch (e) {} m3.el.remove(); m3 = null; document.body.classList.remove('on-m3'); }
+function close3D() { if (!m3) return; m3.run = false; cancelAnimationFrame(m3.raf); try { m3.off?.(); } catch (e) {} m3.el.remove(); m3 = null; document.body.classList.remove('on-m3'); if (typeof liveSync === 'function') setTimeout(liveSync, 50); }

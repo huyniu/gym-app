@@ -1682,6 +1682,7 @@ const T = {
     fresh(`S.active = { name: 'X', startedAt: Date.now(), exercises: [{ name: 'Bench Press', sets: [{ w: '40', r: '8', type: 'w', done: true }, { w: '60', r: '8', done: true }, { w: '60', r: '8' }] }, { name: 'Pec Deck', sets: [{ w: '40', r: '10' }, { w: '40', r: '10' }] }] }; tab = 'workout'; render();`);
     const l = ev(`liveLevels(S.active.exercises)`); eq(l.chestMid[0], .25, '1/4 hiệp ngực, không tính khởi động'); eq(l.chestMid[1], 1); ok(Object.values(l).some(x => x[1] === .4), 'cơ phụ mờ hơn');
     eq(ev(`liveLevels(S.active.exercises, true).chestMid[0]`), 1, 'tổng kết: đầy'); eq(ev(`Object.keys(liveLevels([])).length`), 0);
+    ev(`S.active = null; render(); window.liveForce = 1`); const st = ev('lvState'); ev(`lvState = 'on'`); try { ok(!ev(`liveUp(document.querySelector('.hm>.hero'))`), 'trang chủ vẫn giữ ảnh để mở app nhanh'); } finally { ev(`lvState = '${st}'; delete window.liveForce`); } ev(`S.active = { name: 'X', startedAt: Date.now(), exercises: [{ name: 'Bench Press', sets: [{ w: '60', r: '8' }] }] }; render()`);
     const was = ev('lvState'); try { ev(`window.liveForce = 1; S.settings.live = false;`); ok(!ev('liveCan()'), 'tắt trong Cài đặt'); ev(`S.settings.live = true; lvState = 'bad'`); ok(!ev('liveCan()'), 'máy không chạy nổi thì để ảnh'); ok(!ev(`liveUp(document.querySelector('.sg>.hero'))`)); }
     finally { ev(`lvState = '${was}'; delete window.liveForce; S.active = null; render()`); }
   },

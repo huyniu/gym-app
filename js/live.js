@@ -1,13 +1,13 @@
 // The 3D body alive during a workout: every finished set makes the worked muscles swell and fill with light, the camera flies to the next muscle,
 // the muscle beats with the heart while resting, and the summary shows the whole body lit. It takes the place of the still picture (js/hero.js) on the
-// workout screen, the rest screen and the summary. One canvas is moved between them. Without 3D, or on a phone that is too slow, the picture simply stays.
+// home page (today's muscles lit, drag to turn), the workout screen, the rest screen and the summary. One canvas is moved between them, so pressing Start flies from home to the first exercise. Without 3D, or on a phone that is too slow, the picture simply stays.
 // A muscle is full when all its sets of the session are done. It draws only for a while after something happened, so the phone stays cool.
 // Classic script loaded last: shares the global scope with the other js/*.js files.
-const LIVE_AT = '.wow-sum .su-b>.hero,.abot.full>.hero,.sg>.hero';
-let lv = null, lvState = '', lvLost = [], lvDrop = 0; // lvState: '' | 'load' | 'on' | 'bad'
+const LIVE_AT = '.wow-sum .su-b>.hero,.abot.full>.hero,.sg>.hero,.hm>.hero';
+let lv = null, lvState = '', lvLost = [], lvDrop = 0, lvTap = 0, lvFirst = true; // lvState: '' | 'load' | 'on' | 'bad'
 const liveCan = () => S.settings.live !== false && lvState !== 'bad' && !(WOW_OFF && !window.liveForce) && !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof DecompressionStream !== 'undefined';
 // js/hero.js asks: does the living body stand here, so no still picture has to be drawn?
-const liveUp = el => (lvState === 'on' || lvState === 'load') && liveCan() && el.matches(LIVE_AT);
+const liveUp = el => (lvState === 'on' || lvState === 'load') && liveCan() && el.matches(LIVE_AT) && !el.closest('.hm'); // home keeps its picture: it is what the app opens with
 const liveHost = () => { for (const q of LIVE_AT.split(',')) { const el = document.querySelector(q); if (el) return el; } return null; };
 
 // how full every muscle is: [share of its sets done, 1 as main muscle or .4 as helper]
@@ -22,9 +22,9 @@ function liveLevels(exs, all) {
 function liveStop(again, why) { if (why) liveStop.why = why; // give the 3D back; the still pictures return
   if (lv) { const o = lv; lv = null; cancelAnimationFrame(o.raf); try { o.off(); } catch (e) { /* already gone */ } }
   lvState = again || ''; clearTimeout(lvDrop);
-  document.querySelectorAll('.hero.alive').forEach(el => el.classList.remove('alive')); document.querySelectorAll('.su-b>.co.spin').forEach(e => e.remove());
+  document.querySelectorAll('.hero.alive').forEach(el => el.classList.remove('alive')); document.querySelectorAll('.su-b>.co.spin,.lv-lines').forEach(e => e.remove());
   document.querySelectorAll(LIVE_AT).forEach(el => { if (!el.querySelector('img') && lvState !== 'load') { el.innerHTML = ''; heroFillOne(el); } });
-  window.fxHero?.(); if (typeof coSum === 'function') coSum();
+  window.fxHero?.(); coSum(); coHome();
 }
 function liveGone() { // the phone took the 3D away: once more, at most twice in five minutes
   const now = Date.now(); lvLost = lvLost.filter(t => now - t < 3e5); lvLost.push(now); liveStop(lvLost.length > 2 ? 'bad' : '', 'lost');
@@ -34,15 +34,20 @@ function liveGone() { // the phone took the 3D away: once more, at most twice in
 async function liveStart() {
   lvState = 'load';
   try {
-    await new Promise(r => setTimeout(r, 350)); // the page and its animation first
+    const wait = ms => new Promise(r => setTimeout(r, ms)), home = () => liveHost()?.closest('.hm'); await wait(350); // the page and its animation first
+    if (home()) { // the app just opened: picture, its light and the first taps go first
+      for (let i = 0; i < 40 && home() && !document.querySelector('.hm>.hero img'); i++) await wait(200);
+      const t = Date.now() + (lvFirst ? 1700 : 300); while (home() && (Date.now() < t || Date.now() - lvTap < 700)) await wait(100);
+    }
+    lvFirst = false; if (lvState !== 'load') return; if (!liveHost() || m3) { lvState = ''; return; }
     const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]); if (lvState !== 'load') return;
-    if (!liveHost()) { lvState = ''; return; }
+    if (!liveHost() || m3) { lvState = ''; return; }
     lv = liveBuild(T, g); lvState = 'on'; liveSync(); if (!lv) return; if (!lv.ok()) return liveGone(); lv.cv.animate?.([{ opacity: 0 }, { opacity: 1 }], 450);
   } catch (e) { lv = null; liveStop('bad', String(e?.stack || e)); }
 }
 // called after every render, before the still pictures are filled in
 function liveSync() {
-  const el = liveHost();
+  const el = liveHost(); if (m3) return; // the large 3D body is open
   if (!el || !liveCan()) { if (lv && !lvDrop) lvDrop = setTimeout(() => { lvDrop = 0; if (!liveHost()) liveStop(); }, 9e3); if (lvState === 'on' && !liveCan()) liveStop(); return; }
   clearTimeout(lvDrop); lvDrop = 0;
   if (lvState === 'on') lv.at(el); else if (!lvState) liveStart();
@@ -67,15 +72,15 @@ function liveBuild(T, g) {
       .replace('#include <begin_vertex>', 'int k=int(aP+.5); vH=aH; vL=uL[k]; vE=uE[k]; vA=uA[k]; vG=uG[k]; vS=aS; vK=(k>=34)?1.:0.; vO=position; vec3 transformed=position+normalize(normal)*aB*uP[k];');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT,uR,uW; uniform vec3 uC; varying float vH,vL,vE,vS,vK,vA,vG; varying vec3 vO;')
       .replace('#include <color_fragment>', `float ln=vL*1.12-.06+.018*sin(vO.x*70.+uT*3.)+.012*sin(vO.z*90.-uT*2.2); float fi=vL<.004?0.:smoothstep(ln+.02,ln-.02,vH), edge=(vL<.004||vL>.99)?0.:exp(-pow((vH-ln)*22.,2.));
-        vec3 sk=mix(vec3(.105,.12,.15),vec3(.045,.05,.062),vK); sk=mix(sk,vec3(.05,.13,.36),vA)*vS; diffuseColor.rgb=mix(sk,mix(vec3(.05,.1,.24),vec3(.035,.17,.8)*1.1,vG)*vS*vS,fi);`)
+        vec3 sk=mix(vec3(.105,.12,.15),vec3(.045,.05,.062),vK); sk=mix(sk,vec3(.055,.19,.6),vA)*vS; diffuseColor.rgb=mix(sk,mix(vec3(.05,.1,.24),vec3(.035,.17,.8)*1.1,vG)*vS*vS,fi);`)
       .replace('#include <emissivemap_fragment>', `float d=distance(vO,uC), w=exp(-pow((d-uR)*34.,2.))*uW, fr=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),1.6), st=.86+.14*sin((vO.x*1.3+vO.y*.55+vO.z)*260.);
         totalEmissiveRadiance+=vec3(.03,.17,.85)*vS*vS*fi*vE*vG*(.3+1.9*fr)*st + vec3(.3,.55,1.)*edge*(.3+vE)*vG*vS + vec3(.12,.36,1.)*w*vS;`);
   };
   const mesh = new T.Mesh(geo, mat), body = new T.Group(); mesh.position.z = -.07; mesh.frustumCulled = false; body.add(mesh); scene.add(body);
   cv.addEventListener('webglcontextlost', () => { if (lv && lv.cv === cv) setTimeout(() => { if (lv?.cv === cv) liveGone(); }, 60); });
 
-  const L = arr(), Lg = arr(), pump = arr(), heat = arr(), act = arr(), v = { y: -.05, h: 1.7, a: -2.4, mid: .5 }, goal = { y: 0, h: 1, a: 0 };
-  let host = null, W = 0, H = 0, top = 0, low = 0, mode = '', ex = '', sumW = null, wave = 9, waveE = 0, spin = 0, drag = 0, vel = 0, px = null, holdT = 0, holdEx = null, until = 0, fast = 0, t0 = 0, ph = 0, resting = 0, lines = null, raf = 0, slow = 0, seen = 0, fresh = true;
+  const L = arr(), Lg = arr(), pump = arr(), heat = arr(), act = arr(), v = { full: 0, cy: 0, a: -2.4 }, goal = { y: 0, h: 1, a: 0 };
+  let host = null, W = 0, H = 0, top = 0, low = 0, mode = '', ex = '', sumW = null, wave = 9, waveE = 0, spin = 0, drag = 0, vel = 0, px = null, holdT = 0, holdEx = null, until = 0, fast = 0, t0 = 0, ph = 0, resting = 0, lines = null, raf = 0, slow = 0, seen = 0, fresh = true, key = '', pic = null, snap = 0, sway = 0, dragT = 0, moved0 = 0;
   const step = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), wrap = (a, b) => b + Math.round((a - b) / 6.2832) * 6.2832;
   // where the camera looks for one exercise: the middle of its main muscles, from the side where they show
   function aim(name) {
@@ -93,7 +98,10 @@ function liveBuild(T, g) {
   }
   function wake(ms, quick = 0) { const now = performance.now(); until = Math.max(until, now + ms); fast = Math.max(fast, now + quick); if (!raf) { t0 = now; raf = requestAnimationFrame(loop); } }
   function measure() {
-    W = host.clientWidth; H = host.clientHeight; if (!W || !H) return false; const r = host.getBoundingClientRect(), num = mode === 'sum' ? null : host.parentNode.querySelector('.sg-w,#abRest')?.getBoundingClientRect(); // the muscle stands between the top bar and the number
+    const h0 = H; W = host.clientWidth; H = host.clientHeight; if (!W || !H) return false;
+    if (h0 && v.full) { const f = v.full * H / h0; v.cy += (v.full - f) / 2; v.full = f; } // the body keeps its place and size when the canvas moves to another page
+    if (mode === 'home') { const z = Math.max(W / 780, H / 1200), t = parseFloat(getComputedStyle(host).getPropertyValue('--sat')) || 0; pic = { k: H / 1200 / z, o: (t + 600 * z - H / 2) / 1200 / z }; } else pic = null; // exactly where the still picture stands
+    const r = host.getBoundingClientRect(), num = mode === 'sum' || pic ? null : host.parentNode.querySelector('.sg-w,#abRest')?.getBoundingClientRect(); // the muscle stands between the top bar and the number
     top = mode === 'sum' ? 12 : Math.min(76, H * .13); low = num && num.left < r.right - 20 && num.top > r.top + H * .3 ? Math.min(H, num.top - r.top) : H * (mode === 'sum' ? .9 : 1);
     ren.setPixelRatio(ratio); ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); return true;
   }
@@ -104,34 +112,52 @@ function liveBuild(T, g) {
     lines = coSpin(host.parentNode); lines.set(Object.keys(c).filter(k => c[k] && CO_PT[k]).sort((a, b) => gold.has(b) - gold.has(a) || c[b] - c[a]).slice(0, 8).map(k => ({ k, num: subNum(c[k]), of: ' hiệp', col: gold.has(k) ? '#f2b544' : '#8fb8ff' })));
   }
   function at(el) {
-    const sum = !!el.closest('.wow'), moved = el !== host || cv.parentNode !== el, was = mode; mode = sum ? 'sum' : el.closest('.abot') ? 'rest' : 'set'; const old = host; host = el;
-    if (moved) { cv.getAnimations?.().forEach(a => a.finish()); old?.classList.remove('alive'); el.append(cv); el.classList.add('alive'); el.querySelector('.hero-flat')?.remove(); lines = null; if (!measure()) return; }
+    const sum = !!el.closest('.wow'), moved = el !== host || cv.parentNode !== el, was = mode; mode = sum ? 'sum' : el.closest('.hm') ? 'home' : el.closest('.abot') ? 'rest' : 'set'; const old = host; host = el;
+    if (moved) { cv.getAnimations?.().forEach(a => a.finish()); old?.classList.remove('alive'); el.append(cv); el.classList.add('alive'); el.querySelector('.hero-flat')?.remove(); lines = null; v.a += drag; drag = vel = 0; if (!measure()) return; }
     resting = mode === 'rest' ? restEnd - restTotal * 1000 : 0;
-    if (sum) { const w = el.closest('.wow').sumW; if (!w) return;
+    if (mode !== 'home') { key = ''; sway = 0; }
+    if (mode === 'home') home(el, moved, was);
+    else if (sum) { const w = el.closest('.wow').sumW; if (!w) return;
       if (w !== sumW || moved) { const end = w === S.workouts[0] && Date.now() - w.endedAt < 2e4; sumW = w; levels(w.exercises, true); act.fill(0); const s = heroSpec(w.exercises), c = s.cam === 'up' ? [.34, .98] : s.cam === 'low' ? [-.4, 1.2] : [-.05, 1.95];
-        Object.assign(goal, { y: c[0], h: c[1], a: wrap(v.a, s.back ? Math.PI - .4 : -.4) }); holdT = 0; drag = vel = 0; spin = 6.2832; if (!was || !end) Object.assign(v, { y: c[0], h: c[1] * 1.25, a: goal.a - 1.2 });
+        Object.assign(goal, { y: c[0], h: c[1], a: wrap(v.a, s.back ? Math.PI - .4 : -.4) }); holdT = 0; drag = vel = 0; spin = 6.2832; if (!was || !end) { snap = 1.25; v.a = goal.a - 1.2; }
         if (end) { lift(Object.keys(P).filter(k => L[P[k]] > 0), .9); U.uC.value.set(0, .3, .05); wave = -.5; waveE = 2.2; } sumLines(w); wake(25e3, 3500); } }
     else if (S.active) {
-      sumW = null; spin = 0; if (was === 'sum') drag = 0; levels(S.active.exercises); const { i } = openPos(), nm = S.active.exercises[i]?.name || ''; if (nm !== ex && ex && holdT < performance.now()) wake(5e3, 2600);
+      sumW = null; spin = 0; levels(S.active.exercises); const { i } = openPos(), nm = S.active.exercises[i]?.name || ''; if (nm !== ex && ex && holdT < performance.now()) wake(5e3, 2600);
       ex = nm; if (performance.now() > holdT) lookAt(ex); wake(mode === 'rest' ? Math.max(5e3, 45e3 - (Date.now() - resting)) : 7e3, moved ? 1500 : 500);
     }
     if (moved) draw(0);
+  }
+  function home(el, moved, was) { // today's muscles lit, as on the picture; another day of the week changes the light and turns the body
+    const s = JSON.parse(el.dataset.hero), k = el.dataset.hero, c = HERO_CAM[s.cam] || heroFit(g, s.main), first = !v.full, now = k !== key; sumW = null; ex = ''; holdT = 0; spin = 0;
+    if (now) { key = k; act.fill(0); L.fill(0); for (const [q, x] of [[s.help, .4], [s.main, 1]]) for (const m of q) if (P[m] != null) { L[P[m]] = 1; Lg[P[m]] = x; } if (fresh) { U.uL.value.set(L); fresh = false; }
+      const a = s.back ? Math.PI + .38 : -.38; Object.assign(goal, { y: c[0], h: c[1], a: wrap(v.a, a) }); if (first) { snap = 1; v.a = goal.a; } else if (was === 'home') lift(s.main, .7); sway = 0; }
+    if (moved || now) homeLines(el); wake(now ? 16e3 : 3e3, now && !first ? 2600 : 0);
+  }
+  function homeLines(el) {
+    const hm = el.parentNode; hm.querySelectorAll(':scope>.co,:scope>.lv-lines').forEach(e => e.remove()); const c = {};
+    for (const e of homeInfo().exs) for (const [k, x] of Object.entries(exSubs(e.name) || {})) if (x === 1) c[k] = (c[k] || 0) + (+e.sets || 0);
+    const b = document.createElement('div'); b.className = 'lv-lines'; b.style.cssText = `left:${el.offsetLeft}px;top:${el.offsetTop}px;width:${W}px;height:${H}px`; el.after(b); lines = coSpin(b);
+    lines.set(Object.keys(c).filter(k => c[k] && CO_PT[k]).sort((a, b) => c[b] - c[a]).slice(0, 8).map(k => ({ k, num: subNum(c[k]), of: ' hiệp', col: '#8fb8ff' })));
   }
   function draw(dt) {
     const s = performance.now() / 1000, now = performance.now(), calm = Math.max(0, Math.min(1, (until - now) / 1500)); // the movement fades before the picture stops
     if (holdT && now > holdT && mode !== 'sum') { if (!$('#sheet').hidden) holdT = now + 900; else { holdT = 0; const was = holdEx; holdEx = null; lookAt(ex); if (was !== ex) { fast = now + 2600; until = Math.max(until, now + 4e3); } } }
     if (spin && px == null) { const q = Math.min(spin, dt * .3); goal.a += q; spin -= q; } // one whole turn, back to where it began
     if (px == null) { drag += vel; vel *= Math.exp(-3 * dt); }
-    v.y = step(v.y, goal.y, 2.6, dt); v.h = step(v.h, goal.h, 2.6, dt); v.a = step(v.a, goal.a, 2.6, dt);
+    if (mode === 'home') { sway += dt; if (px == null && now > dragT) drag = step(drag, Math.round(drag / 6.2832) * 6.2832, 1.6, dt); }
+    v.a = step(v.a, goal.a + (mode === 'home' ? Math.sin(sway * .55) * .3 * calm : 0), 2.6, dt);
     const gone = resting ? (Date.now() - resting) / 1000 : 0; ph += dt * (resting ? 15 - 7 * Math.min(1, gone / 50) : 5.5); // the heart slows down while resting
     const beat = Math.pow(Math.max(0, Math.sin(ph)), 6) * calm * (resting ? 1 : .35);
     for (let i = 0; i < 40; i++) { heat[i] *= Math.exp(-(resting ? .3 : .7) * dt); U.uL.value[i] = step(U.uL.value[i], L[i], 3.2, dt); U.uA.value[i] = step(U.uA.value[i], act[i], 4, dt); U.uG.value[i] = Lg[i] || 1; const on = L[i] > 0 ? 1 : 0;
-      pump[i] = step(pump[i], L[i] * .009 * (Lg[i] || 0) + heat[i] * .02 * on + (act[i] === 1 ? beat * .0045 : 0), 9, dt); U.uE.value[i] = step(U.uE.value[i], on * (.2 + heat[i] * 1.5 + (resting && act[i] === 1 ? beat * .6 : 0) + (sumW ? .25 : 0)), 8, dt); }
+      pump[i] = step(pump[i], L[i] * .009 * (Lg[i] || 0) + heat[i] * .02 * on + (act[i] === 1 || pic && L[i] && Lg[i] === 1 ? beat * .0045 : 0), 9, dt); U.uE.value[i] = step(U.uE.value[i], on * (.2 + heat[i] * 1.5 + (resting && act[i] === 1 ? beat * .6 : 0) + (sumW ? .25 : pic ? .12 + beat * .5 : 0)), 8, dt); }
     U.uP.value.set(pump); U.uT.value = s; wave += dt * 1.25; waveE *= Math.exp(-1.9 * dt); U.uR.value = wave; U.uW.value = waveE * 1.5;
-    const free = Math.max(120, low - top), full = Math.max(mode === 'sum' ? v.h * H / free : Math.min(v.h * H / free, Math.max(1.12, v.h * 1.1)), (mode === 'sum' ? .62 : .45) / cam.aspect * (H / free > 1.2 ? 1 : .9)), cy = v.y - (H / 2 - (top + low) / 2) / H * full;
+    const free = Math.max(120, low - top); let full, cy; // where the camera should be; it glides there
+    if (pic) { full = goal.h * pic.k; cy = goal.y + pic.o * goal.h; }
+    else { full = Math.max(mode === 'sum' ? goal.h * H / free : Math.min(goal.h * H / free, Math.max(1.12, goal.h * 1.1)), (mode === 'sum' ? .62 : .45) / cam.aspect * (H / free > 1.2 ? 1 : .9)); cy = goal.y - (H / 2 - (top + low) / 2) / H * full; }
+    if (!v.full && !snap) snap = 1.5; if (snap) { v.full = full * snap; v.cy = cy; snap = 0; } v.full = step(v.full, full, 2.6, dt); v.cy = step(v.cy, cy, 2.6, dt); full = v.full; cy = v.cy;
     cam.position.set(0, cy + Math.sin(s * .7) * .004 * calm, full / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, cam.position.y, 0); body.rotation.y = v.a + drag;
     host.style.setProperty('--lg', (.1 + Math.min(1, Math.max(...heat)) * .5 + beat * .08).toFixed(3)); host.style.setProperty('--ly', ((top + low) / 2 / H * 100).toFixed(1) + '%');
-    ren.render(scene, cam); lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: 70, hi: H * .7 }, 2);
+    ren.render(scene, cam); lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: pic ? 96 : 70, hi: pic ? H * .6 : H * .7 }, 2);
   }
   function loop(t) {
     raf = 0; if (!lv || lv.cv !== cv) return; if (!cv.isConnected) { host = null; liveSync(); return; }
@@ -140,13 +166,13 @@ function liveBuild(T, g) {
     if (t < fast && seen < 60 && gap < 250) { seen++; if (gap > 34) slow++; if (seen === 60 && slow > 30) { if (ratio > 1.25) { ratio = 1.25; seen = slow = 0; measure(); } else if (gap > 90) { if (!window.liveForce) { setTimeout(() => liveStop('bad', 'slow')); return; } } } } // an older phone: fewer pixels first, then the still picture
     draw(Math.min(.05, gap / 1000));
   }
-  const down = e => { if (mode !== 'sum' || !e.target.closest?.('.su-b')) return; px = e.clientX; vel = 0; wake(9e3, 9e3); }, move = e => { if (px == null) return; vel = (e.clientX - px) * .008; drag += vel; px = e.clientX; }, up = () => { if (px != null) { px = null; wake(9e3, 1500); } };
+  const down = e => { if (!e.target.closest?.(mode === 'home' ? '.hm>.hero' : mode === 'sum' ? '.su-b' : '#none')) return; px = e.clientX; vel = moved0 = 0; wake(9e3, 9e3); }, move = e => { if (px == null) return; vel = (e.clientX - px) * .008; moved0 += Math.abs(e.clientX - px); drag += vel; px = e.clientX; }, up = () => { if (px != null) { px = null; dragT = performance.now() + 2500; wake(9e3, 1500); } }, click = e => { if (moved0 > 8 && e.target.closest?.('.hm>.hero')) { e.stopPropagation(); e.preventDefault(); } moved0 = 0; }; // turning the body is not a tap
   const size = () => { if (host && cv.isConnected && measure()) { draw(0); wake(600, 600); } }, back = () => { if (!document.hidden && cv.isConnected) { draw(0); wake(4e3); } };
-  document.addEventListener('pointerdown', down); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); addEventListener('resize', size); document.addEventListener('visibilitychange', back);
+  document.addEventListener('pointerdown', down); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); document.addEventListener('click', click, true); addEventListener('resize', size); document.addEventListener('visibilitychange', back);
   return { cv, at, hit, get raf() { return raf; }, get host() { return host; }, info: () => ({ mode, ex, L: [...L], goal: { ...goal }, v: { ...v }, act: [...act], ratio, awake: !!raf, P }),
     ok() { if (!host || !W) return true; draw(0); const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = 26; c.height = 40; x.drawImage(cv, 0, 0, 26, 40); const p = x.getImageData(0, 0, 26, 40).data; let k = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 40 && p[i] + p[i + 1] + p[i + 2] > 40) k++; return k > 5; }, // the phone can hand out an empty picture; the body may still be small and far
     skip(sec) { for (let i = 0; i < sec * 60; i++) { const r = ren.render; ren.render = () => {}; draw(.0167); ren.render = r; } draw(0); }, // for looking at one moment while testing
-    off() { document.removeEventListener('pointerdown', down); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); removeEventListener('resize', size); document.removeEventListener('visibilitychange', back); geo.dispose(); mat.dispose(); ren.dispose(); ren.forceContextLoss(); cv.remove(); if (!m3) body3d = null; } };
+    off() { document.removeEventListener('pointerdown', down); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.removeEventListener('click', click, true); removeEventListener('resize', size); document.removeEventListener('visibilitychange', back); geo.dispose(); mat.dispose(); ren.dispose(); ren.forceContextLoss(); cv.remove(); if (!m3) body3d = null; } };
 }
 
 /* ---------- a finished set ---------- */
@@ -162,4 +188,5 @@ function liveBuild(T, g) {
     return r;
   };
 })();
-if (S.active) liveSync();
+document.addEventListener('pointerdown', () => { lvTap = Date.now(); }, { capture: true, passive: true });
+liveSync();

@@ -38,6 +38,42 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   part: ['Wolf 2025', 'Người đã tập lâu. Nửa hành trình lúc cơ dài và cả hành trình làm cơ to như nhau', 39959841],
   absx: ['Escamilla 2006', 'Điện cơ, 21 người. Lăn bánh xe, treo người co gối và gập bụng ngược trên ghế dốc dùng bụng nhiều nhất', 16649890],
   shrug: ['Ekstrom 2003', 'Điện cơ, 30 người. Nhún vai dùng cầu vai trên nhiều nhất trong 10 bài', 12774999],
+  push: ['Kikuchi 2017', '8 tuần. Chống đẩy và đẩy ngực nhẹ làm ngực và tay sau to ngang nhau', 29541130],
+  press: ['Coratella 2020', 'Điện cơ, người tập thể hình. Đẩy máy và đẩy dốc xuống dùng ngực ngang đẩy ngang. Đẩy máy dùng ngực trên ít nhất', 31397215],
+  smithb: ['Schick 2010', 'Điện cơ. Đẩy ngực máy Smith và thanh đòn tự do chỉ khác nhau ở vai giữa', 20093960],
+  incdb: ['Luczak 2013', 'Điện cơ, 24 nữ, tạ đơn. Lúc hạ tạ thì ghế dốc dùng ngực trên nhiều hơn ghế phẳng, lúc đẩy lên thì ngược lại', 26464884],
+  dip: ['McKenzie 2022', 'Điện cơ, 13 người. Xà kép dùng tay sau mạnh hơn chống tay lên ghế, mà vai ít phải ngửa ra sau hơn', 36293792],
+  bgrip: ['Saeterbakken 2021', 'Điện cơ, 28 người. Đẩy ngực nắm hẹp hoặc vừa dùng tay sau nhiều hơn nắm rộng', 34198674],
+  pull: ['Youdas 2010', 'Điện cơ. Kéo xà úp tay và ngửa tay dùng xô mạnh như nhau. Ngửa tay thêm tay trước, úp tay thêm cầu vai dưới', 21068680],
+  row3: ['Fenwick 2009', 'Điện cơ, 7 người. Kéo người nằm ngang dùng xô và lưng trên mạnh nhất, lưng dưới chịu tải ít nhất. Chèo tạ đòn thì lưng dưới chịu tải nhiều nhất', 19620925],
+  rowgrip: ['Padovan 2026', 'Điện cơ. Kéo cáp ngồi tay hẹp vào xô nhiều hơn, tay rộng vào cầu vai và lưng giữa nhiều hơn', 43081124],
+  pullo: ['Marchetti 2011', 'Điện cơ, 8 người. Pullover dùng ngực nhiều hơn xô', 21975179],
+  upright: ['McAllister 2013', 'Điện cơ, 16 người. Kéo tạ dọc thân nắm càng rộng thì vai và cầu vai làm càng nhiều', 22362088],
+  raises: ['Coratella 2020b', 'Điện cơ, người tập thể hình. Dang tay dùng vai giữa nhiều hơn hẳn nâng tay ra trước, nâng ra trước dùng vai trước nhiều hơn', 32824894],
+  ohp: ['Saeterbakken 2013', 'Điện cơ, 15 người. Vai trước khi đẩy thanh đòn thấp hơn đẩy tạ đơn: ngồi thấp hơn 11%, đứng thấp hơn 15%', 23096062],
+  deltrev: ['Rabello 2024', 'Tổng hợp điện cơ. Vai sau hoạt động mạnh nhất khi kéo xà và kéo người nằm ngang, vai giữa khi dang tay, vai trước khi ép hoặc đẩy ghế dốc', 39593452],
+  ez: ['Marcolin 2018', 'Điện cơ. Cuốn tay thanh cong dùng bắp tay nhiều hơn tạ đơn, thanh thẳng gần ngang thanh cong', 30013836],
+  hand: ['Coratella 2023', 'Điện cơ, 10 người tập thể hình. Ngửa tay dùng bắp tay nhiều hơn cầm búa 12% và úp tay 19%. Cơ cánh tay quay cũng mạnh nhất khi ngửa tay', 36976950],
+  curl4: ['Croskery 2026', 'Điện cơ, 15 người. Cuốn tay tì đùi dùng bắp tay mạnh nhất, tạ đơn và ghế dốc bằng nhau, cầm búa thấp nhất', 42874306],
+  squatv: ['Coratella 2021', 'Điện cơ, người tập thể hình. Squat trước dùng cơ thẳng đùi nhiều hơn squat sâu thường, và dùng mông nhiều hơn lúc hạ xuống', 33477561],
+  box: ['McBride 2010', 'Điện cơ. Squat ngồi hộp nhìn chung dùng cơ ít hơn squat thường một chút', 21132859],
+  lunge: ['Amanuma 2025', '9 tuần, chỉ 8 người. Chùng chân tạ tự do và đạp chân dốc làm đùi trước to ngang nhau', 41316621],
+  hinge: ['McAllister 2014', 'Điện cơ, 12 người. Trong bốn bài, đùi sau mạnh nhất ở Romanian và glute ham raise, hơn cuốn chân và good morning', 24149748],
+  vary: ['Kassiano 2025b', '10 tuần, 70 người. Chỉ đạp chân và deadlift chân thẳng làm đùi to ngang nhóm đổi bài, có thêm cuốn chân', 39388663],
+  hex: ['Camara 2016', 'Điện cơ. Deadlift thanh lục giác dùng đùi trước nhiều hơn, thanh thẳng dùng đùi sau và lưng dưới nhiều hơn', 26840440],
+  sumo: ['Escamilla 2002', 'Điện cơ. Deadlift sumo dùng đùi trước nhiều hơn deadlift thường', 11932579],
+  pullth: ['Dicus 2023', 'Điện cơ. So với Romanian: kéo cáp qua chân dùng đùi sau ít hơn 7–13%, duỗi hông ngược dùng mông nhiều hơn 20% và đùi sau nhiều hơn 18–28%', 37113509],
+  swing: ['McGill 2012', 'Đo điện cơ khi vung tạ ấm 16 kg: mông khoảng 80% mức tối đa, lưng dưới khoảng 50%', 21997449],
+  swing2: ['Del Monte 2020', 'Điện cơ, 14 người. Vung tạ ấm kiểu gập hông dùng đùi sau nhiều hơn kiểu ngồi xổm', 28930870],
+  hipext: ['Attarieh 2026', '10 tuần, 17 người, đo bằng cộng hưởng từ. Duỗi hông với cáp: mông lớn +9%. Dạng hông: mông lớn +5%, mông bên +4%', 42842490],
+  rdlglute: ['Delgado 2019', 'Điện cơ, 8 người. Mông khi đẩy hông mạnh hơn squat, còn ngang Romanian', 31356511],
+  bridge: ['Kennedy 2024', 'Điện cơ, 10 người. Đẩy hông nằm sàn dùng mông mạnh hơn đẩy hông tựa ghế', 35586943],
+  single: ['Distefano 2009', 'Điện cơ. Deadlift một chân dùng mông lớn 59% và mông bên 59% mức tối đa', 19574661],
+  rhyper: ['Cuthbert 2021', 'Điện cơ. Duỗi hông ngược dùng lưng dưới, mông và đùi sau nhiều hơn ưỡn lưng', 34027916],
+  rhyper2: ['Lawrence 2019', 'Điện cơ, 20 người. Ưỡn lưng lại dùng mông và đùi sau nhiều hơn duỗi hông ngược, trái với Cuthbert', 30946266],
+  crunch: ['Escamilla 2006b', 'Điện cơ. Lăn bánh xe và gập bụng thường nằm trong nhóm dùng bụng nhiều nhất', 16494072],
+  side: ['Youdas 2014', 'Điện cơ. Chống nghiêng người dùng bụng chéo ngoài 63% mức tối đa, mông bên trên 69%', 25177418],
+  recum: ['Wehrle 2021', '18 người. Đạp xe ngả lưng có oxy tối đa và công suất thấp hơn đạp xe thẳng lưng', 34179774],
   sets: ['Pelland 2026', 'Tổng hợp nhiều nghiên cứu. Càng nhiều hiệp mỗi tuần cơ càng to, nhưng lợi thêm giảm dần. Bài phụ nên tính nửa hiệp', 41343037],
   sets10: ['Schoenfeld 2017', 'Tổng hợp 15 nghiên cứu. Mỗi hiệp thêm trong tuần giúp cơ to thêm khoảng 0,37%', 27433992],
   sets20: ['Baz-Valle 2022', 'Tổng hợp 7 nghiên cứu, người trẻ đã tập trên một năm. 12–20 hiệp mỗi tuần cho mỗi cơ là mức nên theo', 35291645],
@@ -53,27 +89,27 @@ const PROOF = { 4: ['Đo năng lượng', 'Đo lượng calo tốn lúc tập. H
 // muscle: [name, one line of advice, "exercise|k|l|t|proof|studies|why" ...]
 const RANKS = Object.fromEntries(Object.entries({
   chest: ['Ngực', 'Một bài đẩy và một bài ép là đủ. Máy hay tạ tự do đều được.', `
-Bench Press|10|7|8|3|incline order|Ngực to lên rõ trong nhiều nghiên cứu, dễ tăng tạ từng chút
+Bench Press|10|7|8|3|incline order press push|Ngực to lên rõ trong nhiều nghiên cứu, dễ tăng tạ từng chút
 Dumbbell Bench Press|10|8|7|2|db|Xuống được sâu hơn thanh đòn, nhưng tạ nặng thì khó vào thế
-Machine Chest Press|9|7|9|1|free|Vững, tập gần kiệt sức vẫn an toàn khi không có người đỡ
-Smith Machine Bench Press|8.5|7|9|1|free|Đường đi cố định, dễ tập tới gần hết sức
+Machine Chest Press|9|7|9|2|press free|Ngực hoạt động ngang đẩy tạ đòn, vững, tập gần kiệt sức vẫn an toàn
+Smith Machine Bench Press|8.5|7|9|2|smithb free|Đường đi cố định, dễ tập tới gần hết sức
 Pec Deck|8|8|9|1|fly|Chỉ dùng ngực, tay sau không phải mỏi trước
 Cable Crossover|8|8|7|1||Căng đều cả hành trình, khó đứng vững khi nặng
 Cable Chest Press|8|7|7|1|free|Giống đẩy máy nhưng phải tự giữ thăng bằng
 Chest Dip|8|8|6|1||Vào ngực dưới và tay sau, dễ đau vai
-Decline Bench Press|8|6|7|1||Ngực dưới, hành trình ngắn hơn đẩy ngang
+Decline Bench Press|9|6|7|2|press|Ngực hoạt động ngang đẩy ngang, vai trước đỡ hơn
 Dumbbell Fly|7|9|5|2|fly|Dùng ngực ít hơn đẩy ngực, khó tăng tạ
-Push-up|8|6|5|1||Tốt khi mới tập, sau đó khó thêm nặng
+Push-up|8.5|6|5|3|push|Ngực và tay sau to ngang đẩy ngực nhẹ, sau đó khó thêm nặng
 Dumbbell Floor Press|7|4|7|1||Sàn chặn tay lại, mất phần căng ngực
-Dumbbell Pullover|4|8|6|2|latrev|Vào ngực được chút ít
+Dumbbell Pullover|4|8|6|2|latrev pullo|Vào ngực được chút ít
 Decline Dumbbell Press|8|7|6.5|1|db|Ngực dưới, khó vào thế khi tạ nặng
 Neutral-Grip Dumbbell Press|8.5|7|7|1|db|Nhẹ vai hơn, tay sau làm nhiều hơn
 Wide Push-up|8|6|4.5|1||Như chống đẩy thường, dễ mỏi vai
 Incline Push-up|6.5|6|4|1||Nhẹ nhất trong các kiểu chống đẩy, hợp mới tập`],
   chestUp: ['Ngực trên', 'Để ghế dốc khoảng 30°. Dốc quá 45° thì vai làm thay.', `
-Incline Bench Press|10|7|8|3|incline angle|Ngực trên dày hơn hẳn so với đẩy ngang
+Incline Bench Press|10|7|8|3|incline angle press|Ngực trên dày hơn hẳn so với đẩy ngang
 Incline Machine Chest Press|9|7|9|1|incline free|Cùng hướng đẩy, vững và dễ tăng tạ hơn
-Incline Dumbbell Press|9.5|8|7|1|incline angle|Xuống sâu, chỉnh được góc ghế
+Incline Dumbbell Press|9|8|7|2|incdb incline angle|Xuống sâu, chỉnh được góc ghế, ngực trên làm nhiều nhất lúc hạ tạ
 Smith Machine Incline Press|9|7|8.5|1|incline free|Vững, chỉnh được góc ghế
 Incline Cable Fly|7.5|8|7|1||Căng đều, hợp làm bài cuối
 Low Cable Fly|7.5|7|7|1||Kéo từ dưới lên đúng hướng sợi cơ
@@ -83,63 +119,63 @@ Decline Push-up|7|6|5|1||Chân cao, hợp tập ở nhà`],
   lats: ['Lưng xô', 'Kéo úp tay, rộng hay hẹp đều được. Kéo tới ngang ngực.', `
 Lat Pulldown|9.5|8|10|2|grip latrev rows|Dùng xô mạnh, chỉnh tạ từng nấc
 Close-Grip Lat Pulldown|8.5|8|9.5|2|width|Gần như ngang tay rộng
-Pull-up|9.5|8|7|1|grip|Cùng động tác kéo xô, phải đeo tạ khi đã khỏe
+Pull-up|9.5|8|7|2|pull grip|Xô hoạt động rất mạnh, phải đeo tạ khi đã khỏe
 Single-Arm Lat Pulldown|8.5|9|8|1||Sửa được lệch hai bên
-Seated Cable Row|9|7|9|2|rows|Xô ngang hoặc nhỉnh hơn kéo xô, thêm cả lưng giữa
+Seated Cable Row|9|7|9|2|rows rowgrip|Xô ngang hoặc nhỉnh hơn kéo xô. Nắm hẹp thì vào xô nhiều hơn
 Underhand Lat Pulldown|8|8|9|2|grip|Ngửa tay dùng xô ít hơn úp tay
-Chin-up|8.5|8|7|1|grip|Thêm tay trước
+Chin-up|9|8|7|2|pull grip|Xô làm mạnh ngang kéo xà úp tay, thêm tay trước
 Machine Row|8|6|9|1|rows|Vững, tựa ngực nên lưng dưới khỏi mỏi
 T-Bar Row|8|6|8|1||Nặng được, thiên về lưng giữa
-Barbell Row|8|6|6.5|1||Lưng dưới thường mỏi trước
+Barbell Row|8|6|6.5|2|row3|Lưng dưới thường mỏi trước
 Straight-Arm Pulldown|7|7|7|1||Chỉ dùng xô, hợp làm bài cuối
-Dumbbell Pullover|4|8|6|2|latrev|Đo ra vào ngực nhiều hơn xô
+Dumbbell Pullover|4|8|6|2|latrev pullo|Đo ra vào ngực nhiều hơn xô
 Reverse Grip Barbell Row|8|6|6.5|1||Khuỷu sát người, thêm tay trước, lưng dưới mỏi
 Rope Straight-Arm Pulldown|7|7|7|1||Như kéo tay thẳng, cuối động tác ép được sâu hơn
 Dumbbell Row|8|7|8|1||Kéo khuỷu về hông thì vào xô nhiều hơn
-Single-Arm Cable Row|8|7|8|1||Từng bên, kéo khuỷu về hông
+Single-Arm Cable Row|7.5|7|8|2|row3|Từng bên, kéo khuỷu về hông
 High Row Machine|8|7.5|9|1||Kéo chéo từ trên xuống, vững
 Chest-Supported Dumbbell Row|7.5|6|7.5|1||Vào lưng giữa nhiều hơn xô
 Bent-Over Dumbbell Row|7.5|6|6.5|1||Lưng dưới mỏi trước
 Smith Machine Row|7.5|6|7.5|1||Đường kéo cố định
 Iso-Lateral Row|8|7|9|1||Từng tay, vững, dễ tăng tạ
-Inverted Row|8|5|5|2|latrev|Xô hoạt động mạnh trong một nghiên cứu rất nhỏ, khó thêm tạ
+Inverted Row|8|5|5|2|row3 latrev|Xô hoạt động mạnh trong một nghiên cứu rất nhỏ, khó thêm tạ
 Renegade Row|5|5|3|1||Mất sức giữ thăng bằng
 Scapular Pull-up|3|5|3|1||Chỉ nhích bả vai, hợp khởi động`],
   midBack: ['Lưng giữa', 'Kéo ngang về phía bụng, cuối động tác ép hai bả vai lại.', `
-Seated Cable Row|9.5|8|9|2|rows|Dùng lưng giữa nhiều nhất trong các bài đã đo
+Seated Cable Row|9.5|8|9|2|rows rowgrip|Dùng lưng giữa nhiều nhất trong các bài đã đo. Nắm rộng thì càng vào lưng giữa
 Machine Row|9|8|9.5|1|rows free|Tựa ngực, dồn hết sức cho lưng
 Chest-Supported Dumbbell Row|9|8|7.5|1|rows|Tựa ngực, không cần máy
 High Row Machine|8.5|7|9|1||Vững, vào cả xô
 T-Bar Row|9|7|8|1||Kéo được nặng
 Dumbbell Row|8.5|8|8|1||Từng bên, xuống sâu
-Single-Arm Cable Row|8.5|8|8|1|rows|Từng bên, căng đều
-Barbell Row|9|7|6.5|1||Tốt nhưng lưng dưới mỏi trước
-Inverted Row|8|6|5|1||Hợp tập ở nhà
+Single-Arm Cable Row|8|8|8|2|row3|Từng bên, căng đều
+Barbell Row|9|7|6.5|2|row3|Lưng làm mạnh đều hai bên, nhưng lưng dưới chịu tải nhiều nhất
+Inverted Row|9|6|5|2|row3|Lưng trên làm mạnh nhất trong ba bài chèo đã đo, lưng dưới đỡ mỏi, khó thêm tạ
 Renegade Row|5|5|3|1||Mất sức giữ thăng bằng
 Iso-Lateral Row|9|8|9|1|free|Từng tay, vững, dễ tăng tạ
 Bent-Over Dumbbell Row|8.5|7|6.5|1||Như chèo tạ đòn, lưng dưới mỏi trước
 Smith Machine Row|8.5|7|7.5|1||Đường kéo cố định, vẫn phải giữ lưng
 Reverse Grip Barbell Row|8|7|6.5|1||Ngửa tay nên vào xô và tay trước nhiều hơn`],
   sideDelt: ['Vai giữa', 'Cáp hay tạ đơn cho kết quả như nhau, thích bài nào tập bài đó.', `
-Lateral Raise|9.5|7|8.5|3|lateral delts|Vai giữa to ngang dang tay cáp sau 8 tuần
+Lateral Raise|9.5|7|8.5|3|lateral delts raises deltrev|Vai giữa to ngang dang tay cáp sau 8 tuần
 Cable Lateral Raise|9.5|7|8.5|3|lateral|Vai giữa to ngang dang tay tạ đơn sau 8 tuần
 Seated Lateral Raise|9|7|8|1|lateral|Ngồi nên khó lấy đà
 Machine Shoulder Press|7.5|5|9|1|delts|Vừa vai trước vừa vai giữa
 Cable Upright Row|7.5|6|8|1||Dễ cấn vai nếu kéo quá cao
 Dumbbell Shoulder Press|7.5|5|7.5|2|delts|Vai giữa hoạt động gần bằng dang tay
-Upright Row|7.5|5|7|1||Dễ cấn vai nếu kéo quá cao
+Upright Row|7.5|5|7|2|upright|Nắm rộng thì vai giữa làm nhiều hơn. Dễ cấn vai nếu kéo quá cao
 Arnold Press|7|5|6.5|1||Khó tăng tạ hơn đẩy vai thường
 Dumbbell Upright Row|7.5|5|7|1||Tay tự do hơn thanh đòn, vẫn dễ cấn vai`],
   frontDelt: ['Vai trước', 'Đẩy ngực đã dùng vai trước nhiều. Mỗi tuần một bài đẩy vai thường là đủ.', `
 Machine Shoulder Press|9|6|9.5|1|delts free|Vững, dễ tăng tạ
 Smith Machine Shoulder Press|9|6|8.5|1|delts free|Vững, chỉnh được ghế
-Dumbbell Shoulder Press|9.5|6|7.5|2|delts|Đẩy vai dùng vai trước nhiều nhất trong 4 bài đã đo
-Seated Barbell Press|9|6|7.5|1|delts|Nặng được, có tựa lưng
-Overhead Press|9|6|7|1|delts|Phải giữ thân người nên tạ nhẹ hơn
-Incline Bench Press|7.5|8|8|2|angle|Ghế càng dốc vai trước càng làm nhiều
+Dumbbell Shoulder Press|9.5|6|7.5|2|delts ohp|Vai trước làm nhiều hơn đẩy vai thanh đòn
+Seated Barbell Press|8.5|6|7.5|2|ohp delts|Nặng được, có tựa lưng, vai trước làm ít hơn tạ đơn một chút
+Overhead Press|8.5|6|7|2|ohp delts|Phải giữ thân người nên tạ nhẹ hơn
+Incline Bench Press|7.5|8|8|2|angle deltrev|Ghế càng dốc vai trước càng làm nhiều
 Bench Press|7|8|8|2|delts|Có vai trước nhưng ít hơn đẩy vai
 Cable Front Raise|7|7|8|1||Thường không cần thêm
-Front Raise|7|6|7|1||Thường không cần thêm
+Front Raise|7|6|7|2|raises|Đúng việc của vai trước, nhưng bài đẩy thường đã đủ
 Arnold Press|8.5|6|6.5|1|delts|Như đẩy vai tạ đơn, xoay tay nên phải nhẹ hơn
 Push Press|7.5|5|6|1||Chân đẩy giúp, hợp tập sức bật hơn là làm to vai`],
   rearDelt: ['Vai sau', 'Mở tay ngang ra, đừng kéo bằng lưng.', `
@@ -147,6 +183,8 @@ Reverse Pec Deck|9.5|7|9.5|2|rear|Dùng vai sau nhiều hơn hẳn kéo cáp ng�
 Cable Rear Delt Fly|9|8|8|1|rear|Cùng động tác, căng đều hơn
 Rear Delt Fly|8.5|5|7|1|rear|Nhẹ ở lúc cơ dài, dễ lấy đà
 Face Pull|7.5|6|8|1||Thêm cầu vai và xoay vai
+Pull-up|7.5|6|7|2|deltrev|Vai sau hoạt động mạnh, nhưng xô thường mỏi trước
+Inverted Row|8|6|5|2|deltrev|Vai sau hoạt động mạnh, hợp tập ở nhà, khó thêm tạ
 Seated Cable Row|6.5|6|9|2|rear|Có vai sau nhưng ít hơn máy ép ngược
 Seated Rear Delt Raise|8|5|7|1||Giống bản đứng cúi người
 Band Pull-Apart|6|3|4|1||Hợp khởi động
@@ -158,12 +196,12 @@ Cable Preacher Curl|9|8|8.5|1|preach|Cùng tư thế, căng đều
 Incline Dumbbell Curl|9.5|9|7|3|curls2 curls preach|Bắp tay to hơn tựa đệm một chút khi đo bằng cộng hưởng từ, dù một nghiên cứu khác không thấy to
 Cable Curl|8.5|7|9|1||Căng đều, chỉnh từng nấc
 Machine Bicep Curl|8.5|7|9|1|free|Vững, khó gian lận
-EZ Bar Curl|8.5|6|8.5|1||Đỡ mỏi cổ tay hơn thanh thẳng
-Bicep Curl|8.5|6|8|1||Tốt, nhưng nhẹ ở đoạn tay duỗi
-Barbell Curl|8.5|6|8|1||Nặng được, dễ đung đưa
-Hammer Curl|7.5|6|8|1||Thiên về cơ cánh tay và cẳng tay
-Concentration Curl|8|5|7|1||Từng bên, tạ nhẹ
-Chin-up|7.5|6|7|1||Vừa lưng vừa tay
+EZ Bar Curl|9|6|8.5|2|ez|Bắp tay làm nhiều hơn tạ đơn, đỡ mỏi cổ tay hơn thanh thẳng
+Bicep Curl|8|6|8|2|ez curl4|Tốt, bắp tay làm ít hơn thanh cong một chút
+Barbell Curl|8.5|6|8|2|ez hand|Nặng được, dễ đung đưa
+Hammer Curl|7.5|6|8|2|hand curl4|Bắp tay làm ít hơn ngửa tay khoảng 12%, nghiêng về cơ cánh tay
+Concentration Curl|8.5|5|7|2|curl4|Bắp tay hoạt động mạnh nhất trong bốn bài đã đo, nhưng tạ nhẹ
+Chin-up|7.5|6|7|2|pull|Tay trước làm mạnh hơn kéo xà úp tay, tập được cả lưng
 Spider Curl|8|4|7|1||Nặng lúc cơ ngắn, nhẹ lúc cơ dài
 Drag Curl|7|4|7|1||Hành trình ngắn
 Cable Hammer Curl|7.5|6|8.5|1||Thiên về cơ cánh tay, căng đều
@@ -180,78 +218,78 @@ Tricep Pushdown|8|5|9.5|3|overhead|Vẫn to, nhưng ít hơn bản qua đầu
 V-Bar Pushdown|8|5|9.5|1|overhead|Như kéo cáp thường
 Rope Pushdown|8|5|9|1|overhead|Như kéo cáp thường, nghiên cứu không đo riêng dây thừng
 Tricep Dip Machine|7.5|6|9|1||Nặng được, thêm ngực
-Close-Grip Bench Press|7|6|8|1|order|Đẩy ngực làm to đầu ngoài, đầu dài thì không
+Close-Grip Bench Press|7|6|8|2|bgrip order|Tay sau làm nhiều hơn nắm rộng, nhưng đầu dài vẫn thiếu
 Dumbbell Kickback|7|2|6|1||Chỉ nặng ở cuối động tác
 Diamond Push-up|7|5|4|1||Hợp tập ở nhà
-Bench Dip|6|6|4|1||Dễ đau vai
+Bench Dip|6|6|4|2|dip|Tay sau làm yếu hơn xà kép mà vai phải ngửa sâu, dễ đau vai
 Reverse-Grip Pushdown|7.5|5|7|1||Ngửa tay nên phải nhẹ hơn kéo cáp thường
 Single-Arm Cable Pushdown|8|5|8.5|1|overhead|Như kéo cáp thường, sửa lệch hai bên`],
   quads: ['Đùi trước', 'Đạp chân hoặc squat, cộng thêm đá đùi. Đạp và squat làm to cơ thẳng đùi ít hơn hẳn.', `
-Leg Press|9.5|8|9.5|3|legpress|Đùi to ngang đá đùi, được thêm mông và cơ khép
+Leg Press|9.5|8|9.5|3|legpress lunge vary|Đùi to ngang đá đùi, được thêm mông và cơ khép
 Hack Squat|9|9|9|1|depth free|Xuống sâu mà lưng vẫn tựa
 Smith Machine Squat|9|9|8.5|3|smith sqext|Vững, xuống sâu được
 Leg Extension|9|7|9.5|3|legpress sqext lean smith|Làm to rõ cơ thẳng đùi. Ngả lưng ra sau càng tốt
 Squat|9.5|9|6.5|3|depth thrust|Đùi to rõ, nhưng mệt toàn thân và cần kỹ thuật
-Front Squat|9|9|6|1|depth|Thân thẳng, cổ tay dễ mỏi
+Front Squat|9|9|6|2|squatv depth|Cơ thẳng đùi làm nhiều hơn squat thường, cổ tay dễ mỏi
 Bulgarian Split Squat|8.5|8|6.5|1||Từng chân, tạ nhẹ mà nặng chân
 Smith Machine Split Squat|8.5|8|7.5|1||Như trên nhưng vững hơn
 Walking Lunge|8|7|5.5|1||Khó giữ thăng bằng khi nặng
-Lunge|8|7|5.5|1||Khó giữ thăng bằng khi nặng
-Trap Bar Deadlift|7|5|7|1||Đùi không xuống sâu
+Lunge|9|7|5.5|3|lunge|Đùi to ngang đạp chân trong một nghiên cứu nhỏ, khó giữ thăng bằng khi nặng
+Trap Bar Deadlift|7|5|7|2|hex|Đùi trước làm nhiều hơn deadlift thường, nhưng không xuống sâu
 Goblet Squat|7.5|8|5|1||Tay mỏi trước chân, khó tăng tạ
 Step-up|7.5|6|5|1||Tốt cho mông hơn
 Dumbbell Split Squat|8|7.5|6|1||Chân đứng yên nên vững hơn bước chùng
 Reverse Lunge|8|7|6|1||Nhẹ gối hơn bước tới
 Dumbbell Squat|8|8|5.5|1|depth|Tay mỏi trước chân khi tạ nặng
-Box Squat|8|7|7|1||Ngồi hộp nên khó xuống sâu, vào mông nhiều hơn
+Box Squat|8|7|7|2|box|Ngồi hộp nên khó xuống sâu, vào mông nhiều hơn
 Bodyweight Squat|6.5|8|3|1||Hợp mới tập hoặc khởi động
 Jump Squat|6|5|3.5|1||Tập sức bật, không nhằm làm to đùi
 Box Jump|4|3|3|1||Tập sức bật, không nhằm làm to đùi
-Sumo Deadlift|7|6|7|1||Đùi trước làm nhiều hơn deadlift thường
+Sumo Deadlift|7|6|7|2|sumo|Đùi trước làm nhiều hơn deadlift thường
 Dumbbell Sumo Squat|7|8|5|1||Khó tăng tạ`],
   hamstrings: ['Đùi sau', 'Một bài cuốn chân và một bài gập hông. Squat không làm to đùi sau.', `
 Seated Leg Curl|10|9|9.5|3|seatcurl|To hơn cuốn chân nằm: 14% so với 9%
-Romanian Deadlift|9|10|8|1|nordic|Căng đùi sau dưới tạ nặng, thêm mông
-Stiff-Leg Deadlift|8.5|10|7.5|1|nordic|Giống Romanian, lưng dưới mệt hơn
+Romanian Deadlift|9|10|8|2|hinge nordic|Đùi sau làm mạnh nhất nhóm đã đo, lại căng dưới tạ nặng, thêm mông
+Stiff-Leg Deadlift|8.5|10|7.5|3|vary nordic|Đùi to ngang nhóm có thêm cuốn chân, lưng dưới mệt hơn Romanian
 Leg Curl|8.5|6|9.5|3|seatcurl|Vẫn tốt, dùng khi phòng không có máy ngồi
 Dumbbell Stiff-Leg Deadlift|8|10|6.5|1||Nhẹ hơn thanh đòn, dễ tập
 Standing Leg Curl|8|5|9|1|seatcurl|Từng chân, cơ ở thế ngắn
-Good Morning|8|10|5|1||Nặng lưng dưới
+Good Morning|7.5|10|5|2|hinge|Đùi sau làm ít hơn Romanian, nặng lưng dưới
 Single-Leg RDL|7.5|9|5|1||Khó giữ thăng bằng
-Deadlift|7|7|7|1||Mệt toàn thân mà đùi sau không nhiều
+Deadlift|7|7|7|2|hex|Mệt toàn thân mà đùi sau không nhiều
 Nordic Curl|8|4|5|3|nordic|To 11%, kém bài cuốn chân lúc gập hông sâu
-Glute Ham Raise|8|5|5|1||Khó tăng tạ
-Cable Pull-Through|6.5|8|6|1||Nhẹ, hợp học động tác
-Kettlebell Swing|6.5|7|5|1||Nhanh và nhẹ, hợp tập sức bật và sức bền`],
+Glute Ham Raise|9|5|5|2|hinge|Đùi sau làm mạnh ngang Romanian, khó tăng tạ
+Cable Pull-Through|6.5|8|6|2|pullth|Đùi sau làm ít hơn Romanian, nhẹ, hợp học động tác
+Kettlebell Swing|6.5|7|5|2|swing2|Nhanh và nhẹ, hợp tập sức bật và sức bền`],
   glutes: ['Mông', 'Bài gập hông sâu và bài đẩy hông đều tốt. Squat thì phải xuống sâu.', `
 Leg Press|9|9|9.5|3|legpress|Mông to 15,4% sau 12 tuần, xuống sâu
-Romanian Deadlift|8.5|10|8|1|glute|Căng mông dưới tạ nặng
+Romanian Deadlift|8.5|10|8|2|rdlglute|Mông làm mạnh ngang đẩy hông, lại căng dưới tạ nặng
 Squat|9.5|9|6.5|3|depth thrust|Xuống sâu làm mông to gấp ba nửa squat
 Smith Machine Split Squat|8.5|9|8|1|glute|Từng chân mà vẫn vững
-Hip Thrust|9.5|5|8.5|3|thrust|Mông to ngang squat, đùi ít mệt
+Hip Thrust|9.5|5|8.5|3|thrust rdlglute|Mông to ngang squat, đùi ít mệt
 Bulgarian Split Squat|9|9|6.5|2|glute|Mông hoạt động rất mạnh, cần thăng bằng
 Deadlift|8.5|7|7|2|glute|Mông hoạt động rất mạnh, mệt toàn thân
 Trap Bar Deadlift|8.5|6|7.5|2|glute|Dễ giữ lưng hơn deadlift
-Walking Lunge|8.5|8|5.5|2|glute|Bước dài thì mông nhiều hơn
+Walking Lunge|8.5|8|5.5|1|glute|Bước dài thì mông nhiều hơn
 Step-up|9|7|5|2|glute|Điện cơ cao nhất, nhưng khó tăng tạ
-Hip Abduction|7|5|9|1||Vào mông bên, nên coi là bài thêm
-Glute Bridge|8|3|8|1|thrust|Hành trình ngắn hơn đẩy hông
-Cable Kickback|7|4|7|1||Nhẹ, hợp làm bài cuối
+Hip Abduction|7|5|9|3|hipext|Vào phần trên của mông và mông bên, nên coi là bài thêm
+Glute Bridge|8.5|3|8|2|bridge|Mông làm mạnh hơn đẩy hông tựa ghế, nhưng hành trình ngắn
+Cable Kickback|8|6|7|3|hipext|Mông lớn to 9% sau 10 tuần, nhất là phần dưới
 Box Squat|8.5|7|7|1||Ngồi lùi ra sau nên vào mông
 Smith Machine Squat|9|9|8.5|1|depth|Xuống sâu, vững
 Sumo Deadlift|8.5|7|7|1|glute|Chân rộng, mông và cơ khép
 Dumbbell Stiff-Leg Deadlift|8|9.5|6.5|1||Căng mông, nhẹ hơn thanh đòn
-Single-Leg RDL|8.5|9|5|1||Tốt nhưng khó giữ thăng bằng
-Dumbbell Split Squat|8|8|6|1|glute|Từng chân, vững hơn bước chùng
-Lunge|8.5|8|5.5|1|glute|Bước dài thì mông nhiều hơn
+Single-Leg RDL|8.5|9|5|2|single|Tốt nhưng khó giữ thăng bằng
+Dumbbell Split Squat|8|8|6|2|glute|Từng chân, vững hơn bước chùng
+Lunge|8.5|8|5.5|2|glute|Bước dài thì mông nhiều hơn
 Reverse Lunge|8.5|8|6|1|glute|Dễ dồn lực vào chân trước, nhẹ gối hơn
 Goblet Squat|7|8.5|5|1|depth|Tay mỏi trước chân
 Dumbbell Squat|7|8.5|5.5|1|depth|Tay mỏi trước chân
 Dumbbell Sumo Squat|7.5|8.5|5|1||Khó tăng tạ
 Cable Pull-Through|7.5|7|7|1||Dễ học động tác gập hông
-Reverse Hyperextension|7.5|5|8|1||Lưng ít bị nén, mông nặng ở cuối động tác
+Reverse Hyperextension|8.5|5|8|2|pullth rhyper rhyper2|Mông làm nhiều ở hai nghiên cứu, một nghiên cứu khác thấy ngược lại
 Rack Pull|7.5|4|7|1||Hành trình ngắn, mông không căng nhiều
-Kettlebell Swing|7|6|5|1||Nhanh và nhẹ, hợp tập sức bật và sức bền
+Kettlebell Swing|7|6|5|2|swing|Nhanh và nhẹ, hợp tập sức bật và sức bền
 Glute Ham Raise|6.5|5|5|1||Đùi sau làm chính
 Bodyweight Squat|6|8|3|1||Hợp mới tập hoặc khởi động
 Single-Leg Glute Bridge|7.5|3|4.5|1||Hợp tập ở nhà
@@ -266,13 +304,13 @@ Smith Machine Calf Raise|9|9|8.5|1|calf|Giống nhón đứng
 Seated Calf Raise|5|5|9|3|calf|Chỉ vào cơ dép, hai đầu cơ sinh đôi gần như không to`],
   abs: ['Bụng', 'Tập bụng có tăng tạ như cơ khác. Muốn thấy rõ múi thì mỡ phải giảm.', `
 Cable Crunch|8.5|7|9.5|1||Tăng tạ được từng nấc
-Ab Wheel|9.5|9|6|2|absx|Thuộc nhóm dùng bụng nhiều nhất
+Ab Wheel|9.5|9|6|2|absx crunch|Thuộc nhóm dùng bụng nhiều nhất
 Ab Crunch Machine|8|7|9.5|1||Vững, tăng tạ dễ
 Hanging Leg Raise|9|6|6|2|absx|Treo người co gối thuộc nhóm cao nhất
 Decline Crunch|8|6|7|1||Ôm thêm tạ được
 Reverse Crunch|8.5|5|5|2|absx|Đo trên ghế dốc 30°, nằm phẳng thì nhẹ hơn
 Sit-up|7|5|5|1|absx|Dùng cả cơ gập hông
-Crunch|6.5|4|5|1|absx|Nhẹ, khó tăng tạ
+Crunch|7.5|4|5|2|crunch|Bụng làm mạnh hơn nhiều người nghĩ, nhưng khó tăng tạ
 Plank|6|4|4|1||Giữ yên, hợp giữ thân người hơn là làm to cơ
 Lying Leg Raise|7.5|5|5|1|absx|Dùng cả cơ gập hông, giữ lưng dưới sát sàn
 V-Up|7.5|5|4.5|1||Khó giữ nhịp, không thêm tạ được
@@ -291,14 +329,14 @@ Hanging Leg Raise|8.5|6|6|2|absx|Vừa bụng vừa bụng chéo
 Pallof Press|6|4|7|1||Tập giữ thân người
 Russian Twist|7|5|6|1||Dễ làm nhanh, mất tác dụng
 Bicycle Crunch|7|5|4|1||Không thêm tạ được
-Side Plank|7|4|4|1||Tập giữ thân người
+Side Plank|7.5|4|4|2|side|Bụng chéo ngoài làm khá mạnh, nhưng giữ yên và khó thêm nặng
 Heel Touch|5|3|3|1||Quá nhẹ
 Oblique Crunch|7|5|4|1||Hành trình ngắn, khó tăng tạ`],
   traps: ['Cầu vai', 'Bài kéo ngang đã lo phần giữa và dưới, nhún vai lo phần trên.', `
 Shrug|9.5|7|9|2|shrug|Dùng cầu vai trên nhiều nhất trong 10 bài
 Farmer's Walk|7|6|7|1||Giữ lâu, thêm cẳng tay
 Rack Pull|7.5|5|7|1||Rất nặng, mệt lưng dưới
-Upright Row|7.5|5|7|1||Dễ cấn vai nếu kéo quá cao
+Upright Row|7.5|5|7|2|upright|Nắm rộng thì cầu vai làm nhiều hơn. Dễ cấn vai nếu kéo quá cao
 Scapular Pull-up|5.5|6|4|1||Vào cầu vai dưới, hợp khởi động`],
   adductors: ['Cơ khép', 'Đạp chân và squat sâu đã làm to cơ khép. Có máy khép đùi thì thêm vào.', `
 Hip Adduction|9.5|9|9.5|1||Đúng việc của cơ, vững, tăng tạ dễ
@@ -309,17 +347,17 @@ Dumbbell Sumo Squat|7.5|8|5|1||Khó tăng tạ`],
   forearms: ['Cẳng tay', 'Nhóm này rất ít nghiên cứu, điểm chủ yếu là suy luận.', `
 Wrist Curl|9|8|8|1||Mặt trong cẳng tay
 Reverse Wrist Curl|8.5|8|7|1||Mặt ngoài cẳng tay
-Hammer Curl|8|6|8|1||Cơ cánh tay quay, thêm tay trước
-Reverse Curl|8|6|8|1||Cơ cánh tay quay
-Cable Hammer Curl|8|6|8|1||Như tạ đơn, căng đều
+Hammer Curl|7.5|6|8|2|hand|Cơ cánh tay quay làm không hơn cuốn ngửa tay, trái với lời đồn
+Reverse Curl|7.5|6|8|2|hand|Cơ cánh tay quay không hơn cuốn ngửa tay, nhưng mặt ngoài cẳng tay phải giữ cổ tay
+Cable Hammer Curl|7.5|6|8|1|hand|Như tạ đơn, căng đều
 Farmer's Walk|7.5|5|7|1||Sức nắm
 Zottman Curl|8|6|6|1||Hạ tay úp nên cẳng tay nặng hơn cuốn thường
-Cross-Body Hammer Curl|8|6|7.5|1||Cơ cánh tay quay, thêm tay trước`],
+Cross-Body Hammer Curl|7.5|6|7.5|1|hand|Cơ cánh tay quay, thêm tay trước`],
   lowerBack: ['Lưng dưới', 'Điểm chủ yếu là suy luận. Deadlift và Romanian đã lo phần lớn.', `
-Back Extension|9|7|7.5|1||Vào thẳng lưng dưới, ít mệt
-Reverse Hyperextension|8|7|8|1||Lưng ít bị nén
-Deadlift|8.5|7|7|1||Lưng phải giữ dưới tạ rất nặng
-Trap Bar Deadlift|7.5|6|7.5|1||Nhẹ lưng hơn deadlift
+Back Extension|9|7|7.5|2|rhyper rhyper2|Vào thẳng lưng dưới, dễ chỉnh sức
+Reverse Hyperextension|8.5|7|8|2|rhyper rhyper2|Lưng dưới làm mạnh hơn ưỡn lưng trong một nghiên cứu, và cũng chịu lực nhiều hơn
+Deadlift|8.5|7|7|2|hex|Lưng phải giữ dưới tạ rất nặng
+Trap Bar Deadlift|7.5|6|7.5|2|hex|Nhẹ lưng hơn deadlift
 Good Morning|8.5|8|5|1||Khó kỹ thuật, tập nhẹ thôi
 Rack Pull|8|5|7.5|1||Rất nặng, lưng gập ít hơn deadlift`],
   cardio: ['Cardio', 'Điểm calo tính từ số đo của Compendium 2024. Hai phần kia là suy luận. Bài bạn chịu tập đều vẫn hơn.', `
@@ -328,7 +366,7 @@ Stair Climber|8.5|7.5|8.5|4|met|Đốt gấp 9,3 lần lúc ngồi yên, đùi m
 Treadmill Run|9.5|5|7.5|4|met mix mix2|Chạy gần 11 km/giờ đốt gấp 10,5 lần lúc ngồi yên, nặng khớp hơn đi bộ
 Elliptical|6.5|9.5|9|4|met|Đốt gấp 5 lần lúc ngồi yên khi tập vừa, 9 lần khi tập mạnh
 Stationary Bike|6|9|9.5|4|met mix|Đốt gấp 6,8 lần lúc ngồi yên, rất nhẹ khớp
-Recumbent Bike|5.5|10|9.5|1||Như xe đạp thường, có tựa lưng nên nhẹ lưng hơn
+Recumbent Bike|5.5|10|9.5|4|recum|Sức và oxy tối đa thấp hơn đạp xe thẳng lưng, bù lại lưng được tựa
 Rowing Machine|6.5|8.5|8|4|met|Đốt gấp 7,3 lần lúc ngồi yên, lưng và tay cũng mỏi
 Jump Rope|10|4|5|4|met|Đốt gấp 11 lần lúc ngồi yên, khó giữ lâu, nặng bắp chân
 Jumping Jack|7|5|4.5|4|met|Đo chung nhóm tập tay không gắng sức: gấp 7,5 lần lúc ngồi yên
@@ -485,7 +523,7 @@ function openRankHow() {
     <p class="rk-tip">Cardio có thước riêng: tốn calo 50%, giữ được lâu 30%, nhẹ khớp 20%.</p>
     <p class="rk-tip">Trong ${n} lượt chấm có ${c(3)} lượt dựa vào đo cơ to lên, ${c(2)} lượt dựa vào điện cơ, ${c(4)} lượt dựa vào đo năng lượng, ${c(1)} lượt là suy luận. Phần lớn nghiên cứu nhỏ và làm với người mới tập, nên chênh dưới 0,5 điểm coi như ngang nhau.</p>
     <p class="rk-tip">Bài tốt nhất vẫn là bài bạn tập đều, đúng kỹ thuật và không đau.</p>
-    <h4 class="sw-h">${Object.keys(STUDY).length} nghiên cứu đã dùng</h4>${Object.keys(STUDY).map(studyRow).join('')}`);
+    <details class="fold rk-all"><summary>${Object.keys(STUDY).length} nghiên cứu đã dùng</summary>${Object.keys(STUDY).map(studyRow).join('')}</details>`);
 }
 // the line on an exercise's own sheet
 function rankLine(n) {

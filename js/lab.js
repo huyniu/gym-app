@@ -321,19 +321,32 @@ function ordPlan() { // → [{ r, to: the exercises in the new order, moved: [[s
   }).filter(Boolean);
 }
 function openOrder() {
-  const l = ordPlan(), low = t => t[0].toLowerCase() + t.slice(1);
+  const did = (orderedGet() || []).map(([id]) => S.routines.find(r => r.id === id)).filter(Boolean), l = did.length ? [] : ordPlan(), low = t => t[0].toLowerCase() + t.slice(1);
   openSheet(`<div class="sheet-h"><h3>Bài nào trước?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${did.length ? `<h4 class="sw-h">Thứ tự mới của bạn</h4>${did.map(r => `<div class="rk-b"><span class="grow">${esc(plainName(r.name))}<small>${r.exercises.map((e, i) => `${i + 1}. ${esc(exTitle(e.name))}`).join('<br>')}</small></span></div>`).join('')}<button class="btn primary big mt" data-act="orderedOk">Ổn rồi</button><button class="text-btn" data-act="orderBack">Trả lại thứ tự cũ</button><h4 class="sw-h">Vì sao xếp vậy</h4>` : ''}
     <p class="hw-t">Bài quan trọng nhất với bạn tập đầu buổi, vì bài đầu lên sức nhiều nhất. Cơ to thì thứ tự nào cũng gần như nhau.</p>
     <div class="kv"><div><span>1. Bài lớn</span><b>Đẩy, chèo, kéo xô, squat</b></div><div><span>2. Bài nhỏ</span><b>Ép ngực, dang tay, cuốn tay</b></div><div><span>3. Cuối buổi</span><b>Bụng, cardio</b></div></div>
     <p class="rk-tip">Muốn ưu tiên cơ yếu, ví dụ vai giữa hay tay, thì đưa bài đó lên đầu. Ép ngực trước không làm ngực hoạt động nhiều hơn khi đẩy.</p>
-    ${l.length ? `<h4 class="sw-h">Nên xếp lại</h4>${l.map(x => x.moved.map(([a, b]) => `<div class="rk-b"><span class="grow">${esc(exTitle(a))}<small>${esc(plainName(x.r.name))}: để sau ${esc(low(exTitle(b)))}</small></span></div>`).join('')).join('')}<button class="btn primary big mt" data-act="orderFix">Xếp lại ${l.length} buổi</button>` : S.routines.length ? '<p class="rk-tip">Lịch của bạn đang xếp đúng kiểu này.</p>' : ''}
+    ${l.length ? `<h4 class="sw-h">Nên xếp lại</h4>${l.map(x => x.moved.map(([a, b]) => `<div class="rk-b"><span class="grow">${esc(exTitle(a))}<small>${esc(plainName(x.r.name))}: để sau ${esc(low(exTitle(b)))}</small></span></div>`).join('')).join('')}<button class="btn primary big mt" data-act="orderFix">Xếp lại ${l.length} buổi</button>` : S.routines.length && !did.length ? '<p class="rk-tip">Lịch của bạn đang xếp đúng kiểu này.</p>' : ''}
     ${foldCard('odWhy', 'Nghiên cứu đã dùng', '', ['eorder', 'flyfirst', 'prefly', 'preex', 'prefull', 'last'].map(studyRow).join(''))}`);
 }
 function orderFix() {
   const l = ordPlan(), was = l.map(x => [x.r.id, x.r.exercises.map(e => e.name)]); if (!l.length) return;
   for (const x of l) x.r.exercises = x.to; save(); render(); openOrder();
-  toast('Đã xếp lại', 6000, () => { for (const [id, ns] of was) { const r = S.routines.find(r => r.id === id); if (r) { const at = n => { const i = ns.indexOf(n); return i < 0 ? 99 : i; }; r.exercises.sort((a, b) => at(a.name) - at(b.name)); } } save(); render(); if (!$('#sheet').hidden) openOrder(); });
+  toast('Đã xếp lại', 6000, () => { orderPut(was); save(); render(); if (!$('#sheet').hidden) openOrder(); });
 }
+const orderPut = was => { for (const [id, ns] of was) { const r = S.routines.find(r => r.id === id); if (r) { const at = n => { const i = ns.indexOf(n); return i < 0 ? 99 : i; }; r.exercises.sort((a, b) => at(a.name) - at(b.name)); } } };
+/* Asked for by the user like the reps: once by itself, for a plan in use before this version. */
+const ORDERED = 'gymlog.ordered' + TEST;
+const orderedGet = () => { try { const d = JSON.parse(localStorage.getItem(ORDERED)); return d && Array.isArray(d.l) && Date.now() - d.t < 14 * 864e5 ? d.l : null; } catch (e) { return null; } };
+function orderAuto() {
+  if (!stateReady || S.settings.ordered || S.active || draft || tab !== 'workout' || !$('#sheet').hidden || !S.routines.length || !S.workouts.some(w => w.startedAt < TUNE_DAY)) return false;
+  const l = ordPlan(); if (!l.length) { S.settings.ordered = Date.now(); save(); return false; }
+  try { localStorage.setItem(ORDERED, JSON.stringify({ t: Date.now(), l: l.map(x => [x.r.id, x.r.exercises.map(e => e.name)]) })); } catch (e) { return false; } // no way back, no change
+  for (const x of l) x.r.exercises = x.to; S.settings.ordered = Date.now(); save(); render(); toast(`Đã xếp lại thứ tự bài ${l.length} buổi`, 6000); return true;
+}
+function orderRow() { const d = orderedGet(); return d ? `<button class="rk-b tn-h" data-act="orderOpen">${ic('check')}<span class="grow">Đã xếp lại thứ tự bài<small>${d.length} buổi, bấm để xem</small></span>${ic('chev')}</button>` : ''; }
+function orderBack() { const d = orderedGet(); localStorage.removeItem(ORDERED); if (d) orderPut(d); save(); closeSheet(); render(); toast('Đã trả lại thứ tự cũ'); }
 /* ---------- the advice on reps put into the user's own schedule ----------
    Small lifts get a wider range, the others the 6–8 that is really done, and a week without abs gets an exercise for them. Shown first, applied on one tap. */
 const REP_SETS = 6; let tuneNo = new Set();

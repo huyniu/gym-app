@@ -541,7 +541,7 @@ const A = {
   rankEx: d => openRankEx(d.m, d.n),
   rankHow: () => openRankHow(),
   rankPlan: () => openRankPlan(),
-  how: () => openHow(), repsOpen: () => openReps(), repsFix: () => repsFix(), orderOpen: () => openOrder(), orderFix: () => orderFix(), orderBack: () => orderBack(), orderedOk: () => { localStorage.removeItem(ORDERED); closeSheet(); render(); }, tunedOpen: () => openTuned(), tunedBack: () => tunedBack(), tunedOk: () => { localStorage.removeItem(TUNED); closeSheet(); render(); }, tuneOpen: () => openTune(), tuneUse: () => tuneUse(), tuneTap: d => { tuneNo.has(d.id) ? tuneNo.delete(d.id) : tuneNo.add(d.id); openTune(true); }, tuneOff: () => { S.settings.tuneOff = tuneKey(planTune()); save(); closeSheet(); render(); toast('Đã ẩn. Tìm “Cập nhật lịch” khi cần'); },
+  how: () => openHow(), repsOpen: () => openReps(), repsFix: () => repsFix(), mythsOpen: () => openMyths(), orderOpen: () => openOrder(), orderFix: () => orderFix(), orderBack: () => orderBack(), orderedOk: () => { localStorage.removeItem(ORDERED); closeSheet(); render(); }, tunedOpen: () => openTuned(), tunedBack: () => tunedBack(), tunedOk: () => { localStorage.removeItem(TUNED); closeSheet(); render(); }, tuneOpen: () => openTune(), tuneUse: () => tuneUse(), tuneTap: d => { tuneNo.has(d.id) ? tuneNo.delete(d.id) : tuneNo.add(d.id); openTune(true); }, tuneOff: () => { S.settings.tuneOff = tuneKey(planTune()); save(); closeSheet(); render(); toast('Đã ẩn. Tìm “Cập nhật lịch” khi cần'); },
   liftFix: d => liftFix(d.k, d.n),
   rankSwapAll: () => rankSwapAll(),
   rankSwap: d => rankSwap(d.r, d.from, d.to),

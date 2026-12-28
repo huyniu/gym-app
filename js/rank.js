@@ -94,6 +94,18 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   preex: ['Hermann 2026', '8 tuần, 48 người đã tập, bài chân. Làm mỏi bằng bài nhỏ trước không hơn, cách thường còn nhỉnh hơn chút về cơ, chưa chắc chắn', 42516618],
   prefull: ['Fisher 2014', '12 tuần, 39 người đã tập. Bài nhỏ trước hay bài lớn trước, sức và vóc dáng đổi như nhau', 25092528],
   last: ['Simão 2005', '18 người. Bài nào xếp cuối buổi cũng làm được ít rep hơn', 15705026],
+  varyx: ['Kassiano 2022', 'Tổng hợp 8 nghiên cứu, 241 nam trẻ. Đổi bài có tính toán giúp cơ to đều hơn, đổi liên tục tùy hứng có thể làm kém đi', 35438660],
+  window: ['Schoenfeld 2013', 'Tổng hợp 23 nghiên cứu về cơ, 525 người. Tổng đạm trong ngày quyết định, không phải giờ uống', 24299050],
+  prepost: ['Schoenfeld 2017c', '10 tuần, 21 người đã tập. Uống đạm ngay trước hay ngay sau buổi tập cho kết quả như nhau', 28070459],
+  freq: ['Schoenfeld 2019', 'Tổng hợp 25 nghiên cứu. Cùng số hiệp mỗi tuần thì chia mấy buổi cơ cũng to như nhau', 30558493],
+  spot1: ['Vispute 2011', '6 tuần, 24 người. Tập bụng 5 ngày mỗi tuần mà không đổi cách ăn: mỡ bụng không giảm', 21804427],
+  spot2: ['Brobakken 2023', '10 tuần, 16 nam thừa cân. Chạy kèm tập bụng rất nhiều thì mỡ thân mình giảm thêm khoảng 0,7 kg so với chỉ chạy, tổng mỡ giảm như nhau', 38010201],
+  stretch: ['Warneke 2024', 'Tổng hợp 83 nghiên cứu, 2.012 người. Giãn tĩnh từ 60 giây trở lên làm giảm sức tối đa rõ, trung bình chung thì giảm ít', 38735533],
+  deepsq: ['Hartmann 2013', 'Tổng quan 164 bài. Chưa có cơ sở để nói squat sâu làm hỏng gối, lực ép sau xương bánh chè cao nhất ở khoảng 90 độ', 23821469],
+  sore: ['Damas 2018', 'Tổng quan. Tổn thương cơ không phải thứ làm cơ to, tập ít gây tổn thương vẫn to tương đương', 29282529],
+  sore2: ['Flann 2011', '8 tuần. Nhóm bị đau cơ lúc đầu và nhóm không đau có cơ to và sức lên như nhau', 21270317],
+  slow: ['Amdi 2025', 'Tổng hợp 9 nghiên cứu, 166 người. Hạ tạ chậm hay nhanh chưa thấy khác về cơ to', 40692176],
+  tempo: ['Schoenfeld 2015', 'Tổng hợp 8 nghiên cứu. Mỗi rep từ 0,5 đến 8 giây cơ to như nhau, chậm trên 10 giây có vẻ kém hơn', 25601394],
   rest: ['Singer 2024', 'Nghỉ hơn 60 giây giữa hiệp có lợi hơn một chút. Nghỉ hơn 90 giây không thấy khác thêm', 39205815],
 };
 // kind of proof: 4 energy measured (cardio only, its three parts are calories, easy to keep up, easy on the joints), 3 growth measured, 2 muscle activity measured, 1 no direct study: reasoned from similar exercises

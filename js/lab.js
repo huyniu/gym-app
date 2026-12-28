@@ -223,7 +223,7 @@ function progAll() {
   const title = c.down ? `${c.down} bài đang tụt` : c.flat ? `${c.flat} bài đứng yên` : g('new').length ? `${g('new').length} bài mới tập` : 'Tất cả bài tập';
   return `<div class="td"><div class="td-t">${best ? progLead(best) : `<h1>${title}</h1>`}</div>
     <div class="td-l">${G.map(([n, m, l]) => `<div class="td-g">${m[0] ? figHtml(figSpec(SUB_KEYS.filter(k => m.includes(SUBS[k][2])))) : ''}<h2>${n}</h2><span>${say(l)}</span></div>${l.sort((a, b) => rank[a.k] - rank[b.k] || (a.k === 'down' ? a.r - b.r : a.k === 'flat' ? b.stay - a.stay : b.r - a.r)).map(row).join('')}`).join('')}${sec('new', 'Mới tập', '1RM kg, số buổi')}${sec('cardio', 'Cardio', 'Lần gần nhất')}
-    <div class="fcs">${old.length ? foldCard('pold', 'Lâu chưa tập', old.length + ' bài', old.map(row).join('')) : ''}${weeklyVolumeChart()}</div>${howRow()}</div></div>`;
+    <div class="fcs">${old.length ? foldCard('pold', 'Lâu chưa tập', old.length + ' bài', old.map(row).join('')) : ''}${weeklyVolumeChart()}</div>${howRow()}<button class="rk-b" data-act="mythsOpen"><span class="grow">Mạng nói có đúng không?<small>${MYTHS.length} lời khuyên hay gặp, đối chiếu nghiên cứu</small></span>${ic('chev')}</button></div></div>`;
 }
 function weekTile() { // the seven days of this week next to the same days of last week, by weight lifted
   const ws = weekStart(), pw = weekStart(ws - 36e5), day = (s, i) => { const d = new Date(s); d.setDate(d.getDate() + i); return dayKey(d); }, sum = l => l.reduce((a, w) => a + volume(w), 0);
@@ -308,6 +308,29 @@ function repsFix() {
   const to = Object.fromEntries(repTalk().filter(x => x.plan).map(x => [x.n, x.r])), was = JSON.stringify(S.routines.map(r => [r.id, r.exercises])); let n = 0;
   for (const r of S.routines) for (const e of r.exercises) { const q = parseReps(e.reps); if (to[e.name] && q && q[1] <= REP_LOW) { e.reps = String(e.reps).replace(/\d+\s*[–-]\s*\d+|\d+/, to[e.name]); n++; } }
   if (!n) return; save(); render(); openReps(); toast('Đã đổi số rep', 8000, () => { for (const [id, ex] of JSON.parse(was)) { const r = S.routines.find(r => r.id === id); if (r) r.exercises = ex; } save(); render(); if (!$('#sheet').hidden) openReps(); });
+}
+/* ---------- what people say online, against the studies ---------- */
+const MYTHS = [ // [what is said, verdict, the answer, studies]
+  ['Ép ngực trước để kích hoạt cơ ngực', 'Không đúng', 'Ngực không hoạt động nhiều hơn khi đẩy sau đó, tay sau lại phải gánh thêm. Đẩy trước, ép sau. Các nghiên cứu về ngực còn nhỏ.', ['flyfirst', 'prefly', 'preex']],
+  ['Muốn cơ to phải tập 8–12 rep', 'Không đúng', 'Từ khoảng 5 đến 30 rep cơ to như nhau nếu gần hết sức. Tạ nặng tăng sức nhiều hơn.', ['loadnet', 'rm', 'many']],
+  ['Bắp chân phải tập thật nhiều rep', 'Không đúng', '6–10 rep và 20–30 rep làm bắp chân to như nhau.', ['calfload']],
+  ['Hiệp nào cũng phải tập tới kiệt sức', 'Không cần', 'Cần gần hết sức, nhưng dừng khi còn 1–2 rep cũng gần như vậy mà đỡ mệt.', ['fail', 'failm']],
+  ['Nghỉ ngắn thì cơ to hơn', 'Không đúng', 'Nghỉ hơn 60 giây có lợi hơn một chút. Bài lớn cứ nghỉ 2 phút nếu cần để giữ số rep.', ['rest']],
+  ['Đau cơ hôm sau mới là tập đủ', 'Không đúng', 'Đau cơ chủ yếu cho biết bạn vừa làm gì lạ. Không đau cơ vẫn to như thường.', ['sore', 'sore2']],
+  ['Phải đổi bài liên tục cho cơ bất ngờ', 'Không đúng', 'Đổi liên tục có thể làm kém đi và khó biết mình có tiến bộ không. Giữ bài vài tháng, chỉ đổi khi có lý do.', ['varyx', 'vary']],
+  ['Phải uống đạm trong 30 phút sau tập', 'Không cần', 'Đủ đạm trong cả ngày mới quan trọng. Uống trước hay sau buổi tập đều được.', ['window', 'prepost']],
+  ['Mỗi cơ phải tập 2–3 buổi một tuần', 'Đúng một phần', 'Quan trọng là tổng số hiệp trong tuần. Chia 2 buổi thường dễ tập đủ hiệp hơn, bản thân số buổi không làm cơ to hơn.', ['freq', 'sets']],
+  ['Hạ tạ thật chậm thì cơ to hơn', 'Chưa thấy', 'Hạ có kiểm soát là đủ. Cố làm mỗi rep trên 10 giây có vẻ còn kém hơn.', ['slow', 'tempo']],
+  ['Tập cardio làm mất cơ', 'Không đúng', 'Tổng hợp mới không thấy cardio làm cơ to ít đi. Một tổng hợp cũ hơn thấy chạy bộ có ảnh hưởng.', ['mix2', 'mix']],
+  ['Tập bụng để giảm mỡ bụng', 'Còn tranh cãi', 'Chỉ tập bụng mà không ăn ít đi thì mỡ bụng không giảm. Một nghiên cứu nhỏ thấy giảm thêm chút ít khi tập bụng rất nhiều kèm chạy. Ăn uống vẫn là chính.', ['spot1', 'spot2']],
+  ['Giãn cơ trước khi tập cho khỏe', 'Coi chừng', 'Giữ yên một tư thế từ 60 giây trở lên làm giảm sức ngay sau đó. Khởi động bằng tạ nhẹ của chính bài đó, giãn lâu thì để cuối buổi.', ['stretch']],
+  ['Squat sâu hại đầu gối', 'Chưa có cơ sở', 'Với gối khỏe thì chưa thấy squat sâu gây hại, và mông to hơn nửa squat. Gối đang đau thì chỉ xuống tới mức không đau và nên hỏi bác sĩ.', ['deepsq', 'depth']],
+];
+function openMyths() {
+  openSheet(`<div class="sheet-h"><h3>Mạng nói có đúng không?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <p class="rk-tip">Bấm vào từng câu để xem trả lời và nghiên cứu.</p>
+    ${MYTHS.map(([q, v, a, s], i) => foldCard('my' + i, q, v, `<p class="hw-t">${a}</p>${s.map(studyRow).join('')}`)).join('')}
+    <p class="rk-tip">Nghiên cứu nói về số đông, từng người có thể khác.</p>`);
 }
 /* ---------- which exercise first ----------
    Size does not care much, strength goes to what is done first. So a small lift that tires the muscle a later big lift needs goes after it. */

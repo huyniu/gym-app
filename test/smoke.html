@@ -1234,6 +1234,15 @@ const T = {
     ev(`A.addNap(dayKey(), '08:00', '09:00')`); eq([ev(`sleepMin(lastNight())`), ev(`napMin(dayKey())`)], [480, 0], 'ngủ lại buổi sáng là ngủ tiếp'); ev(`A.addNap(dayKey(), '13:00', '13:30')`); eq(ev(`napMin(dayKey())`), 30);
     eq(ev(`hydrate({ ...JSON.parse(JSON.stringify(S)), sleep: { a: 5, b: { bed: 'x', wake: '07:00' }, c: { bed: '23:00', wake: '07:00', more: [{ s: 1 }, null] } }, naps: { d: [{ s: 'x' }] } })`).sleep, { c: { bed: '23:00', wake: '07:00' } }); ev(`closeSheet()`);
   },
+  'Ngủ tiếp: Apple Health, dán chữ, Vừa dậy, đổi đêm': () => {
+    fresh(); const nights = l => ev(`(() => { const t = dayStart(addDays(dayKey(), -1)), o = ahNights({ w: ${JSON.stringify(l)}.map(([a, b]) => [t + a * 6e4, t + b * 6e4]) })[addDays(dayKey(), -1)]; return o && { m: o.m, bed: o.bed, wake: o.wake, more: o.more }; })()`);
+    eq(nights([[0, 420], [480, 570]]), { m: 510, bed: '00:00', wake: '07:00', more: [{ s: '08:00', e: '09:30' }] }, 'ngủ tiếp sau một tiếng, lúc thức không tính'); eq(nights([[-60, 180], [190, 400]]), { m: 460, bed: '23:00', wake: '06:40' }, 'thức 10 phút thì coi như liền');
+    eq(nights([[0, 420], [540, 600]]).more, [{ s: '09:00', e: '10:00' }], 'cách hai tiếng, vẫn buổi sáng'); eq(nights([[0, 420], [780, 840]]), { m: 420, bed: '00:00', wake: '07:00' }, 'ngủ trưa không phải ngủ tiếp'); eq(nights(Array.from({ length: 8 }, (_, i) => [i * 60, i * 60 + 30 - i])).more.length, 4, 'tối đa năm giấc');
+    eq(ev(`ahText('ngủ 0:00 7:00, 8:00 9:30').sleep[dayKey()]`), { bed: '00:00', wake: '07:00', more: [{ s: '08:00', e: '09:30' }] }); eq(ev(`ahText('ngủ 23h đến 6h30').sleep[dayKey()]`), { bed: '23:00', wake: '06:30' }); eq(ev(`ahText('ngủ 0:00 7:00 6:00 9:30')`), null, 'giờ chồng nhau thì bỏ');
+    const now = ev(`m2hm(new Date().getHours() * 60 + new Date().getMinutes())`); ev(`openSleep(dayKey()); A.slNow()`); ok([now, ev(`m2hm(hm2m('${now}') + 1)`)].includes(ev(`document.querySelector('#shWake').value`)));
+    ev(`S.sleep = { [dayKey()]: { bed: m2hm(hm2m('${now}') - 600), wake: m2hm(hm2m('${now}') - 120) } }; openSleep(dayKey()); A.slNow(); A.saveSleep({ k: dayKey(), p: 'sh' })`); ok([540, 541].includes(ev(`sleepMin(lastNight())`)), 'dậy lần hai thành một giấc nữa');
+    ev(`openSleep(dayKey()); document.querySelector('.sl-k button').click()`); eq(ev(`[document.querySelector('[data-act="saveSleep"]').dataset.k === addDays(dayKey(), -1), sleepDraft.length, document.querySelector('.sl-k small').textContent]`), [true, 0, 'Chưa ghi']); ev(`closeSheet()`);
+  },
   'App không lên được: có màn cứu hộ, dữ liệu còn nguyên': async () => {
     fresh(`S.workouts = [${workout('r', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]`); ev(`startFrom('x', [{ name: 'Bench Press', sets: 1, reps: '8' }]); closeSheet(); save()`); const was = localStorage.getItem(KEY), f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
     localStorage.setItem('gymlog.boot-test', '2'); const loaded = () => new Promise(r => f.addEventListener('load', () => setTimeout(r, 300), { once: true }));

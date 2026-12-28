@@ -44,11 +44,21 @@ async function ahRead(file, tell = () => {}, stop = () => false) {
   }
   if (!d.any) throw Error('empty'); return ahSum(d);
 }
-function ahNights(src) { // {day woken up: {bed, wake}} from one kind of record; pieces less than 90 minutes apart are one night
+// {day woken up: {bed, wake, more}} from one kind of record. Awake for under 30 minutes is not worth a break;
+// up to 90 minutes is the same night, and so is going back to bed before 11 in the morning within 3 hours
+function ahNights(src) {
   const out = {};
   for (const l of Object.values(src)) {
-    const n = []; for (const [a, b] of l.sort((x, y) => x[0] - y[0])) { const p = n[n.length - 1]; if (p && a - p[1] < 90 * 6e4) p[1] = Math.max(p[1], b); else n.push([a, b]); }
-    for (const [a, b] of n) { const m = (b - a) / 6e4, k = dayKey(b); if (m >= 180 && m <= 960 && m > (out[k]?.m || 0)) out[k] = { m, bed: ahHm(a), wake: ahHm(b) }; }
+    const n = [], len = q => q.reduce((t, [a, b]) => t + b - a, 0) / 6e4;
+    for (const [a, b] of l.sort((x, y) => x[0] - y[0])) {
+      const q = n[n.length - 1], p = q?.[q.length - 1], gap = p ? (a - p[1]) / 6e4 : 1e9, h = new Date(a).getHours();
+      if (gap < 30) p[1] = Math.max(p[1], b); else if (gap < 90 || gap <= 180 && h >= 4 && h < 11 && len(q) >= 180) q.push([a, b]); else n.push([[a, b]]);
+    }
+    for (const q of n) {
+      while (q.length > 5) { let x = 1; for (let y = 2; y < q.length; y++) if (q[y][0] - q[y - 1][1] < q[x][0] - q[x - 1][1]) x = y; q[x - 1][1] = q[x][1]; q.splice(x, 1); } // the app keeps five stretches: close the shortest breaks
+      const m = len(q), end = q[q.length - 1][1], k = dayKey(end), e = { m, bed: ahHm(q[0][0]), wake: ahHm(q[0][1]), ...(q.length > 1 ? { more: q.slice(1).map(([a, b]) => ({ s: ahHm(a), e: ahHm(b) })) } : {}) };
+      if (m >= 180 && end - q[0][0] < 864e5 && !sleepBad(e) && m > (out[k]?.m || 0)) out[k] = e;
+    }
   }
   return out;
 }
@@ -65,7 +75,7 @@ function ahFresh(x) { // what is not in the app yet
 }
 function ahSave(x) {
   const keys = ['steps', 'sleep', 'body', 'vitals'], was = JSON.stringify(Object.fromEntries(keys.map(k => [k, S[k]]))), pw = S.profile?.weight;
-  if (Object.keys(x.steps).length) S.steps = { ...S.steps, ...x.steps }; for (const [k, e] of Object.entries(x.sleep)) (S.sleep = S.sleep || {})[k] = { bed: e.bed, wake: e.wake };
+  if (Object.keys(x.steps).length) S.steps = { ...S.steps, ...x.steps }; for (const [k, e] of Object.entries(x.sleep)) (S.sleep = S.sleep || {})[k] = { bed: e.bed, wake: e.wake, ...(e.more ? { more: e.more } : {}) };
   if (x.vitals.length) S.vitals = [...(S.vitals || []), ...x.vitals].sort((a, b) => a.t - b.t);
   for (const [k, e] of Object.entries(x.body)) { S.body = S.body || []; const b = S.body.find(y => dayKey(y.t) === k); if (b) b.w = e.w; else S.body.push({ id: uid(), t: e.t, w: e.w }); }
   const last = bodyLog().filter(b => b.w).pop(); if (S.profile && last && Object.keys(x.body).includes(dayKey(last.t))) S.profile.weight = last.w;
@@ -74,8 +84,10 @@ function ahSave(x) {
 
 /* ---------- a few lines of text ---------- */
 function sleepText(s) { // "ngu 23:10 06:40", "ngu 23h den 6h30", "ngu 11h toi 6h"; a bedtime of 11 that would mean 19 hours of sleep is 23
-  const m = s.replace(/(\d{1,2}) ?(?:h|gio)([0-5]\d)?(?!\d)/g, (_, a, b) => a + ':' + (b || '00')).match(/^ngu\s*:?\s*(?:tu |luc )?(\d{1,2}):([0-5]\d)\D+(\d{1,2}):([0-5]\d)$/); if (!m || +m[1] > 23 || +m[3] > 23) return null;
-  let b = +m[1]; const w = +m[3]; if (b >= 7 && b < 12 && ((w * 60 + +m[4]) - (b * 60 + +m[2]) + 1440) % 1440 > 840) b += 12; return { bed: String(b).padStart(2, '0') + ':' + m[2], wake: String(w).padStart(2, '0') + ':' + m[4] };
+  const m = s.replace(/(\d{1,2}) ?(?:h|gio)([0-5]\d)?(?!\d)/g, (_, a, b) => a + ':' + (b || '00')).match(/^ngu\s*:?\s*(?:tu |luc )?(\d{1,2}):([0-5]\d)\D+(\d{1,2}):([0-5]\d)((?:\D+\d{1,2}:[0-5]\d\D+\d{1,2}:[0-5]\d){0,4})$/); if (!m || +m[1] > 23 || +m[3] > 23) return null;
+  let b = +m[1]; const w = +m[3]; if (b >= 7 && b < 12 && ((w * 60 + +m[4]) - (b * 60 + +m[2]) + 1440) % 1440 > 840) b += 12;
+  const t = m[5].match(/\d+:\d\d/g) || [], hm = x => m2hm(hm2m(x)), more = []; if (t.some(x => +x.split(':')[0] > 23)) return null; for (let i = 0; i < t.length; i += 2) more.push({ s: hm(t[i]), e: hm(t[i + 1]) }); // back to sleep: "ngu 0:00 7:00, 8:00 9:30"
+  const e = { bed: String(b).padStart(2, '0') + ':' + m[2], wake: String(w).padStart(2, '0') + ':' + m[4], ...(more.length ? { more } : {}) }; return more.length && sleepBad(e) ? null : e;
 }
 function ahText(text) { // "bước 8123", "tim 58", "cân 71,5", "ngủ 23:10 06:40", "huyết áp 120/80"; "ngày 2026-12-28" applies to the lines after it
   let k = dayKey(), n = 0; const x = { steps: {}, sleep: {}, body: {}, vitals: [] }, big = s => /^\d{1,3}([.,]\d{3})+$/.test(s) ? +s.replace(/[.,]/g, '') : num(s);

@@ -428,8 +428,8 @@ const sleepRows = () => sleepDraft.map((x, i) => `<div class="sleep-in sl-m"><la
 function openSleep(k, more) { // more: add one more stretch right away
   const e = S.sleep?.[k]; sleepDraft = (e?.more || []).map(x => ({ ...x }));
   openSheet(`<div class="sheet-h"><h3>Giấc ngủ đêm trước</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="muted small" style="margin-bottom:4px">Sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}.</div>
-    <div class="sl-d"><b id="slH"></b><span id="slT"></span></div>
+    <div class="sl-k"><button data-act="sleepLog" data-k="${addDays(k, -1)}" aria-label="Đêm trước đó">${ic('chev')}</button><span>Sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}${e ? '' : '<small>Chưa ghi</small>'}</span><button data-act="sleepLog" data-k="${addDays(k, 1)}" aria-label="Đêm sau"${k >= dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
+    <div class="sl-d"><b id="slH"></b><span id="slT"></span>${k === dayKey() && new Date().getHours() >= 4 && new Date().getHours() < 15 ? '<button class="chip" data-act="slNow">Vừa dậy</button>' : ''}</div>
     ${sleepInputs(k, 'sh')}<div id="slMore">${sleepRows()}</div>
     <button class="btn primary big mt" data-act="saveSleep" data-k="${k}" data-p="sh">Lưu</button>
     ${e ? `<button class="text-btn" data-act="delSleep" data-k="${k}">Xóa lần ghi này</button>` : ''}`);

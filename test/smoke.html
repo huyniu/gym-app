@@ -1208,6 +1208,15 @@ const T = {
     set([...old, ...now(5, 10, 11)]); eq(k(), ['flat', 'flat'], 'đủ buổi thì so các buổi sau khi đổi'); set([...old, [15, 10, 10, '10–15'], [12, 10, 11, '10–15'], [9, 10, 12, '10–15'], [6, 10, 13, '10–15']]); eq(k(), ['up', 'up']); eq(ev(`liftTrends()[0].p.length`), 4);
     set([...old, ...now(4, 10, 11).map(x => [x[0], x[1], x[2], '6–8'])]); eq(k(), ['down', 'down'], 'tụt thật thì vẫn báo');
   },
+  'Buổi tự chọn và ngày nặng ngày nhẹ: không báo tụt oan': () => {
+    const set = l => fresh(`S.workouts = [${l.map(([d, w, r]) => workout('w' + d, d, [{ name: 'Bicep Curl', sets: [{ w, r }, { w, r }] }])).join()}]; S.workouts.sort((a, b) => b.startedAt - a.startedAt)`), k = () => ev(`liftTrends()[0].k`), old = [[30, 12.5, 7], [27, 12.5, 7], [24, 12.5, 8], [21, 12.5, 8]];
+    set([...old, [15, 10, 11], [12, 10, 11], [9, 10, 11]]); eq(k(), 'new', 'không có lịch: nhẹ hơn mà thêm 3 rep'); eq(ev(`sumRows(S.workouts[2])[0].txt`), 'Rep mới'); eq(ev(`reviewWorkout(S.workouts[2]).items.some(i => /yếu hơn/.test(i[1]))`), false);
+    set([...old, [15, 10, 8], [12, 10, 8], [9, 10, 8]]); eq(k(), 'down', 'nhẹ hơn mà không thêm rep là tụt'); eq(ev(`reviewWorkout(S.workouts[2]).items.some(i => /yếu hơn/.test(i[1]))`), true);
+    set([[30, 12.5, 7], [27, 10, 12], [24, 12.5, 7], [21, 10, 12], [18, 12.5, 7], [15, 10, 12], [12, 12.5, 7], [9, 10, 12]]); eq(k(), 'flat', 'xen kẽ thì vẫn so được'); eq(ev(`liftTrends()[0].p.length`), 8); eq(ev(`sumRows(S.workouts[0])[0].txt === 'Rep mới' || !/^[−-]/.test(sumRows(S.workouts[0])[0].txt)`), true);
+    set([[30, 12.5, 7], [27, 10, 12], [24, 12.5, 7], [21, 10, 12], [18, 10, 8], [15, 10, 8], [12, 10, 8], [9, 10, 8]]); eq(k(), 'down', 'xen kẽ rồi tụt thật thì vẫn báo');
+    const grade = r => { fresh(`S.workouts = [${workout('p', 3, [{ name: 'Bicep Curl', sets: [{ w: 12.5, r: 8 }, { w: 12.5, r: 8 }] }])}]; startFrom('x', [{ name: 'Bicep Curl', sets: 2, reps: '' }]); closeSheet(); S.active.exercises[0].sets.forEach(s => Object.assign(s, { w: 10, r: ${r}, done: true }))`); return ev(`(e => [exGrade(e).fail, /yếu hơn/.test(setGrade(e, 0).notes.join())])(S.active.exercises[0])`); };
+    eq(grade(12), [false, false], 'đang tập: nhẹ hơn, nhiều rep hơn thì đạt'); eq(grade(8), [true, true], 'nhẹ hơn, cùng số rep thì vẫn báo'); ev(`S.active = null; save(); render()`);
+  },
   'Lịch sử dài: hiện dần, tìm được buổi cũ nhất': () => {
     fresh(`S.workouts = Array.from({ length: 130 }, (_, i) => ({ id: 'h' + i, name: i === 129 ? 'Buổi đầu đời' : 'Đẩy', startedAt: Date.now() - (i + 1) * 864e5, endedAt: Date.now() - (i + 1) * 864e5 + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }] })); histQ = ''; histPR = false; histN = HIST_PAGE; openId = null; histMode = 'list'; tab = 'history'; render()`);
     const n = () => ev(`document.querySelectorAll('.hist-i').length`); eq(n(), 40); ev(`document.querySelector('#histMore').click()`); eq(n(), 80); ev(`histMore(); histMore()`); eq([n(), ev(`!!document.querySelector('#histMore')`)], [130, false]);

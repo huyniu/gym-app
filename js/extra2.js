@@ -188,7 +188,7 @@ function forecast() {
   const wf = wpts.length >= 4 && wpts[wpts.length - 1][0] - wpts[0][0] >= 1.4 ? fitLine(wpts) : null, tw = (T - now) / W;
   const weight = wf ? { now: round1(wf.at(0)), at: round1(wf.at(tw)), pm: round1(Math.max(.3, wf.band(tw))), perWeek: round1(wf.k), pts: wpts, fit: wf, tw } : null;
   // strength: best estimated 1RM per session over 10 weeks for the most-trained lifts; growth capped at 2%/week
-  const by = {}, cut = repCuts();
+  const by = {}, cut = repCuts(Infinity, true);
   for (const w of S.workouts) if (w.startedAt > now - 70 * 864e5) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
     const b = Math.max(0, ...workSets(e.sets).map(s => e1rm(num(s.w), num(s.r)))); if (b) (by[e.name] = by[e.name] || []).push([(w.startedAt - now) / W, b]);
   }

@@ -148,6 +148,7 @@ function setGrade(ex, j) {
     const now = body ? r : e1rm(w, r), was = body ? p.r : e1rm(p.w, p.r);
     if (now > was * 1.01) notes.push(body ? `hơn lần trước ${r - p.r} rep` : `mạnh hơn lần trước (${fmtSet(p, ex.name)})`);
     else if (fit && !fit.climb && tr && r >= tr[0]) notes.push('đúng khoảng rep mới');
+    else if (!tr && !body && w < p.w && r >= p.r + 3) notes.push('nhẹ hơn để thêm rep');
     else if (now < was * .97) { score -= 10; notes.push(`yếu hơn lần trước (${fmtSet(p, ex.name)})`); }
     else notes.push(`ngang lần trước (${fmtSet(p, ex.name)})`);
   }
@@ -182,7 +183,7 @@ function deloadCheck() {
   if (cycleNow() || deloadOn() || (S.deloadSnooze && Date.now() - S.deloadSnooze < 14 * 864e5) || S.workouts.length < 8) return null;
   const since = Math.max(S.deload?.until || 0, Math.min(...S.workouts.map(w => w.startedAt))), weeks = Math.floor((Date.now() - since) / (7 * 864e5));
   // stalled = best estimated 1RM of the last 3 sessions is not above the 3 before
-  const by = {}, cut = repCuts();
+  const by = {}, cut = repCuts(Infinity, true);
   for (const w of [...S.workouts].reverse()) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name) && w.startedAt >= (cut[e.name] || 0)) {
     const ws = workSets(e.sets); if (ws.length) (by[e.name] = by[e.name] || []).push(Math.max(...ws.map(s => e1rm(s.w, s.r))));
   }
@@ -283,12 +284,18 @@ let setsWeek = null; // week shown in the recovery tab; null = this week
 // The plan now asks for more reps than the session before did: the old weight is too heavy for them.
 // → { w, reps } on a lighter weight that fits, or { w, reps, climb } when the next one down is far too light: same weight, one rep more each time.
 function wasRange(name, t) { const w = S.workouts.find(w => (!t || w.startedAt < t) && w.exercises.some(e => e.name === name)); return parseReps(w?.plan?.find(p => p.name === name)?.reps); }
-// { exercise: time of the first session done lighter because its plan asked for more reps }. The estimated 1RM from a light weight comes out lower, so strength is only compared from there on.
-function repCuts(until = Infinity) {
-  const was = {}, cut = {};
+// { exercise: time of the first session done lighter for more reps }. The estimated 1RM from a light weight comes out lower, so strength is only compared from there on.
+// The plan tells what was meant; without one (exercises picked by hand) it is a lighter weight with at least 3 reps more.
+// trend: someone going back to the heavy weight and low reps takes heavy and light days in turn, that is no change of range. Those lifts are left out.
+function repCuts(until = Infinity, trend = false) {
+  const was = {}, cut = {}, from = {}, turn = {};
   for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) if (w.startedAt <= until) for (const e of w.exercises) {
-    const lo = parseReps(w.plan?.find(p => p.name === e.name)?.reps)?.[0], top = Math.max(0, ...workSets(e.sets).map(s => num(s.w))); if (!lo || !top || isCardio(e.name) || isTimed(e.name)) continue;
-    const o = was[e.name]; if (o && lo > o.lo && top < o.top - .01) cut[e.name] = w.startedAt; was[e.name] = { lo, top };
+    if (isCardio(e.name) || isTimed(e.name)) continue;
+    const n = e.name, ws = workSets(e.sets), top = Math.max(0, ...ws.map(s => num(s.w))); if (!top) continue;
+    const l = ws.filter(s => num(s.w) === top).map(s => num(s.r)).sort((x, y) => x - y), r = l[Math.floor((l.length - 1) / 2)], lo = parseReps(w.plan?.find(p => p.name === n)?.reps)?.[0], o = was[n];
+    if (o && top < o.top - .01 && (lo && o.lo ? lo > o.lo : r >= o.r + 3)) { if (!trend || !(w.startedAt - turn[n] < 42 * 864e5)) { cut[n] = w.startedAt; from[n] = o; } was[n] = { lo, top, r }; continue; }
+    if (trend && cut[n] && top >= from[n].top - .01 && r <= from[n].r + 1) { turn[n] = w.startedAt; delete cut[n]; }
+    was[n] = { lo: lo || o?.lo, top, r };
   }
   return cut;
 }
@@ -321,7 +328,7 @@ function weeklySets(until) {
   return sets;
 }
 function reviewWorkout(w) {
-  const items = [], plan = w.plan || [];
+  const items = [], plan = w.plan || [], cut = repCuts(w.startedAt);
   let planned = 0, done = 0, hit = 0, withTarget = 0, cmp = 0, better = 0;
   for (const p of plan) {
     planned += p.sets;
@@ -353,7 +360,7 @@ function reviewWorkout(w) {
         cmp++;
         const b = Math.max(...ws.map(s => e1rm(s.w, s.r))), pb = Math.max(...pws.map(s => e1rm(s.w, s.r)));
         if (b > pb * 1.01) { better++; if (!r) items.push(['up', `${exTitle(e.name)}: mạnh hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg)`]); }
-        else if (b >= pb * .97 || (fit && !fit.climb && ws.every(s => s.r >= r[0]))) better += .7; // lighter on purpose, for the new reps
+        else if (b >= pb * .97 || (fit && !fit.climb && ws.every(s => s.r >= r[0])) || (!r && cut[e.name] === w.startedAt)) better += .7; // lighter on purpose, for the new reps
         else items.push(['warn', `${exTitle(e.name)}: yếu hơn lần trước (1RM ~${fmtNum(Math.round(pb))} → ${fmtNum(Math.round(b))} kg). Ngủ đủ, ăn đủ chưa?`]);
       }
     }
@@ -431,7 +438,8 @@ function exGrade(ex) {
   // (an extra set can make that up), or clearly weaker than last time (one back-off set settles it).
   const under = r ? sets.filter(s => s.r < r[0]) : [], allTop = r ? sets.every(s => s.r >= r[1]) : false;
   const fit = r && prev ? repFit(ex.name, r, pws, wasRange(ex.name, S.active.startedAt)) : null, sum = l => l.reduce((a, s) => a + s.r, 0), climb = !!fit?.climb && top >= fit.w && under.length > 0 && sum(sets) / sets.length >= sum(pws) / pws.length;
-  const short = r && !climb ? plan * r[0] - sets.reduce((a, s) => a + s.r, 0) : 0, drop = !S.active.wF && !(fit && !fit.climb && !under.length) && pe1 > 0 && e1 > 0 && e1 < pe1 * .97;
+  const light = !r && pws.length > 0 && top < Math.max(...pws.map(s => s.w)) && Math.min(...sets.map(s => s.r)) >= Math.max(...pws.map(s => s.r)) + 3; // no target: lighter on purpose for more reps
+  const short = r && !climb ? plan * r[0] - sets.reduce((a, s) => a + s.r, 0) : 0, drop = !S.active.wF && !light && !(fit && !fit.climb && !under.length) && pe1 > 0 && e1 > 0 && e1 < pe1 * .97;
   let score = 100 - (climb ? 0 : 15 * under.length) - 15 * Math.max(0, plan - sets.length) - (drop ? 15 : 0), fail = false;
   if (sets.length < plan) { fail = true; issues.push(`Thiếu ${plan - sets.length} hiệp so với kế hoạch`); }
   if (short > 0) { fail = true; issues.push(`${under.length} hiệp dưới ${r[0]} rep, thiếu ${short} rep so với mức tối thiểu (${plan} × ${r[0]})`); }
@@ -440,6 +448,7 @@ function exGrade(ex) {
   if (drop) { if (!ex.extraAsked) fail = true; issues.push(`Yếu hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`); }
   if (allTop && top > 0) good.push(`Đạt ${r[1]} rep mọi hiệp → ${nextSay(ex.name, sets, top, r)}`);
   else if (r && !under.length) good.push(`Trong khoảng ${r[0]}–${r[1]} rep, buổi sau giữ ${fmtNum(top)} kg và cố thêm rep`);
+  if (light && e1 < pe1 * .97) good.push('Nhẹ hơn để thêm rep');
   if (pe1 > 0 && e1 > pe1 * 1.01) good.push(`Mạnh hơn buổi trước: 1RM ~${fmtNum(Math.round(pe1))} → ${fmtNum(Math.round(e1))} kg`);
   score = Math.max(0, score);
   const back = nearLoad(ex.name, top * .9), extraW = top > 0 ? (back < top ? back : nextLoad(ex.name, top, -1)) || top : 0;

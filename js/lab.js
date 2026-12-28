@@ -166,7 +166,7 @@ function tileLine(v, t) { // the last point is marked; points stand at their tru
 // Every lift with where it is going. Last 8 weeks: the best of the newest three sessions against the best before them.
 // k: up (0.5% above), down (3% below), flat, new (under 4 sessions), old (not trained in 8 weeks), cardio. u: unit of the numbers. Light sessions are left out
 function liftTrends() {
-  const from = Date.now() - 56 * 864e5, by = {}, cut = repCuts(), top = l => Math.max(...l.map(x => x.v));
+  const from = Date.now() - 56 * 864e5, by = {}, cut = repCuts(Infinity, true), top = l => Math.max(...l.map(x => x.v));
   for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) { // of the older workouts only the latest one of each lift is needed
     const x = { t: w.startedAt, easy: w.startedAt >= from && easyDay(w) }; for (const n of new Set(w.exercises.map(e => e.name))) { const y = { ...x, w }; if (x.t < from) by[n] = [y]; else (by[n] ||= []).push(y); } }
   return Object.entries(by).map(([n, all]) => {

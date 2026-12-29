@@ -1526,3 +1526,7 @@ main .gp.ck{padding-bottom:14px}.gp>.fc2-l .grow,.gp summary .grow{flex:1 1 auto
 .gp>.dk-c{padding:14px 0;margin:0}.dk-c small{margin-left:8px;font-size:14px;color:var(--muted)}
 .wr-v{padding:14px 0 16px;border-bottom:1px solid var(--line)}.wr-v p{margin:0 0 10px;font-size:14px;color:var(--muted)}.wr-v div{display:flex;justify-content:space-between;gap:8px}.wr-v span{font-size:13px;color:var(--muted)}.wr-v b{display:block;margin-bottom:3px;font:400 17px/1.2 var(--num);letter-spacing:-.03em;white-space:nowrap;color:var(--text)}.wr-v .up{color:#8fb8ff}.wr-v .dn{color:#e0b45c}
 .sp-d p>*{white-space:nowrap}.lf .rk-tip{text-wrap:pretty}@media (max-width:350px){.sp-d p{font-size:14px}.sp-d p span{letter-spacing:-.02em}}
+
+/* how far back a chart goes */
+.spn{display:flex;justify-content:center;gap:6px;margin-top:12px}.spn button{min-height:40px;padding:0 16px;border-radius:20px;font-size:14px;color:var(--muted)}.spn .on{background:var(--card2);color:var(--text)}
+@media (max-width:350px){.lad>div:has(>.btn){flex-wrap:wrap;gap:4px 12px}.lad>div:has(>.btn)>span{flex-basis:100%}.lad>div>span:empty{display:none}}

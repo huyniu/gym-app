@@ -935,6 +935,20 @@ const T = {
     ev(`const w1 = weekStart(weekStart() - 36e5), w2 = weekStart(w1 - 36e5), mk = (id, t, k) => ({ id, name: 'A', startedAt: t + 36e6, endedAt: t + 396e5, prs: [], exercises: [{ name: 'Bench Press', sets: Array.from({ length: k }, () => ({ w: 50, r: 10, done: true })) }] }); S.workouts = [mk('x', w1, 5), mk('y', w2, 3)]; S.body = [{ id: 'q', t: w1 + 36e6, w: 71.5 }]; openWeekReport(w1)`);
     ok(ev(`document.querySelector('.wr-v').textContent`).includes('+2')); ok(ev(`$('#sheetPanel').textContent`).includes('71,5 kg')); eq(ev(`weekVs(weekReport(weekStart()))`), '', 'tuần đang chạy thì không so'); ev(`closeSheet(); tab = 'workout'; render()`);
   },
+  'Mốc đổi rep đọc một lần cho cả trang vẫn ra đúng như đọc từng buổi': () => {
+    fresh(); ev(`S.workouts = Array.from({ length: 60 }, (_, i) => ({ id: 'r' + i, name: 'A', startedAt: Date.now() - i * 2 * 864e5, endedAt: Date.now() - i * 2 * 864e5 + 1, prs: [], exercises: ['Bench Press', 'Lat Pulldown'].map((name, j) => ({ name, sets: Array.from({ length: 3 }, () => Math.floor(i / (7 + j)) % 2 ? { w: 40, r: 16, done: true } : { w: 70, r: 7, done: true }) })) }))`);
+    eq(ev(`cutHold(() => S.workouts.every(w => JSON.stringify(Object.entries(repCuts(w.startedAt)).sort()) === JSON.stringify(Object.entries(repCutRun(w.startedAt, false)).sort())))`), true); ok(ev(`Object.keys(repCuts(Date.now())).length`) > 0); eq(ev(`cutLog`), null);
+    ev(`try { cutHold(() => { throw 1; }); } catch (e) {}`); eq(ev(`cutLog`), null, 'lỗi giữa chừng cũng bỏ');
+    eq(ev(`[recovery().chest.lastH < 1, recovery(Date.now(), S.workouts.slice(20)).chest.lastH > 900, recovery(Date.now(), [...S.workouts].reverse()).chest.pct === recovery().chest.pct]`), [true, true, true]);
+  },
+  'Biểu đồ xem được 3 tháng, 1 năm, tất cả': () => {
+    fresh(`S.body = Array.from({ length: 300 }, (_, i) => ({ id: 'b' + i, t: Date.now() - (299 - i) * 3 * 864e5, w: 80 - i * .02 })); chartSpan = 'q'; bodyCh = 'w'; tab = 'body'; render()`);
+    const pts = () => ev(`JSON.parse(document.querySelector('.bd-c .chart').dataset.pts)`).filter(p => !p[2].startsWith('Dự')), to = v => ev(`document.querySelector('.spn [data-v="${v}"]').click()`);
+    eq(ev(`document.querySelectorAll('.spn button').length`), 3); eq(pts().length, 31); to('a'); const a = pts(); ok(a.length <= 60 && a.length > 40, a.length); eq([a[0][3], a[a.length - 1][3]], ['79,95', '74,02'], 'điểm cuối giữ nguyên'); ok(/\/\d\d$/.test(a[0][2]), 'có năm'); to('y'); ok(pts().length <= 60);
+    ev(`S.body = S.body.slice(-20); render()`); eq([ev(`!!document.querySelector('.spn')`), pts().length], [false, 20], 'chưa đủ 3 tháng thì không có nút');
+    ev(`S.workouts = Array.from({ length: 200 }, (_, i) => ({ id: 'l' + i, name: 'A', startedAt: Date.now() - i * 4 * 864e5, endedAt: Date.now() - i * 4 * 864e5 + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: i === 150 ? 120 : 60, r: 1, done: true }] }] })); progEx = 'Bench Press'; progMetric = 'maxW'; tab = 'progress'; chartSpan = 'a'; render()`);
+    ok(ev(`JSON.parse(document.querySelector('.pl .chart').dataset.pts).some(p => p[3] === '120')`), 'gộp vẫn giữ lần nặng nhất'); eq(ev(`JSON.parse(document.querySelector('.pl .chart').dataset.pts).length <= 60`), true); ev(`chartSpan = 'q'; progEx = null; progMetric = 'best'; tab = 'workout'; render()`);
+  },
   'Phục hồi: thanh 12 tuần': () => {
     const wk = n => `(weekStart() - ${n} * 6048e5 + 36e5)`, w = (id, n, sets) => `{ id: '${id}', name: 'A', startedAt: ${wk(n)}, endedAt: ${wk(n)} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(Array.from({ length: sets }, () => ({ w: 60, r: 8 })))} }] }`;
     fresh(`recMode = 'set'; setsWeek = null; recSel = null; recSide = 'front'; tab = 'recovery'; S.workouts = [${w('n', 0, 2)}]`); eq(ev(`!!document.querySelector('.tw')`), false, 'tuần đầu tiên chưa cần thanh');

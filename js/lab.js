@@ -8,6 +8,20 @@ const labNum = v => fmtNum(Math.round(v * 100) / 100), dMon = t => new Date(t).t
 // opts: unit; t: times of the points (true distances between them); avg: a second, quieter line; band: [from, to, name] target zone;
 // next: { t, v, pm } prediction, dashed; open: the last value is not final yet; bars + sub: columns, sub = the part on top;
 // lo / hi: fixed ends of the scale; fmt: own text for a value; diff: false hides the change; at: 'next' shows the prediction first
+// How far back the charts of the body and of a lift go. Offered only when there is something older than three months to see
+let chartSpan = 'q'; const SPANS = [['q', '3 tháng', 92], ['y', '1 năm', 366], ['a', 'Tất cả', Infinity]];
+function spanCut(l) { // l: rows with t, oldest first → { rows, seg: the buttons, far: more than three months on screen }
+  const cut = d => l.filter(x => x.t >= Date.now() - d * 864e5), old = l.length > 2 && cut(92).length < l.length; if (!old) return { rows: l, seg: '', far: false };
+  const have = SPANS.filter(([k, , d], i) => !i || cut(SPANS[i - 1][2]).length < l.length), on = have.some(q => q[0] === chartSpan) ? chartSpan : have[have.length - 1][0], r = cut(SPANS.find(q => q[0] === on)[2]);
+  return { rows: r.length > 1 ? r : l.slice(-2), far: on !== 'q', seg: `<div class="spn">${have.map(([k, n]) => `<button class="${on === k ? 'on' : ''}" aria-pressed="${on === k}" data-act="chartSpan" data-v="${k}">${n}</button>`).join('')}</div>` };
+}
+// Many points as at most 60, each for an equal stretch of time: its mean or its best. The newest value stays as it is
+function spanThin(l, key, best) {
+  if (l.length <= 60) return l.map(x => ({ t: x.t, v: x[key] })); const z = l[l.length - 1], t0 = l[0].t, w = (z.t - t0) / 59 || 1, g = [];
+  for (const x of l.slice(0, -1)) (g[Math.min(58, Math.floor((x.t - t0) / w))] ||= []).push(x);
+  return [...g.filter(Boolean).map(q => ({ t: q[q.length - 1].t, v: best ? Math.max(...q.map(x => x[key])) : q.reduce((a, x) => a + x[key], 0) / q.length })), { t: z.t, v: z[key] }];
+}
+const spanDay = (t, l) => l.length > 1 && l[l.length - 1].t - l[0].t > 330 * 864e5 ? new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric', year: '2-digit' }) : dMon(t);
 function chart(vals, labels, opts = {}) {
   if (!vals.length) return '';
   const { t, avg, band, next, open, bars, sub, unit = '', fmt } = opts, n = vals.length, W = 320, H = 168, T = 10, B = H - 24;

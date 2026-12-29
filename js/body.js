@@ -17,7 +17,8 @@ function tetProjection() {
   return { now: s.now, perWeek: s.perWeek, weeks, at, leanNow: c.lean, bf: c.bf, label: gd.label,
     bfAt: c.bf != null && c.lean ? Math.max(3, (1 - c.lean / at) * 100) : null }; // assumes lean mass is kept
 }
-function weekReport(ws) {
+function weekReport(ws) { return cutHold(() => weekSum(ws)); }
+function weekSum(ws) {
   const we = ws + 7 * 864e5, days = Array.from({ length: 7 }, (_, i) => dayKey(ws + i * 864e5 + 12 * 36e5)).filter(k => k <= dayKey());
   const wos = S.workouts.filter(w => w.startedAt >= ws && w.startedAt < we), plan = weekGoal(ws);
   const sets = weekSets(ws), short = MAJOR.filter(m => sets[m].n < SET_TARGET[m][0]);
@@ -256,7 +257,8 @@ function calcOut() {
     <div class="calc-t">${PCT_REPS.map(([p, n]) => `<div><span>${p}%</span><b>${fmtNum(Math.round(one * p / 100 / 2.5) * 2.5)} kg</b><small>~${n} rep${p >= 85 ? ' · sức mạnh' : p >= 65 ? ' · to cơ' : ' · sức bền'}</small></div>`).join('')}</div>`;
 }
 
-function badgeStats() {
+function badgeStats() { return cutHold(badgeCount); }
+function badgeCount() {
   const ws = S.workouts, today = dayKey(), p = S.profile, t = p ? targets(p) : null;
   const first = firstDataDay();
   // Days with 85+ points, newest first; 30 is the highest goal. Training and sleep give at most 50, so a day
@@ -360,16 +362,15 @@ function viewBody() {
   const change = (xs, k) => xs.length >= 2 ? `<em>${fmtSigned(Math.round((xs[xs.length - 1][k] - xs[0][k]) * 100) / 100)}</em>` : '';
   const dm = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   const photoD = daysAgo(S.photoAt);
-  const wSlice = ws.slice(-60);
-  const wAvg = wSlice.map((_, idx) => { const sub = wSlice.slice(Math.max(0, idx - 6), idx + 1); return sub.reduce((a, b) => a + b.w, 0) / sub.length; });
-  const charts = [['w', 'Cân nặng', wSlice, 'w', ' kg'], ['waist', 'Vòng bụng', wa, 'waist', ' cm'], ['bf', 'Mỡ', bfs, 'bf', '%']].filter(c => c[2].length >= 2), ch = charts.find(c => c[0] === bodyCh) || charts[0];
+  const charts = [['w', 'Cân nặng', ws, 'w', ' kg'], ['waist', 'Vòng bụng', wa, 'waist', ' cm'], ['bf', 'Mỡ', bfs, 'bf', '%']].filter(c => c[2].length >= 2), ch = charts.find(c => c[0] === bodyCh) || charts[0];
+  const sp = ch && spanCut(ch[2]), cr = sp && spanThin(sp.rows, ch[3]), wAvg = ch?.[0] === 'w' && !sp.far && cr.length > 3 && cr.length === sp.rows.length ? cr.map((_, i) => { const q = cr.slice(Math.max(0, i - 6), i + 1); return q.reduce((a, b) => a + b.v, 0) / q.length; }) : null;
   const rk = Object.keys(S.bodyRev || {}).map(Number).sort((a, b) => b - a)[0], rev = rk ? S.bodyRev[rk] : null, bp = bodyPending();
   const photoNote = bp ? `<small class="w">${bp === 'retake' ? 'Cần chụp lại' : 'AI chưa chấm'}</small>`
     : photoD == null || photoD >= 7 ? '<small>Đến lúc chụp</small>' : rev && !rev.retake ? `<small>AI chấm ${rev.score}/100</small>` : '';
   return `
     <div class="bd-h"><h2>${left > 0 ? `Còn ${left} ngày` : `Đã đến ${esc(gd.label)}`}</h2><span>${left > 0 ? 'đến ' + esc(gd.label) : ''}</span></div>
     <div class="mac me-n bd-n">${[['Cân nặng', lastW?.w, 'kg', ws, 'w'], ['Vòng bụng', lastWa?.waist, 'cm', wa, 'waist'], ['Mỡ', bfs.length ? Math.round(bfs[bfs.length - 1].bf * 10) / 10 : null, '%', bfs, 'bf']].map(([l, v, u, xs, k]) => (h => charts.length > 1 && charts.some(c => c[0] === k) ? `<button class="${ch[0] === k ? 'on' : ''}" aria-pressed="${ch[0] === k}" data-act="bodyCh" data-v="${k}">${h}</button>` : `<div>${h}</div>`)(`<b>${v ? fmtNum(v) : '—'}<small>${v ? u : ''}</small></b><span>${l}</span>${change(xs, k)}`)).join('')}</div>
-    ${charts.length ? `<div class="pl bd-c">${chart(ch[2].map(b => b[ch[3]]), ch[2].map(b => dm(b.t)), { unit: ch[4], t: ch[2].map(b => b.t), avg: ch[0] === 'w' && wAvg.length > 3 ? wAvg : null, next: ch[0] === 'w' ? weightNext() : null })}</div>` : ''}
+    ${charts.length ? `<div class="pl bd-c">${chart(cr.map(b => b.v), cr.map(b => spanDay(b.t, cr)), { unit: ch[4], t: cr.map(b => b.t), avg: wAvg, next: ch[0] === 'w' && !sp.far ? weightNext() : null })}${sp.seg}</div>` : ''}
     <div class="two"><button class="cta" data-act="weighOpen">Ghi cân</button><button class="cta line" data-act="openVault">Ảnh body${photoNote}</button></div>
     ${adviceCard(false)}
     <div class="fcs"><h2>Số đo</h2><div class="gp">${foldCard('bform', li('edit') + 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">

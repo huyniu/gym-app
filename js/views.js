@@ -60,7 +60,7 @@ function viewProgress() {
     return { t: w.startedAt, best: ws.length ? Math.max(...ws.map(s => e1rm(s.w, s.r))) : 0, maxW: ws.length ? Math.max(...ws.map(s => s.w)) : 0,
       vol: ws.reduce((a, s) => a + s.w * s.r, 0), sets: e.sets };
   }).reverse();
-  const recent = pts.slice(-30);
+  const sp = spanCut(pts), recent = sp.rows, line = (k, unit, next) => { const c = spanThin(recent, k, true); return chart(c.map(p => round1(p.v)), c.map(p => spanDay(p.t, c)), { unit, t: c.map(p => p.t), next: sp.far ? null : next }) + sp.seg; };
   if (cardio) {
     const mKey = ['mins', 'km', 'spd'].includes(progMetric) ? progMetric : 'mins';
     const mLbl = { mins: ['Phút', 'Thời gian (phút)', ' p'], km: ['Quãng đường', 'Quãng đường (km)', ' km'], spd: ['Tốc độ', 'Tốc độ TB (km/h)', ' km/h'] };
@@ -74,7 +74,7 @@ function viewProgress() {
       </div>
       <div class="pl">
         <div class="seg">${Object.entries(mLbl).map(([k, [l]]) => `<button class="${mKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${l}</button>`).join('')}</div>
-        ${chart(recent.map(p => p[mKey]), recent.map(p => dMon(p.t)), { unit: mLbl[mKey][2], t: recent.map(p => p.t) })}
+        ${line(mKey, mLbl[mKey][2])}
       </div>
     ${progRows(pts)}`;
   }
@@ -90,7 +90,7 @@ function viewProgress() {
       </div>
       <div class="pl">
         <div class="seg"><button class="${tKey === 'maxS' ? 'on' : ''}" data-act="metric" data-k="maxS">Lâu nhất (s)</button><button class="${tKey === 'totS' ? 'on' : ''}" data-act="metric" data-k="totS">Tổng giây</button></div>
-        ${chart(recent.map(p => p[tKey]), recent.map(p => dMon(p.t)), { unit: ' giây', t: recent.map(p => p.t) })}
+        ${line(tKey, ' giây')}
       </div>
       ${liftAdvice(progEx)}
     ${progRows(pts)}`;
@@ -109,7 +109,7 @@ function viewProgress() {
       <div class="seg">
         ${Object.keys(metricLabel).map(k => `<button class="${sKey === k ? 'on' : ''}" data-act="metric" data-k="${k}">${{best:'1RM',maxW:'Tạ max',vol:'Khối lượng'}[k]}</button>`).join('')}
       </div>
-      ${chart(recent.map(p => round1(p[sKey])), recent.map(p => dMon(p.t)), { unit: ' kg', t: recent.map(p => p.t), next: sKey === 'best' ? liftNext(recent, 'best') : null })}
+      ${line(sKey, ' kg', sKey === 'best' ? liftNext(pts.slice(-30), 'best') : null)}
     </div>
     ${liftAdvice(progEx)}
     ${progRows(pts)}`;
@@ -339,7 +339,7 @@ function render() {
     : tab === 'workout' ? homeHeader() : tab === 'recovery' ? recHeader()
     : tab === 'nutrition' && S.profile && !nutEdit ? foodHeader() : tab === 'more' ? dialHead('Thêm')
     : `<h1>${SUB.includes(tab) ? `<button class="back" ${tab === 'progress' && progEx && progIn ? 'data-act="progAll"' : `data-act="tab" data-back="1" data-tab="${backFrom[tab] || (tab === 'vault' ? 'body' : 'more')}"`} aria-label="Quay lại">${ic('back')}</button>` : tab === 'edit' ? `<button class="back" data-act="cancelEdit" aria-label="Hủy sửa">${ic('back')}</button>` : ''}${TITLES[tab]}${tab === 'edit' ? '<button class="hd-s" data-act="saveEdit">Lưu</button>' : ''}</h1>`;
-  main.innerHTML = ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit, life: viewLife, health: viewHealth, desk: viewDesk })[tab]();
+  main.innerHTML = cutHold(() => ({ workout: viewWorkout, recovery: viewRecovery, nutrition: viewNutrition, library: viewLibrary, more: viewMore, body: viewBody, vault: viewVault, profile: viewProfile, history: viewHistory, progress: viewProgress, settings: viewSettings, edit: viewEdit, life: viewLife, health: viewHealth, desk: viewDesk })[tab]());
   const cur = SUB.includes(tab) || tab === 'edit' ? 'more' : tab;
   $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}${k === 'workout' && S.active && tab !== 'workout' ? '<span class="dot"></span>' : ''}</button>`).join('');
   document.body.classList.toggle('dialed', tab === 'recovery' || !!main.querySelector('.hm, .eatn, .dsc, .me, .sg')); heroFill(); recPaint(); libPaint(); restDial(); rulerSettle();

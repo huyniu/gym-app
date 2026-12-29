@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.26.0';
+const APP_VERSION = '2028.27.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -355,11 +355,12 @@ const agoText = h => h == null ? 'Chưa tập' : h < 1 ? 'Vừa tập' : h < 24 
    ~6 hard sets fully fatigue a muscle; fatigue decays linearly over RECOVERY_H. */
 // keys: muscles to report; parts(exercise) -> { muscle: share of a set }; hours(muscle) -> time to recover fully
 function recoveryOf(keys, parts, hours, now = Date.now(), list = S.workouts) {
-  const fat = Object.fromEntries(keys.map(m => [m, 0])), last = {};
+  const fat = Object.fromEntries(keys.map(m => [m, 0])), last = {}, far = Math.max(...keys.map(hours)), seen = {}; // past the longest recovery a workout only tells when a muscle was last trained
   for (const w of list) {
     const h = (now - (w.endedAt || w.startedAt)) / 36e5, load = {};
     for (const e of w.exercises) {
-      const n = workSets(e.sets).length; if (!n) continue;
+      if (h > far && seen[e.name] <= h) continue;
+      const n = workSets(e.sets).length; if (!n) continue; if (!(seen[e.name] <= h)) seen[e.name] = h;
       for (const [m, v] of Object.entries(parts(e.name))) load[m] = (load[m] || 0) + n * v;
     }
     for (const m in load) {

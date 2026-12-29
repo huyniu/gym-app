@@ -774,6 +774,7 @@ const A = {
   nextMenu: () => { S.menuIdx = (S.menuIdx + 1) % MENUS.length; save(); render(); },
   closeSheet: () => closeSheet(),
   metric: d => { progMetric = d.k; render(); },
+  chartSpan: d => { chartSpan = d.v; render(); },
   setRest: d => { S.settings.rest = +d.v; save(); render(); },
   exportCsv: async () => {
     const q = v => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };

@@ -287,13 +287,20 @@ function wasRange(name, t) { const w = S.workouts.find(w => (!t || w.startedAt <
 // { exercise: time of the first session done lighter for more reps }. The estimated 1RM from a light weight comes out lower, so strength is only compared from there on.
 // The plan tells what was meant; without one (exercises picked by hand) it is a lighter weight with at least 3 reps more.
 // trend: someone going back to the heavy weight and low reps takes heavy and light days in turn, that is no change of range. Those lifts are left out.
+// Judging many days at once asks for this again and again: within cutHold the workouts are read only once. Nothing is kept afterwards, so an edit is never missed
+let cutLog = null;
+function cutHold(f) { if (cutLog) return f(); cutLog = []; try { return f(); } finally { cutLog = null; } }
 function repCuts(until = Infinity, trend = false) {
+  if (cutLog && !trend && until !== Infinity) { if (!cutLog.read) { repCutRun(Infinity, false, (n, t) => cutLog.push([n, t])); cutLog.read = true; } const o = {}; for (const [n, t] of cutLog) { if (t > until) break; o[n] = t; } return o; }
+  return repCutRun(until, trend);
+}
+function repCutRun(until, trend, note) {
   const was = {}, cut = {}, from = {}, turn = {};
   for (const w of [...S.workouts].sort((a, b) => a.startedAt - b.startedAt)) if (w.startedAt <= until) for (const e of w.exercises) {
     if (isCardio(e.name) || isTimed(e.name)) continue;
     const n = e.name, ws = workSets(e.sets), top = Math.max(0, ...ws.map(s => num(s.w))); if (!top) continue;
     const l = ws.filter(s => num(s.w) === top).map(s => num(s.r)).sort((x, y) => x - y), r = l[Math.floor((l.length - 1) / 2)], lo = parseReps(w.plan?.find(p => p.name === n)?.reps)?.[0], o = was[n];
-    if (o && top < o.top - .01 && (lo && o.lo ? lo > o.lo : r >= o.r + 3)) { if (!trend || !(w.startedAt - turn[n] < 42 * 864e5)) { cut[n] = w.startedAt; from[n] = o; } was[n] = { lo, top, r }; continue; }
+    if (o && top < o.top - .01 && (lo && o.lo ? lo > o.lo : r >= o.r + 3)) { if (!trend || !(w.startedAt - turn[n] < 42 * 864e5)) { cut[n] = w.startedAt; from[n] = o; note?.(n, w.startedAt); } was[n] = { lo, top, r }; continue; }
     if (trend && cut[n] && top >= from[n].top - .01 && r <= from[n].r + 1) { turn[n] = w.startedAt; delete cut[n]; }
     was[n] = { lo: lo || o?.lo, top, r };
   }

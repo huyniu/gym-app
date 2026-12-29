@@ -61,6 +61,7 @@ const wowAct = {
   reopen: (b, close) => { b.closest('.wow').gone = true; close(); reopenWorkout(b.dataset.id); },
   edit: (b, close) => { b.closest('.wow').gone = true; close(); A.dayEditW({ id: b.dataset.id }); },
   more: b => { b.setAttribute('aria-expanded', b.closest('.su-q').classList.toggle('open')); },
+  goto: (b, close) => { b.closest('.wow').gone = true; close(); closeSheet(); if (b.dataset.tab === 'nutrition') foodDay = logDay(); A.tab({ tab: b.dataset.tab }); },
   film: b => filmStart(b.dataset.id),
   share: async (b) => { b.disabled = true; try { await shareSummary(b.dataset.id); } finally { b.disabled = false; } },
 };
@@ -143,6 +144,17 @@ function routineApply(w) {
     if (i >= 0) { const { reps, ...rest } = d.r.exercises[i]; d.r.exercises[i] = { ...rest, name: n, ...(same && reps ? { reps } : {}) }; } else d.r.exercises.push({ name: n, sets: Math.max(1, workSets(e.sets).length) }); }
   save(); render(); toast(`Đã cập nhật ${plainName(d.r.name)}`, 6000, () => { d.r.exercises = JSON.parse(was); save(); render(); });
 }
+// What the latest session changed: muscles that now have their sets this week, protein still to eat today, the session to come
+function sumAfter(w) {
+  const ws = weekStart(); if (w.startedAt < ws || S.workouts.some(x => x.startedAt > w.startedAt)) return '';
+  const now = weekSubs(ws), was = weekSubs(ws, w), full = q => SUB_KEYS.filter(k => q[k].n >= SUBS[k][3]), a = full(now), b = full(was), add = a.filter(k => !b.includes(k)), pc = n => (n / SUB_KEYS.length * 100).toFixed(1);
+  const names = add.slice(0, 3).map(k => SUBS[k][1]).join('; ') + (add.length > 3 ? ` và ${add.length - 3} cơ nữa` : ''), st = schedState(), d = st && Object.keys(st.plan).map(Number).sort((x, y) => x - y)[0], r = d && st.plan[d];
+  const today = dayKey(w.startedAt) === dayKey(), p = today && S.profile ? Math.round(targets(S.profile).protein - dayTotals(dayKey()).p) : 0;
+  return `<div class="su-z"><h2>Sau buổi này</h2>
+    <button data-wow="goto" data-tab="recovery"><span class="grow">Cơ đủ hiệp tuần này<small>${add.length ? 'Vừa đủ: ' + esc(names) : 'Chưa thêm cơ nào đủ'}</small><i><u style="width:${pc(a.length)}%"></u><u class="o" style="width:${pc(b.length)}%"></u></i></span><b>${a.length}<small>/${SUB_KEYS.length}</small></b></button>
+    ${p >= 10 ? `<button data-wow="goto" data-tab="nutrition"><span class="grow">Đạm còn thiếu hôm nay</span><b>${p}<small> g</small></b></button>` : ''}
+    ${r ? `<button data-wow="goto" data-tab="workout">${figHtml(figOf(r.exercises))}<span class="grow">Buổi tới: ${esc(plainName(r.name))}<small>${d === dowOf(Date.now()) + 1 ? 'Ngày mai' : d === 7 ? 'Chủ Nhật' : 'Thứ ' + ['Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][d - 1]}, khoảng ${estMinutes(r.exercises)} phút</small></span>${ic('chev')}</button>` : ''}</div>`;
+}
 function workHtml(w, offer) {
   const d = summaryData(w), q = niuOn() ? niuRoast(w) : null, s = heroSpec(w.exercises), lit = s.main.length, rev = reviewWorkout(w), a = w.ai, last = !S.workouts.some(x => x.startedAt > w.startedAt && sameKind(x, w)); // advice for next time makes no sense once next time has been
   const notes = rev.items.filter(i => i[2] !== 'row' && (!q || i[0] === 'info')), list = notes.length ? revList(notes, 'rv') : '', more = q ? q.more.map(x => `<p>${esc(x)}</p>`).join('') + (last ? niuFix(q) : '') + list : '';
@@ -150,7 +162,7 @@ function workHtml(w, offer) {
     <div class="su-c"><div class="su-h"><div><h1>${esc(sumTitle(w))}</h1><p class="su-d">${esc(sumDate(w))}, ${d.min} phút</p></div><div class="su-s"><b>${rev.score}</b>điểm</div></div>
     <div class="su-n">${sumNums(w, d).map(([v, u, l, c]) => `<div><b${c ? ` style="color:${c}"` : ''}${v.length > 6 ? ' class="s"' : ''}>${esc(v)}${u ? `<small>${u}</small>` : ''}</b><span>${l}</span></div>`).join('')}</div>
     ${workBars(w)}${q ? `<div class="su-q"><button data-wow="more" aria-expanded="false">${niu(q.mood, 'su-niu')}<span class="grow">${esc(q.say)}</span>${more ? ic('chev') : ''}</button>${more ? `<div>${more}</div>` : ''}</div>` : list}
-    ${sumRows(w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div>${workNext(w, r.e)}</div>`).join('')}
+    ${sumRows(w).map(r => `<div class="su-e"><p><button data-act="showEx" data-name="${esc(r.e.name)}">${esc(exTitle(r.e.name))}</button><em class="${r.cls}">${r.txt}</em></p><div class="${r.e.sets.length > 3 ? 'many' : ''}" style="--n:${Math.max(3, Math.min(5, r.e.sets.length))}">${r.e.sets.map((s, k) => setCell(s, r.e.name, k === r.k)).join('')}</div>${workNext(w, r.e)}</div>`).join('')}${sumAfter(w)}
     <div class="su-a">${canReopen(w) ? `<button data-wow="reopen" data-id="${w.id}">${ic('play')} Tập tiếp buổi này</button>` : ''}${last && Date.now() - w.endedAt < 7 * 864e5 ? (z => z ? `<button data-wow="routine" data-id="${w.id}">${ic('refresh')}<span>${esc(routineDiffTxt(z))}</span></button>` : '')(routineDiff(w)) : ''}${offer ? `<button data-act="saveOffer">${ic('plus')} Lưu vào lịch tập</button>` : ''}<button data-act="stretch" data-id="${w.id}">${ic('pulse')} Giãn cơ<em>${Math.round(stretchesFor(musclesOf(w)).reduce((a, s) => a + s[2] * (s[3] ? 2 : 1), 0) / 60)} phút</em></button><button data-wow="edit" data-id="${w.id}">${ic('edit')} Sửa buổi này</button>
       <div id="aiBoxW">${a ? aiReviewHtml(a) : ''}<button data-act="aiReview" data-id="${w.id}">${ic('bolt')} ${a ? 'AI nhận xét lại' : 'AI nhận xét chi tiết'}${hasKey() ? aiProv() === 'gemini' ? '' : '<em>khoảng 750đ</em>' : '<em>cần API key</em>'}</button></div></div></div>
     <div class="su-f"><button class="cta line" data-wow="share" data-id="${w.id}">${lit && filmOk() ? 'Ảnh' : 'Lưu ảnh'}</button>${lit && filmOk() ? `<button class="cta line" data-wow="film" data-id="${w.id}">Video</button>` : ''}<button class="cta" data-wow="close">Xong</button></div></div>`;

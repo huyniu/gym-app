@@ -6,7 +6,7 @@
 const SUBS = {
   chestUp: ['Trên', 'Ngực trên', 'chest', 6, 'Incline Dumbbell Press'], chestMid: ['Giữa', 'Ngực giữa', 'chest', 6, 'Bench Press'], chestLow: ['Dưới', 'Ngực dưới', 'chest', 4, 'Cable Crossover'],
   frontDelt: ['Trước', 'Vai trước', 'frontDelt', 4, 'Dumbbell Shoulder Press'], sideDelt: ['Giữa', 'Vai giữa', 'sideDelt', 8, 'Cable Lateral Raise'], rearDelt: ['Sau', 'Vai sau', 'rearDelt', 6, 'Reverse Pec Deck'],
-  lats: ['Lưng xô', 'Lưng xô', 'lats', 8, 'Lat Pulldown'], teres: ['Tròn lớn', 'Cơ tròn lớn', 'lats', 4, 'Close-Grip Lat Pulldown'], rhomb: ['Cơ trám', 'Cơ trám', 'midBack', 6, 'Seated Cable Row'],
+  lats: ['Lưng xô', 'Lưng xô', 'lats', 10, 'Lat Pulldown'], teres: ['Tròn lớn', 'Cơ tròn lớn', 'lats', 4, 'Close-Grip Lat Pulldown'], rhomb: ['Cơ trám', 'Cơ trám', 'midBack', 6, 'Seated Cable Row'],
   trapUp: ['Cầu vai', 'Cầu vai trên', 'traps', 4, 'Shrug'], trapMid: ['Giữa lưng', 'Cầu vai giữa và dưới', 'traps', 4, 'Chest-Supported Dumbbell Row'], lowerBack: ['Lưng dưới', 'Lưng dưới', 'lowerBack', 4, 'Back Extension'],
   bicL: ['Đầu dài', 'Tay trước, đầu dài', 'biceps', 5, 'Incline Dumbbell Curl'], bicS: ['Đầu ngắn', 'Tay trước, đầu ngắn', 'biceps', 5, 'Preacher Curl'], brach: ['Cánh tay', 'Cơ cánh tay', 'biceps', 4, 'Hammer Curl'],
   triL: ['Đầu dài', 'Tay sau, đầu dài', 'triceps', 6, 'Cable Overhead Tricep Extension'], triO: ['Đầu ngoài', 'Tay sau, đầu ngoài', 'triceps', 5, 'Rope Pushdown'], triM: ['Đầu trong', 'Tay sau, đầu trong', 'triceps', 4, 'Reverse-Grip Pushdown'],
@@ -96,9 +96,9 @@ function exSubs(name) {
   return out;
 }
 const subZero = () => Object.fromEntries(SUB_KEYS.map(k => [k, 0]));
-function weekSubs(ws) {
+function weekSubs(ws, skip) { // skip: a workout to leave out
   const out = Object.fromEntries(SUB_KEYS.map(k => [k, { n: 0, from: {} }]));
-  for (const w of S.workouts) if (w.startedAt >= ws && w.startedAt < ws + 7 * 864e5) for (const e of w.exercises) {
+  for (const w of S.workouts) if (w !== skip && w.startedAt >= ws && w.startedAt < ws + 7 * 864e5) for (const e of w.exercises) {
     const n = isCardio(e.name) ? 0 : workSets(e.sets).length; if (!n) continue;
     for (const [k, v] of Object.entries(exSubs(e.name))) { out[k].n += n * v; out[k].from[e.name] = (out[k].from[e.name] || 0) + n * v; }
   }

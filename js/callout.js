@@ -93,7 +93,7 @@ function coSum() {
   const im = b.querySelector('img'), W = b.clientWidth, H = im.clientHeight, top = im.offsetTop, lim = [top + Math.max(70, H * .2), top + H * .68]; coDraw(b, coSumItems(w, W, H, 0, top), 'sum' + w.id, { L: 18, R: W - 18, w: W < 330 ? 78 : CO_W, l: lim, r: lim, up: 76, wait: .5 });
 }
 
-addEventListener('resize', () => requestAnimationFrame(coSum));
+addEventListener('resize', () => requestAnimationFrame(() => { coSum(); coHome(); }));
 
 /* ---------- the body that turns ---------- */
 // The numbers keep their place, only the lines follow the muscle. One that turns away fades out and makes room for another

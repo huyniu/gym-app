@@ -921,6 +921,12 @@ const T = {
     ev(`workPage(S.workouts[0], { offer: true })`); eq(ev(`document.querySelectorAll('[data-act=saveOffer]').length`), 1); ev(`document.querySelector('[data-wow=edit]').click()`); eq(ev(`tab + editW.id`), 'editc'); await sleep(400); ev(`editW = null; tab = 'workout'; render();`);
     const c = await ev(`summaryImage(S.workouts[0]).then(c => c.width + 'x' + c.height)`); eq(c, '1080x1920');
   },
+  'Tổng kết nói tuần này thêm được gì và buổi tới': async () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}`); const w = (id, m, n) => ({ id, name: 'A', startedAt: Date.now() - m * 6e4, endedAt: Date.now() - m * 6e4 + 1e3, prs: [], exercises: [{ name: 'Lat Pulldown', sets: Array.from({ length: n }, () => ({ w: 50, r: 10, done: true })) }] });
+    ev(`S.workouts = ${JSON.stringify([w('n', 0, 12), w('o', 20160, 3)])}; S.food = {}; workPage(S.workouts[0])`);
+    ok(ev(`document.querySelector('.su-z').textContent`).includes('Vừa đủ')); ok(ev(`+document.querySelector('.su-z b').firstChild.textContent`) > 0); ok(ev(`document.querySelector('.su-z').textContent`).includes('Đạm còn thiếu'));
+    eq(ev(`sumAfter(S.workouts[1])`), '', 'buổi cũ thì không nói'); eq(ev(`SUB_KEYS.every(k => weekSubs(weekStart(), S.workouts[0])[k].n === 0)`), true); ev(`document.querySelector('.su-z [data-tab=nutrition]').click()`); await sleep(400); eq(ev(`[tab, !!document.querySelector('.wow')]`), ['nutrition', false]); ev(`tab = 'workout'; render()`);
+  },
   'Phục hồi: thanh 12 tuần': () => {
     const wk = n => `(weekStart() - ${n} * 6048e5 + 36e5)`, w = (id, n, sets) => `{ id: '${id}', name: 'A', startedAt: ${wk(n)}, endedAt: ${wk(n)} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(Array.from({ length: sets }, () => ({ w: 60, r: 8 })))} }] }`;
     fresh(`recMode = 'set'; setsWeek = null; recSel = null; recSide = 'front'; tab = 'recovery'; S.workouts = [${w('n', 0, 2)}]`); eq(ev(`!!document.querySelector('.tw')`), false, 'tuần đầu tiên chưa cần thanh');

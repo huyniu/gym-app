@@ -131,7 +131,7 @@ function recLook(of = subRecovery) { const t = recTime(); return of(t, recSim ? 
 // Would the same sessions on the same days clash less in another order? The week is taken as repeating itself, 24 hours from one day to the next.
 // Sessions of this week that are done or skipped keep their day. Returns null when nothing is clearly better
 function weekFix() {
-  const st = schedState(), seq = st?.seq || [], n = seq.length; if (S.active || weekPlan() || n < 3 || n > 7 || new Set(seq.map(r => r.day)).size < n) return null;
+  const st = schedState(), seq = st?.seq || [], n = seq.length; if (S.active || weekPlan() || st.jumped || n < 3 || n > 7 || new Set(seq.map(r => r.day)).size < n) return null;
   const held = st.due ? seq.indexOf(st.due) : n, fix = held === n ? 0 : held, days = seq.map(r => r.day), hours = k => RECOVERY_H[SUBS[k][2]];
   const load = seq.map(r => { const o = {}; for (const e of r.exercises) if (!isCardio(e.name)) for (const [k, v] of Object.entries(exSubs(e.name))) o[k] = (o[k] || 0) + (+e.sets || 0) * v; return o; }), main = seq.map(subMain);
   const pct = (at, i) => main[i].map(k => { let f = 0; for (let j = 0; j < n; j++) { const l = load[j][k]; if (l) f += Math.max(0, Math.min(1, l / 6) - (((at[i] - at[j] + 6) % 7 + 1) * 24 - 1) / hours(k)); } return [k, Math.round((1 - Math.min(1, f)) * 100)]; });

@@ -21,7 +21,7 @@ function homeSuggestion() {
       extra.note = `${st.dropped.map(x => (x.name.split('·')[1] || x.name).trim()).join(', ')} tuần này không kịp${st.restLeft.length ? ` · có thể tập bù vào ${st.restLeft.map(x => DOW_VI[x]).join(' hoặc ')}` : ', tuần sau lịch bắt đầu lại'}.`;
     const k = st.trainedToday ? 'Buổi tiếp theo'
       : st.lag ? 'Bù buổi lỡ'
-      : st.todayR === d ? 'Lịch hôm nay'
+      : st.todayR === d && !st.off ? 'Lịch hôm nay'
       : 'Buổi tiếp theo';
     return pack(k, d, extra);
   }
@@ -299,10 +299,13 @@ function schedState(now = Date.now()) {
   const pos = marks.length ? Math.max(...marks) + 1 : 0;
   const trainedToday = S.workouts.some(w => w.startedAt >= sod && w.startedAt < now);
   const lag = Math.max(0, seq.filter(r => r.day < dow && ws + r.day * 864e5 > (S.schedAt || 0) && !offDay(dayKey(ws + (r.day - 1) * 864e5))).length - pos);
-  const plan = {}, from = trainedToday ? dow + 1 : dow; let k = pos;
-  for (let d = from; d <= 7 && k < seq.length; d++) if (seq.some(r => r.day === d)) plan[d] = seq[k++];
-  const restLeft = []; for (let d = from; d <= 7; d++) if (!seq.some(r => r.day === d)) restLeft.push(d);
-  return { seq, due: seq[pos] || null, lag, dow, off: offDay(dayKey(now)), todayR: seq.find(r => r.day === dow) || null, trainedToday, plan, dropped: seq.slice(k), restLeft };
+  const plan = {}, from = trainedToday ? dow + 1 : dow, isOff = d => offDay(dayKey(ws + (d - 1) * 864e5 + 432e5)), slots = []; let k = 0;
+  for (let d = from; d <= 7; d++) if (seq.some(r => r.day === d) && !isOff(d)) slots.push(d);
+  // sessions done in another order: those jumped over are still to come, as long as the days left can hold them all
+  const open = seq.filter((r, i) => !marks.includes(i)), all = open.length <= slots.length, todo = all ? open : seq.slice(pos);
+  for (const d of slots) if (k < todo.length) plan[d] = todo[k++];
+  const restLeft = []; for (let d = from; d <= 7; d++) if (!seq.some(r => r.day === d) && !isOff(d)) restLeft.push(d);
+  return { seq, due: todo[0] || null, jumped: all && open.some(r => seq.indexOf(r) < pos), lag, dow, off: offDay(dayKey(now)), todayR: seq.find(r => r.day === dow) || null, trainedToday, plan, dropped: todo.slice(k), restLeft };
 }
 
 let pickFor = null; // [exercises of the session being built, whether it is today's workout]

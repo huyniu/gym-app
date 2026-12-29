@@ -244,7 +244,7 @@ function progAll() {
 function weekTile() { // the seven days of this week next to the same days of last week, by weight lifted
   const ws = weekStart(), pw = weekStart(ws - 36e5), day = (s, i) => { const d = new Date(s); d.setDate(d.getDate() + i); return dayKey(d); }, sum = l => l.reduce((a, w) => a + volume(w), 0);
   const cur = Array.from({ length: 7 }, (_, i) => trainedOn(day(ws, i))), old = Array.from({ length: 7 }, (_, i) => trainedOn(day(pw, i))), now = cur.flat(), was = old.flat(), mx = Math.max(1, ...[...cur, ...old].map(sum));
-  const goal = S.routines.filter(r => r.day).length, mins = Math.round(now.reduce((a, w) => a + (w.endedAt - w.startedAt), 0) / 6e4), [kv, ku] = tileKg(sum(now)), [ov, ou] = tileKg(sum(was)), td = (new Date().getDay() + 6) % 7;
+  const goal = weekGoal(ws), mins = Math.round(now.reduce((a, w) => a + (w.endedAt - w.startedAt), 0) / 6e4), [kv, ku] = tileKg(sum(now)), [ov, ou] = tileKg(sum(was)), td = (new Date().getDay() + 6) % 7;
   const bar = (l, c) => `<i class="${c}" style="height:${l.length ? Math.max(4, Math.round(sum(l) / mx * 46)) : 0}px"></i>`;
   return `<button class="tl w" data-act="weekReport"><span class="tl-h">Tuần này${tileUp}</span>
     <span class="tl-3"><span><b class="tl-n">${now.length}${goal ? `<small>/${goal}</small>` : ''}</b>buổi</span><span><b class="tl-n">${kv}<small>${ku}</small></b>đã nâng</span><span><b class="tl-n">${fmtHM(mins)}</b>tập</span></span>

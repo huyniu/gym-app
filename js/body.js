@@ -19,7 +19,7 @@ function tetProjection() {
 }
 function weekReport(ws) {
   const we = ws + 7 * 864e5, days = Array.from({ length: 7 }, (_, i) => dayKey(ws + i * 864e5 + 12 * 36e5)).filter(k => k <= dayKey());
-  const wos = S.workouts.filter(w => w.startedAt >= ws && w.startedAt < we), plan = schedSeq().length;
+  const wos = S.workouts.filter(w => w.startedAt >= ws && w.startedAt < we), plan = weekGoal(ws);
   const sets = weekSets(ws), short = MAJOR.filter(m => sets[m].n < SET_TARGET[m][0]);
   const p = S.profile, t = p ? targets(p) : null, fed = days.filter(k => (S.food[k] || []).length);
   const kcal = fed.length ? fed.reduce((a, k) => a + dayTotals(k).kcal, 0) / fed.length : null, prot = fed.length ? fed.reduce((a, k) => a + dayTotals(k).p, 0) / fed.length : null;
@@ -261,9 +261,9 @@ function badgeStats() {
   const streak = test => { let n = 0, k = test(today) ? today : addDays(today, -1); while (k >= first && test(k)) { n++; k = addDays(k, -1); } return n; };
   const protein = t ? streak(k => dayTotals(k).p >= t.protein * .9) : 0;
   const sleep = streak(k => S.sleep?.[k] && sleepMin(S.sleep[k]) / 60 >= sleepGoal().h);
-  const perWeek = schedSeq().length || 3;
-  let wkStreak = 0; for (let w = weekStart() - (ws.filter(x => x.startedAt >= weekStart()).length >= perWeek ? -7 * 864e5 : 0) - 7 * 864e5; ; w -= 7 * 864e5) {
-    if (ws.filter(x => x.startedAt >= w && x.startedAt < w + 7 * 864e5).length >= perWeek) wkStreak++; else break; if (wkStreak > 520) break; }
+  const perWeek = w => weekGoal(w) || 3;
+  let wkStreak = 0; for (let w = weekStart() - (ws.filter(x => x.startedAt >= weekStart()).length >= perWeek(weekStart()) ? -7 * 864e5 : 0) - 7 * 864e5; ; w -= 7 * 864e5) {
+    if (ws.filter(x => x.startedAt >= w && x.startedAt < w + 7 * 864e5).length >= perWeek(w)) wkStreak++; else break; if (wkStreak > 520) break; }
   const fullWeek = ws.length ? (() => { for (let w = weekStart(); w >= weekStart(ws[ws.length - 1].startedAt); w -= 7 * 864e5) { const s = weekSets(w); if (MAJOR.every(m => s[m].n >= SET_TARGET[m][0])) return 1; } return 0; })() : 0;
   let photoStreak = 0; for (let w = weekStart(); ; w -= 7 * 864e5) { const v = S.vPoses?.[w]; if (v && POSES.every(x => v.p.includes(x))) photoStreak++; else if (w !== weekStart()) break; if (photoStreak > 520 || w < weekStart() - 3 * 365 * 864e5) break; }
   const b3 = big3(), lift = n => b3.lifts.find(l => l.n === n);

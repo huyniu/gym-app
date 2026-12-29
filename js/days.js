@@ -20,9 +20,9 @@ function dayHas(k) {
 let calMode = 'month', calW = null;
 // Consecutive weeks with at least the planned number of sessions (this week counts once it is reached).
 function weekStreak() {
-  const per = schedSeq().length || 3, cnt = w => S.workouts.filter(x => x.startedAt >= w && x.startedAt < w + 7 * 864e5).length;
-  let w = weekStart(), n = cnt(w) >= per ? 1 : 0;
-  for (w -= 7 * 864e5; n < 520 && cnt(w) >= per; w -= 7 * 864e5) n++;
+  const per = w => weekGoal(w) || 3, cnt = w => S.workouts.filter(x => x.startedAt >= w && x.startedAt < w + 7 * 864e5).length;
+  let w = weekStart(), n = cnt(w) >= per(w) ? 1 : 0;
+  for (w -= 7 * 864e5; n < 520 && cnt(w) >= per(w); w -= 7 * 864e5) n++;
   return n;
 }
 const trainedOn = k => { const t0 = dayStart(k); return S.workouts.filter(w => w.startedAt >= t0 && w.startedAt < t0 + 864e5); };

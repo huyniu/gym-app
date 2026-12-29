@@ -26,7 +26,7 @@ function weekFree(now = Date.now()) { // days of this week that can still hold a
 function weekMiss(now = Date.now()) {
   const st = schedState(now); if (!st) return null; const left = weekLeft(now); if (!left.length || !weekFree(now).length) return null;
   const ws = weekStart(now), ids = new Set(left.map(r => r.id)), open = r => (r.from || [r.id]).some(i => ids.has(i));
-  if (!st.seq.some(r => open(r) && (r.day < st.dow || r.day === st.dow && st.trainedToday) && ws + r.day * 864e5 > (S.schedAt || 0))) return null;
+  if (!st.seq.some(r => open(r) && (r.day < st.dow || r.day === st.dow && st.trainedToday || offDay(dayKey(ws + (r.day - 1) * 864e5 + 432e5))) && ws + r.day * 864e5 > (S.schedAt || 0))) return null;
   const kept = new Set(Object.values(st.plan).flatMap(r => r.from || [r.id])), lost = left.filter(r => !kept.has(r.id)); return lost.length ? lost : null;
 }
 
@@ -81,6 +81,8 @@ function weekWays(now = Date.now()) {
   if (!add.length || !own.length) return [a]; const b = { days: own, t: `Gộp còn ${own.length} buổi`, x: 'Giữ ngày cũ, bỏ bớt bài trùng', add: 0 };
   return full.length >= n && add.length === 1 ? [a, b] : [b, a]; // one more day is worth it, giving up every rest day is not
 }
+// Sessions that make the week complete: fewer when it was laid out again and still holds most of the work
+const weekGoal = (ws = weekStart()) => S.weekNeed?.[ws] || schedSeq().length;
 let wkDays = null;
 function openWeek(keep) {
   const now = Date.now(), left = weekLeft(now), free = weekFree(now), on = weekPlan(now), at = keep ? $('#sheetPanel').scrollTop : 0;
@@ -99,13 +101,14 @@ function openWeek(keep) {
     <button class="btn primary big mt" data-act="weekUse">Dùng cho tuần này</button>${back}<p class="rk-tip">Sang thứ 2 app tự về lịch gốc.</p>`);
   $('#sheetPanel').scrollTop = at;
 }
-const weekUndo = was => () => { if (was) S.weekPlan = JSON.parse(was); else delete S.weekPlan; save(); render(); };
+const weekUndo = (was, need = JSON.stringify(S.weekNeed || {})) => () => { S.weekNeed = JSON.parse(need); if (was) S.weekPlan = JSON.parse(was); else delete S.weekPlan; save(); render(); };
 function weekUse() {
-  const now = Date.now(), w = weekMake(wkDays || [], now); if (!w) return; const was = S.weekPlan ? JSON.stringify(S.weekPlan) : '', ids = new Set(weekLeft(now).map(r => r.id));
+  const now = Date.now(), w = weekMake(wkDays || [], now); if (!w) return; const ws = weekStart(now), undo = weekUndo(S.weekPlan ? JSON.stringify(S.weekPlan) : ''), n = S.workouts.filter(x => x.startedAt >= ws && x.startedAt < now).length + w.l.length, ids = new Set(weekLeft(now).map(r => r.id));
   S.weekPlan = { ws: weekStart(now), d0: new Date(now).setHours(0, 0, 0, 0), t: now, done: schedSeq().map(r => r.id).filter(i => !ids.has(i)), l: w.l.map(r => r.from ? r : { id: r.id, day: r.day }) };
-  wkDays = null; homePick = null; recSim = null; save(); closeSheet(); render(); window.scrollTo(0, 0); toast(`Đã xếp lại ${w.l.length} buổi cho tuần này`, 10000, weekUndo(was));
+  S.weekNeed = { ...S.weekNeed }; delete S.weekNeed[ws]; if (w.share >= 70 && n < schedSeq().length) S.weekNeed[ws] = n;
+  wkDays = null; homePick = null; recSim = null; save(); closeSheet(); render(); window.scrollTo(0, 0); toast(`Đã xếp lại ${w.l.length} buổi cho tuần này`, 10000, undo);
 }
-function weekBack() { const was = JSON.stringify(S.weekPlan); delete S.weekPlan; wkDays = null; homePick = null; save(); closeSheet(); render(); toast('Đã về lịch gốc', 8000, weekUndo(was)); }
+function weekBack() { const undo = weekUndo(JSON.stringify(S.weekPlan)); if (S.weekNeed) { S.weekNeed = { ...S.weekNeed }; delete S.weekNeed[weekStart()]; } delete S.weekPlan; wkDays = null; homePick = null; save(); closeSheet(); render(); toast('Đã về lịch gốc', 8000, undo); }
 
 /* ---------- a schedule that fits the weeks as they really go ---------- */
 function schedFit(now = Date.now()) { // three full weeks in a row below the plan

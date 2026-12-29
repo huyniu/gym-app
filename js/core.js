@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.11.0';
+const APP_VERSION = '2028.12.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -372,6 +372,7 @@ function dropUndo(list, i, msg, after = () => {}) {
 const TIPS = {
   level: ['Cấp', 'Mỗi buổi tập được 100 điểm, mỗi kỷ lục 50 điểm, mỗi huy hiệu 100 điểm, mỗi quả táo cho Niu 50 điểm.'],
   sets: ['Số hiệp mỗi tuần', 'Mỗi hiệp tính cho <b>cơ chính</b> 1 hiệp, cho <b>cơ phụ</b> ½ hiệp (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.<br><br>Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác: bài trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.'],
+  up: ['Cơ mạnh lên', 'So 1RM ước tính của 3 buổi gần nhất với các buổi trước đó trong 8 tuần, theo những bài lấy cơ này làm cơ chính. Buổi nhẹ và tuần giảm tải không tính. Đây là sức, không phải số đo cơ to lên.'],
   rec: ['Bản đồ cơ', '% hồi phục là ước tính từ số hiệp đã tập: cơ lớn hồi khoảng 72 giờ, cơ nhỏ khoảng 48 giờ. Không phải số đo thật, hãy nghe thêm cảm giác cơ thể.'],
   comp: ['Khối nạc và % mỡ', '% mỡ tính bằng thước dây theo công thức Hải quân Mỹ (chiều cao, vòng cổ, vòng bụng; nữ thêm vòng hông). AI cũng ước lượng % mỡ từ ảnh body hằng tuần để đối chiếu.<br><br>Khối nạc = cân nặng × (1 − % mỡ). Giảm cân mà khối nạc giữ nguyên là đang mất mỡ, không mất cơ.'],
   big3: ['Big 3', 'Mức sức mạnh = 1RM ước tính (từ các hiệp đã tập) chia cho cân nặng, so với bảng chuẩn phổ biến: Mới tập → Cơ bản → Trung bình → Khá → Giỏi.'],

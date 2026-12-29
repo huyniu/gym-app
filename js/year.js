@@ -39,6 +39,7 @@ function monthAgainst(st) {
   return { title: `So với ${live ? 'cùng kỳ ' : ''}tháng ${(st.q + 11) % 12 + 1}`, rows: [row('Buổi', a.n, b.n, int), row('Hiệp', a.sets, b.sets, int), row('Đã nâng', Math.round(a.vol), Math.round(b.vol), tonnes), row('Phút tập', a.min, b.min, int)] };
 }
 let wrap = null; // { el, st, sb, sl, scene: what the body shows, i: page }
+const yearVideo = () => { const f = document.querySelector('[data-wr="film"]'); if (f) f.hidden = !(lvState === 'on' && filmOk()); }; // the body may arrive after the last page was opened
 const yearNow = () => wrap?.scene; // for js/live.js
 function openWrapped(y = wrapYear(), q) { // q: one month instead of the year
   const st = wrapStats(y, q); if (!st) { toast(`Chưa có buổi tập nào trong ${q == null ? 'năm ' + y : 'tháng ' + (q % 12 + 1)}`); return; }
@@ -61,7 +62,7 @@ function wrapGo(i) {
   const pages = w.el.querySelectorAll('.yr-s'); pages.forEach((s, k) => { s.classList.toggle('on', k === i); s.inert = k !== i; });
   w.el.querySelectorAll('.yr-bars i')[i].firstChild.onanimationend = () => { if (wrap === w && w.i === i && !last) wrapGo(i + 1); };
   w.scene = { ...w.sl[i][0], id: i }; pages[i].querySelectorAll('.yr-n').forEach(countUp);
-  if (last) { const f = pages[i].querySelector('[data-wr="film"]'); f.hidden = !(lvState === 'on' && filmOk()); }
+  if (last) { yearVideo(); }
   if (w.scene.months) { const [m0, m1] = yearSpan(w.st); let m = m0; const bars = pages[i].querySelectorAll('.yr-months i'), t = pages[i].querySelector('.yr-mo');
     const go = () => { if (wrap !== w) return clearInterval(w.tick); if (w.paused) return; bars.forEach((b, k) => b.className = k < m ? 'in' : k === m ? 'in on' : ''); t.textContent = m < m1 ? `${w.st.part} ${m + 1}, ${w.st.byMonth[m]} buổi` : `Nhiều nhất là ${w.st.part.toLowerCase()} ${w.st.month + 1}`; w.scene.lit = yearFill(w.sb, ++m); liveSync(); if (m > m1) { bars[w.st.month].classList.add('on'); clearInterval(w.tick); } };
     go(); w.tick = setInterval(go, Math.min(1100, 5000 / (m1 - m0))); }

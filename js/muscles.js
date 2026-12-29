@@ -161,11 +161,26 @@ function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
 }
 function recFrame(title, tipKey, fig, legend, sel, info, num, strip = '') {
   return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
-    <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi']])}</div>
+    <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi'], ['up', 'Tiến bộ']])}</div>
     <div class="rc-fig${strip ? ' s' : ''}">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button>${legend}</div>${strip}
     <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
-const viewRecovery = () => (recMode === 'set' ? viewRecSets() : viewRecReady()) + painCard();
+// Is a muscle getting stronger? The lifts of the last 8 weeks that have it as main muscle, each as often as it was trained: { r: change, lv: 0 falls, 1 stands still, 2 rises, l: lifts }
+function subTrends() {
+  const out = {}; for (const x of liftTrends()) { if (!TREND[x.k]) continue; for (const [k, v] of Object.entries(exSubs(x.n) || {})) if (v === 1 && SUBS[k]) (out[k] ||= []).push(x); }
+  for (const k in out) { const l = out[k], n = l.reduce((a, x) => a + x.p.length, 0), r = l.reduce((a, x) => a + x.r * x.p.length, 0) / n; out[k] = { r, lv: r >= .005 ? 2 : r < -.03 ? 0 : 1, l }; }
+  return out;
+}
+const subTrendTxt = r => Math.abs(r) < .005 ? '0' : fmtSigned(Math.abs(r) < .0995 ? Math.round(r * 1000) / 10 : Math.round(r * 100));
+function viewRecUp() {
+  const t = subTrends(), of = i => SUB_KEYS.filter(k => t[k]?.lv === i).sort((a, b) => t[a].r - t[b].r), [dn, flat, up] = [of(0), of(1), of(2)], sel = recSel || recFirst(dn, flat, [...up].reverse()), x = t[sel], col = k => t[k] ? REC_COL[t[k].lv] : REC_GREY;
+  const seen = new Set(), lifts = (recSel ? x?.l || [] : [...dn, ...flat].flatMap(k => t[k].l).filter(q => q.k !== 'up')).filter(q => !seen.has(q.n) && seen.add(q.n)).sort((a, b) => a.r - b.r).slice(0, 5);
+  return `${recFrame(!Object.keys(t).length ? 'Chưa đủ buổi để so' : dn.length ? `<em>${dn.length} cơ</em> đang tụt` : up.length ? `<em>${up.length} cơ</em> đang mạnh lên` : 'Đang đứng yên', 'up',
+      recBody(col, sel), recLegend(['Đang tụt', 'Đứng yên', 'Mạnh lên'], k => t[k]?.lv), sel, x ? esc(x.l.slice(0, 2).map(q => exTitle(q.n)).join(', ')) : 'Chưa đủ 4 buổi trong 8 tuần', x ? `<b style="color:${col(sel)}">${subTrendTxt(x.r)}</b><small>%</small>` : '')}
+    ${lifts.length ? `<div class="rc-th"><h2 class="rc-t">${recSel ? 'Bài của cơ này' : 'Cần để ý'}</h2></div>${lifts.map(q => trendRow(q)).join('')}` : ''}
+    ${recGroups(k => t[k] ? [Math.max(4, Math.min(100, 50 + t[k].r * 400)), col(k), subTrendTxt(t[k].r) + '%'] : [0, REC_GREY, '–'])}`;
+}
+const viewRecovery = () => (recMode === 'set' ? viewRecSets() : recMode === 'up' ? viewRecUp() : viewRecReady()) + painCard();
 function viewRecSets() {
   const ws = setsWeek ?? weekStart(), isNow = ws === weekStart(), cur = weekSubs(ws), min = k => SUBS[k][3], ahead = isNow ? subsAhead() : subZero();
   const share = k => (cur[k].n + ahead[k]) / min(k), gap = k => min(k) - cur[k].n - ahead[k];
@@ -210,7 +225,7 @@ function openSub(k) {
   const [, full, big, min] = SUBS[k], ws = setsWeek ?? weekStart(), x = weekSubs(ws)[k], prev = weekSubs(ws - 7 * 864e5)[k].n, r = subRecovery()[k], list = Object.entries(x.from).sort((a, b) => b[1] - a[1]);
   openSheet(`<div class="sheet-h"><h3>${full}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="kv"><div><span>${ws === weekStart() ? 'Tuần này' : 'Tuần đang xem'}</span><b>${subNum(x.n)} / ${min} hiệp</b></div><div><span>Tuần trước đó</span><b>${subNum(prev)} hiệp</b></div>
-      <div><span>Hồi phục</span><b>${r.pct}%${r.hoursLeft ? `, còn ${r.hoursLeft} giờ` : ''}</b></div></div>
+      <div><span>Hồi phục</span><b>${r.pct}%${r.hoursLeft ? `, còn ${r.hoursLeft} giờ` : ''}</b></div>${(t => t ? `<div><span>Sức 8 tuần qua</span><b>${subTrendTxt(t.r)}%</b></div>` : '')(subTrends()[k])}</div>
     ${list.length ? `<h4>Đã tính từ</h4>${list.map(([n, v]) => `<div class="food" style="align-items:center"><span class="grow">${exTag(n)}</span><b>${subNum(v)} hiệp</b></div>`).join('')}` : ''}
     <h4>Bài tập trúng cơ này</h4>${subExs(k).slice(0, 6).map(n => `<div class="rc-r"><button class="grow" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}<small>${esc(n)}</small></button><button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button></div>`).join('') || '<div class="empty">Không còn bài nào hợp: chỗ đang đau hoặc phòng không có máy.</div>'}
     <button class="btn big mt" data-act="muscle" data-m="${big}">Lịch sử và mức tạ: ${MUSCLES[big].toLowerCase()}</button>`);

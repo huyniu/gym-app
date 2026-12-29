@@ -51,7 +51,7 @@ async function liveStart() {
     lvFirst = false; if (lvState !== 'load') return; if (!liveHost() || m3) { lvState = ''; return; }
     const [T, g] = await Promise.all([import(THREE_URL), loadBody3D()]); if (lvState !== 'load') return;
     if (!liveHost() || m3) { lvState = ''; return; }
-    lv = liveBuild(T, g); lvState = 'on'; liveSync(); if (!lv) return; if (!lv.ok()) return liveGone(); lv.cv.animate?.([{ opacity: 0 }, { opacity: 1 }], 450);
+    lv = liveBuild(T, g); lvState = 'on'; yearVideo(); liveSync(); if (!lv) return; if (!lv.ok()) return liveGone(); lv.cv.animate?.([{ opacity: 0 }, { opacity: 1 }], 450);
   } catch (e) { lv = null; liveStop('bad', String(e?.stack || e)); }
 }
 // called after every render, before the still pictures are filled in
@@ -205,7 +205,7 @@ function liveBuild(T, g) {
     if (!v.full && !snap) snap = 1.5; if (snap) { v.full = full * snap; v.cy = cy; snap = 0; } v.full = step(v.full, full, 2.6, dt); v.cy = step(v.cy, cy, 2.6, dt); full = v.full; cy = v.cy;
     cam.position.set(0, cy + Math.sin(s * .7) * .004 * calm, full / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, cam.position.y, 0); body.rotation.y = v.a + drag;
     host.style.setProperty('--lg', (.1 + Math.min(1, Math.max(...heat)) * .5 + beat * .08).toFixed(3)); host.style.setProperty('--ly', ((top + low) / 2 / H * 100).toFixed(1) + '%');
-    pack(); ren.render(scene, cam); if (mode !== 'year' && mode !== 'demo') lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: mode === 'rec' ? Math.min(118, H * .3) : pic ? 96 : 70, hi: mode === 'rec' ? H - Math.min(150, H * .34) : pic ? H * .6 : H * .7 }, mode === 'rec' && H > 330 ? 3 : 2);
+    pack(); ren.render(scene, cam); if (mode !== 'year' && mode !== 'demo') lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: mode === 'rec' ? Math.min(118, H * .3) : pic ? 96 : 70, hi: mode === 'rec' ? Math.max(Math.min(118, H * .3), H - (H > 330 ? 200 : 160)) : pic ? H * .6 : H * .7, low: mode === 'rec' ? H * .76 : 0 /* the numbers stay above the legend, the muscles they point at may be lower */ }, mode === 'rec' && H > 330 ? 3 : 2);
   }
   function loop(t) {
     raf = 0; if (!lv || lv.cv !== cv || filming) return; if (!cv.isConnected) { host = null; liveSync(); return; }

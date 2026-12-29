@@ -23,6 +23,10 @@ function coItems(keys, sel, max) {
   const sets = recMode === 'set', wk = sets ? weekSubs(setsWeek ?? weekStart()) : null, rec = sets ? null : subRecovery();
   const one = k => sets ? { k, p: wk[k].n / SUBS[k][3], num: subNum(wk[k].n), of: `/${SUBS[k][3]} hiệp`, col: subSetCol(wk[k].n, SUBS[k][3]) }
     : { k, p: rec[k].pct / 85, num: rec[k].hoursLeft || rec[k].pct, of: rec[k].hoursLeft ? ' giờ' : '%', col: subRecCol(rec[k].pct) };
+  if (recMode === 'up') { // what falls or stands still first; when all rises, the best ones
+    const t = subTrends(), up = k => ({ k, num: subTrendTxt(t[k].r), of: '%', col: REC_COL[t[k].lv] }), l = keys.filter(k => t[k] && (!sel || k === sel)), low = l.filter(k => t[k].lv < 2).sort((a, b) => t[a].r - t[b].r);
+    return (low.length ? low : l.sort((a, b) => t[b].r - t[a].r)).slice(0, max).map(up);
+  }
   if (sel) return keys.includes(sel) ? [one(sel)] : [];
   const l = keys.map(one).filter(q => q.p < 1).sort((a, b) => a.p - b.p || SUBS[b.k][3] - SUBS[a.k][3]), seen = new Set(), first = l.filter(q => !seen.has(SUBS[q.k][2]) && seen.add(SUBS[q.k][2]));
   return [...first, ...l.filter(q => !first.includes(q))].slice(0, max);
@@ -101,7 +105,7 @@ function coSpin(host) {
     tick(v, max = 3) { // v: { turn, tilt, y, dist, W, H, lo, hi }
       const now = performance.now(), M = Math.min(560, v.W), L = (v.W - M) / 2 + 16, R = v.W - L, w = M < 350 ? 78 : CO_W;
       el.style.cssText = `--w:${w}px;--cl:${L}px;--cr:${L}px`;
-      const at = p => { const q = coAt(p, v.turn, v.y, v.dist, v.W / v.H, v.tilt); return { x: q.u * v.W, y: q.v * v.H, f: q.f }; }, inside = p => p.y > v.lo - 50 && p.y < v.hi + 30 && p.x > 8 && p.x < v.W - 8;
+      const at = p => { const q = coAt(p, v.turn, v.y, v.dist, v.W / v.H, v.tilt); return { x: q.u * v.W, y: q.v * v.H, f: q.f }; }, inside = p => p.y > v.lo - 50 && p.y < (v.low || v.hi + 30) && p.x > 8 && p.x < v.W - 8;
       for (const q of list) if (q.a) { const p = at(q.a); if (p.f < .2 || !inside(p) || q.ly < v.lo - 1 || q.ly > v.hi + 1) { q.a = null; q.rest = now + 260; q.g.classList.remove('on'); q.b.classList.remove('on'); } else { q.x = p.x; q.y = p.y; q.g.firstChild.setAttribute('d', coLine(q, L, R, w)); for (const c of [1, 2]) { q.g.children[c].setAttribute('cx', p.x); q.g.children[c].setAttribute('cy', p.y); } } }
       for (const q of list) {
         const on = list.filter(o => o.a); if (on.length >= max) break; if (q.a || now < q.rest) continue;

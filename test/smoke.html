@@ -1686,6 +1686,15 @@ const T = {
     const was = ev('lvState'); try { ev(`window.liveForce = 1; S.settings.live = false;`); ok(!ev('liveCan()'), 'tắt trong Cài đặt'); ev(`S.settings.live = true; lvState = 'bad'`); ok(!ev('liveCan()'), 'máy không chạy nổi thì để ảnh'); ok(!ev(`liveUp(document.querySelector('.sg>.hero'))`)); }
     finally { ev(`lvState = '${was}'; delete window.liveForce; S.active = null; render()`); }
   },
+  'Bản đồ Tiến bộ theo từng cơ, giọng đọc hiệp kế tiếp': async () => {
+    const run = (n, ws) => ws.map((w, i) => workout(n[0] + i, (ws.length - i) * 4, [{ name: n, sets: [{ w, r: 8 }] }])).reverse().join(',');
+    fresh(`S.cycle = null; S.workouts = [${run('Bench Press', [50, 52.5, 55, 57.5, 60])}, ${run('Lat Pulldown', [60, 60, 50, 50, 50])}].sort((a, b) => b.startedAt - a.startedAt); tab = 'recovery'; recMode = 'up'; recSide = 'front'; recSel = null; render();`);
+    eq(ev(`[subTrends().chestMid.lv, subTrends().lats.lv, subTrends().qO]`), [2, 0, undefined], 'ngực lên, xô tụt, đùi chưa có số'); ok(ev(`document.querySelector('.rc h1').textContent.includes('đang tụt')`));
+    ok(ev(`!!document.querySelector('.td-r.down') && !/NaN|undefined|null/.test(document.querySelector('main').textContent)`), 'bài đang tụt có trong danh sách'); eq(ev(`coItems(SUB_KEYS, null, 3).every(q => q.of === '%')`), true);
+    ev(`S.workouts = []; render()`); ok(ev(`document.querySelector('.rc h1').textContent.includes('Chưa đủ')`)); ev(`openSub('chestMid'); closeSheet(); recMode = 'set'; tab = 'workout'`);
+    ev(`window._said = []; window._say = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = u => _said.push(u.text); S.active = { name: 'X', startedAt: Date.now(), exercises: [{ name: 'Bench Press', sets: [{ w: '52.5', r: '8', done: true }, { w: '52.5', r: '8' }] }] }; startRest(60); restEnd = Date.now() + 9500; tick(); tick()`); eq(ev(`_said`), [], 'chưa bật thì im');
+    ev(`S.settings.voiceNext = true; startRest(60); restEnd = Date.now() + 9400; tick(); tick()`); eq(ev(`_said`), [' ', 'Còn 10 giây. Hiệp 2. 52,5 ký, 8 cái'], 'đọc đúng một lần'); ev(`SpeechSynthesis.prototype.speak = _say; delete S.settings.voiceNext; stopRest(); S.active = null; render()`);
+  },
   'Đua với buổi trước: so sức từng hiệp, tổng kết tháng theo tuần': async () => {
     fresh(`S.cycle = null; S.workouts = [${workout('a', 7, [{ name: 'Bench Press', sets: [{ w: 55, r: 10 }, { w: 55, r: 9 }] }])}]; render();`);
     const go = sets => ev(`raceNow({ exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(sets)} }] })`);

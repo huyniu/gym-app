@@ -415,7 +415,15 @@ function updateMediaSession() {
 }
 function flash() { const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 function persistRest() { if (S.active) { S.active.restEnd = restEnd; S.active.restTotal = restTotal; save(); } }
-function startRest(sec) { restMin = false; restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; if (S.active) S.active.restPlan = sec; persistRest(); tick(); }
+// 10 seconds before the rest ends the phone reads out the next set. Off until it is switched on
+function sayNext() {
+  if (!S.settings.voiceNext || !S.active) return; const { i, j } = openPos(), ex = S.active.exercises[i]; if (!ex || j < 0) return; const r = fmtNum(setVal(ex, j, 'r')), w = kgShow(ex.name, setVal(ex, j, 'w')), done = ex.sets.some(s => s.done);
+  say(`Còn 10 giây. ${done ? `Hiệp ${j + 1}` : exTitle(ex.name)}. ${isCardio(ex.name) ? r + ' phút' : isTimed(ex.name) ? r + ' giây' : `${w > 0 && !isBodyEx(ex.name) ? `${fmtNum(w)} ${isLb(ex.name) ? 'pao' : 'ký'}, ` : ''}${r} cái`}`, 1.05);
+}
+let saidAt = 0;
+function startRest(sec) {
+  if (S.settings.voiceNext) say(' '); // iPhone lets the voice speak later only when it was started by a tap
+  restMin = false; restTotal = sec; restEnd = Date.now() + sec * 1000; lastPip = 0; if (S.active) S.active.restPlan = sec; persistRest(); tick(); }
 function stopRest() { restEnd = 0; lastPip = 0; persistRest(); tick(); }
 function tick() {
   document.querySelectorAll('.ai-sec').forEach(s => { s.textContent = Math.floor((Date.now() - +s.dataset.t0) / 1000) + ' giây'; });
@@ -429,6 +437,7 @@ function tick() {
   if (!restEnd || !S.active) { bar.hidden = true; document.body.classList.remove('has-rest'); return; }
   const left = restEnd - Date.now();
   const secLeft = Math.ceil(left / 1000);
+  if (secLeft <= 10 && secLeft >= 8 && restTotal >= 20 && saidAt !== restEnd) { saidAt = restEnd; sayNext(); }
   if (secLeft >= 1 && secLeft <= 3 && secLeft !== lastPip) { lastPip = secLeft; pip(); window.fxBeat?.(); }
   if (left <= 0) {
     // iOS has no vibration for web apps and suspends JS in the background, so:

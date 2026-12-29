@@ -37,7 +37,7 @@ async function open3D(d, b, e, at) { // at: the view to come back to
   el.innerHTML = `<canvas class="m3-cv"></canvas>
     <div class="hi-top"><button class="cam-b" data-m3="close" aria-label="Đóng">${ic('x')}</button><div class="seg"><button class="on" data-m3="front">Trước</button><button data-m3="back">Sau</button></div><button class="m3-deep" data-m3="deep" aria-pressed="false">Cơ bên trong</button></div>
     <div class="m3-bot"><div class="m3-tip">Chạm vào cơ để xem</div>
-    <div class="legend">${(recMode === 'set' ? ['Chưa tập', 'Còn thiếu', 'Đủ'] : ['Cần nghỉ', 'Đang hồi', 'Sẵn sàng']).map((l, i) => `<span><i style="background:${REC_COL[i]}"></i>${l}</span>`).join('')}</div></div>
+    <div class="legend">${(recMode === 'set' ? ['Chưa tập', 'Còn thiếu', 'Đủ'] : recMode === 'up' ? ['Đang tụt', 'Đứng yên', 'Mạnh lên'] : ['Cần nghỉ', 'Đang hồi', 'Sẵn sàng']).map((l, i) => `<span><i style="background:${REC_COL[i]}"></i>${l}</span>`).join('')}</div></div>
     <div class="cam-load">${ic('refresh')} Đang tải hình 3D…<small>Chỉ tải lần đầu, khoảng 1 MB.</small></div>`;
   document.body.appendChild(el); document.body.classList.add('on-m3'); // sheets open above this screen
   m3 = { el, run: true };
@@ -52,7 +52,7 @@ async function open3D(d, b, e, at) { // at: the view to come back to
 }
 
 function build3D(T, g, el, at) {
-  const cv = el.querySelector('canvas'), sets = recMode === 'set', rec = subRecovery(), week = weekSubs(sets ? setsWeek ?? weekStart() : weekStart()), colOf = k => sets ? subSetCol(week[k].n, SUBS[k][3]) : subRecCol(rec[k].pct), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const cv = el.querySelector('canvas'), sets = recMode === 'set', rec = subRecovery(), week = weekSubs(sets ? setsWeek ?? weekStart() : weekStart()), trend = recMode === 'up' ? subTrends() : null, colOf = k => trend ? trend[k] ? REC_COL[trend[k].lv] : REC_GREY : sets ? subSetCol(week[k].n, SUBS[k][3]) : subRecCol(rec[k].pct), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio));
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 20);
   scene.add(new T.HemisphereLight(0xdfe8ff, 0x14161c, 1.5));

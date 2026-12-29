@@ -199,6 +199,7 @@ const meFacts = () => { const m = me(), o = {}; if (m.equip) o.equipment = ME_EQ
 /* ---------- find any function ---------- */
 const go = k => `data-act="tab" data-tab="${k}"`;
 const FIND = [
+  ['Cơ nào mạnh lên', 'tien bo co the co nao tut dung yen ban do suc manh', 'data-act="recUp"', 'chart'], ['Đọc hiệp kế tiếp', 'giong noi doc am thanh nghi giua hiep', 'data-act="tab" data-tab="settings"', 'clock'],
   ['Khóa ảnh bằng Face ID', 'kho anh body mat khau khuon mat passkey', 'data-act="openVault"', 'camera'],
   ['Lịch từ bài điểm cao', 'tao lich tap tu dong nghien cuu phong khong co may', 'data-act="bdOpen"', 'barbell'],
   ['Tâm trạng cả năm', 'mau nam cam xuc nang luong', 'data-act="moodYear"', 'calendar'],

@@ -20,7 +20,7 @@ function coAt([x, y, z, nx, nz], turn, camY, dist, aspect, tilt = 0) {
 }
 // what to tell: the muscles that lack the most, one per big group first. With a chosen muscle only that one
 function coItems(keys, sel, max) {
-  const sets = recMode === 'set', wk = sets ? weekSubs(setsWeek ?? weekStart()) : null, rec = sets ? null : subRecovery(recTime());
+  const sets = recMode === 'set', wk = sets ? weekSubs(setsWeek ?? weekStart()) : null, rec = sets ? null : recLook();
   const one = k => sets ? { k, p: wk[k].n / SUBS[k][3], num: subNum(wk[k].n), of: `/${SUBS[k][3]} hiệp`, col: subSetCol(wk[k].n, SUBS[k][3]) }
     : { k, p: rec[k].pct / 85, num: rec[k].hoursLeft || rec[k].pct, of: rec[k].hoursLeft ? ' giờ' : '%', col: subRecCol(rec[k].pct) };
   if (recMode === 'up') { // what falls or stands still first; when all rises, the best ones
@@ -62,7 +62,7 @@ function coRec(wait = 0) { // called after the figure is painted
   const W = fig.clientWidth, H = fig.clientHeight, cw = cv.offsetWidth, cx = cv.offsetLeft, cy = cv.offsetTop, back = recSide === 'back', turn = back ? Math.PI + .2 : -.2, dist = 1.79 / 2 / CO_T;
   const at = p => { const q = coAt(p, turn, -.04, dist, .5); return { x: cx + q.u * cw, y: cy + q.v * H, f: q.f, left: q.u < .5 }; }, small = W < 330 || H < 330;
   const items = coSides(coItems(SUB_KEYS.filter(k => (CO_PT[k] || []).some(p => at(p).f > .25)), recSel, small ? 2 : 3), at);
-  coDraw(fig, items, ['rec', recMode, recSide, setsWeek, recIn, items.map(q => q.k)].join(), { L: 0, R: W, w: small ? 76 : CO_W, l: [48, H - 178], r: [122, Math.max(122, H - 80)], wait });
+  coDraw(fig, items, ['rec', recMode, recSide, setsWeek, recIn, recSim?.t, items.map(q => q.k)].join(), { L: 0, R: W, w: small ? 76 : CO_W, l: [48, H - 178], r: [122, Math.max(122, H - 80)], wait });
 }
 
 /* ---------- home: the sets of today's workout ---------- */

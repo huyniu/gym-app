@@ -113,13 +113,30 @@ function subsAhead() {
 }
 const subRecovery = (now, list) => recoveryOf(SUB_KEYS, exSubs, k => RECOVERY_H[SUBS[k][2]], now, list);
 // Looking ahead, when nothing is trained until then. recIn: steps of 8 hours from now, 0 = now
-let recIn = 0;
-const recTime = (i = recIn) => i ? Date.now() + i * 8 * 36e5 : undefined;
+// recSim: a session of the plan that was tapped, { t: when it starts, n: name }; the sessions planned before it count as done
+let recIn = 0, recSim = null;
+const recTime = (i = recIn) => recSim && i === recIn ? recSim.t : i ? Date.now() + i * 8 * 36e5 : undefined;
 const recNear = () => S.workouts.filter(w => w.startedAt > Date.now() - 14 * 864e5); // older ones no longer tire anything
 const recWhen = t => { const d = new Date(t), n = Math.round((new Date(t).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5); return `${d.getHours()}h ${n === 0 ? 'hôm nay' : n === 1 ? 'mai' : ['Chủ nhật', 'thứ 2', 'thứ 3', 'thứ 4', 'thứ 5', 'thứ 6', 'thứ 7'][d.getDay()]}`; };
+const subMain = r => [...new Set(r.exercises.flatMap(e => isCardio(e.name) ? [] : Object.entries(exSubs(e.name)).filter(([, v]) => v === 1).map(([k]) => k)))];
+// The next sessions of the plan at the hour this person usually trains, as workouts that are still to come
+function planAhead(max = 5) {
+  const st = schedState(); if (!st) return []; const now = Date.now(), hs = S.workouts.slice(0, 15).map(w => { const d = new Date(w.startedAt); return d.getHours() + d.getMinutes() / 60; }).sort((a, b) => a - b), h = hs.length ? hs[hs.length >> 1] : 18;
+  const at = (ws, d) => { const x = new Date(ws); x.setDate(x.getDate() + d - 1); x.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); return +x; }, ws = weekStart(), nx = weekStart(ws + 7.5 * 864e5);
+  return [...Object.entries(st.plan).filter(([, r]) => r.id !== S.active?.routineId).map(([d, r]) => [Math.max(now, at(ws, +d)), r]), ...st.seq.map(r => [at(nx, r.day), r]).filter(([t]) => !offDay(dayKey(t)))].sort((a, b) => a[0] - b[0]).slice(0, max)
+    .map(([t, r]) => ({ startedAt: t, endedAt: t + 36e5, r, exercises: r.exercises.map(e => ({ name: e.name, sets: Array.from({ length: +e.sets || 0 }, () => ({ w: '1', r: '8', done: true })) })) }));
+}
+// how the body stands at the moment that is looked at
+function recLook(of = subRecovery) { const t = recTime(); return of(t, recSim ? [...S.workouts, ...planAhead(9).filter(w => w.endedAt <= t)] : undefined); }
+function planRows() { // which of the next sessions would meet muscles that have not recovered
+  const l = planAhead(), near = recNear(); if (!l.length) return '';
+  const rows = l.map((w, i) => { const x = subRecovery(w.startedAt, [...near, ...l.slice(0, i)]), low = subMain(w.r).filter(k => x[k].pct < 85).sort((a, b) => x[a].pct - x[b].pct), lv = low.length ? subRecLv(x[low[0]].pct) : 2, on = recSim?.n === w.r.name && Math.abs(recSim.t - w.startedAt) < 36e5;
+    return `<button class="rc-pl${on ? ' on' : ''}" data-act="recSim" data-t="${w.startedAt}" data-n="${esc(w.r.name)}"><i>${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(w.startedAt).getDay()]}</i><span><b>${esc(plainName(w.r.name))}</b>${low.length ? `<small>${low.slice(0, 2).map(k => `${x[k].pct}% ${SUBS[k][1].toLowerCase()}`).join(' · ')}${low.length > 2 ? ` · +${low.length - 2}` : ''}</small>` : ''}</span><em style="color:${REC_COL[lv]}">${['Chưa hồi', 'Gần hồi', 'Sẵn sàng'][lv]}</em></button>`; });
+  return `<div class="rc-th"><h2 class="rc-t">Các buổi tới</h2></div>${rows.join('')}`;
+}
 // the next session of the plan: hours until its main muscles have recovered
 function recNext() {
-  const r = schedState()?.due; if (!r) return null; const ks = [...new Set(r.exercises.flatMap(e => isCardio(e.name) ? [] : Object.entries(exSubs(e.name)).filter(([, v]) => v === 1).map(([k]) => k)))]; if (!ks.length) return null;
+  const r = schedState()?.due; if (!r) return null; const ks = subMain(r); if (!ks.length) return null;
   const list = recNear(), ok = h => { const x = subRecovery(Date.now() + h * 36e5, list); return ks.every(k => x[k].pct >= 85); };
   let a = -1, b = 128; if (ok(0)) return { r, h: 0 }; while (b - a > 1) { const m = (a + b) >> 1; ok(m) ? b = m : a = m; } return { r, h: b };
 }
@@ -210,13 +227,14 @@ function viewRecSets() {
 const recFirst = (...lists) => { const side = recSide === 'front' ? SUB_FRONT : SUB_BACK; return lists.flat().find(k => k in side) || Object.keys(side)[1]; };
 const REC_SPLIT = [['ngực, vai', ['chest', 'frontDelt', 'triceps']], ['lưng', ['lats', 'midBack', 'biceps']], ['chân', ['quads', 'hamstrings', 'glutes']], ['bụng', ['abs', 'obliques']]];
 function viewRecReady() {
-  const rec = subRecovery(recTime()), big = recovery(recTime()), sl = recIn ? null : lastNight(), nx = recNext(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
+  const rec = recLook(), big = recLook(recovery), sl = recIn || recSim ? null : lastNight(), nx = recNext(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
   const sel = recSel || recFirst(tired), r = rec[sel], go = REC_SPLIT.filter(([, ms]) => ms.every(m => big[m].pct >= 85)).map(([n]) => n);
   return `${recFrame(tired.length ? `<em>${tired.length} cơ</em> cần nghỉ` : 'Sẵn sàng tập', 'rec',
       recBody(k => subRecCol(rec[k].pct), sel), recLegend(['Cần nghỉ', 'Đang hồi', 'Sẵn sàng'], k => subRecLv(rec[k].pct)), sel,
       r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : '', `<b style="color:${subRecCol(r.pct)}">${r.pct}</b><small>%</small>`, aheadStrip())}
-    <div class="kv rc-kv">${nx ? `<div><span>Buổi ${esc(plainName(nx.r.name))}</span><b>${nx.h ? `Hồi đủ lúc ${recWhen(Date.now() + nx.h * 36e5)}` : 'Sẵn sàng'}</b></div>` : ''}<div><span>${recIn ? 'Lúc đó nên tập' : 'Nên tập'}</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
+    <div class="kv rc-kv">${nx ? `<div><span>Buổi ${esc(plainName(nx.r.name))}</span><b>${nx.h ? `Hồi đủ lúc ${recWhen(Date.now() + nx.h * 36e5)}` : 'Sẵn sàng'}</b></div>` : ''}<div><span>${recIn || recSim ? 'Lúc đó nên tập' : 'Nên tập'}</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
       ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}</div>
+    <div class="rc-pls">${planRows()}</div>
     <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
     ${recGroups(k => [rec[k].pct, subRecCol(rec[k].pct), rec[k].pct + '%'])}`;
 }

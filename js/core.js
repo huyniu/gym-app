@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.14.0';
+const APP_VERSION = '2028.15.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -355,7 +355,7 @@ function recoveryOf(keys, parts, hours, now = Date.now(), list = S.workouts) {
   return Object.fromEntries(keys.map(m => { const f = Math.min(1, fat[m]); return [m, { pct: Math.round((1 - f) * 100), hoursLeft: f > 0 ? Math.ceil(f * hours(m)) : 0, lastH: last[m] }]; }));
 }
 const bigParts = name => { const x = getEx(name), o = {}; (x?.s || []).forEach(m => o[m] = .5); (x?.p || []).forEach(m => o[m] = 1); return o; };
-const recovery = now => recoveryOf(Object.keys(MUSCLES), bigParts, m => RECOVERY_H[m], now);
+const recovery = (now, list) => recoveryOf(Object.keys(MUSCLES), bigParts, m => RECOVERY_H[m], now, list);
 const recColor = p => p >= 85 ? '#3d82ff' : p >= 50 ? '#ffc53d' : '#ff4d4f';
 
 let toastT;

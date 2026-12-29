@@ -118,9 +118,9 @@ function weekStrip(ws) {
 }
 // the same bars for the next 88 hours: how many muscles are ready, or how far the chosen one has recovered
 function aheadStrip() {
-  const near = recNear(), t = Array.from({ length: TW_N }, (_, i) => recTime(i) || Date.now()), all = t.map(x => subRecovery(x, near)); if (SUB_KEYS.every(k => all[0][k].pct >= 85)) return '';
+  const near = recNear(), sims = recSim ? planAhead(9) : [], t = Array.from({ length: TW_N }, (_, i) => recTime(i) || Date.now()), all = t.map(x => subRecovery(x, [...near, ...sims.filter(w => w.endedAt <= x)])); if (!recSim && SUB_KEYS.every(k => all[0][k].pct >= 85)) return '';
   const sel = recSel, v = all.map(x => sel ? x[sel].pct : SUB_KEYS.filter(k => x[k].pct >= 85).length), mx = sel ? 100 : 32, on = recIn, px = n => Math.round(n / mx * 56), day = i => ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(t[i]).getDay()], txt = sel ? v[on] + '%' : `${v[on]}/32 cơ`;
-  return `<div class="tw"><p><b>${on ? 'Nếu nghỉ tới ' + recWhen(t[on]) : 'Bây giờ'}</b><em>${txt}</em></p>
+  return `<div class="tw"><p><b>${recSim ? `Trước ${esc(plainName(recSim.n))}, ${recWhen(recSim.t)}` : on ? 'Nếu nghỉ tới ' + recWhen(t[on]) : 'Bây giờ'}</b><em>${txt}</em></p>
     <div class="tw-b" style="--p:${on}" role="slider" tabindex="0" aria-label="Xem trước" aria-valuemin="1" aria-valuemax="${TW_N}" aria-valuenow="${on + 1}" aria-valuetext="${on ? recWhen(t[on]) : 'Bây giờ'}, ${txt}">${v.map((n, i) => `<i class="${i === on ? 'on' : ''}" style="height:${Math.max(3, px(n))}px"></i>`).join('')}<span class="tw-k"></span></div>
     <div class="tw-l" aria-hidden="true">${t.map((x, i) => `<span class="${i === on ? 'on' : ''}">${i === on ? (i ? new Date(x).getHours() + 'h' : 'Giờ') : i && day(i) !== day(i - 1) && Math.abs(i - on) > 1 ? day(i) : ''}</span>`).join('')}</div></div>`;
 }
@@ -140,7 +140,7 @@ function twTexts(i) { // title, counts and the line of the muscle for another we
   document.querySelectorAll('.tw-b i').forEach((e, k) => e.classList.toggle('on', k === i)); try { navigator.vibrate?.(4); } catch (e) { /* not supported */ }
 }
 function twStart() {
-  const soon = recMode === 'rec', near = soon ? recNear() : null, l = soon ? Array.from({ length: TW_N }, (_, i) => subRecovery(recTime(i), near)) : twWeeks().map(weekSubs), on = soon ? recIn : Math.max(0, twWeeks().indexOf(setsWeek ?? weekStart()));
+  recSim = null; const soon = recMode === 'rec', near = soon ? recNear() : null, l = soon ? Array.from({ length: TW_N }, (_, i) => subRecovery(recTime(i), near)) : twWeeks().map(weekSubs), on = soon ? recIn : Math.max(0, twWeeks().indexOf(setsWeek ?? weekStart()));
   twRun = { p: on, at: on, lv: l.map(x => Object.fromEntries(SUB_KEYS.map(k => [k, soon ? subRecLv(x[k].pct) : subSetLv(x[k].n, SUBS[k][3])]))) }; document.querySelector('.rc-fig')?.classList.add('drag'); }
 function twGo(to) { // slides to a week and stays there
   if (!twRun) twStart(); const run = twRun, from = run.p, t0 = performance.now(), D = niuStill() ? 0 : Math.min(700, 180 + Math.abs(to - from) * 90);

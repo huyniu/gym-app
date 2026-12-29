@@ -14,7 +14,7 @@ const A = {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
     if (d.tab === 'life' && tab !== 'life') lifeK = null;
     homePick = null; if (SUB.includes(d.tab) && !d.back && tab !== 'edit' && tab !== d.tab) backFrom[d.tab] = tab;
-    document.body.classList.remove('finding'); if (d.tab === 'progress' && !d.back) progEx = null; recIn = 0; tab = d.tab; render(); window.scrollTo(0, 0);
+    document.body.classList.remove('finding'); if (d.tab === 'progress' && !d.back) progEx = null; recIn = 0; recSim = null; tab = d.tab; render(); window.scrollTo(0, 0);
   },
   editWorkout: d => {
     const w = S.workouts.find(x => x.id === d.id); if (!w) return;
@@ -127,7 +127,11 @@ const A = {
   calDay: d => openDay(d.k),
   calWeek: d => { calW = (calW ?? weekStart()) + +d.v * 7 * 864e5; if (calW >= weekStart()) calW = null; render(); },
   dayEditW: d => { closeSheet(); A.editWorkout(d); },
-  recMode: d => { recMode = d.v; recSel = null; recIn = 0; render(); },
+  recMode: d => { recMode = d.v; recSel = null; recIn = 0; recSim = null; render(); },
+  recSim: d => { // tap again: back to now
+    const t = +d.t, off = recSim && recSim.n === d.n && Math.abs(recSim.t - t) < 36e5; recSim = off ? null : { t, n: d.n }; recIn = off ? 0 : Math.max(0, Math.min(TW_N - 1, Math.round((t - Date.now()) / 288e5))); recSel = null;
+    render(); window.scrollTo({ top: 0, behavior: niuStill() ? 'auto' : 'smooth' });
+  },
   recUp: () => { closeSheet(); recMode = 'up'; recSel = null; A.tab({ tab: 'recovery' }); },
   recMore: () => { recAll = !recAll; render(); },
   subPick: d => pickSub(d.k, d.up),

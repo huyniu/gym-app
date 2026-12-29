@@ -1703,6 +1703,13 @@ const T = {
     const h = ev(`S.routines = [{ id: 'x', name: 'Ngực', day: dowOf(Date.now()), exercises: [{ name: 'Bench Press', sets: 3, reps: '6–8' }] }]; S.workouts[0].name = 'Khác'; recNext().h`); ok(h > 40 && h < 72, 'ngực hồi 85% sau khoảng 60 giờ: ' + h);
     ev(`A.tab({ tab: 'recovery' })`); eq(ev(`recIn`), 0, 'mở lại trang là về hiện tại'); ev(`S.workouts = []; render()`); eq(ev(`document.querySelector('.tw')`), null, 'mọi cơ đã hồi thì không cần thanh'); ev(`recMode = 'set'; tab = 'workout'; render()`);
   },
+  'Các buổi tới: cộng cả mệt của buổi trước đó': async () => {
+    fresh(`S.cycle = null; S.workouts = []; S.skips = []; S.offDays = []; const ex = [{ name: 'Bench Press', sets: 6, reps: '6–8' }], d = dowOf(Date.now()) % 7 + 1; S.routines = [{ id: 'a', name: 'Thứ · Đẩy', day: d, exercises: ex }, { id: 'b', name: 'Đẩy 2', day: d % 7 + 1, exercises: ex }, { id: 'c', name: 'Chân', day: (d + 1) % 7 + 1, exercises: [{ name: 'Leg Press', sets: 3, reps: '8' }] }]; tab = 'recovery'; recMode = 'rec'; recSim = null; recIn = 0; render();`);
+    const l = ev(`planAhead().map(w => [w.startedAt, w.r.id])`); ok(l.length >= 3); ok(l.every(([t], i) => !i || t >= l[i - 1][0]), 'theo thứ tự thời gian'); ok(l[0][0] > Date.now());
+    const rows = ev(`[...document.querySelectorAll('.rc-pl')].map(e => e.textContent)`); eq(rows.length, l.length); ok(rows[0].includes('Sẵn sàng')); ok(rows.some(t => /hồi/.test(t) && /\d+% ngực giữa/.test(t)), 'hai buổi ngực sát nhau thì báo');
+    ev(`document.querySelectorAll('.rc-pl')[1].click()`); ok(ev(`document.querySelector('.tw p').textContent`).startsWith('Trước ')); eq(ev(`document.querySelectorAll('.rc-pl.on').length`), 1); eq(ev(`S.workouts.length`), 0, 'chỉ tính thử, không ghi gì');
+    ev(`document.querySelector('.rc-pl.on').click()`); eq(ev(`[recSim, recIn]`), [null, 0]); ev(`S.routines = []; render()`); eq(ev(`document.querySelector('.rc-pl')`), null); ev(`recMode = 'set'; tab = 'workout'; render()`);
+  },
   'Đua với buổi trước: so sức từng hiệp, tổng kết tháng theo tuần': async () => {
     fresh(`S.cycle = null; S.workouts = [${workout('a', 7, [{ name: 'Bench Press', sets: [{ w: 55, r: 10 }, { w: 55, r: 9 }] }])}]; render();`);
     const go = sets => ev(`raceNow({ exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(sets)} }] })`);

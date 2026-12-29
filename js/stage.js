@@ -82,8 +82,29 @@ function rulerSet(el, v) {
   el.classList.toggle('up', up); const sg = el.closest('.sg'), g = sg?.querySelector('.sg-goal'); sg?.querySelector('.sg-w')?.classList.toggle('up', up);
   if (g) g.textContent = up ? `Hơn kỷ lục ${fmtNum(round1(v - best))} ${sg.querySelector('.sg-w label span').textContent}` : g.dataset.g;
 }
+/* ---------- the race against last time ---------- */
+// Every finished set is held against the same set of the last full session of that exercise, by estimated 1RM: more weight for fewer reps is not a loss,
+// as it would be when counting kilos. Sets without a counterpart do not count. Easy days are no race: neither this one nor an old one.
+// p: how much stronger or weaker so far in %, n of all: sets compared
+function raceNow(a = S.active) { // also for a finished workout: held against what came before it
+  if (!a || a.deload || a.easy || a.ready?.level > 0 || a.endedAt && easyDay(a)) return null; const skip = a.endedAt ? x => x.id === a.id || x.startedAt >= a.startedAt || easyDay(x) : easyDay; let me = 0, was = 0, n = 0, all = 0; const seen = {}, rm = s => e1rm(num(s.w), num(s.r));
+  for (const e of a.exercises) { if (isCardio(e.name) || isTimed(e.name)) continue; const old = lastSets(e.name, skip); if (!old) continue;
+    const k0 = seen[e.name] || 0, mine = workSets(e.sets); seen[e.name] = k0 + mine.length;
+    mine.forEach((s, k) => { const o = old[k0 + k] ? rm(old[k0 + k]) : 0; if (!(o > 0)) return; all++; if (s.done || a.endedAt) { n++; me += rm(s); was += o; } }); }
+  const p = n ? (me / was - 1) * 100 : 0; return n ? { p: Math.abs(p) < 1 ? 0 : Math.round(p), n, all } : null; // under 1% is noise
+}
+function raceHtml() { // a thin track: the grey mark is last time, the blue one is today. A lead of 1% is drawn as 2.5% of the track, so it can be seen
+  const r = raceNow(); if (!r) return ''; const x = r.n / r.all * 100, was = Math.max(3, Math.min(97, x)), me = Math.max(0, Math.min(100, was + Math.max(-14, Math.min(14, r.p * 2.5)))), v = Math.abs(r.p);
+  return `<div class="race${r.p > 0 ? ' up' : ''}" data-me="${me.toFixed(1)}" role="img" aria-label="${r.p ? `${r.p > 0 ? 'Khỏe hơn' : 'Yếu hơn'} lần trước ${v}%` : 'Ngang lần trước'}"><div><i style="width:${me.toFixed(1)}%"></i><u style="left:${was.toFixed(1)}%"></u><em style="left:${me.toFixed(1)}%"></em></div><b>${r.p ? (r.p > 0 ? '+' : '−') + v + '%' : 'Ngang'}</b></div>`;
+}
+let raceWas = { id: 0, x: 0 };
+function raceRun() { // the mark runs on from where it stood
+  const el = document.querySelector('.abot.full .race') || document.querySelector('.sg .race'); if (!el) return; const x = +el.dataset.me, id = S.active?.startedAt, from = raceWas.id === id ? raceWas.x : 0; raceWas = { id, x }; if (Math.abs(x - from) < .1 || niuStill()) return;
+  const o = { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' }; el.querySelector('i').animate([{ width: from + '%' }, { width: x + '%' }], o); el.querySelector('em').animate([{ left: from + '%' }, { left: x + '%' }], o);
+}
 let rulerWas = {};
 function rulerSettle() { // called after every render: slides on from where the ruler stood before
+  raceRun();
   const el = document.querySelector('.rl'); if (!el) { rulerWas = {}; return; }
   const v = +el.dataset.v, id = el.dataset.id; el.classList.add('still'); rulerSet(el, rulerWas.id === id ? rulerWas.v : v); el.offsetWidth; el.classList.remove('still'); if (rulerWas.id === id && rulerWas.v !== v) rulerSet(el, v); rulerWas = { id, v };
 }
@@ -105,7 +126,7 @@ function stage() {
   const goal = !byRep && ex.reps ? weightHint(ex.name, ex.reps) : null;
   const type = (SET_TYPES[s.type || ''] || SET_TYPES[''])[1], run = holdRun && holdRun.i === i && holdRun.j === j;
   return `<section class="sg${a.pausedAt ? ' off' : ''}">
-    ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}${exGoBtn(i, -1)}${exGoBtn(i, 1)}
+    ${heroHtml([ex], `data-act="showEx" data-name="${esc(ex.name)}" aria-label="Xem cách tập"`)}${exGoBtn(i, -1)}${exGoBtn(i, 1)}${raceHtml()}
     <div class="sg-w">${stepBtn(i, j, f, -step)}<label>${numIn(i, j, f, v, byRep ? 'Số rep' : 'Mức tạ', 'big-n')}<span>${cardio ? 'phút' : timed ? 'giây' : byRep ? 'rep' : wUnit(ex.name)}</span></label>${stepBtn(i, j, f, step)}</div>
     ${byRep ? '' : ruler(ex, j, last)}
     ${pain ? `<button class="sg-warn" data-act="exMenu" data-i="${i}">${esc(pain.area)} đang đau. ${pain.level === 'p' ? 'Nên đổi hoặc bỏ bài này.' : 'Tập nhẹ, đau thì dừng.'}</button>` : note ? `<button class="sg-warn soft" data-act="exNote" data-i="${i}">${esc(note)}</button>` : ''}
@@ -125,14 +146,14 @@ function restBreath() {
 function restFull(ex, j) {
   const r = ex && j >= 0 ? setVal(ex, j, 'r') : 0, w = ex && j >= 0 ? kgShow(ex.name, setVal(ex, j, 'w')) : 0;
   const next = !ex || j < 0 ? '' : isCardio(ex.name) ? `${fmtNum(r)} phút` : isTimed(ex.name) ? `${fmtNum(r)} giây` : isBodyEx(ex.name) ? `${fmtNum(r)} rep` : `${fmtNum(w)} ${wUnit(ex.name)} × ${fmtNum(r)}`;
-  return `<div class="abot full" data-state="rest">${dialHead('Nghỉ', '<button data-act="restMin" data-v="1">Xem bài tập</button>')}
+  return `<div class="abot full" data-state="rest">${dialHead('Nghỉ', '<button data-act="restMin" data-v="1">Xem bài tập</button>')}${raceHtml()}
     ${heroHtml(ex ? [ex] : [], 'data-act="restMin" data-v="1" aria-label="Xem bài tập"')}
     ${niu(restTotal >= 40 && restEnd - Date.now() > 12e3 ? 'calm' : 'idle', 'n-rest', true)}<div class="rs-t">${restDialHtml()}${restBreath()}<b class="big-n" id="abRest">${fmtDur(restEnd - Date.now() + 999)}</b></div>
     <div class="rs-nx">${next ? `<b>${next}</b><p>${esc(exTitle(ex.name))}, ${j + 1}/${ex.sets.length}</p>` : '<b>Hết hiệp rồi</b>'}</div>
     <div class="rs-fb">${setFeedback() + rirChips()}</div>
     <div class="rs-b"><button data-act="restAdj" data-d="-15" aria-label="Bớt 15 giây">−15</button><button data-act="restAdj" data-d="15" aria-label="Thêm 15 giây">+15</button><button class="cta" data-act="restSkip">Tập tiếp</button></div></div>`;
 }
-const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { ab.outerHTML = abot(); heroFill(); restDial(); } };
+const swapAbot = () => { const ab = document.querySelector('.abot'); if (ab) { ab.outerHTML = abot(); heroFill(); restDial(); raceRun(); } };
 
 /* ---------- sliding a finger across the big number changes it ---------- */
 (() => {

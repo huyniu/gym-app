@@ -115,7 +115,8 @@ const sumDate = w => { const s = new Date(w.startedAt).toLocaleDateString('vi-VN
 const sumTitle = w => String(w.name).split('·').pop().trim() || w.name;
 function sumNums(w, d) { // three numbers: [value, unit, label, colour]
   const [vv, vu] = tonsTxt(d.vol);
-  return [d.vol > 0 ? [vv, vu, 'Khối lượng', ''] : [String(w.exercises.length), '', 'Bài tập', ''], [String(d.sets), '', 'Hiệp', ''], d.diff == null ? ['Lần đầu', '', 'Buổi này', ''] : [d.diff ? fmtSigned(d.diff) + '%' : 'Bằng', '', 'So với lần trước', d.diff > 0 ? '#4ec98a' : '']];
+  const r = raceNow(w), p = r ? r.p : d.diff; // strength against last time; kilos only when there is nothing else to go by
+  return [d.vol > 0 ? [vv, vu, 'Khối lượng', ''] : [String(w.exercises.length), '', 'Bài tập', ''], [String(d.sets), '', 'Hiệp', ''], easyDay(w) ? [String(d.min), 'phút', 'Buổi nhẹ', ''] : p == null ? ['Lần đầu', '', 'Buổi này', ''] : [p ? fmtSigned(p) + '%' : 'Ngang', '', r ? 'Sức so lần trước' : 'So với lần trước', p > 0 ? '#4ec98a' : '']];
 }
 // Volume of the workouts of the same kind around this one, every bar opens its workout
 function workBars(w) {

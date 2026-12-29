@@ -1686,6 +1686,16 @@ const T = {
     const was = ev('lvState'); try { ev(`window.liveForce = 1; S.settings.live = false;`); ok(!ev('liveCan()'), 'tắt trong Cài đặt'); ev(`S.settings.live = true; lvState = 'bad'`); ok(!ev('liveCan()'), 'máy không chạy nổi thì để ảnh'); ok(!ev(`liveUp(document.querySelector('.sg>.hero'))`)); }
     finally { ev(`lvState = '${was}'; delete window.liveForce; S.active = null; render()`); }
   },
+  'Đua với buổi trước: so sức từng hiệp, tổng kết tháng theo tuần': async () => {
+    fresh(`S.cycle = null; S.workouts = [${workout('a', 7, [{ name: 'Bench Press', sets: [{ w: 55, r: 10 }, { w: 55, r: 9 }] }])}]; render();`);
+    const go = sets => ev(`raceNow({ exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(sets)} }] })`);
+    eq(go([{ w: '60', r: '8' }]), null, 'chưa xong hiệp nào'); ok(go([{ w: '60', r: '8', done: true }]).p > 3, '60×8 khỏe hơn 55×10 dù ít kg hơn'); eq(go([{ w: '55', r: '10', done: true }, { w: '55', r: '9' }]), { p: 0, n: 1, all: 2 });
+    ok(go([{ w: '50', r: '8', done: true }]).p < 0); eq(go([{ w: '55', r: '10', done: true }, { w: '55', r: '9', done: true }, { w: '55', r: '9', done: true }]).p, 0, 'hiệp thêm không tính'); eq(go([{ w: '20', r: '10', done: true, type: 'w' }]), null, 'khởi động không tính');
+    eq(ev(`raceNow({ deload: true, exercises: [{ name: 'Bench Press', sets: [{ w: '60', r: '8', done: true }] }] })`), null, 'tuần nhẹ không đua'); eq(ev(`raceNow(S.workouts[0])`), null, 'buổi đầu tiên không có gì để so');
+    fresh(`const q = 2026 * 12 + 1, at = d => new Date(2026, 1, d, 18).getTime(); S.workouts = [2, 3, 10, 24].map((d, i) => ({ id: 'm' + d, name: 'B', startedAt: at(d), endedAt: at(d) + 36e5, exercises: [{ name: 'Squat', sets: [{ w: String(60 + i * 5), r: '5', done: true }] }] })).reverse();`);
+    const q = 2026 * 12 + 1; eq(ev(`wrapStats(undefined, ${q}).byMonth`), [0, 2, 1, 0, 1], 'tháng 2/2026 bắt đầu Chủ nhật: 5 tuần'); eq(ev(`wrapStats(undefined, ${q}).title`), 'Tháng 2'); eq(ev(`wrapStats(undefined, ${q + 1})`), null);
+    ok(!/NaN|undefined|null/.test(ev(`wrapSlides(wrapStats(undefined, ${q})).map(x => x[1]).join(' ')`)), 'chữ sạch');
+  },
   'Tổng kết năm: cơ thể đầy dần theo tháng, lời mời chỉ hiện quanh Tết dương': async () => {
     fresh(`const y = wrapYear(); S.workouts = [2, 5].flatMap(m => [1, 8, 15].map(d => { const t = new Date(y, m, d, 18).getTime(); return { id: m + 'q' + d, name: 'B', startedAt: t, endedAt: t + 36e5, prs: m === 5 && d === 15 ? ['Bench Press'] : [], exercises: [{ name: m === 2 ? 'Squat' : 'Bench Press', sets: [{ w: '60', r: '5', done: true }, { w: '60', r: '5', done: true }] }] }; })).reverse(); render();`);
     eq(ev(`yearSpan(wrapStats())`), [2, 6], 'từ tháng 3 tới hết tháng 6');

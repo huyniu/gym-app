@@ -283,7 +283,7 @@ const A = {
     slot = null; closeSheet(); render(); toast(`Đã thêm ${Math.round(c.kcal)} kcal`);
   },
   quickAdd: () => openQuickAdd(),
-  wrapped: d => { if (d?.y) closeSheet(); openWrapped(d?.y ? +d.y : undefined); },
+  wrapped: d => { if (d?.y || d?.sheet) closeSheet(); openWrapped(d?.y ? +d.y : undefined, d?.q ? +d.q : undefined); },
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },

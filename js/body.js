@@ -105,6 +105,7 @@ function openMonthReport(q) {
     ${row('Calo mỗi ngày', a.kcal, b.kcal, int, 0)}${row('Đạm mỗi ngày', a.prot, b.prot, v => int(v) + ' g', a.prot != null && t && a.prot >= t.protein ? 0 : 1)}${row('Ngủ mỗi đêm', a.sleep, b.sleep, fmtHM, 1)}${row('Cân nặng', a.w, b.w, v => fmtNum(Math.round(v * 10) / 10) + ' kg', S.profile && S.profile.goal !== 'keep' ? cut ? -1 : 1 : 0)}
     ${row('Bước chân mỗi ngày', a.steps, b.steps, int, 1)}${row('Tâm trạng', a.mood, b.mood, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Thói quen mỗi ngày', a.habit, b.habit, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Việc đã xong', a.done, b.done, int, 1)}${row('Giờ tập trung', a.focus, b.focus, hr, 1)}${row('Khoản thu', a.inc, b.inc, vnd, 0)}${row('Chi tiêu', a.spend, b.spend, vnd, 0)}
     ${up.length ? `<div class="mr-h"><h4>Tiến bộ nhất</h4></div>${up.map(lift).join('')}` : ''}${dn.length ? `<div class="mr-h"><h4>Đang tụt</h4></div>${dn.map(lift).join('')}` : ''}
+    ${a.n > 1 ? `<button class="btn big mt" data-act="wrapped" data-q="${q}" data-sheet="1">${ic('star')}Xem bằng cơ thể 3D</button>` : ''}
     <div class="row gap mt">${q > min ? `<button class="btn" data-act="monthReportNav" data-v="-1">${ic('back')} Tháng trước</button>` : ''}${q < now ? `<button class="btn" data-act="monthReportNav" data-v="1">Tháng sau ${ic('chev')}</button>` : ''}</div>`);
 }
 

@@ -7,18 +7,23 @@ const wrapYear = (t = Date.now()) => { const d = new Date(t); return d.getMonth(
 const DOW_FULL = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const HOUR_VI = [[4, 'buổi sáng sớm', 'Dân dậy sớm'], [9, 'buổi sáng', 'Người của buổi sáng'], [12, 'buổi trưa', 'Tập xuyên giờ nghỉ trưa'],
   [14, 'buổi chiều', 'Người của buổi chiều'], [18, 'buổi tối', 'Chiến binh sau giờ làm'], [22, 'đêm muộn', 'Cú đêm chính hiệu']];
-function wrapStats(y = wrapYear()) {
-  const from = new Date(y, 0, 1).getTime(), to = new Date(y + 1, 0, 1).getTime(), inY = t => t >= from && t < to;
+// The stretch a story tells: a year in 12 months, or one month (q: months since year 0) in its weeks. at(t): which part a moment belongs to
+function wrapSpan(y, q) {
+  const from = q == null ? new Date(y, 0, 1).getTime() : new Date(Math.floor(q / 12), q % 12, 1).getTime(), to = q == null ? new Date(y + 1, 0, 1).getTime() : new Date(Math.floor(q / 12), q % 12 + 1, 1).getTime();
+  const at = q == null ? t => new Date(t).getMonth() : t => Math.round((weekStart(t) - weekStart(from)) / (7 * 864e5)); return { from, to, at, n: at(to - 1) + 1, inY: t => t >= from && t < to };
+}
+function wrapStats(y = wrapYear(), q) {
+  const span = wrapSpan(y, q), { inY } = span, pre = q == null ? String(y) : `${Math.floor(q / 12)}-${String(q % 12 + 1).padStart(2, '0')}`;
   const ws = S.workouts.filter(w => inY(w.startedAt));
   if (!ws.length) return null;
   const vol = ws.reduce((a, w) => a + volume(w), 0);
   const mins = ws.reduce((a, w) => a + Math.max(0, Math.min(240, ((w.endedAt || w.startedAt) - w.startedAt) / 6e4)), 0);
-  const byMonth = Array(12).fill(0), byDow = Array(7).fill(0), byHour = Array(HOUR_VI.length).fill(0);
+  const byMonth = Array(span.n).fill(0), byDow = Array(7).fill(0), byHour = Array(HOUR_VI.length).fill(0);
   const sets = {}, mus = {}, lifts = {};
   let reps = 0, nSets = 0, top = null;
   for (const w of [...ws].sort((a, b) => a.startedAt - b.startedAt)) {
     const d = new Date(w.startedAt), h = d.getHours();
-    byMonth[d.getMonth()]++; byDow[d.getDay()]++;
+    byMonth[span.at(w.startedAt)]++; byDow[d.getDay()]++;
     byHour[h < 4 ? HOUR_VI.length - 1 : HOUR_VI.reduce((k, [f], i) => h >= f ? i : k, 0)]++;
     for (const e of w.exercises) {
       const ss = workSets(e.sets).filter(s => num(s.r) > 0); if (!ss.length) continue;
@@ -33,16 +38,16 @@ function wrapStats(y = wrapYear()) {
   }
   const argmax = a => a.indexOf(Math.max(...a));
   const favs = Object.entries(sets).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const gains = Object.entries(lifts).filter(([, l]) => l.n >= 3 && l.best > l.first * 1.01)
+  const gains = Object.entries(lifts).filter(([, l]) => l.n >= (q == null ? 3 : 2) && l.best > l.first * 1.01)
     .map(([n, l]) => ({ n, from: Math.round(l.first), to: Math.round(l.best), pct: Math.round((l.best / l.first - 1) * 100) })).sort((a, b) => b.to - b.from - (a.to - a.from)).slice(0, 3);
   // longest run of consecutive weeks with at least one workout
   const wk = [...new Set(ws.map(w => weekStart(w.startedAt)))].sort((a, b) => a - b);
   let run = 0, best = 0; wk.forEach((w, i) => { run = i && Math.round((w - wk[i - 1]) / (7 * 864e5)) === 1 ? run + 1 : 1; best = Math.max(best, run); });
   const bw = bodyLog().filter(b => b.w && inY(b.t));
-  const foodDays = Object.keys(S.food || {}).filter(k => k.startsWith(String(y)) && S.food[k].length);
-  const nights = Object.entries(S.sleep || {}).filter(([k]) => k.startsWith(String(y))).map(([, e]) => sleepMin(e)).filter(m => m > 60);
+  const foodDays = Object.keys(S.food || {}).filter(k => k.startsWith(pre) && S.food[k].length);
+  const nights = Object.entries(S.sleep || {}).filter(([k]) => k.startsWith(pre)).map(([, e]) => sleepMin(e)).filter(m => m > 60);
   return {
-    y, n: ws.length, days: new Set(ws.map(w => dayKey(w.startedAt))).size, hours: Math.round(mins / 60), vol: Math.round(vol), reps, nSets,
+    y: q == null ? y : Math.floor(q / 12), q, title: q == null ? String(y) : `Tháng ${q % 12 + 1}`, part: q == null ? 'Tháng' : 'Tuần', all: q == null ? 'Cả năm' : 'Cả tháng', file: 'gym-log-' + pre, n: ws.length, days: new Set(ws.map(w => dayKey(w.startedAt))).size, hours: Math.round(mins / 60), vol: Math.round(vol), reps, nSets,
     month: argmax(byMonth), monthN: Math.max(...byMonth), byMonth, dow: argmax(byDow), hour: argmax(byHour), favs, gains, top,
     muscle: Object.entries(mus).sort((a, b) => b[1] - a[1])[0]?.[0] || null,
     prs: ws.reduce((a, w) => a + (w.prs || []).length, 0), weeks: best,

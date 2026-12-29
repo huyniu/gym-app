@@ -927,6 +927,14 @@ const T = {
     ok(ev(`document.querySelector('.su-z').textContent`).includes('Vừa đủ')); ok(ev(`+document.querySelector('.su-z b').firstChild.textContent`) > 0); ok(ev(`document.querySelector('.su-z').textContent`).includes('Đạm còn thiếu'));
     eq(ev(`sumAfter(S.workouts[1])`), '', 'buổi cũ thì không nói'); eq(ev(`SUB_KEYS.every(k => weekSubs(weekStart(), S.workouts[0])[k].n === 0)`), true); ev(`document.querySelector('.su-z [data-tab=nutrition]').click()`); await sleep(400); eq(ev(`[tab, !!document.querySelector('.wow')]`), ['nutrition', false]); ev(`tab = 'workout'; render()`);
   },
+  'Chi tiêu có biểu đồ từng ngày và một thẻ kế hoạch, báo cáo tuần so với tuần trước': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}`); const n = q => ev(`document.querySelectorAll('${q}').length`);
+    ev(`const pm = monthStep(dayKey().slice(0, 7), -1); S.spend = [['a', '-03', 50000], ['b', '-10', 200000], ['c', '-10', 30000]].map(([id, d, v]) => ({ id, k: pm + d, t: 1, n: 'Ăn', v, c: 'Ăn uống' })); S.settings.budget = 3e6; tab = 'desk'; deskTab = 'spend'; deskM = pm; render()`);
+    eq(n('.sp-d i') >= 28, true); ok(ev(`document.querySelector('.sp-d').getAttribute('aria-label')`).includes('ngày 10')); eq(n('.gp .dk-c'), 1); eq(n('[data-act=billOpen]'), 1);
+    ev(`deskM = null; render()`); eq([n('[data-act=billOpen]'), n('[data-act=debtOpen]'), n('[data-act=svEdit]')], [1, 1, 1]); ev(`S.debts = [{ id: 'd', n: 'Nam', out: true, v: 1e5, k: dayKey(), t: 1 }]; S.saves = [{ id: 's', n: 'Xe', v: 0, h: [] }]; S.bills = [{ id: 'b', n: 'Nhà', v: 1e6, c: 'Nhà cửa', dom: 1, t: 1 }]; render()`); eq([n('.ad'), ev(`!!document.querySelector('[data-act=svOpen]')`)], [0, true]);
+    ev(`const w1 = weekStart(weekStart() - 36e5), w2 = weekStart(w1 - 36e5), mk = (id, t, k) => ({ id, name: 'A', startedAt: t + 36e6, endedAt: t + 396e5, prs: [], exercises: [{ name: 'Bench Press', sets: Array.from({ length: k }, () => ({ w: 50, r: 10, done: true })) }] }); S.workouts = [mk('x', w1, 5), mk('y', w2, 3)]; S.body = [{ id: 'q', t: w1 + 36e6, w: 71.5 }]; openWeekReport(w1)`);
+    ok(ev(`document.querySelector('.wr-v').textContent`).includes('+2')); ok(ev(`$('#sheetPanel').textContent`).includes('71,5 kg')); eq(ev(`weekVs(weekReport(weekStart()))`), '', 'tuần đang chạy thì không so'); ev(`closeSheet(); tab = 'workout'; render()`);
+  },
   'Phục hồi: thanh 12 tuần': () => {
     const wk = n => `(weekStart() - ${n} * 6048e5 + 36e5)`, w = (id, n, sets) => `{ id: '${id}', name: 'A', startedAt: ${wk(n)}, endedAt: ${wk(n)} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(Array.from({ length: sets }, () => ({ w: 60, r: 8 })))} }] }`;
     fresh(`recMode = 'set'; setsWeek = null; recSel = null; recSide = 'front'; tab = 'recovery'; S.workouts = [${w('n', 0, 2)}]`); eq(ev(`!!document.querySelector('.tw')`), false, 'tuần đầu tiên chưa cần thanh');
@@ -1843,6 +1851,9 @@ const T = {
     const w = frame.contentWindow; ev = code => w.eval(code);
     for (let i = 0; i < 50 && ev('typeof render') !== 'function'; i++) await sleep(100);
     w.confirm = () => true; w.alert = () => {}; w.prompt = () => '1';
+    // Before 5 in the morning the app may still count the day before as today (logDay). The tests are written for the daytime, so at night
+    // the clock of both windows is put ten hours ahead, on the same date; the test about midnight sets its own time.
+    if (new Date().getHours() < 5) for (const win of [window, w]) { const R = win.Date, o = 10 * 36e5; win.Date = class extends R { constructor(...x) { x.length ? super(...x) : super(R.now() + o); } static now() { return R.now() + o; } }; }
     const errors = []; w.addEventListener('error', e => errors.push(e.message));
     for (const [name, fn] of Object.entries(T)) {
       document.title = 'Đang chạy: ' + name;

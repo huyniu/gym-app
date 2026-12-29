@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.17.0';
+const APP_VERSION = '2028.18.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -113,6 +113,8 @@ function cleanState(s) {
   if (s.todos) s.todos = arr(s.todos).filter(x => x.id && x.n); if (s.spend) s.spend = arr(s.spend).filter(x => x.id && x.k && x.v > 0 && x.n); if (s.income) s.income = arr(s.income).filter(x => x.id && x.n && typeof x.k === 'string' && x.v > 0); if (s.saves) { s.saves = arr(s.saves).filter(x => x.id && x.n); for (const x of s.saves) { x.v = num(x.v); if (!/^\d{4}-\d\d-\d\d$/.test(x.d)) delete x.d; x.h = arr(x.h).filter(y => typeof y.k === 'string' && Number.isFinite(y.v)); } }
   if (s.debts) s.debts = arr(s.debts).filter(x => x.id && x.n && x.k && x.v > 0); if (s.bills) { s.bills = arr(s.bills).filter(x => x.id && x.n && x.v > 0); for (const b of s.bills) if (!(b.dom >= 1 && b.dom <= 31)) b.dom = 1; } if (s.notes) s.notes = arr(s.notes).filter(x => x.id && typeof x.x === 'string');
   if (s.focus && !(s.focus.end > 0 && s.focus.min > 0)) delete s.focus; if (s.calmLog) s.calmLog = obj(s.calmLog); if (s.focusLog) { s.focusLog = obj(s.focusLog); for (const k of Object.keys(s.focusLog)) s.focusLog[k] = arr(s.focusLog[k]).filter(x => x.min > 0); }
+  if (s.weekPlan) { const p = s.weekPlan; if (!(p.ws > 0 && p.t > 0 && Array.isArray(p.l))) delete s.weekPlan; else { p.done = arr(p.done); p.d0 = num(p.d0); p.l = p.l.filter(x => x && x.id && x.day >= 1 && x.day <= 7); for (const x of p.l) if (x.exercises) { x.name = String(x.name || 'Buổi tập'); x.exercises = exs(x.exercises); for (const e of x.exercises) e.sets = num(e.sets) || 3; } } }
+  if (s.oldSched) s.oldSched = arr(s.oldSched).filter(x => x.t && Array.isArray(x.l) && x.l.length && x.l.every(r => r && r.id && Array.isArray(r.exercises)));
   if (s.noEx) s.noEx = arr(s.noEx).filter(n => typeof n === 'string');
   if (s.steps) { s.steps = obj(s.steps); for (const k of Object.keys(s.steps)) if (!(s.steps[k] > 0)) delete s.steps[k]; }
   if (s.vitals) s.vitals = arr(s.vitals).filter(v => (v.k === 'hr' || v.k === 'bp' && v.d > 0) && v.v > 0 && v.t); if (s.meds) { s.meds = arr(s.meds).filter(m => m.id && m.n && Array.isArray(m.times) && m.from); for (const m of s.meds) m.dw = arr(m.dw); } if (s.labs) s.labs = arr(s.labs).filter(x => x.n && x.d && isFinite(x.v));

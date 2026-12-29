@@ -40,7 +40,7 @@ const A = {
   },
   delSetAt: d => { const ex = target().exercises[+d.i]; if (ex.sets.length > 1) dropUndo(() => ex.sets, +d.j, 'Đã xóa hiệp'); else toast('Mỗi bài cần ít nhất 1 hiệp (hoặc xóa cả bài)'); },
   startEmpty: () => startFrom('Buổi tập ' + new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }), []),
-  startRoutine: d => { const r = S.routines.find(x => x.id === d.id); if (r) openReady(r.name, r.exercises, { routineId: r.id }); },
+  startRoutine: d => { const r = routineBy(d.id); if (r) openReady(r.name, r.exercises, { routineId: r.id }); },
   startSplit: d => { const sp = SPLITS[d.k]; if (sp) openReady(sp.name, sp.ex.map(name => ({ name, sets: 3 })), {}); },
   addExercise: () => openPicker(name => { target().exercises.push({ name, sets: newSets(lastSets(name)?.length || 3) }); save(); render(); window.scrollTo(0, document.body.scrollHeight); }, undefined, target().exercises, tab !== 'edit'),
   undo: () => { const f = toastUndo; toastUndo = null; $('#toast').classList.remove('show', 'act'); if (f) f(); },
@@ -293,7 +293,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...cloudActs, ...faceActs, ...boardActs,
+  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -666,7 +666,7 @@ const A = {
     save(); render();
   },
   skipDue: d => {
-    const r = S.routines.find(x => x.id === d.id); if (!r || !confirm(`Bỏ qua "${r.name}" tuần này và chuyển sang buổi kế tiếp?`)) return;
+    const r = routineBy(d.id); if (!r || !confirm(`Bỏ qua "${r.name}" tuần này và chuyển sang buổi kế tiếp?`)) return;
     S.skips = [...(S.skips || []).filter(s => s.t >= weekStart()), { id: r.id, t: Date.now() }]; save(); render(); toast('Đã bỏ qua, chuyển sang buổi kế tiếp');
   },
   openDay: d => { aiWarm(); openDay(d.k); },
@@ -678,7 +678,7 @@ const A = {
   },
   gotoFood: d => { foodDay = d.k; sheetOnClose = null; closeSheet(); tab = 'nutrition'; render(); window.scrollTo(0, 0); },
   backfillDay: d => {
-    const r = S.routines.find(x => x.id === d.id), t = new Date(d.k + 'T18:00').getTime();
+    const r = routineBy(d.id), t = new Date(d.k + 'T18:00').getTime();
     editW = { id: uid(), name: r ? r.name : 'Buổi tập', startedAt: t, endedAt: t + 3600e3, _dur: '60', prs: [], ...(r ? { routineId: r.id, plan: r.exercises.map(e => ({ name: e.name, sets: e.sets, ...(e.reps ? { reps: e.reps } : {}) })) } : {}),
       exercises: (r ? r.exercises : []).map(e => ({ name: e.name, sets: Array.from({ length: e.sets }, () => ({ w: '', r: '', done: true })) })) };
     editOrig = JSON.stringify(editW); sheetOnClose = null; closeSheet(); tab = 'edit'; render(); window.scrollTo(0, 0);
@@ -844,7 +844,7 @@ const A = {
     if (d.me) S.me = { ...d.me, ...(S.me || {}) };
     const tids = new Set((S.tape || []).map(x => x.id)); if (d.tape?.length) S.tape = [...(S.tape || []), ...d.tape.filter(x => !tids.has(x.id))];
     if (d.quickRecent?.length) S.quickRecent = [...(S.quickRecent || []), ...d.quickRecent].filter((x, i, l) => l.findIndex(y => y.name === x.name && y.kcal === x.kcal && y.p === x.p) === i).slice(0, 6);
-    for (const k of ['mePic', 'mealPlan', 'mealPlanDone', 'schedAt', 'adjAt', 'chat', 'wrapSeen']) if (S[k] == null && d[k] != null) S[k] = d[k];
+    for (const k of ['mePic', 'mealPlan', 'mealPlanDone', 'schedAt', 'weekPlan', 'oldSched', 'adjAt', 'chat', 'wrapSeen']) if (S[k] == null && d[k] != null) S[k] = d[k];
     recomputePRs(); save(); sheetOnClose = null; closeSheet(); render(); toast(`Đã thêm ${add.length} buổi tập mới`);
   },
   importReplace: async () => {

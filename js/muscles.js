@@ -123,7 +123,7 @@ const subMain = r => [...new Set(r.exercises.flatMap(e => isCardio(e.name) ? [] 
 function planAhead(max = 5) {
   const st = schedState(); if (!st) return []; const now = Date.now(), hs = S.workouts.slice(0, 15).map(w => { const d = new Date(w.startedAt); return d.getHours() + d.getMinutes() / 60; }).sort((a, b) => a - b), h = hs.length ? hs[hs.length >> 1] : 18;
   const at = (ws, d) => { const x = new Date(ws); x.setDate(x.getDate() + d - 1); x.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); return +x; }, ws = weekStart(), nx = weekStart(ws + 7.5 * 864e5);
-  return [...Object.entries(st.plan).filter(([, r]) => r.id !== S.active?.routineId).map(([d, r]) => [Math.max(now, at(ws, +d)), r]), ...st.seq.map(r => [at(nx, r.day), r]).filter(([t]) => !offDay(dayKey(t)))].sort((a, b) => a[0] - b[0]).slice(0, max)
+  return [...Object.entries(st.plan).filter(([, r]) => r.id !== S.active?.routineId).map(([d, r]) => [Math.max(now, at(ws, +d)), r]), ...schedSeq().map(r => [at(nx, r.day), r]).filter(([t]) => !offDay(dayKey(t)))].sort((a, b) => a[0] - b[0]).slice(0, max)
     .map(([t, r]) => ({ startedAt: t, endedAt: t + 36e5, r, exercises: r.exercises.map(e => ({ name: e.name, sets: Array.from({ length: +e.sets || 0 }, () => ({ w: '1', r: '8', done: true })) })) }));
 }
 // how the body stands at the moment that is looked at
@@ -131,7 +131,7 @@ function recLook(of = subRecovery) { const t = recTime(); return of(t, recSim ? 
 // Would the same sessions on the same days clash less in another order? The week is taken as repeating itself, 24 hours from one day to the next.
 // Sessions of this week that are done or skipped keep their day. Returns null when nothing is clearly better
 function weekFix() {
-  const st = schedState(), seq = st?.seq || [], n = seq.length; if (S.active || n < 3 || n > 7 || new Set(seq.map(r => r.day)).size < n) return null;
+  const st = schedState(), seq = st?.seq || [], n = seq.length; if (S.active || weekPlan() || n < 3 || n > 7 || new Set(seq.map(r => r.day)).size < n) return null;
   const held = st.due ? seq.indexOf(st.due) : n, fix = held === n ? 0 : held, days = seq.map(r => r.day), hours = k => RECOVERY_H[SUBS[k][2]];
   const load = seq.map(r => { const o = {}; for (const e of r.exercises) if (!isCardio(e.name)) for (const [k, v] of Object.entries(exSubs(e.name))) o[k] = (o[k] || 0) + (+e.sets || 0) * v; return o; }), main = seq.map(subMain);
   const pct = (at, i) => main[i].map(k => { let f = 0; for (let j = 0; j < n; j++) { const l = load[j][k]; if (l) f += Math.max(0, Math.min(1, l / 6) - (((at[i] - at[j] + 6) % 7 + 1) * 24 - 1) / hours(k)); } return [k, Math.round((1 - Math.min(1, f)) * 100)]; });

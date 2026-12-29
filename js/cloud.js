@@ -25,7 +25,7 @@ async function cloudApi(path, body, onSlow) {
 }
 
 /* ---------- sync: every record is its own item, the last write of each one wins ---------- */
-const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'badges', 'adjAt'];
+const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'weekPlan', 'oldSched', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'badges', 'adjAt'];
 const SYNC_KEEP = { me: ['note'], settings: ['budget', 'bkLock'] }; // parts of those that stay on this phone
 // These travel as one piece, so two phones that both added to them must be put together, not one over the other. What was deleted on one and kept on the other stays.
 const byKey = f => (theirs, own) => { const l = Array.isArray(theirs) ? theirs : [], k = new Set(l.map(f)); return [...l.map(x => typeof x === 'object' && own.find(y => f(y) === f(x)) || x), ...own.filter(x => !k.has(f(x)))]; };

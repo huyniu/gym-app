@@ -15,7 +15,7 @@ function homeSuggestion() {
       extra.skip = d.id;
       const tired = musclesOf(d).filter(m => r[m].lastH != null && r[m].pct < 60).sort((a, b) => r[a].pct - r[b].pct);
       if (tired.length) extra.tired = tired.slice(0, 3).map(m => [MUSCLES[m], r[m].pct]), extra.warn = `${tired.slice(0, 2).map(m => `${MUSCLES[m]} mới hồi ${r[m].pct}%`).join(', ')}, nên tập nhẹ`;
-      if (st.lag && st.todayR && st.todayR !== d) extra.alt = st.todayR;
+      if (st.lag && st.todayR && st.todayR !== d && !weekPlan()) extra.alt = st.todayR;
     }
     if (st.dropped.length && (st.lag || st.trainedToday))
       extra.note = `${st.dropped.map(x => (x.name.split('·')[1] || x.name).trim()).join(', ')} tuần này không kịp${st.restLeft.length ? ` · có thể tập bù vào ${st.restLeft.map(x => DOW_VI[x]).join(' hoặc ')}` : ', tuần sau lịch bắt đầu lại'}.`;
@@ -59,7 +59,7 @@ const OFF_KIND = { sick: ['Nghỉ ốm', 'drop'], trip: ['Công tác / bận', '
 const offDay = k => S.offDays?.[k] || null;
 function streakDays() {
   const days = new Set(S.workouts.map(w => dayKey(w.startedAt))), sched = S.routines.some(r => r.day);
-  const restDay = d => sched && !S.routines.some(r => r.day === (d.getDay() + 6) % 7 + 1);
+  const restDay = d => sched && !weekSeq(+d).some(r => r.day === (d.getDay() + 6) % 7 + 1);
   const d = new Date(); if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
   let n = 0;
   for (let i = 0; i < 400; i++, d.setDate(d.getDate() - 1)) { if (days.has(dayKey(d))) n++; else if (!restDay(d) && !offDay(dayKey(d))) break; }
@@ -92,7 +92,7 @@ function viewWorkout() {
     <div class="pills hm-p"><button data-act="tab" data-tab="life">${ic('sun')}Hôm nay</button><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
     <div class="section-h"><h2 class="hs">Các buổi của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
     ${tuneRow()}${orderRow()}
-    ${S.routines.length ? sortedRoutines().sort((a, b) => (b === todayPlan) - (a === todayPlan)).map(r => { const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), on = r === todayPlan; return `
+    ${S.routines.length ? sortedRoutines().sort((a, b) => (b.id === todayPlan?.id) - (a.id === todayPlan?.id)).map(r => { const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), on = r.id === todayPlan?.id; return `
       <div class="rt${on ? ' on' : ''}">
         <button class="rt-main" data-act="startRoutine" data-id="${r.id}">${figHtml(f)}
           <span class="grow">${on ? '<small class="rt-t">Hôm nay</small>' : ''}<div class="rt-name">${esc(r.name.replace(/^(Thứ \d|Chủ nhật|CN)\s*·\s*(?=\S)/, ''))}</div>
@@ -101,8 +101,8 @@ function viewWorkout() {
         <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi">${ic('edit')}</button>
       </div>`; }).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
     ${schedSeq().length ? (n => `<button class="fc2-l" data-act="planOpen"><span class="grow">Soát lịch</span><em>${n ? `Thiếu ${n} cơ` : 'Đủ 32 cơ'}</em>${ic('chev')}</button>`)(planShort().length) : ''}
+    ${schedRows()}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}
-    <button class="btn ghost big mt" data-act="bdOpen">${ic('barbell')} Lịch từ bài điểm cao</button>
     <button class="btn ghost big mt" data-act="aiPlanOpen">${ic('bolt')} AI tạo lịch tập</button>`;
   }
   return viewActive();
@@ -289,12 +289,12 @@ function exCard(ex, i) {
 }
 
 const schedSeq = () => S.routines.filter(r => r.day).sort((a, b) => a.day - b.day);
-const routineOfW = w => { const seq = schedSeq(); return seq.find(r => r.id === w.routineId) || seq.find(r => r.name === w.name) || null; };
+const routineOfW = (w, seq = weekSeq()) => { return seq.find(r => r.id === w.routineId) || seq.find(r => r.name === w.name) || null; };
 // Sessions run in order within the week; progress never goes backwards; each week restarts from the first session.
 function schedState(now = Date.now()) {
-  const seq = schedSeq(); if (!seq.length) return null;
+  const seq = weekSeq(now); if (!seq.length) return null; // the usual one, or the one made for this week
   const ws = weekStart(now), dow = dowOf(now), sod = new Date(now).setHours(0, 0, 0, 0);
-  const marks = [...S.workouts.filter(w => w.startedAt >= ws && w.startedAt < now).map(w => seq.indexOf(routineOfW(w))),
+  const marks = [...S.workouts.filter(w => w.startedAt >= ws && w.startedAt < now).map(w => seq.indexOf(routineOfW(w, seq))),
     ...(S.skips || []).filter(s => s.t >= ws && s.t < now).map(s => seq.findIndex(r => r.id === s.id))].filter(i => i >= 0);
   const pos = marks.length ? Math.max(...marks) + 1 : 0;
   const trainedToday = S.workouts.some(w => w.startedAt >= sod && w.startedAt < now);

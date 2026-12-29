@@ -9,8 +9,8 @@ const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
 let homePick = null; // weekday the user tapped in the week row
 const plainName = n => { const p = n.split('·'); return (p[1] || p[0]).trim(); };
 function homeInfo() {
-  const g = homeSuggestion(), due = /data-id="([^"]+)"/.exec(g.act)?.[1], picked = homePick && schedSeq().find(r => r.day === homePick);
-  const rid = picked ? picked.id : due, r = rid && S.routines.find(x => x.id === rid);
+  const g = homeSuggestion(), due = /data-id="([^"]+)"/.exec(g.act)?.[1], picked = homePick && weekSeq().find(r => r.day === homePick);
+  const rid = picked ? picked.id : due, r = rid && routineBy(rid);
   const exs = r ? r.exercises : (SPLITS[/data-k="([^"]+)"/.exec(g.act)?.[1]]?.ex || []).map(name => ({ name, sets: 3 }));
   return { g, exs, other: picked && picked.id !== due, title: plainName(r ? r.name : g.title), act: r ? `data-act="startRoutine" data-id="${r.id}"` : g.act, min: estMinutes(exs) };
 }
@@ -20,7 +20,7 @@ function homeHeader() {
   return dialHead(esc(d), `${st >= 2 ? `<span class="dh-st">${st} ngày liền</span>` : ''}<div class="dh-me"><button class="dh-rd" data-act="tab" data-tab="recovery" aria-label="${o.label}, ${o.pct} phần trăm. Xem phục hồi">Sẵn sàng <b style="color:${o.color}">${o.pct}</b></button><button data-act="tab" data-tab="profile" aria-label="Hồ sơ">${meAva('')}</button></div>`);
 }
 function weekRow() {
-  const st = schedState(), seq = schedSeq(), now = new Date(), dow = (now.getDay() + 6) % 7 + 1;
+  const st = schedState(), seq = weekSeq(), now = new Date(), dow = (now.getDay() + 6) % 7 + 1;
   const sel = homePick || (st?.due && Object.entries(st.plan).find(([, r]) => r === st.due)?.[0]);
   const at = k => +new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow + 1 + k);
   return `<div class="wkb">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((l, i) => {
@@ -31,12 +31,13 @@ function weekRow() {
 }
 function homeTop() {
   const { g, exs, other, title, act, min } = homeInfo();
+  const miss = other ? null : weekMiss(); if (miss) g.note = `Lỡ buổi nên không kịp tập ${miss.map(r => plainName(r.name)).join(', ')}`;
   const say = other || g.k === 'Lịch hôm nay' ? '' : g.k;
   return `<section class="hm">${heroHtml(exs)}
     <div class="hm-t"><div class="hm-h">${niu(niuAt.home(), 'n-home', true)}${say ? `<p class="hm-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h1></div>
       <p>${heroNames(exs)}${exs.length} bài, ${min} phút</p></div>
-    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>${yearCall()}
-    ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.tired ? `<p>Cơ chưa hồi, nên tập nhẹ</p><div class="hm-rc">${g.tired.map(([n, p]) => `<span>${n}</span><i><u style="width:${p}%"></u></i><b>${p}%</b>`).join('')}</div>` : g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip ? `<div>${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}`;
+    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>${miss ? '' : yearCall()}
+    ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.tired ? `<p>Cơ chưa hồi, nên tập nhẹ</p><div class="hm-rc">${g.tired.map(([n, p]) => `<span>${n}</span><i><u style="width:${p}%"></u></i><b>${p}%</b>`).join('')}</div>` : g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip || miss ? `<div>${miss ? '<button class="btn primary" data-act="weekOpen">Chuyển lịch tuần này</button>' : ''}${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}${miss ? yearCall() : ''}`;
 }
 
 /* ---------- the set on screen ---------- */

@@ -74,7 +74,7 @@ function setupDay(x) {
 function setupDone() {
   const d = meDraft, n = d.at.length, was = JSON.stringify(S.routines), at0 = S.schedAt, had = S.routines.some(r => r.day), l = weekRoutines(setupWeek(d)); if (!l.length) { toast('Chưa có bài nào hợp'); return; }
   d.act = n <= 3 ? 1.375 : n <= 5 ? 1.55 : 1.725; meApply(d); Object.assign(S.me, { equip: d.equip, min: +d.min, exp: d.exp });
-  S.routines = [...S.routines.filter(r => !r.day), ...l]; S.schedAt = Date.now(); meDraft = null; save(); closeSheet(); tab = 'workout'; render(); window.scrollTo(0, 0);
+  schedKeep(); S.routines = [...S.routines.filter(r => !r.day), ...l]; S.schedAt = Date.now(); meDraft = null; save(); closeSheet(); tab = 'workout'; render(); window.scrollTo(0, 0);
   toast(`Đã xếp lịch ${l.length} buổi mỗi tuần`, had ? 10000 : 3000, had ? () => { S.routines = JSON.parse(was); if (at0) S.schedAt = at0; else delete S.schedAt; save(); render(); } : undefined);
 }
 // Asked by itself once, on a phone with nothing in the app yet.

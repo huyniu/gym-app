@@ -1454,3 +1454,6 @@ main .next-meal+.next-meal{border-top:0}.dl-w{display:flex;align-items:baseline;
 .tw p b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .wf{margin:4px 0 14px}.wf>div{display:grid;grid-template-columns:34px minmax(0,1fr) 16px minmax(0,1fr);align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line);font-size:16px}.wf i{font-style:normal;font-size:14px;color:var(--muted)}.wf .ic{width:14px;height:14px;color:var(--muted)}.wf .on span{color:var(--muted)}.wf b{font-weight:500;color:var(--accent)}
+
+.wk-l{margin-top:0}.wk-x{margin:0 0 6px;font-size:15px;line-height:1.7;color:var(--muted)}.wk-x b{font-weight:500;color:var(--text)}.st-d button:disabled{opacity:.3}
+.sheet-panel .st-d+label,.sheet-panel .me-o+label{margin-top:18px}.sheet-panel label+.st-d,.sheet-panel label+.me-o{margin-top:8px}

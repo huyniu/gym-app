@@ -44,11 +44,16 @@ function buildAt(set, skip, f) {
   });
   return { days: out, vol, short: BD_ALL.filter(m => vol[m] < goal(m) - 1) };
 }
-function openBuild(keep) {
+function openBuild(keep, n) {
+  const own = [...new Set(schedSeq().map(r => r.day))]; if (n) bdSet = null;
   if (!bdSet) bdSet = { days: S.routines.filter(r => r.day).length >= 2 ? Math.min(6, S.routines.filter(r => r.day).length) : 4, min: [45, 60, 75, 90].reduce((a, b) => Math.abs(b - (me().min || 60)) < Math.abs(a - (me().min || 60)) ? b : a), equip: me().equip || 'gym' };
+  if (n) bdSet.days = n; if (bdSet.at?.length !== bdSet.days) { bdSet.at = own.length === bdSet.days ? own : [...AI_DAYS[bdSet.days]]; bdSet.split = 0; }
+  const sp = splitsFor(bdSet); bdSet.kinds = (sp[bdSet.split] || sp[0])[1]; const fit = schedFit();
   const w = buildWeek(bdSet), at = keep ? $('#sheetPanel').scrollTop : 0, all = w.days.flatMap(d => d.ex), avg = all.length ? all.reduce((a, e) => a + e.score * e.sets, 0) / all.reduce((a, e) => a + e.sets, 0) : 0, seg = (k, l) => `<div class="seg">${l.map(([v, t]) => `<button class="${bdSet[k] === v ? 'on' : ''}" aria-pressed="${bdSet[k] === v}" data-act="bdPick" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`, gone = noEx();
-  openSheet(`<div class="sheet-h"><h3>Lịch từ bài điểm cao</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <label>Số buổi một tuần</label>${seg('days', [2, 3, 4, 5, 6].map(n => [n, n]))}<label>Phút mỗi buổi</label>${seg('min', [45, 60, 75, 90].map(n => [n, n]))}<label>Dụng cụ</label>${seg('equip', Object.entries(AI_EQ).map(([k, x]) => [k, x[0]]))}
+  openSheet(`<div class="sheet-h"><h3>Chọn lịch tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    ${fit ? `<p class="rk-tip">3 tuần qua bạn tập ${fit.lo === fit.hi ? fit.lo : `${fit.lo} đến ${fit.hi}`} buổi, lịch đang ${schedSeq().length} buổi. Lịch ${fit.n} buổi dễ theo hơn.</p>` : ''}${oldSchedCard()}
+    <label>Số buổi một tuần</label>${seg('days', [2, 3, 4, 5, 6].map(n => [n, n]))}<label>Ngày tập</label><div class="st-d">${[1, 2, 3, 4, 5, 6, 7].map(x => `<button class="${bdSet.at.includes(x) ? 'on' : ''}" aria-pressed="${bdSet.at.includes(x)}" aria-label="${dowName(x)}" data-act="bdDay" data-v="${x}">${x === 7 ? 'CN' : 'T' + (x + 1)}</button>`).join('')}</div>
+    ${sp.length > 1 ? `<label>Kiểu chia</label><div class="me-o">${sp.map(([n, , x], i) => `<button class="${bdSet.split === i ? 'on' : ''}" aria-pressed="${bdSet.split === i}" data-act="bdPick" data-k="split" data-v="${i}"><b>${n}</b><small>${x}</small></button>`).join('')}</div>` : ''}<label>Phút mỗi buổi</label>${seg('min', [45, 60, 75, 90].map(n => [n, n]))}<label>Dụng cụ</label>${seg('equip', Object.entries(AI_EQ).map(([k, x]) => [k, x[0]]))}
     <div class="wr-top bd-t"><div><b>${scTxt(avg)}</b><small>Điểm trung bình</small></div><div><b>${all.reduce((a, e) => a + e.sets, 0)}</b><small>Hiệp một tuần</small></div><div><b>${BD_ALL.length - w.short.length}<small>/${BD_ALL.length}</small></b><small>Nhóm cơ đủ hiệp</small></div></div>
     ${w.short.length ? `<p class="rk-tip">Còn thiếu hiệp: ${w.short.map(m => MUSCLES[m].toLowerCase()).join(', ')}. ${bdSet.equip === 'home' ? 'Không có dụng cụ thì khó tập đủ mọi cơ.' : 'Thêm buổi hoặc thêm phút thì đủ hơn.'}</p>` : ''}
     ${w.days.map(d => `<h2 class="lf-h">${d.name}<span>${estMinutes(d.ex)} phút</span></h2>${d.ex.map(e => `<div class="bd-r"><button class="grow" data-act="bdEx" data-m="${e.m}" data-n="${esc(e.name)}">${esc(exTitle(e.name))}<small>${e.sets} hiệp, ${e.reps} ${isTimed(e.name) ? 'giây' : 'rep'}. ${MUSCLES[e.m]}</small></button><b>${scTxt(e.score)}</b><button class="bd-x" data-act="bdNo" data-n="${esc(e.name)}" aria-label="Phòng không có: ${esc(exTitle(e.name))}">Không có</button></div>`).join('') || '<p class="rk-tip">Không có bài hợp.</p>'}`).join('')}
@@ -60,7 +65,7 @@ function openBuild(keep) {
 const weekRoutines = w => w.days.filter(d => d.ex.length).map(d => ({ id: uid(), name: d.name, day: d.day, exercises: d.ex.map(({ name, sets, reps, rest }) => ({ name, sets, reps, ...(rest ? { rest } : {}) })) }));
 function bdUse(mode) {
   const was = JSON.stringify(S.routines), at = S.schedAt, l = weekRoutines(buildWeek(bdSet)); if (!l.length) { toast('Chưa có bài nào hợp'); return; }
-  S.routines = [...(mode === 'new' ? S.routines.filter(r => !r.day) : S.routines), ...l]; S.schedAt = Date.now(); save(); closeSheet(); tab = 'workout'; render(); window.scrollTo(0, 0);
+  if (mode === 'new') schedKeep(); S.routines = [...(mode === 'new' ? S.routines.filter(r => !r.day) : S.routines), ...l]; S.schedAt = Date.now(); save(); closeSheet(); tab = 'workout'; render(); window.scrollTo(0, 0);
   toast(mode === 'new' ? `Đã đổi sang lịch ${l.length} buổi` : `Đã thêm ${l.length} buổi`, 10000, () => { S.routines = JSON.parse(was); if (at) S.schedAt = at; else delete S.schedAt; save(); render(); });
 }
 function noExSet(n, on) { S.noEx = on ? [...new Set([...noEx(), n])] : noEx().filter(x => x !== n); save(); }
@@ -79,7 +84,8 @@ function noExFix(n) {
 
 const buildActs = {
   noExFix: d => noExFix(d.n), noExSwap: d => { const n = S.active.exercises[+d.i].name; noExSet(n, true); openSwap(+d.i); toast(`App sẽ không gợi ý ${exTitle(n)} nữa`, 6000, () => { noExSet(n, false); }); },
-  bdOpen: () => openBuild(), bdPick: d => { bdSet[d.k] = d.k === 'equip' ? d.v : +d.v; openBuild(true); }, bdEx: d => openRankEx(d.m, d.n), bdUse: d => bdUse(d.v),
+  bdOpen: d => openBuild(false, +d.n || 0), bdPick: d => { bdSet[d.k] = d.k === 'equip' ? d.v : +d.v; if (d.k === 'equip') bdSet.split = 0; openBuild(true); },
+  bdDay: d => { const x = +d.v, l = bdSet.at; if (l.includes(x) ? l.length < 3 : l.length > 5) { toast(l.length > 5 ? 'Chừa ít nhất một ngày nghỉ' : 'Chọn ít nhất 2 ngày'); return; } bdSet.at = l.includes(x) ? l.filter(y => y !== x) : [...l, x].sort((a, b) => a - b); bdSet.days = bdSet.at.length; bdSet.split = 0; openBuild(true); }, bdEx: d => openRankEx(d.m, d.n), bdUse: d => bdUse(d.v),
   bdNo: d => { noExSet(d.n, true); openBuild(true); toast(`Đã bỏ ${exTitle(d.n)}`, 6000, () => { noExSet(d.n, false); if (!$('#sheet').hidden && $('.bd-t')) openBuild(true); }); }, bdYes: d => { noExSet(d.n, false); openBuild(true); },
   noExTap: d => { const on = !noEx().includes(d.n); noExSet(d.n, on); openExercise(d.n); toast(on ? 'App sẽ không gợi ý bài này nữa' : 'App sẽ gợi ý lại bài này'); },
 };

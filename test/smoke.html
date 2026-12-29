@@ -450,7 +450,7 @@ const T = {
     eq(ev(`[nextLoad('Lat Pulldown', 35), nextLoad('Lat Pulldown', 35, -1), nextLoad('Leg Press', 40)]`), [42, 28, 45], 'chỉ máy này đổi nấc');
     eq(ev(`stepSet(0, 0, 'w', 1)`), 42); eq(ev(`[hasStep('Bench Press'), hasStep('Lat Pulldown')]`), [false, true]);
     ev(`openExStep('Lat Pulldown')`); ok(ev(`[...document.querySelectorAll('#sheetPanel .chip')].every(b => b.getBoundingClientRect().right <= innerWidth)`), 'không nút nào tràn mép');
-    ev(`openExMenu(0)`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Mỗi nấc tạ: 7 kg')); ev(`A.exUnit({ name: 'Lat Pulldown' })`); eq(ev(`stepOf('Lat Pulldown')`), 5, 'đổi sang lb thì bỏ nấc cũ'); ev(`closeSheet(); S.active = null; render()`);
+    ev(`openExMenu(0)`); ok(ev(`document.querySelector('#sheetPanel').textContent`).includes('Mỗi nấc tạ7 kg')); ev(`A.exUnit({ name: 'Lat Pulldown' })`); eq(ev(`stepOf('Lat Pulldown')`), 5, 'đổi sang lb thì bỏ nấc cũ'); ev(`closeSheet(); S.active = null; render()`);
   },
   'Món gợi ý theo bữa, món hay ăn lên đầu': () => {
     fresh(`openManualFood(); A.setSlotMeal({ v: 'Tối' })`);
@@ -1530,6 +1530,13 @@ const T = {
     const on = () => ev(`[...document.querySelectorAll('.bd-n .on')].map(b => b.dataset.v)`); eq(on(), ['w']); ev(`document.querySelector('.bd-n [data-v="waist"]').click()`); eq(on(), ['waist']); ok(ev(`document.querySelector('.bd-c .lab-h').textContent`).includes('cm')); eq(ev(`[...document.querySelectorAll('.rp3 button')].map(b => b.dataset.act).filter(a => A[a]).length`), 3);
     ev(`tab = 'life'; render(); document.querySelector('.ck [data-f="m"][data-v="4"]').click()`); eq(ev(`[moodOf(logDay()).m, document.querySelectorAll('.ck .on').length, document.querySelectorAll('.lk .on').length]`), [4, 1, 1]);
     for (const t of ['body', 'life', 'health', 'settings', 'profile', 'nutrition']) { ev(`tab = '${t}'; render()`); eq(ev(`[...document.querySelectorAll('main .fc2-l, main .rk-b, main .swr, main .ad, main details.fc2')].filter(x => !x.closest('.gp, .fc2-b') && !x.matches('.lf > .ad')).map(x => x.textContent.trim().slice(0, 30))`), [], t); ok(ev(`[...document.querySelectorAll('main .ad')].every(b => A[b.dataset.act])`), t); }
+  },
+  'Ghi nhanh có lối tắt, ghi cân so với lần trước, ghi ngủ thấy cả tuần': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.active = null; S.water = {}; S.steps = {}; S.mood = {}; S.body = [{ id: 'a', t: Date.now() - 3 * 864e5, w: 72 }, { id: 'b', t: Date.now() - 2 * 864e5, w: 71.5 }]; S.sleep = { [addDays(dayKey(), -1)]: { bed: '01:00', wake: '06:00' } }; tab = 'workout'; save(); render(); A.quickOpen()`);
+    eq(ev(`[...document.querySelectorAll('.qk-t button')].filter(b => A[b.dataset.act]).length`), 6); ev(`document.querySelector('.qk-t [data-act="quickWater"]').click()`); eq(ev(`[waterOf(logDay()), $('#sheet').hidden]`), [250, true]); ev(`A.undo()`); eq(ev(`waterOf(logDay())`), 0, 'hoàn tác');
+    ev(`A.quickOpen(); A.quickMood()`); eq(ev(`[tab, !!document.querySelector('.ck')]`), ['life', true]);
+    ev(`A.weighOpen({}); A.weighStep({ v: '-1' })`); ok(ev(`$('#weighC').textContent`).includes('0,1 kg so với')); ev(`A.weighStep({ v: '1' })`); ok(ev(`$('#weighC').textContent`).startsWith('Bằng lần')); ev(`S.body = []; A.weighOpen({ k: 'waist' })`); eq(ev(`$('#weighC').textContent`), 'Lần ghi đầu');
+    ev(`openSleep(dayKey())`); eq(ev(`[document.querySelectorAll('.sl-w button').length, document.querySelectorAll('.sl-w .lo').length, document.querySelector('.sl-w .on').dataset.k === dayKey()]`), [7, 1, true]); ev(`document.querySelectorAll('.sl-w button')[5].click()`); eq(ev(`$('#slH').textContent`), '5h00'); ev(`openSleep(addDays(dayKey(), -40))`); eq(ev(`document.querySelectorAll('.sl-w .on').length`), 1); ev(`closeSheet(); tab = 'workout'; render()`);
   },
   'Lịch từ bài điểm cao: đủ cơ, đúng giờ, nhớ bài phòng không có': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.me = { equip: 'gym', min: 60 }`);

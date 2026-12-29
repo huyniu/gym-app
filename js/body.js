@@ -429,11 +429,17 @@ function openSleep(k, more) { // more: add one more stretch right away
   const e = S.sleep?.[k]; sleepDraft = (e?.more || []).map(x => ({ ...x }));
   openSheet(`<div class="sheet-h"><h3>Giấc ngủ đêm trước</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="sl-k"><button data-act="sleepLog" data-k="${addDays(k, -1)}" aria-label="Đêm trước đó">${ic('chev')}</button><span>Sáng ${esc(new Date(k + 'T12:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }))}${e ? '' : '<small>Chưa ghi</small>'}</span><button data-act="sleepLog" data-k="${addDays(k, 1)}" aria-label="Đêm sau"${k >= dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
+    ${sleepWeek(k)}
     <div class="sl-d"><b id="slH"></b><span id="slT"></span>${k === dayKey() && new Date().getHours() >= 4 && new Date().getHours() < 15 ? '<button class="chip" data-act="slNow">Vừa dậy</button>' : ''}</div>
     ${sleepInputs(k, 'sh')}<div id="slMore">${sleepRows()}</div>
     <button class="btn primary big mt" data-act="saveSleep" data-k="${k}" data-p="sh">Lưu</button>
     ${e ? `<button class="text-btn" data-act="delSleep" data-k="${k}">Xóa lần ghi này</button>` : ''}`);
   if (more) A.slMore(); else sleepLive();
+}
+// the week around the chosen night; every column opens its night
+function sleepWeek(k) {
+  const end = k > addDays(dayKey(), -7) ? dayKey() : addDays(k, 3) > dayKey() ? dayKey() : addDays(k, 3), g = sleepGoal().h * 60, top = Math.max(g * 1.25, 600), h = m => Math.min(100, m / top * 100).toFixed(1);
+  return `<div class="sl-w" style="--g:${h(g)}">${Array.from({ length: 7 }, (_, i) => addDays(end, i - 6)).map(d => { const m = sleepMin(S.sleep?.[d]); return `<button class="${d === k ? 'on' : ''}" data-act="sleepLog" data-k="${d}" aria-label="${esc(dayLabel(d))}, ${m ? fmtHM(m) : 'chưa ghi'}"${d === k ? ' aria-current="date"' : ''}><span><i class="${m && m < g - 5 ? 'lo' : ''}" style="height:${h(m)}%"></i></span>${dowOf(dayStart(d) + 432e5) === 7 ? 'CN' : 'T' + (dowOf(dayStart(d) + 432e5) + 1)}</button>`; }).join('')}</div>`;
 }
 function sleepLive() {
   const bed = $('#shBed')?.value, wake = $('#shWake')?.value, h = $('#slH'); if (!h) return;

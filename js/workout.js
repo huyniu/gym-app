@@ -241,18 +241,15 @@ function openExMenu(i) {
   const a = S.active, ex = a.exercises[i], next = a.exercises[i + 1];
   const sameSs = ex.ss && next && next.ss === ex.ss;
   openSheet(`<div class="sheet-h"><h3>${esc(exTitle(ex.name))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="wt qk-t">${[[`exSwap" data-i="${i}`, 'refresh', 'Đổi bài', 'Máy đang bận'], [`exRest" data-i="${i}`, 'clock', 'Nghỉ', fmtRest(ex.rest || S.settings.rest)], [`showEx" data-name="${esc(ex.name)}`, 'info', 'Cách tập', 'Ảnh và cơ'], ...(hasStep(ex.name) ? [[`exStep" data-name="${esc(ex.name)}`, 'plus', 'Mỗi nấc tạ', `${fmtNum(stepOf(ex.name))} ${wUnit(ex.name)}`]] : [])].map(([a, n, t, v]) => `<button class="wt-b" data-act="${a}">${ic(n)}<b>${t}</b><small>${v}</small></button>`).join('')}</div>
     <div class="menu-list">
-      <button data-act="showEx" data-name="${esc(ex.name)}">${ic('info')} Cách tập</button>
       <button data-act="exNote" data-i="${i}">${ic('edit')} ${S.exNotes?.[ex.name] ? 'Sửa ghi chú máy/kỹ thuật' : 'Thêm ghi chú máy/kỹ thuật'}</button>
       ${next ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} ${sameSs ? 'Tách siêu hiệp' : 'Ghép siêu hiệp với bài dưới'}</button>` : ex.ss ? `<button data-act="exSuperset" data-i="${i}">${ic('bolt')} Tách siêu hiệp</button>` : ''}
       ${i > 0 ? `<button data-act="exMove" data-i="${i}" data-d="-1">${ic('up')} Chuyển lên</button>` : ''}
       ${i < a.exercises.length - 1 ? `<button data-act="exMove" data-i="${i}" data-d="1"><span style="transform:rotate(180deg);display:inline-flex">${ic('up')}</span> Chuyển xuống</button>` : ''}
       ${isCardio(ex.name) ? `<button data-act="hiit">${ic('clock')} Hẹn giờ HIIT</button>` : ''}
       ${camModeOf(ex.name) ? `<button data-act="camOpen" data-i="${i}">${ic('camera')} Đếm rep bằng camera</button>` : ''}
-      <button data-act="exSwap" data-i="${i}">${ic('refresh')} Đổi bài (máy đang bận)</button>
-      <button data-act="exRest" data-i="${i}">${ic('clock')} Thời gian nghỉ: ${fmtRest(ex.rest || S.settings.rest)}</button>
       ${!isCardio(ex.name) && !isBodyEx(ex.name) ? `<button data-act="exUnit" data-name="${esc(ex.name)}">${ic('barbell')} Đổi sang ${isLb(ex.name) ? 'kg' : 'lb'}</button>` : ''}
-      ${hasStep(ex.name) ? `<button data-act="exStep" data-name="${esc(ex.name)}">${ic('plus')} Mỗi nấc tạ: ${fmtNum(stepOf(ex.name))} ${wUnit(ex.name)}</button>` : ''}
       <button class="danger" data-act="exRemove" data-i="${i}">${ic('x')} Xóa bài khỏi buổi</button>
     </div>`);
 }

@@ -163,7 +163,13 @@ function openWeigh(k = 'w') {
   openSheet(`<div class="sheet-h"><h3>${k === 'w' ? 'Cân nặng' : 'Vòng bụng'}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="seg">${[['w', 'Cân nặng'], ['waist', 'Vòng bụng']].map(([v, l]) => `<button class="${k === v ? 'on' : ''}" data-act="weighOpen" data-k="${v}">${l}</button>`).join('')}</div>
     <div class="wg"><button class="stp" data-act="weighStep" data-v="-1" aria-label="Bớt">${ic('minus')}</button><label><input id="weighV" inputmode="decimal" value="${esc(fmtIn(weigh.v))}" aria-label="${k === 'w' ? 'Cân nặng' : 'Vòng bụng'}"><span>${k === 'w' ? 'kg' : 'cm'}</span></label><button class="stp" data-act="weighStep" data-v="1" aria-label="Thêm">${ic('plus')}</button></div>
-    <button class="btn primary big" data-act="weighSave">Lưu</button>`);
+    <div class="wg-c" id="weighC"></div>
+    <button class="btn primary big" data-act="weighSave">Lưu</button>`); weighLive();
+}
+// what the number on screen means next to the earlier ones
+function weighLive() {
+  const el = $('#weighC'); if (!el || !weigh) return; const { k, v } = weigh, l = bodyLog().filter(b => b[k] && dayKey(b.t) !== dayKey()).slice(-7), p = l[l.length - 1], u = k === 'w' ? 'kg' : 'cm', d = p ? Math.round((v - p[k]) * 100) / 100 : 0;
+  el.innerHTML = !p ? '<span>Lần ghi đầu</span>' : !(v > 0) ? '' : `${miniLine([...l.map(b => b[k]), v])}<span>${d ? `<b>${fmtSigned(d)} ${u}</b> so với ${tapeDate(p.t)}` : `Bằng lần ${tapeDate(p.t)}`}</span>`;
 }
 const TAPE_HOW = { chest: 'Ngang núm vú, thở ra nhẹ', shoulder: 'Vòng qua chỗ to nhất, tay thả lỏng', arm: 'Gồng tay, đo chỗ to nhất', thigh: 'Chỗ to nhất, ngay dưới mông', calf: 'Đứng thẳng, đo chỗ to nhất' };
 const tapeDate = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}${d.getFullYear() === new Date().getFullYear() ? '' : '/' + d.getFullYear()}`; };
@@ -236,7 +242,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'findQ') { $('#findOut').innerHTML = findHtml(t.value); document.body.classList.toggle('finding', !!t.value.trim()); }
   else if (t.id === 'meNoEat') setMe({ noEat: t.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 20) });
   else if (t.id === 'meNote') setMe({ note: t.value.trim().slice(0, 500) });
-  else if (t.id === 'weighV' && weigh) weigh.v = num(t.value);
+  else if (t.id === 'weighV' && weigh) { weigh.v = num(t.value); weighLive(); }
 });
 
 /* ---------- profile card as a picture ---------- */
@@ -268,7 +274,7 @@ const meAct = {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
   weighOpen: d => openWeigh(d.k || 'w'),
-  weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtIn(weigh.v); },
+  weighStep: d => { weigh.v = Math.max(0, Math.round((weigh.v + d.v * (weigh.k === 'w' ? .1 : .5)) * 10) / 10); $('#weighV').value = fmtIn(weigh.v); weighLive(); },
   weighSave: () => { const { k, v } = weigh, [lo, hi] = k === 'w' ? [30, 250] : [40, 200]; if (!(v >= lo && v <= hi)) { toast('Kiểm tra lại con số'); return; } if (oddBody(k, v)) return; logBody({ [k]: v }); save(); closeSheet(); render(); toast(`Đã ghi ${fmtNum(v)} ${k === 'w' ? 'kg' : 'cm'}`); },
   tapeOpen: () => openTape(),
   tapeHist: d => openTapeHist(d.k),

@@ -132,6 +132,7 @@ const A = {
     const t = +d.t, off = recSim && recSim.n === d.n && Math.abs(recSim.t - t) < 36e5; recSim = off ? null : { t, n: d.n }; recIn = off ? 0 : Math.max(0, Math.min(TW_N - 1, Math.round((t - Date.now()) / 288e5))); recSel = null;
     render(); window.scrollTo({ top: 0, behavior: niuStill() ? 'auto' : 'smooth' });
   },
+  weekFixOpen, weekFixDo,
   recUp: () => { closeSheet(); recMode = 'up'; recSel = null; A.tab({ tab: 'recovery' }); },
   recMore: () => { recAll = !recAll; render(); },
   subPick: d => pickSub(d.k, d.up),

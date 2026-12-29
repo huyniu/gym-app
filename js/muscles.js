@@ -128,11 +128,41 @@ function planAhead(max = 5) {
 }
 // how the body stands at the moment that is looked at
 function recLook(of = subRecovery) { const t = recTime(); return of(t, recSim ? [...S.workouts, ...planAhead(9).filter(w => w.endedAt <= t)] : undefined); }
+// Would the same sessions on the same days clash less in another order? The week is taken as repeating itself, 24 hours from one day to the next.
+// Sessions of this week that are done or skipped keep their day. Returns null when nothing is clearly better
+function weekFix() {
+  const st = schedState(), seq = st?.seq || [], n = seq.length; if (S.active || n < 3 || n > 7 || new Set(seq.map(r => r.day)).size < n) return null;
+  const held = st.due ? seq.indexOf(st.due) : n, fix = held === n ? 0 : held, days = seq.map(r => r.day), hours = k => RECOVERY_H[SUBS[k][2]];
+  const load = seq.map(r => { const o = {}; for (const e of r.exercises) if (!isCardio(e.name)) for (const [k, v] of Object.entries(exSubs(e.name))) o[k] = (o[k] || 0) + (+e.sets || 0) * v; return o; }), main = seq.map(subMain);
+  const pct = (at, i) => main[i].map(k => { let f = 0; for (let j = 0; j < n; j++) { const l = load[j][k]; if (l) f += Math.max(0, Math.min(1, l / 6) - (((at[i] - at[j] + 6) % 7 + 1) * 24 - 1) / hours(k)); } return [k, Math.round((1 - Math.min(1, f)) * 100)]; });
+  const cost = at => { let c = 0; for (let i = 0; i < n; i++) for (const [, p] of pct(at, i)) c += Math.max(0, 85 - p); return c; }, was = cost(days); if (was < 40) return null;
+  const found = [], at = days.slice(), go = i => { if (i === n) { const c = cost(at) + 6 * at.filter((d, j) => d !== days[j]).length; if (cost(at) <= was * .75) found.push([c, at.slice()]); return; } for (let j = i; j < n; j++) { [at[i], at[j]] = [at[j], at[i]]; go(i + 1); [at[i], at[j]] = [at[j], at[i]]; } }; go(fix);
+  const sum = a => { const l = seq.map((r, i) => pct(a, i).sort((x, y) => x[1] - y[1])[0]).filter(Boolean); return { bad: l.filter(x => x[1] < 85).length, low: Math.min(...l.map(x => x[1])) }; };
+  // the sessions right ahead, with the tiredness of today, must not get worse either
+  const near = recNear(), soon = ds => { seq.forEach((r, i) => { r.day = ds[i]; }); const l = planAhead(n), o = { bad: 0, low: 100 }; seq.forEach((r, i) => { r.day = days[i]; });
+    l.forEach((w, i) => { const x = subRecovery(w.startedAt, [...near, ...l.slice(0, i)]), m = Math.min(100, ...subMain(w.r).map(k => x[k].pct)); if (m < 85) o.bad++; o.low = Math.min(o.low, m); }); return o; };
+  const a = sum(days), now = soon(days), worse = (x, y) => x.bad > y.bad || x.low < y.low;
+  for (const [, best] of found.sort((x, y) => x[0] - y[0]).slice(0, 12)) { const b = sum(best); if (!worse(b, a) && !worse(soon(best), now)) return { seq, days, best, a, b }; }
+  return null;
+}
+function weekFixOpen() {
+  const f = weekFix(); if (!f) return; const by = at => [...f.days].sort((a, b) => a - b).map(d => plainName(f.seq[at.indexOf(d)].name)), x = by(f.days), y = by(f.best), ds = [...f.days].sort((a, b) => a - b);
+  openSheet(`<div class="sheet-h"><h3>Đổi ngày tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="wf">${ds.map((d, i) => `<div class="${x[i] === y[i] ? '' : 'on'}"><i>${d === 7 ? 'CN' : 'T' + (d + 1)}</i><span>${esc(x[i])}</span>${x[i] === y[i] ? '' : `${ic('chev')}<b>${esc(y[i])}</b>`}</div>`).join('')}</div>
+    <div class="kv">${f.a.bad > f.b.bad ? `<div><span>Buổi gặp cơ chưa hồi</span><b>${f.a.bad} → ${f.b.bad}</b></div>` : ''}${f.b.low > f.a.low ? `<div><span>Cơ hồi ít nhất</span><b>${f.a.low}% → ${f.b.low}%</b></div>` : ''}</div>
+    <button class="btn primary big mt" data-act="weekFixDo">Đổi lịch</button>`);
+}
+function weekFixDo() {
+  const f = weekFix(); if (!f) { closeSheet(); return; } const was = f.seq.map(r => [r.id, r.day, r.name]), at0 = S.schedAt;
+  f.seq.forEach((r, i) => { if (r.day === f.best[i]) return; r.day = f.best[i]; r.name = r.name.replace(/^(Thứ [2-7]|Chủ nhật)(?=\s*·)/, dowName(r.day)); });
+  S.schedAt = Date.now(); recSim = null; recIn = 0; save(); closeSheet(); render();
+  toast('Đã đổi lịch', 10000, () => { for (const [id, d, n] of was) { const r = S.routines.find(q => q.id === id); if (r) { r.day = d; r.name = n; } } if (at0) S.schedAt = at0; else delete S.schedAt; save(); render(); });
+}
 function planRows() { // which of the next sessions would meet muscles that have not recovered
   const l = planAhead(), near = recNear(); if (!l.length) return '';
   const rows = l.map((w, i) => { const x = subRecovery(w.startedAt, [...near, ...l.slice(0, i)]), low = subMain(w.r).filter(k => x[k].pct < 85).sort((a, b) => x[a].pct - x[b].pct), lv = low.length ? subRecLv(x[low[0]].pct) : 2, on = recSim?.n === w.r.name && Math.abs(recSim.t - w.startedAt) < 36e5;
     return `<button class="rc-pl${on ? ' on' : ''}" data-act="recSim" data-t="${w.startedAt}" data-n="${esc(w.r.name)}"><i>${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][new Date(w.startedAt).getDay()]}</i><span><b>${esc(plainName(w.r.name))}</b>${low.length ? `<small>${low.slice(0, 2).map(k => `${x[k].pct}% ${SUBS[k][1].toLowerCase()}`).join(' · ')}${low.length > 2 ? ` · +${low.length - 2}` : ''}</small>` : ''}</span><em style="color:${REC_COL[lv]}">${['Chưa hồi', 'Gần hồi', 'Sẵn sàng'][lv]}</em></button>`; });
-  return `<div class="rc-th"><h2 class="rc-t">Các buổi tới</h2></div>${rows.join('')}`;
+  const f = weekFix(); return `<div class="rc-th"><h2 class="rc-t">Các buổi tới</h2></div>${rows.join('')}${f ? `<button class="rk-b" data-act="weekFixOpen"><span class="grow">Đổi ngày cho đỡ đụng cơ<small>${f.a.bad > f.b.bad ? `${f.a.bad} buổi gặp cơ chưa hồi, đổi còn ${f.b.bad}` : f.b.low > f.a.low ? `Cơ hồi ít nhất: ${f.a.low}% lên ${f.b.low}%` : 'Các cơ có thêm giờ nghỉ'}</small></span>${ic('chev')}</button>` : ''}`;
 }
 // the next session of the plan: hours until its main muscles have recovered
 function recNext() {

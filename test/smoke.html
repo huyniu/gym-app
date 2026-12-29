@@ -1710,6 +1710,14 @@ const T = {
     ev(`document.querySelectorAll('.rc-pl')[1].click()`); ok(ev(`document.querySelector('.tw p').textContent`).startsWith('Trước ')); eq(ev(`document.querySelectorAll('.rc-pl.on').length`), 1); eq(ev(`S.workouts.length`), 0, 'chỉ tính thử, không ghi gì');
     ev(`document.querySelector('.rc-pl.on').click()`); eq(ev(`[recSim, recIn]`), [null, 0]); ev(`S.routines = []; render()`); eq(ev(`document.querySelector('.rc-pl')`), null); ev(`recMode = 'set'; tab = 'workout'; render()`);
   },
+  'Đổi ngày cho đỡ đụng cơ, hoàn tác được': async () => {
+    fresh(`S.cycle = null; S.workouts = []; S.skips = []; S.offDays = {}; S.active = null; const p = [{ name: 'Bench Press', sets: 6, reps: '8' }], l = [{ name: 'Leg Press', sets: 6, reps: '8' }], k = [{ name: 'Lat Pulldown', sets: 6, reps: '8' }]; S.routines = [['a', 1, 'Đẩy', p], ['b', 2, 'Ngực', p], ['c', 4, 'Chân', l], ['d', 5, 'Đùi', l], ['e', 6, 'Kéo', k]].map(([id, day, n, exercises]) => ({ id, day, name: 'Thứ ' + (day + 1) + ' · ' + n, exercises })); tab = 'recovery'; recMode = 'rec'; render();`);
+    const f = ev(`(f => ({ a: f.a, b: f.b, best: f.best, days: f.days }))(weekFix())`); ok(f.b.bad < f.a.bad, 'bớt buổi đụng'); eq([...f.best].sort(), [1, 2, 4, 5, 6], 'vẫn những ngày đó'); eq(ev(`S.routines.map(r => r.day)`), [1, 2, 4, 5, 6], 'tính thử không đổi lịch');
+    const was = ev(`JSON.stringify(S.routines)`); ev(`A.weekFixOpen({}); A.weekFixDo({})`); ok(ev(`S.routines.every(r => r.name.startsWith(r.day === 7 ? 'Chủ nhật' : 'Thứ ' + (r.day + 1)))`), 'tên đi theo ngày'); eq(ev(`weekFix()`), null, 'đổi xong hết gợi ý');
+    ev(`toastUndo()`); eq(ev(`JSON.stringify(S.routines)`), was);
+    const now = ev(`(() => { S.workouts = [{ id: 'w', name: 'x', routineId: 'a', startedAt: weekStart() + 1, endedAt: weekStart() + 2, exercises: [{ name: 'Bench Press', sets: [{ w: '50', r: '8' }] }] }]; const f = weekFix(); return f && f.best[0]; })()`); ok(now === null || now === 1, 'buổi đã tập giữ nguyên ngày');
+    ev(`S.workouts = []; S.routines = S.routines.slice(0, 2); recMode = 'set'; tab = 'workout'; render()`); eq(ev(`weekFix()`), null);
+  },
   'Đua với buổi trước: so sức từng hiệp, tổng kết tháng theo tuần': async () => {
     fresh(`S.cycle = null; S.workouts = [${workout('a', 7, [{ name: 'Bench Press', sets: [{ w: 55, r: 10 }, { w: 55, r: 9 }] }])}]; render();`);
     const go = sets => ev(`raceNow({ exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(sets)} }] })`);

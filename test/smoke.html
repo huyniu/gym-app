@@ -1718,6 +1718,11 @@ const T = {
     const now = ev(`(() => { S.workouts = [{ id: 'w', name: 'x', routineId: 'a', startedAt: weekStart() + 1, endedAt: weekStart() + 2, exercises: [{ name: 'Bench Press', sets: [{ w: '50', r: '8' }] }] }]; const f = weekFix(); return f && f.best[0]; })()`); ok(now === null || now === 1, 'buổi đã tập giữ nguyên ngày');
     ev(`S.workouts = []; S.routines = S.routines.slice(0, 2); recMode = 'set'; tab = 'workout'; render()`); eq(ev(`weekFix()`), null);
   },
+  'Soát lịch: mỗi cơ mấy buổi, cơ nào dồn một buổi': async () => {
+    fresh(`S.routines = [{ id: 'a', name: 'Ngực', day: 1, exercises: [{ name: 'Bench Press', sets: 5, reps: '8' }, { name: 'Pec Deck', sets: 5, reps: '12' }] }, { id: 'b', name: 'Xô', day: 3, exercises: [{ name: 'Lat Pulldown', sets: 4, reps: '8' }, { name: 'Treadmill Walk', sets: 1, reps: '20' }] }, { id: 'c', name: 'Xô 2', day: 5, exercises: [{ name: 'Lat Pulldown', sets: 4, reps: '8' }] }]; openPlan();`);
+    const t = ev(`Object.fromEntries(planTimes().map(x => [x.m, [x.days, x.n, x.heap]]))`); eq(t.chest, [1, 10, true]); eq(t.lats, [2, 8, false]); const c = ev(`document.querySelector('#sheetPanel').textContent`); ok(c.includes('Mỗi cơ mấy buổi') && c.includes('dồn một buổi')); ok(!/NaN|undefined/.test(c));
+    ev(`closeSheet()`);
+  },
   'Đua với buổi trước: so sức từng hiệp, tổng kết tháng theo tuần': async () => {
     fresh(`S.cycle = null; S.workouts = [${workout('a', 7, [{ name: 'Bench Press', sets: [{ w: 55, r: 10 }, { w: 55, r: 9 }] }])}]; render();`);
     const go = sets => ev(`raceNow({ exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(sets)} }] })`);

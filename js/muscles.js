@@ -329,6 +329,16 @@ function planFix(k, n = planSubs()) {
   const r = [...l].sort((a, b) => (a.exercises.length >= 10) - (b.exercises.length >= 10) || near(b) - near(a) || a.exercises.length - b.exercises.length)[0];
   return { r, name, n: Math.max(2, Math.min(4, gap)) };
 }
+// How often a week each big muscle is trained and with how many sets. A lot of sets in a single session are better split over two: the last ones are done tired
+function planTimes(l = schedSeq()) {
+  const out = {}; for (const r of l) { const day = {}; for (const e of r.exercises) { const x = getEx(e.name); if (!x || isCardio(e.name)) continue; x.p.forEach(m => day[m] = (day[m] || 0) + (+e.sets || 0)); } for (const m in day) { const o = out[m] ||= { days: 0, n: 0 }; o.days++; o.n += day[m]; } }
+  return Object.entries(out).map(([m, o]) => ({ m, ...o, heap: o.days === 1 && o.n >= 9 })).sort((a, b) => b.heap - a.heap || b.n - a.n);
+}
+function planTimesCard() {
+  const t = planTimes(), l = schedSeq(), min = l.reduce((a, r) => a + estMinutes(r.exercises), 0), heap = t.filter(x => x.heap).length; if (!t.length) return '';
+  return foldCard('plFreq', 'Mỗi cơ mấy buổi', heap ? `${heap} cơ dồn một buổi` : `${l.length} buổi, ${fmtHM(min)}`, `<div class="kv">${t.map(x => `<div><span>${MUSCLES[x.m]}</span><b${x.heap ? ` style="color:${REC_COL[1]}"` : ''}>${x.days} buổi, ${subNum(x.n)} hiệp</b></div>`).join('')}</div>
+    <p class="rk-tip">${heap ? 'Cơ màu vàng dồn hết vào một buổi, những hiệp cuối thường kém đi vì mệt. Chuyển bớt sang buổi khác, giữ nguyên tổng số hiệp. ' : ''}Ở đây chỉ đếm bài lấy cơ đó làm cơ chính. Tổng số hiệp mỗi tuần quan trọng hơn cách chia buổi.</p>${['splitfb', 'freq', 'fb5'].map(studyRow).join('')}`);
+}
 function openPlan() {
   const n = planSubs(), l = planShort(n), big = {};
   for (const r of schedSeq()) for (const e of r.exercises) { const x = getEx(e.name); if (!x || isCardio(e.name)) continue; x.p.forEach(m => big[m] = (big[m] || 0) + +e.sets); (x.s || []).forEach(m => big[m] = (big[m] || 0) + e.sets / 2); }
@@ -340,6 +350,7 @@ function openPlan() {
     <button class="rk-b" data-act="orderOpen"><span class="grow">Bài nào trước, bài nào sau?<small>${(k => k ? `${k} buổi nên xếp lại` : 'Đang ổn')(ordPlan().length)}</small></span>${ic('chev')}</button>
     ${l.map(k => { const f = planFix(k, n), c = subSetCol(n[k], SUBS[k][3]); return `<div class="pl-r"><div class="grow"><b>${SUBS[k][1]}</b><em style="color:${c}">${subNum(n[k])}<small>/${SUBS[k][3]} hiệp</small></em><p>${f ? `${f.more ? `Thêm ${f.n} hiệp ` : ''}${esc(exTitle(f.name))}, buổi ${esc(plainName(f.r.name))}` : 'Chưa có bài hợp'}</p></div>${f ? `<button class="rc-add ico" data-act="planAdd" data-k="${k}" aria-label="Thêm vào lịch">${ic('plus')}</button>` : ''}</div>`; }).join('')}
     ${over.length ? `<h4>Nhiều quá</h4><div class="kv">${over.map(m => `<div><span>${MUSCLES[m]}</span><b>${subNum(big[m])} hiệp, nên tối đa ${SET_TARGET[m][1]}</b></div>`).join('')}</div>` : ''}
+    ${planTimesCard()}
     ${foldCard('plWhy', 'Vì sao từng này hiệp', '', ['sets', 'sets20', 'sets10', 'rest'].map(studyRow).join(''))}
     ${foldCard('plMap', 'Vì sao bài này tính cho cơ kia', '', `<p class="rk-tip">Cơ chính tính trọn hiệp, cơ phụ nửa hiệp. Chỗ nào có nghiên cứu đo riêng từng cơ nhỏ thì theo số đo, còn lại là ước lượng.</p>` + ['legpress', 'depth', 'sqext', 'calf', 'overhead', 'order', 'curls2', 'hipext'].map(studyRow).join(''))}`);
   planPaint();

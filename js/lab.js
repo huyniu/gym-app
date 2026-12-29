@@ -336,6 +336,8 @@ const MYTHS = [ // [what is said, verdict, the answer, studies]
   ['Phải đổi bài liên tục cho cơ bất ngờ', 'Không đúng', 'Đổi liên tục có thể làm kém đi và khó biết mình có tiến bộ không. Giữ bài vài tháng, chỉ đổi khi có lý do.', ['varyx', 'vary']],
   ['Phải uống đạm trong 30 phút sau tập', 'Không cần', 'Đủ đạm trong cả ngày mới quan trọng. Uống trước hay sau buổi tập đều được.', ['window', 'prepost']],
   ['Mỗi cơ phải tập 2–3 buổi một tuần', 'Đúng một phần', 'Quan trọng là tổng số hiệp trong tuần. Chia 2 buổi thường dễ tập đủ hiệp hơn, bản thân số buổi không làm cơ to hơn.', ['freq', 'sets']],
+  ['Tập toàn thân 5 buổi tốt hơn chia nhóm cơ', 'Chưa chắc', 'Cùng số hiệp mỗi tuần thì hai cách cho kết quả gần như nhau. Nghiên cứu hay được dẫn ra chỉ có 18 người, và nhóm còn lại tập mỗi cơ đúng 1 buổi một tuần. Chọn lịch bạn theo được lâu.', ['splitfb', 'fb5']],
+  ['Lịch 4 buổi được 85% của lịch tốt nhất', 'Điểm tự chấm', 'Chưa thấy nghiên cứu nào đo ra số 85%. Phần đúng là lợi thêm giảm dần: ít buổi hơn mà vẫn đủ hiệp thì vẫn được phần lớn kết quả.', ['sets', 'splitfb']],
   ['Hạ tạ thật chậm thì cơ to hơn', 'Chưa thấy', 'Hạ có kiểm soát là đủ. Cố làm mỗi rep trên 10 giây có vẻ còn kém hơn.', ['slow', 'tempo']],
   ['Tập cardio làm mất cơ', 'Không đúng', 'Tổng hợp mới không thấy cardio làm cơ to ít đi. Một tổng hợp cũ hơn thấy chạy bộ có ảnh hưởng.', ['mix2', 'mix']],
   ['Tập bụng để giảm mỡ bụng', 'Còn tranh cãi', 'Chỉ tập bụng mà không ăn ít đi thì mỡ bụng không giảm. Một nghiên cứu nhỏ thấy giảm thêm chút ít khi tập bụng rất nhiều kèm chạy. Ăn uống vẫn là chính.', ['spot1', 'spot2']],

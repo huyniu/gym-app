@@ -97,6 +97,8 @@ const STUDY = { // id: [short name, what was found, PubMed id]
   varyx: ['Kassiano 2022', 'Tổng hợp 8 nghiên cứu, 241 nam trẻ. Đổi bài có tính toán giúp cơ to đều hơn, đổi liên tục tùy hứng có thể làm kém đi', 35438660],
   window: ['Schoenfeld 2013', 'Tổng hợp 23 nghiên cứu về cơ, 525 người. Tổng đạm trong ngày quyết định, không phải giờ uống', 24299050],
   prepost: ['Schoenfeld 2017c', '10 tuần, 21 người đã tập. Uống đạm ngay trước hay ngay sau buổi tập cho kết quả như nhau', 28070459],
+  splitfb: ['Ramos-Campo 2024', 'Tổng hợp 14 nghiên cứu, 392 người. Cùng số hiệp thì tập toàn thân hay chia nhóm cơ đều cho cơ và sức như nhau', 38595233],
+  fb5: ['Zaroni 2019', '18 người tập lâu năm, 8 tuần. Mỗi cơ 5 buổi một tuần làm tay trước và đùi ngoài to hơn mỗi cơ 1 buổi, sức như nhau', 31260419],
   freq: ['Schoenfeld 2019', 'Tổng hợp 25 nghiên cứu. Cùng số hiệp mỗi tuần thì chia mấy buổi cơ cũng to như nhau', 30558493],
   spot1: ['Vispute 2011', '6 tuần, 24 người. Tập bụng 5 ngày mỗi tuần mà không đổi cách ăn: mỡ bụng không giảm', 21804427],
   spot2: ['Brobakken 2023', '10 tuần, 16 nam thừa cân. Chạy kèm tập bụng rất nhiều thì mỡ thân mình giảm thêm khoảng 0,7 kg so với chỉ chạy, tổng mỡ giảm như nhau', 38010201],

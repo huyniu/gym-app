@@ -32,12 +32,13 @@ function weekRow() {
 function homeTop() {
   const { g, exs, other, title, act, min } = homeInfo();
   const miss = other ? null : weekMiss(); if (miss) g.note = `Lỡ buổi nên không kịp tập ${miss.map(r => plainName(r.name)).join(', ')}`;
+  if (g.skip && Object.values(schedState()?.plan || {}).some(r => r.id === g.skip)) delete g.skip; // that button stands with the session, in the week below
   const say = other || g.k === 'Lịch hôm nay' ? '' : g.k;
   return `<section class="hm">${heroHtml(exs)}
     <div class="hm-t"><div class="hm-h">${niu(niuAt.home(), 'n-home', true)}${say ? `<p class="hm-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h1></div>
       <p>${heroNames(exs)}${exs.length} bài, ${min} phút</p></div>
-    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>${miss ? '' : yearCall()}
-    ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.tired ? `<p>Cơ chưa hồi, nên tập nhẹ</p><div class="hm-rc">${g.tired.map(([n, p]) => `<span>${n}</span><i><u style="width:${p}%"></u></i><b>${p}%</b>`).join('')}</div>` : g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip || miss ? `<div>${miss ? '<button class="btn primary" data-act="weekOpen">Chuyển lịch tuần này</button>' : ''}${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}${miss ? yearCall() : ''}`;
+    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>
+    ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.tired ? `<p>Cơ chưa hồi, nên tập nhẹ</p><div class="hm-rc">${g.tired.map(([n, p]) => `<span>${n}</span><i><u style="width:${p}%"></u></i><b>${p}%</b>`).join('')}</div>` : g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip || miss ? `<div>${miss ? '<button class="btn primary" data-act="weekOpen">Chuyển lịch tuần này</button>' : ''}${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}`;
 }
 
 /* ---------- the set on screen ---------- */

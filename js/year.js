@@ -108,7 +108,7 @@ async function wrapImage(st) { // 1080 × 1920
 // a line on the home page until the story was opened once: the year around New Year, the last month during its first five days after
 function yearCall() {
   const d = new Date(), y = wrapYear(), q = monthNow() - 1, near = d.getMonth() === 11 && d.getDate() >= 20 || d.getMonth() === 0 && d.getDate() <= 20, count = (a, b) => { const { inY } = wrapSpan(a, b); return S.workouts.filter(w => inY(w.startedAt)).length; };
-  const row = (attr, name, n) => `<button class="yr-call" data-act="wrapped" ${attr}><b>${name} của bạn</b><span>${n} buổi</span>${ic('chev')}</button>`;
+  const row = (attr, name, n) => `<button class="yr-call" data-act="wrapped" ${attr}>${ic('star')}<b>${name} của bạn</b><span>${n} buổi</span>${ic('chev')}</button>`;
   if (near && !S.wrapSeen?.[y]) { const n = count(y); if (n >= 5) return row('', 'Năm ' + y, n); }
   if (d.getDate() <= 5 && !S.wrapSeen?.[q]) { const n = count(y, q); if (n >= 4) return row(`data-q="${q}"`, 'Tháng ' + (q % 12 + 1), n); }
   return '';

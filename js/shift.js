@@ -138,9 +138,9 @@ function schedBack(i) {
 const oldSchedCard = () => (l => l.length ? foldCard('bdOld', 'Lịch đã dùng', l.length + ' lịch', l.map(([x, i]) => `<div class="bd-r"><span class="grow">${x.l.length} buổi, dùng đến ${new Date(x.t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}<small>${x.l.map(r => esc(plainName(r.name))).join(', ')}</small></span><button class="bd-x" data-act="schedBack" data-i="${i}">Dùng lại</button></div>`).join('')) : '')(oldScheds().map((x, i) => [x, i]).filter(([x]) => schedKey(x.l) !== schedKey(schedSeq())));
 function schedRows() { // under the sessions on the workout page
   if (!schedSeq().length) return `<button class="fc2-l" data-act="bdOpen"><span class="grow">Chọn lịch tập</span>${ic('chev')}</button>`; const f = schedFit();
-  return `<button class="fc2-l" data-act="weekOpen"><span class="grow">Lịch tuần này</span><em>${weekPlan() ? 'Đã xếp lại' : weekMiss() ? 'Có buổi lỡ' : ''}</em>${ic('chev')}</button>
-    <button class="fc2-l" data-act="bdOpen"${f ? ` data-n="${f.n}"` : ''}><span class="grow">Chọn lịch tập</span><em>${f ? `Hợp hơn: ${f.n} buổi` : schedSeq().length + ' buổi'}</em>${ic('chev')}</button>
-    <button class="fc2-l" data-act="gymAtOpen"><span class="grow">Nhắc giờ tập</span><em>${S.settings.gymAt ? gymAt().h : ''}</em>${ic('chev')}</button>`;
+  const t = (act, icon, name, val, warn) => `<button class="wt-b" data-act="${act}">${ic(icon)}<b>${name}</b><small${warn ? ' class="w"' : ''}>${val}</small></button>`, short = planShort().length, miss = weekMiss();
+  return `<div class="wt">${t('weekOpen', 'refresh', 'Đổi tuần này', weekPlan() ? 'Đã xếp lại' : miss ? 'Có buổi lỡ' : 'Dời, gộp buổi', miss)}${t(`bdOpen"${f ? ` data-n="${f.n}` : ''}`, 'calendar', 'Chọn lịch tập', f ? `Hợp hơn: ${f.n} buổi` : schedSeq().length + ' buổi')}
+    ${t('planOpen', 'check', 'Soát lịch', short ? `Thiếu ${short} cơ` : 'Đủ 32 cơ', short)}${t('gymAtOpen', 'clock', 'Nhắc giờ tập', S.settings.gymAt ? gymAt().h : 'Chưa đặt')}</div>`;
 }
 
 /* ---------- the training hour, rung by the phone's calendar ---------- */

@@ -208,7 +208,7 @@ function subAt(x, y) {
 const recHeader = () => dialHead('Phục hồi');
 const recSeg = (act, v, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
 // the colour key doubles as the count of muscles in each state
-const recLegend = (names, lv) => `<div class="rc-lg">${names.map((l, i) => `<span><b style="color:${REC_COL[i]}">${SUB_KEYS.filter(k => lv(k) === i).length}</b><i style="background:${REC_COL[i]}"></i>${l}</span>`).join('')}</div>`;
+const recLegend = (names, lv) => (n => `<div class="rc-lg"><div class="rc-lb" aria-hidden="true">${n.map((v, i) => v ? `<i style="flex:${v};background:${REC_COL[i]}"></i>` : '').join('')}${n.some(Boolean) ? '' : '<i style="flex:1;background:var(--off)"></i>'}</div>${names.map((l, i) => `<span><i style="background:${REC_COL[i]}"></i>${l} <b>${n[i]}</b></span>`).join('')}</div>`)(names.map((_, i) => SUB_KEYS.filter(k => lv(k) === i).length));
 function recNeedRow(k, gap, col) {
   const n = subExs(k)[0];
   return `<div class="rc-r"><button class="grow" data-act="subPick" data-k="${k}" data-up="1">${SUBS[k][1]}<small>${n ? esc(exTitle(n)) : 'Đang đau'}</small></button><span style="color:${col}">${subNum(gap)} hiệp</span>
@@ -221,7 +221,7 @@ function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
 function recFrame(title, tipKey, fig, legend, sel, info, num, strip = '') {
   return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
     <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi'], ['up', 'Tiến bộ']])}</div>
-    <div class="rc-fig${strip ? ' s' : ''}">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button>${legend}</div>${strip}
+    <div class="rc-fig${strip ? ' s' : ''}">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button></div>${legend}${strip}
     <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
 // Is a muscle getting stronger? The lifts of the last 8 weeks that have it as main muscle, each as often as it was trained: { r: change, lv: 0 falls, 1 stands still, 2 rises, l: lifts }

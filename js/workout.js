@@ -82,26 +82,42 @@ function todayTasks() {
   if (backupDue(7)) out.push(['exportData', 'download', 'Sao lưu', '']);
   return out.length ? `<div class="tasks"><span>Cần làm</span><div class="tasks-row">${out.map(([a, i, l, x]) => `<button class="task" data-act="${a}" ${x}>${ic(i)}${l}</button>`).join('')}</div></div>` : '';
 }
+// One session of the user: tap to start it, the pencil changes it. on: today's, note: a small line above the name
+function routineRow(r, on, day = '', more = '') {
+  const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), own = S.routines.some(x => x.id === r.id);
+  return `<div class="rt${on ? ' on' : ''}"><button class="rt-main" data-act="startRoutine" data-id="${r.id}">${figHtml(f)}
+      <span class="grow">${on ? '<small class="rt-t">Hôm nay</small>' : ''}<div class="rt-name">${esc(plainName(r.name))}</div>
+      ${ms.length ? `<div class="rt-sub">${ms.map((m, i) => i ? m.toLowerCase() : m).join(', ')}</div>` : ''}<div class="rt-sub">${[day, `${r.exercises.length} bài`, `${estMinutes(r.exercises)} phút`].filter(Boolean).join(', ')}</div></span></button>
+    ${own ? `<button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi ${esc(plainName(r.name))}">${ic('edit')}</button>` : ''}${more}</div>`;
+}
+// The week as a line from Monday to Sunday: what was done, what comes, what was missed. Sessions without a place on it are folded up below
+function weekBoard(st) {
+  const list = l => l.map(r => routineRow(r, false, r.day ? (r.day < 7 ? 'T' + (r.day + 1) : 'CN') : '')).join('');
+  if (!st) return `<div class="section-h"><h2 class="hs">Các buổi của tôi</h2></div>${S.routines.length ? list(sortedRoutines()) : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}`;
+  const ws = weekStart(), goal = weekGoal(), shown = new Set(); let n = 0;
+  const rows = [1, 2, 3, 4, 5, 6, 7].map(d => {
+    const noon = ws + (d - .5) * 864e5, k = dayKey(noon), did = trainedOn(k), r = st.plan[d], off = offDay(k), now = d === st.dow; n += did.length;
+    const row = (cls, html) => `<li class="w-${cls}${now ? ' now' : ''}"><span class="wb-d">${d < 7 ? 'T' + (d + 1) : 'CN'}</span><i>${cls === 'ok' ? ic('check') : ''}</i><div>${html}</div></li>`, quiet = t => `<p>${t}</p>`;
+    if (did.length) return row('ok', did.map(w => { const v = volume(w), m = Math.round((w.endedAt - w.startedAt) / 6e4); return `<button class="wb-w" data-act="reviewOpen" data-id="${esc(w.id)}"><span class="grow"><b>${esc(plainName(w.name))}</b><small>${[m > 0 ? m + ' phút' : '', v ? tileKg(v).join(' ') : ''].filter(Boolean).join(', ')}</small></span>${ic('chev')}</button>`; }).join(''));
+    if (off) return row('no', quiet(OFF_KIND[off][0]));
+    if (r) { shown.add(r.id); return row('go', routineRow(r, now, '', st.due === r && !st.trainedToday ? `<button class="text-btn wb-s" data-act="skipDue" data-id="${r.id}">Bỏ qua buổi này</button>` : '')); }
+    if (d < st.dow && plannedOn(noon) && noon > (S.schedAt || 0) && S.workouts.some(w => w.startedAt < noon)) return row('miss', quiet('Lỡ buổi'));
+    return row('no', quiet('Nghỉ'));
+  }).join('');
+  const rest = sortedRoutines().filter(r => !shown.has(r.id));
+  return `<div class="section-h"><h2 class="hs">${weekPlan() ? 'Tuần này, đã xếp lại' : 'Tuần này'}</h2><span class="wb-n"><b>${n}</b>/${goal} buổi</span></div><ol class="wb">${rows}</ol>${rest.length ? foldCard('rtRest', 'Buổi khác', rest.length + ' buổi', list(rest)) : ''}`;
+}
 function viewWorkout() {
   const a = S.active;
   if (!a) {
-    const st = schedState(), todayPlan = st && !st.trainedToday ? st.plan[st.dow] : null, off = offDay(dayKey());
+    const st = schedState(), off = offDay(dayKey());
     return `${homeTop()}
     ${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} ${OFF_KIND[off][0]}<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}
-    ${niuOn() ? '' : todayTasks()}${sleepWarn()}${deloadCard()}${cycleCard()}
+    ${niuOn() ? '' : todayTasks()}${sleepWarn()}${deloadOn() ? deloadCard() : ''}${cycleNow() ? cycleCard() : ''}
     <div class="pills hm-p"><button data-act="tab" data-tab="life">${ic('sun')}Hôm nay</button><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
-    <div class="section-h"><h2 class="hs">Các buổi của tôi ${S.routines.length ? `<span class="count">${S.routines.length}</span>` : ''}</h2></div>
-    ${tuneRow()}${orderRow()}
-    ${S.routines.length ? sortedRoutines().sort((a, b) => (b.id === todayPlan?.id) - (a.id === todayPlan?.id)).map(r => { const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), on = r.id === todayPlan?.id; return `
-      <div class="rt${on ? ' on' : ''}">
-        <button class="rt-main" data-act="startRoutine" data-id="${r.id}">${figHtml(f)}
-          <span class="grow">${on ? '<small class="rt-t">Hôm nay</small>' : ''}<div class="rt-name">${esc(r.name.replace(/^(Thứ \d|Chủ nhật|CN)\s*·\s*(?=\S)/, ''))}</div>
-          ${ms.length ? `<div class="rt-sub">${ms.map((m, i) => i ? m.toLowerCase() : m).join(', ')}</div>` : ''}<div class="rt-sub">${[r.day && !on ? (r.day < 7 ? 'T' + (r.day + 1) : 'CN') : '', `${r.exercises.length} bài`, `${estMinutes(r.exercises)} phút`].filter(Boolean).join(', ')}</div></span>
-        </button>
-        <button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi">${ic('edit')}</button>
-      </div>`; }).join('') : `<button class="btn ghost big" data-act="newRoutine">${ic('plus')} Tạo lịch đầu tiên</button>`}
-    ${schedSeq().length ? (n => `<button class="fc2-l" data-act="planOpen"><span class="grow">Soát lịch</span><em>${n ? `Thiếu ${n} cơ` : 'Đủ 32 cơ'}</em>${ic('chev')}</button>`)(planShort().length) : ''}
-    ${schedRows()}
+    ${weekBoard(st)}
+    ${(l => l ? `<div class="section-h"><h2 class="hs">Gợi ý</h2></div><div class="gy">${l}</div>` : '')(tuneRow() + orderRow() + (deloadOn() ? '' : deloadCard()) + (cycleNow() ? '' : cycleCard()) + yearCall())}
+    ${schedSeq().length ? '<div class="section-h"><h2 class="hs">Lịch tập</h2></div>' : ''}${schedRows()}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}
     <button class="btn ghost big mt" data-act="aiPlanOpen">${ic('bolt')} AI tạo lịch tập</button>`;
   }

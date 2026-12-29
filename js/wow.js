@@ -153,7 +153,7 @@ function sumAfter(w) {
   return `<div class="su-z"><h2>Sau buổi này</h2>
     <button data-wow="goto" data-tab="recovery"><span class="grow">Cơ đủ hiệp tuần này<small>${add.length ? 'Vừa đủ: ' + esc(names) : 'Chưa thêm cơ nào đủ'}</small><i><u style="width:${pc(a.length)}%"></u><u class="o" style="width:${pc(b.length)}%"></u></i></span><b>${a.length}<small>/${SUB_KEYS.length}</small></b></button>
     ${p >= 10 ? `<button data-wow="goto" data-tab="nutrition"><span class="grow">Đạm còn thiếu hôm nay</span><b>${p}<small> g</small></b></button>` : ''}
-    ${r ? `<button data-wow="goto" data-tab="workout">${figHtml(figOf(r.exercises))}<span class="grow">Buổi tới: ${esc(plainName(r.name))}<small>${d === dowOf(Date.now()) + 1 ? 'Ngày mai' : d === 7 ? 'Chủ Nhật' : 'Thứ ' + ['Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][d - 1]}, khoảng ${estMinutes(r.exercises)} phút</small></span>${ic('chev')}</button>` : ''}</div>`;
+    ${r ? `<button data-wow="goto" data-tab="workout">${figHtml(figOf(r.exercises))}<span class="grow">Buổi tới: ${esc(plainName(r.name))}<small>${dayAhead(d)}, khoảng ${estMinutes(r.exercises)} phút</small></span>${ic('chev')}</button>` : ''}</div>`;
 }
 function workHtml(w, offer) {
   const d = summaryData(w), q = niuOn() ? niuRoast(w) : null, s = heroSpec(w.exercises), lit = s.main.length, rev = reviewWorkout(w), a = w.ai, last = !S.workouts.some(x => x.startedAt > w.startedAt && sameKind(x, w)); // advice for next time makes no sense once next time has been

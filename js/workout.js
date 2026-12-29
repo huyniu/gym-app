@@ -11,6 +11,8 @@ function homeSuggestion() {
   const st = schedState();
   if (st && st.due) {
     const d = st.due, extra = {};
+    const on = Object.keys(st.plan).find(x => st.plan[x] === d); // the next session is on a later day: today is done or a day of rest
+    if (on > st.dow && !st.lag) extra.rest = `${st.trainedToday ? 'Hôm nay tập xong' : 'Hôm nay nghỉ'}. ${dayAhead(+on)}:`;
     if (!st.trainedToday) {
       extra.skip = d.id;
       const tired = musclesOf(d).filter(m => r[m].lastH != null && r[m].pct < 60).sort((a, b) => r[a].pct - r[b].pct);
@@ -304,6 +306,7 @@ function exCard(ex, i) {
 const schedSeq = () => S.routines.filter(r => r.day).sort((a, b) => a.day - b.day);
 const routineOfW = (w, seq = weekSeq()) => { return seq.find(r => r.id === w.routineId) || seq.find(r => r.name === w.name) || null; };
 // Sessions run in order within the week; progress never goes backwards; each week restarts from the first session.
+const dayAhead = d => d === dowOf(Date.now()) + 1 ? 'Ngày mai' : d === 7 ? 'Chủ Nhật' : 'Thứ ' + ['Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy'][d - 1]; // a day later this week
 function schedState(now = Date.now()) {
   const seq = weekSeq(now); if (!seq.length) return null; // the usual one, or the one made for this week
   const ws = weekStart(now), dow = dowOf(now), sod = new Date(now).setHours(0, 0, 0, 0);

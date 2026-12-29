@@ -949,6 +949,13 @@ const T = {
     ev(`S.workouts = Array.from({ length: 200 }, (_, i) => ({ id: 'l' + i, name: 'A', startedAt: Date.now() - i * 4 * 864e5, endedAt: Date.now() - i * 4 * 864e5 + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: i === 150 ? 120 : 60, r: 1, done: true }] }] })); progEx = 'Bench Press'; progMetric = 'maxW'; tab = 'progress'; chartSpan = 'a'; render()`);
     ok(ev(`JSON.parse(document.querySelector('.pl .chart').dataset.pts).some(p => p[3] === '120')`), 'gộp vẫn giữ lần nặng nhất'); eq(ev(`JSON.parse(document.querySelector('.pl .chart').dataset.pts).length <= 60`), true); ev(`chartSpan = 'q'; progEx = null; progMetric = 'best'; tab = 'workout'; render()`);
   },
+  'Ngày nghỉ nói rõ là nghỉ, gần đủ calo thì gợi ý món nhiều đạm': () => {
+    const eat = (kcal, p) => fresh(`S.food[dayKey()] = [{ id: 'x', t: Date.now(), name: 'X', g: 100, kcal: targets(S.profile).kcal - ${kcal}, p: targets(S.profile).protein - ${p}, c: 100, f: 20 }]`);
+    eat(60, 40); const r = ev(`nextMealIdeas()`); eq([r.full, r.ideas.length], [true, 4]); ok(r.ideas.every(x => x.tot.p / x.tot.kcal > .1)); ev(`openNextMeal(); document.querySelector('#sheetPanel [data-act=nextMealAdd]').click()`); eq(ev(`S.food[dayKey()].length`), 2, 'bấm là ghi');
+    eat(60, 5); eq(ev(`nextMealIdeas().ideas.length`), 0); eat(-400, 60); eq(ev(`nextMealIdeas().ideas.length`), 0, 'vượt nhiều thì không mời ăn thêm'); ev(`openNextMeal()`); ok(ev(`$('#sheetPanel').textContent`).includes('vượt 400')); ev(`closeSheet()`);
+    const wed = ev(`weekStart()`) + 2 * 864e5 + 36e6, st = day => ev(`(() => { const R = Date; window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(${wed}); } static now() { return ${wed}; } }; try { S = defaults(); S.routines = [{ id: 'a', name: 'Đẩy', day: ${day}, exercises: [{ name: 'Bench Press', sets: 3 }] }]; tab = 'workout'; render(); return [homeSuggestion().rest || '', document.querySelector('.hm .cta').textContent]; } finally { window.Date = R; } })()`);
+    eq(st(4), ['Hôm nay nghỉ. Ngày mai:', 'Tập luôn hôm nay']); eq(st(6)[0], 'Hôm nay nghỉ. Thứ Bảy:'); eq(st(3), ['', 'Bắt đầu'], 'ngày tập thì như cũ'); fresh();
+  },
   'Phục hồi: thanh 12 tuần': () => {
     const wk = n => `(weekStart() - ${n} * 6048e5 + 36e5)`, w = (id, n, sets) => `{ id: '${id}', name: 'A', startedAt: ${wk(n)}, endedAt: ${wk(n)} + 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(Array.from({ length: sets }, () => ({ w: 60, r: 8 })))} }] }`;
     fresh(`recMode = 'set'; setsWeek = null; recSel = null; recSide = 'front'; tab = 'recovery'; S.workouts = [${w('n', 0, 2)}]`); eq(ev(`!!document.querySelector('.tw')`), false, 'tuần đầu tiên chưa cần thanh');

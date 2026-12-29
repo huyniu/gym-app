@@ -7,7 +7,10 @@ function nextMealIdeas() {
   const p = S.profile; if (!p) return null;
   const t = targets(p), tot = dayTotals(foodDay), K = Math.round(t.kcal - tot.kcal), P = Math.round(t.protein - tot.p);
   const night = foodDay === logDay() && foodDay !== dayKey(), late = night || foodDay === dayKey() && new Date().getHours() >= 20, ideas = [];
-  if (K < 120) return { K, P, ideas, full: true };
+  // calories nearly used up but protein missing: single lean portions, the most protein per calorie first
+  if (K < 120) return { K, P, full: true, ideas: P <= 10 || K < -250 ? [] : [['Lòng trắng trứng', 132, '4 lòng trắng trứng'], ['Ức gà', 100], ['Cá basa', 100], ['Thịt bò nạc', 80]].map(([n, g, name]) => ({ ...foodItem(n, g), ...(name ? { name } : {}) }))
+    .concat(DISHES.filter(d => d[0] === 'Whey protein').map(d => ({ name: `${d[0]}, ${d[1]}`, base: d[0], dish: d[0], g: d[2], kcal: d[3], p: d[4], c: d[5], f: d[6] })))
+    .filter(x => !noEatHit(x.base)).sort((a, b) => b.p / b.kcal - a.p / a.kcal).slice(0, 4).map(x => ({ items: [x], tot: { kcal: x.kcal, p: x.p } })) };
   const hr = night ? 23 : foodDay === dayKey() ? new Date().getHours() : 12, meals = hr < 10 ? 3 : hr < 15 ? 2 : 1;
   const Km = K / meals, Pm = Math.max(0, P) / meals;
   const veg = foodItem('Rau xanh luộc', 200), oil = { ...foodItem('Dầu ăn', 5), name: 'Dầu nấu 1 thìa' }, fixed = veg.kcal + oil.kcal;
@@ -35,7 +38,8 @@ function openNextMeal() {
   openSheet(`<div class="sheet-h"><h3>Bữa tiếp ăn gì?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="nm-left"><div><b>${fmtNum(Math.max(0, r.K))}</b><small>kcal còn lại</small></div><div><b class="sky">${fmtNum(Math.max(0, r.P))}</b><small>g đạm còn thiếu</small></div></div>
     ${!r.full && r.meals > 1 ? `<div class="muted small" style="margin:-4px 0 10px;text-align:center">Bữa này nên khoảng ${fmtNum(Math.round(r.Km / 10) * 10)} kcal</div>` : ''}
-    ${r.full ? `<div class="empty">${niu('go', 'n-e')}Đã gần đủ calo hôm nay.${r.P > 10 ? ' Còn thiếu đạm: 3 lòng trắng trứng hoặc 1 hũ sữa chua không đường.' : ' Đói thì ăn rau, dưa chuột, uống nước.'}</div>`
+    ${r.full && r.ideas.length ? `<p class="rk-tip">Calo gần đủ mà còn thiếu đạm. Chọn món nhiều đạm, ít calo:</p>${r.ideas.map((x, i) => `<button class="rk-b" data-act="nextMealAdd" data-i="${i}"><span class="grow">${esc(x.items[0].name)}<small>${Math.round(x.tot.p)} g đạm, ${fmtNum(Math.round(x.tot.kcal))} kcal</small></span>${ic('plus')}</button>`).join('')}`
+    : r.full ? `<div class="empty">${niu('go', 'n-e')}${r.K < -100 ? `Hôm nay đã vượt ${fmtNum(-r.K)} kcal.` : 'Đã gần đủ calo hôm nay.'} Đói thì ăn rau, dưa chuột, uống nước.</div>`
     : r.ideas.map((x, i) => `<div class="nm">
       <div class="nm-h">${x.dish ? foodThumb({ dish: x.dish }) : `<span class="fthumb ph">${ic('apple')}</span>`}<div class="grow"><small>${x.kind}</small><b>${esc(x.dish || x.items[0].base + (x.items[1]?.base && x.items[1].base !== 'Rau xanh luộc' ? ' + ' + x.items[1].base.toLowerCase() : ''))}</b></div>
         <div class="nm-k"><b>${fmtNum(Math.round(x.tot.kcal))}</b><small>${Math.round(x.tot.p)} g đạm</small></div></div>

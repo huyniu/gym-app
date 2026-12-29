@@ -25,12 +25,12 @@ async function cloudApi(path, body, onSlow) {
 }
 
 /* ---------- sync: every record is its own item, the last write of each one wins ---------- */
-const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'weekPlan', 'weekNeed', 'oldSched', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'badges', 'adjAt'];
+const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'weekPlan', 'weekNeed', 'planLog', 'oldSched', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'badges', 'adjAt'];
 const SYNC_KEEP = { me: ['note'], settings: ['budget', 'bkLock'] }; // parts of those that stay on this phone
 // These travel as one piece, so two phones that both added to them must be put together, not one over the other. What was deleted on one and kept on the other stays.
 const byKey = f => (theirs, own) => { const l = Array.isArray(theirs) ? theirs : [], k = new Set(l.map(f)); return [...l.map(x => typeof x === 'object' && own.find(y => f(y) === f(x)) || x), ...own.filter(x => !k.has(f(x)))]; };
 const byMap = (theirs, own) => ({ ...theirs, ...own }), byId = byKey(x => x?.id), byWord = byKey(x => x);
-const SYNC_MERGE = { exMeta: byMap, exNotes: byMap, exUnit: byMap, exStep: byMap, barcodes: byMap, offDays: byMap, weekNeed: byMap, badges: byMap, customEx: byWord, noEx: byWord, customFoods: byId, favMeals: byId, goals: byId, tape: byId, skips: byKey(x => x?.id + '|' + x?.t), niu: (a, b) => ({ ...a, ...b, days: { ...a?.days, ...b?.days } }) };
+const SYNC_MERGE = { exMeta: byMap, exNotes: byMap, exUnit: byMap, exStep: byMap, barcodes: byMap, offDays: byMap, weekNeed: byMap, planLog: byMap, badges: byMap, customEx: byWord, noEx: byWord, customFoods: byId, favMeals: byId, goals: byId, tape: byId, skips: byKey(x => x?.id + '|' + x?.t), niu: (a, b) => ({ ...a, ...b, days: { ...a?.days, ...b?.days } }) };
 const SYNC_ID = /^[A-Za-z0-9_.:\-]{1,64}$/, SYNC_LISTS = { workout: 'workouts', routine: 'routines', body: 'body' };
 function syncHash(v) { const s = JSON.stringify(v) ?? ''; let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); }
 function syncKv(k) { const v = S[k]; if (v == null || !SYNC_KEEP[k]) return v ?? undefined; const o = { ...v }; for (const x of SYNC_KEEP[k]) delete o[x]; return o; }

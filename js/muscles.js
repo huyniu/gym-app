@@ -119,9 +119,10 @@ const recTime = (i = recIn) => recSim && i === recIn ? recSim.t : i ? Date.now()
 const recNear = () => S.workouts.filter(w => w.startedAt > Date.now() - 14 * 864e5); // older ones no longer tire anything
 const recWhen = t => { const d = new Date(t), n = Math.round((new Date(t).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5); return `${d.getHours()}h ${n === 0 ? 'hôm nay' : n === 1 ? 'mai' : ['Chủ nhật', 'thứ 2', 'thứ 3', 'thứ 4', 'thứ 5', 'thứ 6', 'thứ 7'][d.getDay()]}`; };
 const subMain = r => [...new Set(r.exercises.flatMap(e => isCardio(e.name) ? [] : Object.entries(exSubs(e.name)).filter(([, v]) => v === 1).map(([k]) => k)))];
+const gymHour = () => (hs => hs.length ? hs[hs.length >> 1] : 18)(S.workouts.slice(0, 15).map(w => { const d = new Date(w.startedAt); return d.getHours() + d.getMinutes() / 60; }).sort((a, b) => a - b));
 // The next sessions of the plan at the hour this person usually trains, as workouts that are still to come
 function planAhead(max = 5) {
-  const st = schedState(); if (!st) return []; const now = Date.now(), hs = S.workouts.slice(0, 15).map(w => { const d = new Date(w.startedAt); return d.getHours() + d.getMinutes() / 60; }).sort((a, b) => a - b), h = hs.length ? hs[hs.length >> 1] : 18;
+  const st = schedState(); if (!st) return []; const now = Date.now(), h = gymHour();
   const at = (ws, d) => { const x = new Date(ws); x.setDate(x.getDate() + d - 1); x.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); return +x; }, ws = weekStart(), nx = weekStart(ws + 7.5 * 864e5);
   return [...Object.entries(st.plan).filter(([, r]) => r.id !== S.active?.routineId).map(([d, r]) => [Math.max(now, at(ws, +d)), r]), ...schedSeq().map(r => [at(nx, r.day), r]).filter(([t]) => !offDay(dayKey(t)))].sort((a, b) => a[0] - b[0]).slice(0, max)
     .map(([t, r]) => ({ startedAt: t, endedAt: t + 36e5, r, exercises: r.exercises.map(e => ({ name: e.name, sets: Array.from({ length: +e.sets || 0 }, () => ({ w: '1', r: '8', done: true })) })) }));

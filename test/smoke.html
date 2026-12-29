@@ -1501,6 +1501,23 @@ const T = {
     ev(`document.querySelector('.fc2-l[data-act="bdOpen"]').click()`); eq(ev(`[bdSet.days, bdSet.at]`), [3, [1, 3, 5]]); ev(`A.bdPick({ k: 'split', v: '2' }); A.bdDay({ v: 5 }); A.bdDay({ v: 6 }); A.bdPick({ k: 'split', v: '2' })`); eq(ev(`[bdSet.at, buildWeek(bdSet).days.map(d => d.name)]`), [[1, 3, 6], ['Thứ 2 · Đẩy', 'Thứ 4 · Kéo', 'Thứ 7 · Chân']]);
     ev(`A.bdUse({ v: 'new' })`); eq(ev(`[schedSeq().length, S.oldSched.length]`), [3, 1]); ev(`openBuild()`); ok(ev(`$('#sheetPanel').textContent`).includes('Lịch đã dùng')); ev(`A.schedBack({ i: 0 })`); eq(ev(`[schedSeq().map(r => r.id), S.oldSched.length]`), [['r0', 'r1', 'r2', 'r3', 'r4'], 1]); ev(`bdSet = null; closeSheet(); render()`);
   },
+  'Đổi lịch không làm đứt chuỗi cũ, HLV biết lịch, nhắc giờ tập': () => {
+    const rt = (id, day) => ({ id, day, name: 'Buổi ' + id, exercises: [{ name: 'Bench Press', sets: 3, reps: '8' }] }), at = `const ws = weekStart(), W = 7 * 864e5, wo = (id, t) => ({ id: 'w' + t, name: id, routineId: id, startedAt: t, endedAt: t + 36e5, prs: [], exercises: [] });`;
+    const seed = `S.profile = ${JSON.stringify(PROFILE)}; S.workouts = []; S.skips = []; S.offDays = {}; S.active = null; delete S.weekPlan; delete S.weekNeed; delete S.oldSched; delete S.planLog; delete S.settings.gymAt; S.routines = ${JSON.stringify([rt('a', 1), rt('b', 3), rt('c', 5)])}; S.schedAt = Date.now() - 90 * 864e5`;
+    const clock = d => `window._D = Date; (now => { window.Date = class extends _D { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }; })(weekStart() + ${d - 1} * 864e5 + 10 * 36e5)`;
+    fresh(seed); ev(clock(2)); // two full weeks on Monday, Wednesday, Friday, then a schedule of five days
+    try {
+      eq(ev(`(() => { ${at} S.workouts = [wo('a', ws + 36e6), ...[1, 2].flatMap(i => [4, 2, 0].map((d, j) => wo('cba'[j], ws - i * W + d * 864e5 + 36e6)))]; const a = [streakDays(), longestStreak(), weekGoal(ws - W)]; schedKeep(); S.routines = [1, 2, 3, 4, 5].map(d => ({ ...S.routines[0], id: 'n' + d, day: d })); S.schedAt = Date.now(); save(); return [a, [streakDays(), longestStreak(), weekGoal(ws - W), weekGoal()]]; })()`), [[7, 7, 3], [7, 7, 3, 5]]);
+      eq(ev(`S.planLog[weekStart()]`), { d: '1111100', n: 5 }); ev(`S.routines = S.routines.slice(3); save()`); eq(ev(`S.planLog[weekStart()]`), { d: '1001100', n: 2 }, 'ngày đã qua giữ nguyên');
+      eq(ev(`Object.keys(cleanState({ ...defaults(), planLog: { 1: { d: 'x' }, 2: null, 3: { d: '1010100', n: 3 } } }).planLog)`), ['3']);
+      const c = ev(`coachContext().schedule`); eq([c.sessions.length, c.onlyThisWeek, c.leftThisWeek.length], [2, false, 2]); ev(`S.offDays = { [dayKey()]: 'sick' }`); ok(!/sick|ốm/.test(ev(`JSON.stringify(coachContext())`)), 'không gửi chuyện ốm');
+      // the calendar file: weekly entries, and single ones when this week differs
+      fresh(seed); const evs = o => ev(`gymIcs(${JSON.stringify(o)}).split('BEGIN:VEVENT').slice(1).map(x => [(Math.round((dayStart(x.match(/DTSTART:(\\d{4})(\\d\\d)(\\d\\d)/).slice(1).join('-')) - weekStart()) / 864e5) + 1), /RRULE/.test(x), x.match(/T(\\d{4})00\\r/)[1], x.match(/TRIGGER:(\\S+)/)[1]])`);
+      eq(evs({ h: '18:30', b: 30 }), [[3, false], [5, false], [8, true], [10, true], [12, true]].map(x => [...x, '1830', '-PT30M']), 'thứ 2 bị lỡ nên tuần này xếp khác');
+      ev(`S.workouts = [{ id: 'x', name: 'a', routineId: 'a', startedAt: weekStart() + 36e6, endedAt: weekStart() + 40e6, prs: [], exercises: [] }]`); eq(evs({ h: '07:00', b: 0 }), [[8, true], [3, true], [5, true]].map(x => [...x, '0700', 'PT0M']));
+    } finally { ev(`window.Date = _D`); }
+    ev(`S.offDays = {}; tab = 'workout'; render(); document.querySelector('.fc2-l[data-act="gymAtOpen"]').click()`); eq(ev(`$('#gaH').value`), '10:00', 'giờ hay tập'); ev(`$('#gaH').value = '06:15'; A.gymAtB({ v: 60 })`); eq(ev(`[S.settings.gymAt, $('#gaH').value]`), [{ h: '06:15', b: 60 }, '06:15']); ev(`closeSheet(); delete S.settings.gymAt; delete S.planLog`);
+  },
   'Lịch từ bài điểm cao: đủ cơ, đúng giờ, nhớ bài phòng không có': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.me = { equip: 'gym', min: 60 }`);
     const bad = ev(`(() => { const out = []; for (const equip of Object.keys(AI_EQ)) for (const days of [2, 3, 4, 5, 6]) for (const min of [45, 60, 75, 90]) { const w = buildWeek({ days, min, equip }), id = equip + days + '/' + min; if (w.days.length !== days) out.push(id + ' buổi');

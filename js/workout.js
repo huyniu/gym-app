@@ -59,7 +59,7 @@ const OFF_KIND = { sick: ['Nghỉ ốm', 'drop'], trip: ['Công tác / bận', '
 const offDay = k => S.offDays?.[k] || null;
 function streakDays() {
   const days = new Set(S.workouts.map(w => dayKey(w.startedAt))), sched = S.routines.some(r => r.day);
-  const restDay = d => sched && !weekSeq(+d).some(r => r.day === (d.getDay() + 6) % 7 + 1);
+  const restDay = d => sched && !plannedOn(+d);
   const d = new Date(); if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
   let n = 0;
   for (let i = 0; i < 400; i++, d.setDate(d.getDate() - 1)) { if (days.has(dayKey(d))) n++; else if (!restDay(d) && !offDay(dayKey(d))) break; }

@@ -806,7 +806,7 @@ const A = {
     S.exStep = { ...(d.exStep || {}), ...(S.exStep || {}) };
     S.exUnit = { ...(d.exUnit || {}), ...(S.exUnit || {}) };
     S.offDays = { ...(d.offDays || {}), ...(S.offDays || {}) };
-    if (d.weekNeed) S.weekNeed = { ...d.weekNeed, ...S.weekNeed };
+    if (d.weekNeed) S.weekNeed = { ...d.weekNeed, ...S.weekNeed }; if (d.planLog) S.planLog = { ...d.planLog, ...S.planLog };
     if (d.cycle && !S.cycle) S.cycle = d.cycle;
     if (!S.profile && d.profile) S.profile = d.profile;
     const bids = new Set((S.body || []).map(b => b.id)); S.body = [...(S.body || []), ...(d.body || []).filter(b => !bids.has(b.id))];

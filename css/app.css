@@ -1457,3 +1457,5 @@ main .next-meal+.next-meal{border-top:0}.dl-w{display:flex;align-items:baseline;
 
 .wk-l{margin-top:0}.wk-x{margin:0 0 6px;font-size:15px;line-height:1.7;color:var(--muted)}.wk-x b{font-weight:500;color:var(--text)}.st-d button:disabled{opacity:.3}
 .sheet-panel .st-d+label,.sheet-panel .me-o+label{margin-top:18px}.sheet-panel label+.st-d,.sheet-panel label+.me-o{margin-top:8px}
+
+.ga-in { display: block; } .ga-in .slot-time { width: 100%; justify-content: space-between; } .ga-in input { width: auto; min-width: 128px; }

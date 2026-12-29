@@ -22,7 +22,7 @@ function coachContext() {
   return {
     today: dayKey(), goalDate: goalDeadline().date, goalLabel: goalDeadline().label,
     profile: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0], kcalTarget: t.kcal, proteinTarget: t.protein } : null, about: { name: meName() || undefined, ...meFacts() },
-    gymWeights: gymText(), workoutsPerWeekLast8: perWeek, plannedPerWeek: schedSeq().length,
+    gymWeights: gymText(), workoutsPerWeekLast8: perWeek, plannedPerWeek: weekGoal(), schedule: (st => st ? { sessions: st.seq.map(r => ({ day: dowName(r.day), name: plainName(r.name), exercises: r.exercises.map(e => `${e.name} ${e.sets}×${e.reps}`) })), onlyThisWeek: !!weekPlan(), next: st.due ? plainName(st.due.name) : 'đã đủ buổi tuần này', trainedToday: st.trainedToday, leftThisWeek: Object.entries(st.plan).map(([d, r]) => `${dowName(+d)}: ${plainName(r.name)}`) } : 'chưa có lịch theo ngày')(schedState()),
     lifts: Object.fromEntries(Object.entries(lifts).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([n, v]) => [n, v.slice(-8)])),
     liftsNote: 'lifts là 1RM ước tính từng buổi. Bài trong newRepRange chuyển sang nhiều rep hơn từ ngày đó, tạ nhẹ lại là đúng kế hoạch, đừng coi là tụt sức',
     newRepRange: Object.fromEntries(Object.entries(repCuts()).filter(([, t]) => t > now - 8 * W).map(([n, t]) => [n, dayKey(t)])),

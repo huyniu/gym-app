@@ -12,8 +12,8 @@ function niuDiary(ws) {
   const today = dayKey(), first = firstDataDay(), now = ws === weekStart(), seedOf = k => Math.round(dayStart(k) / 864e5), cells = [];
   const days = Array.from({ length: 7 }, (_, i) => dayKey(ws + i * 864e5 + 12 * 36e5)).filter(k => k <= today && k >= first);
   const wos = days.flatMap(trainedOn), plan = weekGoal(ws), t = S.profile ? targets(S.profile) : null;
-  // a routine counts as planned on that day only when it was already in use by then
-  const planned = k => S.routines.some(r => r.day === dowOf(dayStart(k)) && S.workouts.some(w => w.routineId === r.id && w.startedAt < dayStart(k)));
+  // a day counts as planned only when a schedule was already in use by then
+  const planned = k => plannedOn(dayStart(k) + 432e5) && (known => S.workouts.some(w => w.startedAt < dayStart(k) && (known ? w.routineId : weekSeq(dayStart(k) + 432e5).some(r => r.id === w.routineId && r.day === dowOf(dayStart(k))))))(S.planLog?.[weekStart(dayStart(k))] || schedOld(dayStart(k) + 432e5));
   const used = new Set(); let gyms = 0, dull = 0; // kinds of remarks told this week
   for (const k of days) {
     const pick = (...l) => l[seedOf(k) % l.length], w = trainedOn(k)[0], off = offDay(k), sl = S.sleep?.[k], p = (S.food[k] || []).length ? Math.round(dayTotals(k).p) : null;

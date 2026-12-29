@@ -404,7 +404,7 @@ async function aiReviewWorkout(id, onPartial) {
     setsLast7DaysByMuscle: Object.fromEntries(Object.entries(weeklySets(w.startedAt)).map(([m, n]) => [MUSCLES[m], n])),
     athlete: p ? { sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goal: GOALS[p.goal][0] } : null,
     weekday: new Date(w.startedAt).toLocaleDateString('vi-VN', { weekday: 'long' }),
-    scheduleOrder: schedSeq().map(r => r.name),
+    scheduleOrder: weekSeq(w.startedAt).map(r => r.name),
     thisSession: routineOfW(w)?.name || 'buổi tự chọn ngoài lịch',
     previousScheduledSession: S.workouts.find(x => x.startedAt < w.startedAt && routineOfW(x))?.name || null,
     plannedMinutes: w.plan?.length ? estMinutes(w.plan) : null,

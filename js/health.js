@@ -96,7 +96,7 @@ function medSave() {
 function icsOf(list) { // [{uid, k: first day, h: 'HH:MM', min, sum, rule}] → the text of an .ics file with an alarm at the time
   const e = t => String(t).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, ' '), now = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), enc = new TextEncoder();
   const fold75 = l => { let o = '', n = 0; for (const c of l) { const b = enc.encode(c).length; if (n + b > 73) { o += '\r\n '; n = 1; } o += c; n += b; } return o; };
-  const ev = list.flatMap(x => ['BEGIN:VEVENT', `UID:${x.uid}@gymlog`, `DTSTAMP:${now}`, `DTSTART:${x.k.replace(/-/g, '')}T${x.h.replace(':', '')}00`, `DURATION:PT${x.min}M`, ...(x.rule ? ['RRULE:' + x.rule] : []), 'SUMMARY:' + e(x.sum), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', 'DESCRIPTION:' + e(x.sum), 'END:VALARM', 'END:VEVENT']);
+  const ev = list.flatMap(x => ['BEGIN:VEVENT', `UID:${x.uid}@gymlog`, `DTSTAMP:${now}`, `DTSTART:${x.k.replace(/-/g, '')}T${x.h.replace(':', '')}00`, `DURATION:PT${x.min}M`, ...(x.rule ? ['RRULE:' + x.rule] : []), 'SUMMARY:' + e(x.sum), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:' + (x.b ? `-PT${x.b}M` : 'PT0M'), 'DESCRIPTION:' + e(x.sum), 'END:VALARM', 'END:VEVENT']);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gym Log//VI', ...ev, 'END:VCALENDAR'].map(fold75).join('\r\n') + '\r\n';
 }
 function medIcs() {

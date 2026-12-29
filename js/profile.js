@@ -19,11 +19,11 @@ function meLevel() {
 }
 function longestStreak() {
   if (!S.workouts.length) return 0;
-  const days = new Set(S.workouts.map(w => dayKey(w.startedAt))), sched = new Set(S.routines.filter(r => r.day).map(r => r.day));
+  const days = new Set(S.workouts.map(w => dayKey(w.startedAt))), sched = schedSeq().length;
   let best = 0, n = 0;
   for (let k = [...days].sort()[0], end = dayKey(); k <= end; k = addDays(k, 1)) {
     if (days.has(k)) best = Math.max(best, ++n);
-    else if (k !== end && !offDay(k) && !(sched.size && !sched.has(dowOf(dayStart(k))))) n = 0;
+    else if (k !== end && !offDay(k) && !(sched && !plannedOn(dayStart(k) + 432e5))) n = 0;
   }
   return best;
 }
@@ -201,7 +201,7 @@ const go = k => `data-act="tab" data-tab="${k}"`;
 const FIND = [
   ['Cơ nào mạnh lên', 'tien bo co the co nao tut dung yen ban do suc manh', 'data-act="recUp"', 'chart'], ['Đọc hiệp kế tiếp', 'giong noi doc am thanh nghi giua hiep', 'data-act="tab" data-tab="settings"', 'clock'],
   ['Khóa ảnh bằng Face ID', 'kho anh body mat khau khuon mat passkey', 'data-act="openVault"', 'camera'],
-  ['Lịch tuần này', 'chuyen lich lo buoi tap bu gop buoi doi ngay ban', 'data-act="weekOpen"', 'calendar'], ['Chọn lịch tập', 'lich tu bai diem cao doi lich ppl full body tren duoi tao lich tap tu dong nghien cuu phong khong co may', 'data-act="bdOpen"', 'barbell'],
+  ['Nhắc giờ tập', 'nhac tap chuong bao gio lich iphone thong bao di tap', 'data-act="gymAtOpen"', 'clock'], ['Lịch tuần này', 'chuyen lich lo buoi tap bu gop buoi doi ngay ban', 'data-act="weekOpen"', 'calendar'], ['Chọn lịch tập', 'lich tu bai diem cao doi lich ppl full body tren duoi tao lich tap tu dong nghien cuu phong khong co may', 'data-act="bdOpen"', 'barbell'],
   ['Tâm trạng cả năm', 'mau nam cam xuc nang luong', 'data-act="moodYear"', 'calendar'],
   ['Lịch tháng', 'lich hen viec calendar', 'data-act="agShow"', 'calendar'], ['Khoản thu', 'luong thuong tien vao thu nhap', 'data-act="deskOpen" data-v="spend"', 'chart'], ['Tiết kiệm', 'de danh muc tieu tien', 'data-act="deskOpen" data-v="spend"', 'chart'],
   ['Tổng kết năm', 'bao cao ca nam nhin lai', 'data-act="yearReport"', 'chart'], ['Vay mượn', 'no cho vay tra tien', 'data-act="deskOpen" data-v="spend"', 'calendar'],

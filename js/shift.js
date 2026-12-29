@@ -82,7 +82,18 @@ function weekWays(now = Date.now()) {
   return full.length >= n && add.length === 1 ? [a, b] : [b, a]; // one more day is worth it, giving up every rest day is not
 }
 // Sessions that make the week complete: fewer when it was laid out again and still holds most of the work
-const weekGoal = (ws = weekStart()) => S.weekNeed?.[ws] || schedSeq().length;
+const weekGoal = (ws = weekStart()) => S.weekNeed?.[ws] || (ws >= weekStart() ? schedSeq().length : S.planLog?.[ws]?.n ?? (schedOld(ws + 6.5 * 864e5) || schedSeq()).length);
+// Weeks gone by are judged by the schedule they had, not by the one in use now. S.planLog = { [ws]: { d: '1010100' training days, n: sessions } }
+const schedOld = t => oldScheds().filter(x => x.t > t).sort((a, b) => a.t - b.t)[0]?.l; // the replaced schedule that was in use at that time
+function plannedOn(t) { // was, or is, that day a training day
+  const d = dowOf(t), log = t < new Date().setHours(0, 0, 0, 0) && S.planLog?.[weekStart(t)]; if (log) return log.d[d - 1] === '1';
+  return (schedOld(t) || weekSeq(t)).some(r => r.day === d);
+}
+function planNote(now = Date.now()) { // on every save: days gone by stay as they were noted
+  const ws = weekStart(now), dow = dowOf(now), was = S.planLog?.[ws], n = schedSeq().length; if (!n && !was) return; const seq = weekSeq(now);
+  const d = [1, 2, 3, 4, 5, 6, 7].map(i => (i < dow ? plannedOn(ws + (i - .5) * 864e5) : seq.some(r => r.day === i)) ? 1 : 0).join(''); if (was && was.d === d && was.n === n) return;
+  S.planLog = Object.fromEntries(Object.entries({ ...S.planLog, [ws]: { d, n } }).sort((a, b) => a[0] - b[0]).slice(-160));
+}
 let wkDays = null;
 function openWeek(keep) {
   const now = Date.now(), left = weekLeft(now), free = weekFree(now), on = weekPlan(now), at = keep ? $('#sheetPanel').scrollTop : 0;
@@ -128,10 +139,31 @@ const oldSchedCard = () => (l => l.length ? foldCard('bdOld', 'Lịch đã dùng
 function schedRows() { // under the sessions on the workout page
   if (!schedSeq().length) return `<button class="fc2-l" data-act="bdOpen"><span class="grow">Chọn lịch tập</span>${ic('chev')}</button>`; const f = schedFit();
   return `<button class="fc2-l" data-act="weekOpen"><span class="grow">Lịch tuần này</span><em>${weekPlan() ? 'Đã xếp lại' : weekMiss() ? 'Có buổi lỡ' : ''}</em>${ic('chev')}</button>
-    <button class="fc2-l" data-act="bdOpen"${f ? ` data-n="${f.n}"` : ''}><span class="grow">Chọn lịch tập</span><em>${f ? `Hợp hơn: ${f.n} buổi` : schedSeq().length + ' buổi'}</em>${ic('chev')}</button>`;
+    <button class="fc2-l" data-act="bdOpen"${f ? ` data-n="${f.n}"` : ''}><span class="grow">Chọn lịch tập</span><em>${f ? `Hợp hơn: ${f.n} buổi` : schedSeq().length + ' buổi'}</em>${ic('chev')}</button>
+    <button class="fc2-l" data-act="gymAtOpen"><span class="grow">Nhắc giờ tập</span><em>${S.settings.gymAt ? gymAt().h : ''}</em>${ic('chev')}</button>`;
 }
 
+/* ---------- the training hour, rung by the phone's calendar ---------- */
+const gymAt = () => (a => ({ h: /^\d\d:\d\d$/.test(a?.h) ? a.h : (h => `${String(Math.floor(h)).padStart(2, '0')}:${h % 1 >= .5 ? '30' : '00'}`)(gymHour()), b: [0, 30, 60].includes(a?.b) ? a.b : 30 }))(S.settings.gymAt);
+function gymIcs({ h, b } = gymAt(), now = Date.now()) {
+  const st = schedState(now), base = schedSeq(), ws = weekStart(now), D = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'], [H, M] = h.split(':').map(Number), key = (d, w = 0) => dayKey(ws + (d - .5 + w * 7) * 864e5);
+  const ahead = d => d > st.dow || new Date(now).setHours(H, M, 0, 0) > now, from = st.trainedToday ? st.dow + 1 : st.dow, ev = (r, k, x) => ({ k, h, b, min: Math.max(15, estMinutes(r.exercises)), sum: 'Tập ' + plainName(r.name), ...x });
+  // a week that differs from the usual one gets its own single entries, the weekly ones then start on Monday
+  const other = !!weekPlan(now) || Object.values(st.plan).some(r => !base.some(x => x.id === r.id)) || [1, 2, 3, 4, 5, 6, 7].some(d => d >= from && (st.plan[d]?.id || '') !== (base.find(r => r.day === d)?.id || ''));
+  return icsOf([...(other ? Object.entries(st.plan).filter(([d]) => ahead(+d)).map(([d, r]) => ev(r, key(+d), { uid: `tap-${key(+d)}` })) : []),
+    ...base.map(r => ev(r, key(r.day, other || r.day < from || !ahead(r.day) ? 1 : 0), { uid: `tap-${r.id}`, rule: 'FREQ=WEEKLY;BYDAY=' + D[r.day - 1] }))]);
+}
+function openGymAt() {
+  const a = gymAt(); openSheet(`<div class="sheet-h"><h3>Nhắc giờ tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="sleep-in ga-in"><label class="slot-time">Giờ tập<input type="time" id="gaH" value="${a.h}" aria-label="Giờ tập"></label></div>
+    <h4 class="sw-h">Báo trước</h4><div class="chips wrap">${[[0, 'Đúng giờ'], [30, '30 phút'], [60, '1 tiếng']].map(([v, t]) => `<button class="chip ${a.b === v ? 'on' : ''}" aria-pressed="${a.b === v}" data-act="gymAtB" data-v="${v}">${t}</button>`).join('')}</div>
+    <p class="rk-why">App tạo file lịch cho ${schedSeq().length} buổi, lặp lại mỗi tuần. Mở file bằng app Lịch và chọn thêm tất cả, iPhone sẽ báo đúng giờ.</p><p class="rk-tip">Đổi lịch tập hoặc đổi giờ thì xóa nhắc cũ trong app Lịch rồi tạo lại, app này không tự xóa được.</p>
+    <button class="btn primary big mt" data-act="gymIcsGo">Tạo file lịch</button>`);
+}
+const gymAtSet = o => { const h = $('#gaH')?.value; S.settings.gymAt = { ...gymAt(), ...(h ? { h } : {}), ...o }; save(); };
+
 const shiftActs = {
+  gymAtOpen: () => openGymAt(), gymAtB: d => { gymAtSet({ b: +d.v }); openGymAt(); }, gymIcsGo: () => { gymAtSet({}); return shareFile(new File([gymIcs()], 'gio-tap.ics', { type: 'text/calendar' })); },
   weekOpen: () => { wkDays = null; openWeek(); }, weekWay: d => { wkDays = [...weekWays()[+d.v].days]; openWeek(true); }, weekUse: () => weekUse(), weekBack: () => weekBack(), schedBack: d => schedBack(+d.i),
   weekDay: d => { const x = +d.v; if (!wkDays.includes(x)) wkDays = [...wkDays, x].sort((a, b) => a - b); else if (wkDays.length === 1) { toast('Chọn ít nhất 1 ngày'); return; } else wkDays = wkDays.filter(y => y !== x); openWeek(true); },
 };

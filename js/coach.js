@@ -226,7 +226,7 @@ function painHit(name) {
 }
 function painCard() {
   const on = painNow();
-  return foldCard('pain', 'Chỗ đang đau', on.length ? esc(on.join(', ')) : 'Không', `<div class="chips wrap">${Object.keys(PAIN).map(a => `<button class="chip${on.includes(a) ? ' on danger' : ''}" data-act="painToggle" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+  return foldCard('pain', li('heart') + 'Chỗ đang đau', on.length ? esc(on.join(', ')) : 'Không', `<div class="chips wrap">${Object.keys(PAIN).map(a => `<button class="chip${on.includes(a) ? ' on danger' : ''}" data-act="painToggle" data-a="${esc(a)}">${esc(a)}</button>`).join('')}</div>
     ${on.length ? '<div class="muted small mt">Đau nhói, sưng hoặc quá 1 tuần thì đi khám.</div>' : ''}`);
 }
 let readyDraft = null;

@@ -246,9 +246,9 @@ function ownFind(f) { // [icon, title, line under it, attributes]
 
 /* ---------- the page and its ways in ---------- */
 const viewDesk = () => `<div class="lf dk"><div class="seg">${[['all', 'Tổng'], ['todo', 'Việc'], ['spend', 'Chi tiêu'], ['notes', 'Ghi chú']].map(([k, l]) => `<button class="${deskTab === k ? 'on' : ''}" aria-pressed="${deskTab === k}" data-act="deskTab" data-v="${k}">${l}</button>`).join('')}</div>${deskTab === 'notes' ? '' : quickBox(deskTab === 'all' ? 'Việc, tiền hay ghi chú' : deskTab === 'todo' ? 'Gọi mẹ mai 9h' : 'Ăn sáng 35k')}${deskTab === 'spend' ? oftenHtml() : ''}${deskTab === 'all' ? boardHtml() : deskTab === 'todo' ? todoHtml() : deskTab === 'spend' ? spendHtml() : notesHtml()}</div>`;
-function deskToday(k) { // on the day page
+function deskToday(k) { // on the day page: [the tasks, the way in]
   const l = todosFor(k), s = sumV((S.spend || []).filter(x => x.k === k)), now = k === dayKey();
-  return `${l.length ? `<h2 class="lf-h">Việc</h2>${l.slice(0, 6).map(t => todoRow(t, k)).join('')}` : ''}<button class="rk-b" data-act="deskOpen" data-v="${s && !l.length ? 'spend' : 'todo'}"><span class="grow">Việc, chi tiêu, ghi chú<small>${[l.length > 6 ? `còn ${l.length - 6} việc nữa` : '', s ? `đã chi ${vnd(s)}` : now ? 'hôm nay chưa ghi khoản chi' : ''].filter(Boolean).join(', ')}</small></span>${ic('chev')}</button>`;
+  return [l.length ? `<h2 class="lf-h">Việc</h2>${grp(l.slice(0, 6).map(t => todoRow(t, k)).join(''))}` : '', `<button class="rk-b" data-act="deskOpen" data-v="${s && !l.length ? 'spend' : 'todo'}">${li('list')}<span class="grow">Việc, chi tiêu, ghi chú<small>${capFirst([l.length > 6 ? `còn ${l.length - 6} việc nữa` : '', s ? `đã chi ${vnd(s)}` : now ? 'hôm nay chưa ghi khoản chi' : ''].filter(Boolean).join(', '))}</small></span>${ic('chev')}</button>`];
 }
 function deskTile() {
   const n = todosFor(dayKey()).length, s = sumV(spendIn(dayKey().slice(0, 7)));

@@ -31,7 +31,7 @@ function boardHtml() {
   const k = boardDay || dayKey(), w = boardWeek(k), l = dayItems(k, w.ag), notes = [...(S.notes || [])].sort((a, b) => (b.pin || 0) - (a.pin || 0) || b.t - a.t).slice(0, 2), none = !['todos', 'spend', 'notes', 'bills'].some(q => S[q]?.length);
   return `${w.html}${boardMoney()}
     ${none ? `<div class="be">${niu('hi')}<p>Chạm thử một câu, Niu tự xếp đúng chỗ.</p></div><div class="be-l">${[['Gọi mẹ mai 9h', 'Việc', BD_COL.todo], ['Ăn sáng 35k', 'Chi tiêu', BD_COL.money], ['Tiền nhà 3tr5 ngày 1 mỗi tháng', 'Cố định', '#a9c4ff']].map(([t, q, c]) => `<button data-act="boardTry" data-v="${t}"><i style="background:${c}"></i><span>${t}</span><small>${q}</small></button>`).join('')}</div>` : ''}
-    ${none && !l.length ? '' : `<h2 class="lf-h">${capFirst(dayLabel(k))}</h2>${l.length ? `<div class="bt">${l.map(boardRow).join('')}</div>` : '<p class="rk-tip">Không có gì.</p>'}<button class="text-btn" data-act="todoNew" data-k="${k}">Thêm việc ngày này</button>`}
+    ${none && !l.length ? '' : `<h2 class="lf-h">${capFirst(dayLabel(k))}</h2>${l.length ? `<div class="bt${l.some(x => x.h) ? '' : ' no-h'}">${l.map(boardRow).join('')}</div>` : '<p class="rk-tip">Không có gì.</p>'}${addRow(`todoNew" data-k="${k}`, 'Thêm việc ngày này')}`}
     ${notes.length ? `<div class="bn">${notes.map(n => { const [h, ...r] = n.x.trim().split('\n').filter(Boolean), t = noteTicks(n); return `<button data-act="noteOpen" data-id="${esc(n.id)}"><b>${esc((h || 'Ghi chú').replace(TICK, ''))}</b><small>${t ? `Xong ${t[0]}/${t[1]}` : esc(r[0] || dayLabel(dayKey(n.t)))}</small></button>`; }).join('')}</div>` : ''}`;
 }
 

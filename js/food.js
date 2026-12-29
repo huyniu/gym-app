@@ -132,12 +132,12 @@ function viewNutrition() {
   const t = targets(p), menu = MENUS[S.menuIdx % MENUS.length], plan = planMenu(menu, t, p.goal);
   const tot = plan.flatMap(([, it]) => it).reduce((a, [, , m]) => a.map((v, i) => v + m[i]), [0, 0, 0, 0]);
   return `${foodLogCard(t)}${adviceCard(false)}
-    ${foldCard('goal', 'Mục tiêu', fmtNum(t.kcal) + ' kcal', `<div class="kv">${[['Kiểu', GOALS[p.goal][0]], ['Đạm', t.protein + ' g'], ['Tinh bột', t.carbs + ' g'], ['Béo', t.fat + ' g'], ['Nước', fmtNum(t.water) + ' lít'], ['Tiêu hao mỗi ngày', fmtNum(t.tdee) + ' kcal']].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}
+    <div class="gp nu-g">${quickMealsRow()}${foldCard('goal', li('trophy') + 'Mục tiêu', fmtNum(t.kcal) + ' kcal', `<div class="kv">${[['Kiểu', GOALS[p.goal][0]], ['Đạm', t.protein + ' g'], ['Tinh bột', t.carbs + ' g'], ['Béo', t.fat + ' g'], ['Nước', fmtNum(t.water) + ' lít'], ['Tiêu hao mỗi ngày', fmtNum(t.tdee) + ' kcal']].map(([k, x]) => `<div><span>${k}</span><b>${x}</b></div>`).join('')}
       ${p.adj ? `<button data-act="resetAdj"><span>Chỉnh theo cân, chạm để bỏ</span><b>${fmtSigned(p.adj)} kcal</b></button>` : ''}</div>
       <button class="btn big mt" data-act="editProfile">Sửa</button>`)}
-    ${foldCard('menu', 'Thực đơn mẫu', fmtNum(Math.round(tot[0])) + ' kcal', `<div class="row gap"><button class="btn grow" data-act="groceryOpen">${ic('check')} Đi chợ</button><button class="btn grow" data-act="nextMenu">${ic('refresh')} Đổi</button>${tip('menu')}</div>
+    ${foldCard('menu', li('book') + 'Thực đơn mẫu', fmtNum(Math.round(tot[0])) + ' kcal', `<div class="row gap"><button class="btn grow" data-act="groceryOpen">${ic('check')} Đi chợ</button><button class="btn grow" data-act="nextMenu">${ic('refresh')} Đổi</button>${tip('menu')}</div>
       ${plan.map(([meal, items], mi) => `<div class="mn"><div class="row"><b class="grow">${meal}</b><button class="btn" data-act="menuEat" data-m="${mi}" aria-label="Ghi ${esc(meal)} vào hôm nay">Đã ăn</button></div>
-        ${items.map(([f, g]) => `<div class="food"><span class="grow">${esc(f)}</span><span>${portion(f, g)}</span></div>`).join('')}</div>`).join('')}`)}`;
+        ${items.map(([f, g]) => `<div class="food"><span class="grow">${esc(f)}</span><span>${portion(f, g)}</span></div>`).join('')}</div>`).join('')}`)}</div>`;
 }
 let nutEdit = false, pDraft = null;
 
@@ -260,7 +260,7 @@ function foodLogCard(t) {
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="meal-card">
     <div class="mh"><span>Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
     ${foodGroups(it)}</div>` : ''; }).join('')}
-  ${waterCard(foodDay)}${quickMealsRow()}`;
+  ${waterCard(foodDay)}`;
 }
 // Downscale a photo to ≤768px JPEG so upload is fast and cheap.
 function photoToJpeg(file) {

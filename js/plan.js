@@ -18,7 +18,7 @@ function agHtml() {
   const row = e => e.b ? `<button class="rk-b" data-act="deskTab" data-v="spend"><span class="grow">${esc(e.b.n)}<small>Khoản cố định</small></span><b class="ag-v">${vnd(e.b.v)}</b></button>` : e.rep ? `<button class="rk-b" data-act="todoEdit" data-id="${esc(e.t.id)}"><span class="grow">${esc(e.t.n)}<small>${REP[e.t.rep]}</small></span>${e.t.h ? `<em class="hl-t">${e.t.h}</em>` : ''}</button>` : todoRow(e.t, day);
   return `<div class="ag"><div class="lf-d"><button class="icon" data-act="agGo" data-d="-1" aria-label="Tháng trước">${ic('back')}</button><b>Tháng ${a}${y !== +td.slice(0, 4) ? '/' + y : ''}</b><button class="icon" data-act="agGo" data-d="1" aria-label="Tháng sau">${ic('chev')}</button></div>
     <div class="ag-g">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(d => `<span>${d}</span>`).join('')}${'<u></u>'.repeat(pad)}${Array.from({ length: n }, (_, i) => cell(i + 1)).join('')}</div></div>
-    <div><h2 class="lf-h">${capFirst(dayLabel(day))}</h2>${l.map(row).join('') || '<p class="rk-tip">Không có việc nào.</p>'}<button class="text-btn" data-act="todoNew" data-k="${day}">Thêm việc ngày này</button></div>`;
+    <div><h2 class="lf-h">${capFirst(dayLabel(day))}</h2>${l.map(row).join('') || '<p class="rk-tip">Không có việc nào.</p>'}${addRow(`todoNew" data-k="${day}`, 'Thêm việc ngày này')}</div>`;
 }
 
 /* ---------- money coming in ---------- */

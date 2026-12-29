@@ -173,37 +173,37 @@ function openOdd() {
 function viewSettings() {
   const on = k => S.settings[k] !== false, sw = (k, l, v) => `<button class="swr" role="switch" aria-checked="${!!v}" data-act="toggleSetting" data-k="${k}"><span class="grow">${l}</span><i class="${v ? 'on' : ''}"></i></button>`;
   const g = goalDeadline(), key = hasKey();
-  return `<div class="fcs">${cloudRow()}<h2>Tập luyện</h2>
-    ${foldCard('rest', 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
-    ${foldCard('sound', 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('voiceNext', 'Đọc hiệp kế tiếp', S.settings.voiceNext)}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
-    ${sw('live', 'Cơ thể 3D sống', on('live'))}
-    <button class="fc2-l" data-act="plateCfg"><span class="grow">Tạ của phòng</span><em>Thanh ${fmtNum(barKg())} kg, máy ${fmtNum(machineStep())} kg</em>${ic('chev')}</button>
-    ${foldCard('event', 'Mục tiêu', esc(g.label), `<div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
+  return `<div class="fcs st-g">${grp(cloudRow())}<h2>Tập luyện</h2><div class="gp">
+    ${foldCard('rest', li('clock') + 'Nghỉ giữa hiệp', fmtDur(S.settings.rest * 1000), `<div class="seg">${[60, 90, 120, 180].map(v => `<button class="${S.settings.rest === v ? 'on' : ''}" data-act="setRest" data-v="${v}">${fmtDur(v * 1000)}</button>`).join('')}</div>`)}
+    ${foldCard('sound', li('sound') + 'Âm thanh', on('sound') ? 'Bật' : 'Tắt', `${sw('sound', 'Tiếng bíp', on('sound'))}${sw('countdownBeep', 'Đếm 3-2-1', on('countdownBeep'))}${sw('voiceNext', 'Đọc hiệp kế tiếp', S.settings.voiceNext)}${sw('mediaSession', 'Hiện bài trên màn khóa', S.settings.mediaSession)}<button class="btn big mt" data-act="testBeep">Thử tiếng</button>`)}
+    ${sw('live', li('cube') + 'Cơ thể 3D sống', on('live'))}
+    <button class="fc2-l" data-act="plateCfg"><span class="grow">${li('barbell')}Tạ của phòng</span><em>Thanh ${fmtNum(barKg())}, máy ${fmtNum(machineStep())} kg</em>${ic('chev')}</button>
+    ${foldCard('event', li('trophy') + 'Mục tiêu', esc(g.label), `<div class="edit-meta" style="grid-template-columns:1fr 1fr;margin-top:0">
         <label>Tên<input id="setGoalLabel" value="${esc(g.label)}" placeholder="Tết"></label>
-        <label>Ngày<input type="date" id="setGoalDate" value="${esc(g.date)}"></label></div>`)}
-    <h2>Ăn và ngủ</h2>
-    ${foldCard('sleep', 'Giấc ngủ', `${fmtNum(sleepGoal().h)} giờ`, `<div class="row gap" style="margin-bottom:10px"><span class="grow">Lên giường trước</span>${tip('sleep')}<label class="slot-time"><input type="time" id="setBed" value="${esc(sleepGoal().bed)}" aria-label="Giờ đi ngủ mục tiêu"></label></div>
+        <label>Ngày<input type="date" id="setGoalDate" value="${esc(g.date)}"></label></div>`)}</div>
+    <h2>Ăn và ngủ</h2><div class="gp">
+    ${foldCard('sleep', li('moon') + 'Giấc ngủ', `${fmtNum(sleepGoal().h)} giờ`, `<div class="row gap" style="margin-bottom:10px"><span class="grow">Lên giường trước</span>${tip('sleep')}<label class="slot-time"><input type="time" id="setBed" value="${esc(sleepGoal().bed)}" aria-label="Giờ đi ngủ mục tiêu"></label></div>
       <div class="seg">${[7, 7.5, 8, 8.5, 9].map(v => `<button class="${sleepGoal().h === v ? 'on' : ''}" data-act="setSleepH" data-v="${v}">${fmtNum(v)}h</button>`).join('')}</div>`)}
-    ${foldCard('supps', 'Bổ sung', (S.settings.supps || []).length || '', `<input id="setSupps" placeholder="Creatine, Whey" aria-label="Thực phẩm bổ sung, cách nhau dấu phẩy" value="${esc((S.settings.supps || []).join(', '))}">`)}
-    <h2>Ứng dụng</h2>
-    ${sw('niu', 'Linh vật Niu', on('niu'))}
-    ${foldCard('ai', 'AI', key ? AI[aiProv()].name : 'Chưa có key', `<div class="row gap" style="margin-bottom:10px"><div class="seg grow">${[['gemini', 'Gemini'], ['claude', 'Claude']].map(([k, l]) => `<button class="${aiProv() === k ? 'on' : ''}" data-act="setAi" data-v="${k}">${l}</button>`).join('')}</div>${tip('ai')}</div>
+    ${foldCard('supps', li('drop') + 'Bổ sung', (S.settings.supps || []).length || '', `<input id="setSupps" placeholder="Creatine, Whey" aria-label="Thực phẩm bổ sung, cách nhau dấu phẩy" value="${esc((S.settings.supps || []).join(', '))}">`)}</div>
+    <h2>Ứng dụng</h2><div class="gp">
+    ${sw('niu', li('star') + 'Linh vật Niu', on('niu'))}
+    ${foldCard('ai', li('chat') + 'AI', key ? AI[aiProv()].name : 'Chưa có key', `<div class="row gap" style="margin-bottom:10px"><div class="seg grow">${[['gemini', 'Gemini'], ['claude', 'Claude']].map(([k, l]) => `<button class="${aiProv() === k ? 'on' : ''}" data-act="setAi" data-v="${k}">${l}</button>`).join('')}</div>${tip('ai')}</div>
       <input id="apiKey" type="password" placeholder="${key ? 'Đã lưu …' + esc(getKey().slice(-4)) + ', dán key mới để thay' : AI[aiProv()].hint}" autocomplete="off" autocorrect="off" spellcheck="false">
       <div class="row gap mt"><button class="btn grow" data-act="saveKey">Lưu key</button><button class="btn grow" data-act="testKey" ${key ? '' : 'disabled'}>Thử kết nối</button></div>
       ${aiProv() === 'gemini' && key ? `<button class="btn big mt" data-act="aiSpeed">${ic('bolt')} Chọn model nhanh nhất</button><div class="small muted mt">${esc(gemModel())}${lastAI ? `, ${(lastAI.ms / 1000).toFixed(1).replace('.', ',')} giây` : ''}</div>` : ''}
       ${key ? '<button class="text-btn" data-act="clearKey">Xóa key</button>' : ''}`)}
-    ${foldCard('remind', 'Nhắc ghi chép', '23:55', `<ol class="steps small">
+    ${foldCard('remind', li('bell') + 'Nhắc ghi chép', '23:55', `<ol class="steps small">
         <li>Mở app <b>Phím tắt</b>, tab <b>Tự động hóa</b>, bấm <b>+</b>.</li>
         <li><b>Thời gian trong ngày</b>: 23:55, hằng ngày, <b>Chạy ngay lập tức</b>.</li>
         <li>Thêm tác vụ <b>Hiển thị thông báo</b> rồi bấm Xong.</li></ol>`)}
-    <button class="fc2-l" data-act="oddOpen"><span class="grow">Soát số liệu</span><em>${(n => n ? `${n} chỗ lạ` : 'Ổn')(oddData().length)}</em>${ic('chev')}</button>
-    ${foldCard('backup', 'Sao lưu', S.lastBackup ? agoText((Date.now() - S.lastBackup) / 36e5) : 'Chưa có', `<div class="row gap"><button class="btn grow" data-act="exportData">Xuất</button><button class="btn grow" data-act="importData">Nhập</button>${tip('backup')}</div>
+    <button class="fc2-l" data-act="oddOpen"><span class="grow">${li('check')}Soát số liệu</span><em>${(n => n ? `${n} chỗ lạ` : 'Ổn')(oddData().length)}</em>${ic('chev')}</button>
+    </div><h2>Dữ liệu và máy</h2><div class="gp">${foldCard('backup', li('download') + 'Sao lưu', S.lastBackup ? agoText((Date.now() - S.lastBackup) / 36e5) : 'Chưa có', `<div class="row gap"><button class="btn grow" data-act="exportData">Xuất</button><button class="btn grow" data-act="importData">Nhập</button>${tip('backup')}</div>
       <button class="rk-b" data-act="bkLock"><span class="grow">Mật khẩu file sao lưu</span><b>${bkLocked() ? 'Đang bật' : 'Chưa đặt'}</b>${ic('chev')}</button><button class="btn big mt" data-act="exportCsv">Xuất CSV</button><div class="muted small mt">Ảnh body sao lưu riêng trong kho ảnh.</div><div class="muted small" id="storeUse">Đang tính dung lượng…</div><div id="snapBox"></div>`)}${(setTimeout(fillStorage, 0), '')}
-    ${foldCard('install', 'Cài lên iPhone', '', '<div class="muted">Mở bằng Safari, bấm <b>Chia sẻ</b>, chọn <b>Thêm vào MH chính</b>.</div>')}
-    ${foldCard('credit', 'Nguồn ảnh', '', `<div class="muted small">Ảnh bài tập: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:var(--accent)">free-exercise-db</a> (Unlicense). Hình cơ thể 3D: <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" style="color:var(--accent)">human-muscle-rig</a> © 2026 Robin Neubauer, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY 4.0</a>, dựng từ <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" style="color:var(--accent)">BodyParts3D</a> © The Database Center for Life Science, CC BY 4.0; đã lược bớt và tô màu lại. Ảnh món ăn đã thu nhỏ và cắt vuông:</div>
+    ${foldCard('install', li('phone') + 'Cài lên iPhone', '', '<div class="muted">Mở bằng Safari, bấm <b>Chia sẻ</b>, chọn <b>Thêm vào MH chính</b>.</div>')}
+    ${foldCard('credit', li('camera') + 'Nguồn ảnh', '', `<div class="muted small">Ảnh bài tập: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:var(--accent)">free-exercise-db</a> (Unlicense). Hình cơ thể 3D: <a href="https://github.com/robin38n/human-muscle-rig" target="_blank" rel="noopener" style="color:var(--accent)">human-muscle-rig</a> © 2026 Robin Neubauer, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:var(--accent)">CC BY 4.0</a>, dựng từ <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" target="_blank" rel="noopener" style="color:var(--accent)">BodyParts3D</a> © The Database Center for Life Science, CC BY 4.0; đã lược bớt và tô màu lại. Ảnh món ăn đã thu nhỏ và cắt vuông:</div>
         ${[...new Map(Object.entries(DISH_SRC).map(([n, x]) => [x[0], [n, x]])).values()].map(([n, [file, who, lic, licUrl, page]]) =>
           `<div class="muted" style="margin-top:6px">${esc(n)}: <a href="${esc(page)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(file)}</a> · ${esc(who || 'không rõ tác giả')} · ${licUrl ? `<a href="${esc(licUrl)}" target="_blank" rel="noopener" style="color:var(--muted)">${esc(lic)}</a>` : esc(lic)}</div>`).join('')}`)}
-    </div>
+    </div></div>
     <button class="text-btn danger" data-act="clearAll">Xóa toàn bộ dữ liệu</button>
     <div class="muted small" style="text-align:center">${APP_VERSION}</div>`;
 }

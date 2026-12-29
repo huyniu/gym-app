@@ -83,32 +83,32 @@ function viewProfile() {
     ${meStrip([[t.n, '', 'Buổi tập'], [tv, tu, 'Đã nâng'], [fmtNum(t.hours), 'giờ', 'Ở phòng tập'], [t.prs, '', 'Kỷ lục'], [t.streak, 'ngày', 'Chuỗi dài nhất'], [fmtNum(t.sets), '', 'Hiệp']])}
     ${meYear()}
     ${meSec('Cơ thể', '<button class="link" data-act="weighOpen">Ghi</button>')}
-    <div class="kv"><button data-act="tab" data-tab="body"><span>Cân nặng</span><b>${c.w ? fmtNum(c.w) + ' kg' : '—'} <small>${chg(c.dW, '')}</small></b></button>
+    <div class="gp"><div class="kv"><button data-act="tab" data-tab="body"><span>Cân nặng</span><b>${c.w ? fmtNum(c.w) + ' kg' : '—'} <small>${chg(c.dW, '')}</small></b></button>
       <div><span>Mỡ ${tip('comp')}</span><b>${c.bf != null ? fmtNum(c.bf) + ' %' : '—'} <small>${chg(c.dBF, '')}</small></b></div>
       <div><span>Khối nạc</span><b>${c.lean ? fmtNum(c.lean) + ' kg' : '—'} <small>${chg(c.dLean, '')}</small></b></div>
       ${bmi ? `<div><span>BMI</span><b>${fmtNum(Math.round(bmi * 10) / 10)}</b></div>` : ''}</div>
     ${foldCard('tape', 'Số đo', (S.tape || []).length ? '' : 'Chưa có', `<div class="kv">${Object.entries(TAPE).map(([k, l]) => { const x = tapeOf(k), a = x[0], z = x[x.length - 1];
-      return `<button data-act="${z ? 'tapeHist' : 'tapeOpen'}" data-k="${k}"><span>${l}</span><b>${z ? `${fmtNum(z.v)} cm <small>${x.length > 1 ? chg(z.v - a.v, '') : ''}</small>` : '—'}</b></button>`; }).join('')}</div><button class="btn big mt" data-act="tapeOpen">Ghi số đo</button>`)}
+      return `<button data-act="${z ? 'tapeHist' : 'tapeOpen'}" data-k="${k}"><span>${l}</span><b>${z ? `${fmtNum(z.v)} cm <small>${x.length > 1 ? chg(z.v - a.v, '') : ''}</small>` : '—'}</b></button>`; }).join('')}</div><button class="btn big mt" data-act="tapeOpen">Ghi số đo</button>`)}</div>
     ${goalsCard()}
     ${judged ? `${meSec('8 tuần qua')}<button class="me-t" data-act="meTrend">${trendBar(tc)}<span class="td-k">${Object.entries(TREND).map(([k, l]) => `<span><b>${tc[k]}</b><i class="${k}"></i>${l}</span>`).join('')}</span></button>` : ''}
     ${b3.total ? `${meSec(`Sức mạnh ${tip('big3')}`, `<span class="muted">${fmtNum(b3.total)} kg</span>`)}
     <div class="me-b">${b3.lifts.filter(l => l.best).map(l => `<div><div class="row"><span class="grow">${esc(exTitle(l.n))}</span><b>${l.best ? `${fmtNum(l.best)} kg` : '—'}</b></div>
       <div class="lvb">${LEVELS.map((_, i) => `<i class="${l.best && i <= l.lv ? 'on' : ''}"></i>`).join('')}</div>
       <small>${l.best ? LEVELS[l.lv] + (l.next != null ? `, thêm ${fmtNum(l.next)} kg để lên ${LEVELS[l.lv + 1].toLowerCase()}` : '') : 'Chưa tập'}</small></div>`).join('')}</div>` : ''}
-    ${rec.length ? `${meSec('Kỷ lục')}<div class="kv me-r">${rec.slice(0, 3).map(recRow).join('')}</div>${rec.length > 3 ? foldCard('recs', `Cả ${rec.length} bài`, '', `<div class="kv me-r">${rec.slice(3).map(recRow).join('')}</div>`) : ''}` : ''}
+    ${rec.length ? `${meSec('Kỷ lục')}<div class="gp"><div class="kv me-r">${rec.slice(0, 3).map(recRow).join('')}</div>${rec.length > 3 ? foldCard('recs', `Cả ${rec.length} bài`, '', `<div class="kv me-r">${rec.slice(3).map(recRow).join('')}</div>`) : ''}</div>` : ''}
     ${bal.tot ? `${meSec('Cân đối 4 tuần', bal.low ? `<span style="color:var(--warn)">Thiếu ${bal.low.toLowerCase()}</span>` : '<span class="muted">Ổn</span>')}
       <div class="mac">${Object.entries(bal.n).map(([k, v]) => `<div><b>${v}<small>hiệp</small></b><i><u style="width:${v / bal.top * 100}%${k === bal.low ? ';background:var(--warn)' : ''}"></u></i><span>${k}</span></div>`).join('')}</div>` : ''}
     ${meSec('Huy hiệu', `<span class="muted">${nBadge}/${BADGES.length}</span>`)}
     ${next.length ? `<div class="me-b">${next.map(([[, name, desc, k, goal], q]) => `<div><div class="row"><span class="grow">${name}</span><b>${fmtNum(Math.round(Math.min(goal, st[k] || 0) * 100) / 100)}/${fmtNum(goal)}</b></div><div class="lvb one"><i><u style="width:${q * 100}%"></u></i></div><small>${desc}</small></div>`).join('')}</div>` : ''}
-    ${foldCard('badges', 'Tất cả huy hiệu', '', `<div class="badges">${BADGES.map(([id, name, desc]) => `<div class="badge-c${got[id] ? ' on' : ''}"><span class="b-ic">${ic('trophy')}</span><b>${name}</b>${got[id] ? '' : `<small>${desc}</small>`}</div>`).join('')}</div>`)}
-    ${ms.length ? foldCard('miles', 'Cột mốc', '', `<div class="kv">${ms.map(([d, l]) => `<div><span>${new Date(d).toLocaleDateString('vi-VN')}</span><b>${l}</b></div>`).join('')}</div>`) : ''}
-    ${meSec('Để app hiểu bạn', '<button class="link" data-act="setupOpen">Xếp lại lịch</button>')}
-    ${foldCard('mTrain', 'Cách tập', m.equip ? ME_EQ[m.equip] : '', `<h4>Dụng cụ</h4>${seg('equip', Object.entries(ME_EQ))}<h4>Mỗi buổi</h4>${seg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}<h4>Kinh nghiệm</h4>${seg('exp', Object.entries(ME_EXP))}`)}
-    ${foldCard('mEat', 'Không ăn được', (m.noEat || []).length || '', `<input id="meNoEat" aria-label="Món không ăn được, cách nhau dấu phẩy" placeholder="Sữa, hải sản, đậu phộng" value="${esc((m.noEat || []).join(', '))}"><div class="muted small mt">Thực đơn và AI sẽ tránh các món này</div>`)}
+    <div class="gp">${foldCard('badges', li('trophy') + 'Tất cả huy hiệu', '', `<div class="badges">${BADGES.map(([id, name, desc]) => `<div class="badge-c${got[id] ? ' on' : ''}"><span class="b-ic">${ic('trophy')}</span><b>${name}</b>${got[id] ? '' : `<small>${desc}</small>`}</div>`).join('')}</div>`)}
+    ${ms.length ? foldCard('miles', li('star') + 'Cột mốc', '', `<div class="kv">${ms.map(([d, l]) => `<div><span>${new Date(d).toLocaleDateString('vi-VN')}</span><b>${l}</b></div>`).join('')}</div>`) : ''}
+    </div>${meSec('Để app hiểu bạn', '<button class="link" data-act="setupOpen">Xếp lại lịch</button>')}
+    <div class="gp">${foldCard('mTrain', li('barbell') + 'Cách tập', m.equip ? ME_EQ[m.equip] : '', `<h4>Dụng cụ</h4>${seg('equip', Object.entries(ME_EQ))}<h4>Mỗi buổi</h4>${seg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}<h4>Kinh nghiệm</h4>${seg('exp', Object.entries(ME_EXP))}`)}
+    ${foldCard('mEat', li('apple') + 'Không ăn được', (m.noEat || []).length || '', `<input id="meNoEat" aria-label="Món không ăn được, cách nhau dấu phẩy" placeholder="Sữa, hải sản, đậu phộng" value="${esc((m.noEat || []).join(', '))}"><div class="muted small mt">Thực đơn và AI sẽ tránh các món này</div>`)}
     ${painCard()}
-    ${foldCard('mNote', 'Ghi chú sức khỏe', m.note ? 'Có' : '', `<textarea id="meNote" rows="3" aria-label="Ghi chú sức khỏe" placeholder="Thoát vị đĩa đệm, hen suyễn…">${esc(m.note || '')}</textarea><div class="muted small mt">Gửi cho AI khi bạn hỏi HLV hoặc tạo lịch</div>`)}
-    ${foldCard('calc', 'Máy tính 1RM', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
-      <label>Mức tạ (kg)<input id="calcW" inputmode="decimal" placeholder="60"></label><label>Số rep<input id="calcR" inputmode="numeric" placeholder="8"></label></div><div id="calcOut" class="mt"></div>`)}`;
+    ${foldCard('mNote', li('edit') + 'Ghi chú sức khỏe', m.note ? 'Có' : '', `<textarea id="meNote" rows="3" aria-label="Ghi chú sức khỏe" placeholder="Thoát vị đĩa đệm, hen suyễn…">${esc(m.note || '')}</textarea><div class="muted small mt">Gửi cho AI khi bạn hỏi HLV hoặc tạo lịch</div>`)}
+    ${foldCard('calc', li('sliders') + 'Máy tính 1RM', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
+      <label>Mức tạ (kg)<input id="calcW" inputmode="decimal" placeholder="60"></label><label>Số rep<input id="calcR" inputmode="numeric" placeholder="8"></label></div><div id="calcOut" class="mt"></div>`)}</div>`;
 }
 
 /* ---------- edit ---------- */

@@ -239,7 +239,7 @@ function viewRecUp() {
     ${lifts.length ? `<div class="rc-th"><h2 class="rc-t">${recSel ? 'Bài của cơ này' : 'Cần để ý'}</h2></div>${lifts.map(q => trendRow(q)).join('')}` : ''}
     ${recGroups(k => t[k] ? [Math.max(4, Math.min(100, 50 + t[k].r * 400)), col(k), subTrendTxt(t[k].r) + '%'] : [0, REC_GREY, '–'])}`;
 }
-const viewRecovery = () => (recMode === 'set' ? viewRecSets() : recMode === 'up' ? viewRecUp() : viewRecReady()) + painCard();
+const viewRecovery = () => (recMode === 'set' ? viewRecSets() : recMode === 'up' ? viewRecUp() : viewRecReady()) + grp(painCard());
 function viewRecSets() {
   const ws = setsWeek ?? weekStart(), isNow = ws === weekStart(), cur = weekSubs(ws), min = k => SUBS[k][3], ahead = isNow ? subsAhead() : subZero();
   const share = k => (cur[k].n + ahead[k]) / min(k), gap = k => min(k) - cur[k].n - ahead[k];

@@ -60,7 +60,7 @@ function viewCalendar() {
     return `<div class="cal2">
       <div class="cal2-h"><h3 class="cal2-t grow">${isNow ? 'Tuần này' : 'Tuần ' + lbl(ws)}<small>${lbl(ws)} – ${lbl(ws + 6 * 864e5)}</small></h3><button class="icon" data-act="calWeek" data-v="-1" ${ws > weekStart(dayStart(first)) ? '' : 'disabled'} aria-label="Tuần trước">${ic('back')}</button>
         <button class="icon" data-act="calWeek" data-v="1" ${isNow ? 'disabled' : ''} aria-label="Tuần sau">${ic('chev')}</button></div>
-      ${days.map(row).join('')}</div>${statCards(days)}<button class="fc2-l" data-act="weekReport" data-w="${ws}"><span class="grow">Báo cáo tuần</span>${ic('chev')}</button>`;
+      ${days.map(row).join('')}</div>${statCards(days)}${grp(`<button class="fc2-l" data-act="weekReport" data-w="${ws}"><span class="grow">${li('chart')}Báo cáo tuần</span>${ic('chev')}</button>`)}`;
   }
   const cur = calM || new Date(now.getFullYear(), now.getMonth(), 1), y = cur.getFullYear(), m = cur.getMonth();
   const canPrev = y * 12 + m > fm.getFullYear() * 12 + fm.getMonth(), canNext = y * 12 + m < now.getFullYear() * 12 + now.getMonth();
@@ -70,7 +70,7 @@ function viewCalendar() {
       <button class="icon" data-act="calNav" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Tháng sau">${ic('chev')}</button></div>
     <div class="c2-w">${DOW_VI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>
     <div class="c2-g">${'<span></span>'.repeat(lead)}${days.map((k, i) => cell(k, i + 1)).join('')}</div>
-  </div>${statCards(days)}<button class="fc2-l" data-act="monthReport" data-q="${y * 12 + m}"><span class="grow">Báo cáo tháng</span>${ic('chev')}</button>${monthList(days)}`;
+  </div>${statCards(days)}${grp(`<button class="fc2-l" data-act="monthReport" data-q="${y * 12 + m}"><span class="grow">${li('calendar')}Báo cáo tháng</span>${ic('chev')}</button>`)}${monthList(days)}`;
 }
 function monthList(days) {
   const l = days.flatMap(trainedOn).sort((a, b) => b.startedAt - a.startedAt), kg = v => tileKg(v).join(' '); if (!l.length) return '';
@@ -265,6 +265,6 @@ function scoreChart() {
   const days = []; for (let i = 29; i >= 1; i--) { const k = addDays(dayKey(), -i); if (dayStart(k) + 864e5 > first) days.push(k); }
   if (days.length < 2) return '';
   const sc = days.map(k => dayScore(k).score), avg = Math.round(sc.reduce((a, b) => a + b, 0) / sc.length);
-  return foldCard('bscore', 'Điểm mỗi ngày', avg + '/100', `${chart(sc, days.map(k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { lo: 0, hi: 100, band: [70, 100, 'Từ 70 điểm'], diff: false })}`);
+  return foldCard('bscore', li('sun') + 'Điểm mỗi ngày', avg + '/100', `${chart(sc, days.map(k => new Date(k + 'T12:00').toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })), { lo: 0, hi: 100, band: [70, 100, 'Từ 70 điểm'], diff: false })}`);
 }
 

@@ -31,7 +31,7 @@ function lastMealT(now = Date.now()) { let t = 0; for (let i = 0; i < 3 && !t; i
 const fastH = () => S.settings.fastH || 0;
 function fastRow() {
   const t = lastMealT(), h = fastH(), ms = t ? Date.now() - t : 0, m = Math.floor(ms / 6e4), left = h * 60 - m;
-  return `<button class="rk-b" data-act="fastOpen"><span class="grow">Từ bữa cuối<small>${!t ? 'Chưa ghi bữa nào' : !h ? 'Lúc ' + hhmm(t) : left > 0 ? `Đủ ${h} giờ lúc ${hhmm(t + h * 36e5)}` : `Đã đủ ${h} giờ`}</small></span>${t ? `<b>${fmtHM(m)}</b>` : ''}${ic('chev')}</button>${t && h ? `<div class="lf-bar" aria-hidden="true"><i style="width:${Math.min(100, m / h / 60 * 100).toFixed(1)}%"></i></div>` : ''}`;
+  return `<button class="rk-b" data-act="fastOpen">${li('clock')}<span class="grow">Từ bữa cuối<small>${!t ? 'Chưa ghi bữa nào' : !h ? 'Lúc ' + hhmm(t) : left > 0 ? `Đủ ${h} giờ lúc ${hhmm(t + h * 36e5)}` : `Đã đủ ${h} giờ`}</small></span>${t ? `<b>${fmtHM(m)}</b>` : ''}${ic('chev')}</button>${t && h ? `<div class="lf-bar" aria-hidden="true"><i style="width:${Math.min(100, m / h / 60 * 100).toFixed(1)}%"></i></div>` : ''}`;
 }
 function openFast() {
   openSheet(`<div class="sheet-h"><h3>Giờ nhịn ăn</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -75,7 +75,7 @@ function lifeLinks(days = 90) {
 }
 function linksHtml() {
   const l = lifeLinks(), n = Object.values(S.mood || {}).filter(m => m.m || m.e).length, f = v => v.toFixed(1).replace('.', ',');
-  if (!l.length) return `<p class="rk-tip">${n < 14 ? `Chấm tâm trạng và năng lượng đủ 14 ngày thì app bắt đầu tìm. Đã có ${n} ngày.` : 'Chưa thấy điều gì khác rõ. Cứ ghi tiếp.'}</p>`;
+  if (!l.length) return n < 14 ? `<div class="lk"><b>${n}<small>/14 ngày</small></b><p>Chấm tâm trạng đủ 14 ngày, app sẽ tìm việc nào đi cùng ngày vui, ngày khỏe.</p><div class="lk-b" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>` : '<p class="rk-tip">Chưa thấy điều gì khác rõ. Cứ ghi tiếp.</p>';
   return l.map(x => `<div class="lf-l"><p>Ngày ${esc(x.n)}, ${x.l} ${x.d > 0 ? 'cao' : 'thấp'} hơn</p><b>${f(x.a)}<small>ngày khác ${f(x.b)}</small></b></div>`).join('') + '<p class="rk-tip">Thang 5 điểm. Hai việc hay đi cùng nhau, chưa chắc việc này gây ra việc kia.</p>';
 }
 
@@ -93,6 +93,9 @@ function openMoodYear() {
 }
 
 /* ---------- the page ---------- */
+// five faces for the mood, five fillings of a battery for the energy
+const FACE = ['M8 16.4c2-2.6 6-2.6 8 0', 'M8.6 15.8c2-1.4 4.8-1.4 6.8 0', 'M8.6 15.2h6.8', 'M8.6 14.6c2 1.6 4.8 1.6 6.8 0', 'M7.6 13.8c1.4 4.2 7.4 4.2 8.8 0z'];
+const moodPic = (f, i) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${f === 'm' ? `<circle cx="12" cy="12" r="9.2"/><path d="M9 9.6v.6M15 9.6v.6"/><path d="${FACE[i]}"/>` : `<rect x="2.5" y="7" width="17" height="10" rx="3"/><path d="M22 10.8v2.4"/><rect x="5" y="9.5" width="${(i + 1) * 2.4}" height="5" rx="1" fill="currentColor" stroke="none"/>`}</svg>`;
 function lifeCells(k) {
   const w = S.workouts.filter(x => dayKey(x.startedAt) === k), due = k === dayKey() && !w.length ? schedState()?.plan[dowOf(Date.now())] : null, p = S.profile ? targets(S.profile).protein : 0, pr = Math.round(dayTotals(k).p), s = sleepMin(S.sleep?.[k]), sg = sleepGoal().h * 60, wa = waterOf(k), wg = waterGoal();
   const c = (act, i, l, v, sub, r) => `<button class="lf-c${r >= 1 ? ' ok' : ''}" ${act}${act.includes('lifeWater') ? ' aria-label="Uống thêm 250 ml nước"' : ''}><span>${ic(i)}${l}</span><b>${v}</b><small>${sub}</small><i aria-hidden="true"><u style="width:${(Math.min(1, r || 0) * 100).toFixed(1)}%"></u></i></button>`;
@@ -102,19 +105,19 @@ function lifeCells(k) {
     ${c(`data-act="sleepLog" data-k="${k}"`, 'moon', 'Ngủ', s ? fmtHM(s) : 'Chưa ghi', `nên ${fmtHM(sg)}`, s / sg)}</div>`;
 }
 function viewLife() {
-  const k = lifeDay(), m = moodOf(k) || {}, H = habits(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), pick = (f, L) => `<div class="seg lf-s" role="group">${L.map((l, i) => `<button class="${m[f] === i + 1 ? 'on' : ''}" aria-pressed="${m[f] === i + 1}" data-act="mood" data-f="${f}" data-v="${i + 1}">${l}</button>`).join('')}</div>`;
+  const k = lifeDay(), m = moodOf(k) || {}, H = habits(), wk = Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)), pick = (f, L, t) => `<div class="ck-r" role="group" aria-label="${t}"><p>${t}</p>${L.map((l, i) => `<button class="${m[f] === i + 1 ? 'on' : ''}" aria-pressed="${m[f] === i + 1}" data-act="mood" data-f="${f}" data-v="${i + 1}"><i>${moodPic(f, i)}</i>${l}</button>`).join('')}</div>`, dt = deskToday(k), now = k >= logDay();
   return `<div class="lf"><div class="lf-d"><button class="icon" data-act="lifeGo" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><b>${capFirst(dayLabel(k))}</b><button class="icon nx" data-act="lifeGo" data-d="1" aria-label="Ngày sau"${k === dayKey() ? ' disabled' : ''}>${ic('chev')}</button></div>
     ${k >= logDay() ? quickBox() : ''}${lifeCells(k)}
-    ${stepRow(k)}${deskToday(k)}${k >= logDay() ? calmRow() : ''}
-    ${dosesOf(k).length ? `<h2 class="lf-h">Thuốc<span>${dosesOf(k).filter(d => d.on).length}/${dosesOf(k).length}</span></h2>${doseRows(k)}` : ''}
+    <h2 class="lf-h">Bạn thấy thế nào<button class="link" data-act="moodYear">Cả năm</button></h2>
+    <div class="gp ck">${pick('m', MOODS, 'Tâm trạng')}${pick('e', POWER, 'Năng lượng')}
+    <textarea id="lifeN" rows="2" maxlength="1000" placeholder="Ghi vài dòng về hôm nay" aria-label="Ghi chép trong ngày">${esc(m.n || '')}</textarea></div>
+    ${dt[0]}
+    ${dosesOf(k).length ? `<h2 class="lf-h">Thuốc<span>${dosesOf(k).filter(d => d.on).length}/${dosesOf(k).length}</span></h2>${grp(doseRows(k))}` : ''}
     <h2 class="lf-h">Thói quen${H.length ? `<span>${H.filter(h => habitOk(h, k)).length}/${H.length}</span>` : ''}</h2>
-    ${H.map(h => { const on = habitDone(h.id, k); return `<div class="lf-r"><button class="lf-t${on ? ' on' : ''}" data-act="habitTick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}">${ic('check')}</button><button class="grow" data-act="habitOpen" data-id="${esc(h.id)}">${esc(h.n)}<small>${habitSay(h, k)}</small></button><span class="lf-w" aria-hidden="true">${wk.map(d => `<i class="${habitDone(h.id, d) ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('')}
-    <button class="text-btn" data-act="habitOpen">Thêm thói quen</button>
-    <h2 class="lf-h">Tâm trạng<button class="link" data-act="moodYear">Cả năm</button></h2>${pick('m', MOODS)}<h2 class="lf-h">Năng lượng</h2>${pick('e', POWER)}
-    <textarea id="lifeN" rows="3" maxlength="1000" placeholder="Ghi vài dòng về hôm nay" aria-label="Ghi chép trong ngày">${esc(m.n || '')}</textarea>
-    ${k >= logDay() ? fastRow() + healthRow() : ''}
-    <h2 class="lf-h">Điều gì hợp với bạn</h2>${linksHtml()}
-    <button class="rk-b" data-act="openDay" data-k="${k}"><span class="grow">Xem hết ngày này</span>${ic('chev')}</button></div>`;
+    ${grp(H.map(h => { const on = habitDone(h.id, k); return `<div class="lf-r"><button class="lf-t${on ? ' on' : ''}" data-act="habitTick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)}">${ic('check')}</button><button class="grow" data-act="habitOpen" data-id="${esc(h.id)}">${esc(h.n)}<small>${habitSay(h, k)}</small></button><span class="lf-w" aria-hidden="true">${wk.map(d => `<i class="${habitDone(h.id, d) ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('') + addRow('habitOpen', 'Thêm thói quen', H.length ? '' : 'Đọc sách, đi bộ, ngủ sớm'))}
+    <h2 class="lf-h">Trong ngày</h2>${grp(stepRow(k) + (now ? fastRow() : '') + dt[1] + (now ? healthRow() : '') + `<button class="rk-b" data-act="openDay" data-k="${k}">${li('calendar')}<span class="grow">Xem hết ngày này</span>${ic('chev')}</button>`)}
+    ${now ? calmRow() : ''}
+    <h2 class="lf-h">Điều gì hợp với bạn</h2>${grp(linksHtml())}</div>`;
 }
 // the way in from More
 function lifeTile() {

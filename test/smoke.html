@@ -1525,6 +1525,12 @@ const T = {
     const f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test';
     try { await new Promise(r => { f.addEventListener('load', () => setTimeout(r, 500), { once: true }); document.body.append(f); }); eq([!!f.contentDocument.querySelector('#rescue'), f.contentDocument.querySelectorAll('.wb li').length], [false, 7], 'mở lên từ đầu'); } finally { f.remove(); }
   },
+  'Các trang phụ: ô số chọn biểu đồ, dòng nào cũng nằm trong một thẻ': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.active = null; S.body = [9, 6, 3, 0].map((d, i) => ({ id: 'b' + i, t: Date.now() - d * 864e5, w: 75 - i, waist: 84 - i, neck: 38 })); S.mood = {}; S.habits = []; S.meds = []; S.labs = []; tab = 'body'; bodyCh = 'w'; save(); render()`);
+    const on = () => ev(`[...document.querySelectorAll('.bd-n .on')].map(b => b.dataset.v)`); eq(on(), ['w']); ev(`document.querySelector('.bd-n [data-v="waist"]').click()`); eq(on(), ['waist']); ok(ev(`document.querySelector('.bd-c .lab-h').textContent`).includes('cm')); eq(ev(`[...document.querySelectorAll('.rp3 button')].map(b => b.dataset.act).filter(a => A[a]).length`), 3);
+    ev(`tab = 'life'; render(); document.querySelector('.ck [data-f="m"][data-v="4"]').click()`); eq(ev(`[moodOf(logDay()).m, document.querySelectorAll('.ck .on').length, document.querySelectorAll('.lk .on').length]`), [4, 1, 1]);
+    for (const t of ['body', 'life', 'health', 'settings', 'profile', 'nutrition']) { ev(`tab = '${t}'; render()`); eq(ev(`[...document.querySelectorAll('main .fc2-l, main .rk-b, main .swr, main .ad, main details.fc2')].filter(x => !x.closest('.gp, .fc2-b') && !x.matches('.lf > .ad')).map(x => x.textContent.trim().slice(0, 30))`), [], t); ok(ev(`[...document.querySelectorAll('main .ad')].every(b => A[b.dataset.act])`), t); }
+  },
   'Lịch từ bài điểm cao: đủ cơ, đúng giờ, nhớ bài phòng không có': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.me = { equip: 'gym', min: 60 }`);
     const bad = ev(`(() => { const out = []; for (const equip of Object.keys(AI_EQ)) for (const days of [2, 3, 4, 5, 6]) for (const min of [45, 60, 75, 90]) { const w = buildWeek({ days, min, equip }), id = equip + days + '/' + min; if (w.days.length !== days) out.push(id + ' buổi');

@@ -203,7 +203,7 @@ const weightNext = () => { const w = forecast()?.weight; if (!w) return null; co
 const forecastSvg = w => { const now = Date.now(), t = w.pts.map(p => now + p[0] * 7 * 864e5); return chart(w.pts.map(p => p[1]), t.map(dMon), { unit: ' kg', t, next: { t: now + w.tw * 7 * 864e5, v: w.at, pm: w.pm }, at: 'next' }); };
 function forecastCard() {
   const f = forecast(); if (!f || (!f.weight && !f.lifts.length)) return '';
-  return foldCard('bfc', 'Dự báo đến ' + esc(f.label), f.weight ? fmtNum(f.weight.at) + ' kg' : '', `<div class="fc">
+  return foldCard('bfc', li('chart') + 'Dự báo đến ' + esc(f.label), f.weight ? fmtNum(f.weight.at) + ' kg' : '', `<div class="fc">
     ${f.weight ? `${forecastSvg(f.weight)}<div class="muted small">Đang ${f.weight.perWeek > 0 ? '+' : f.weight.perWeek < 0 ? '−' : ''}${fmtNum(Math.abs(f.weight.perWeek))} kg mỗi tuần</div>`
       : '<div class="muted small mt">Cân ít nhất 4 lần trong 10 ngày để có dự báo cân nặng.</div>'}
     ${f.lifts.length ? `<h4 style="margin:12px 0 4px">Sức mạnh (1RM ước tính)</h4>${f.lifts.map(l => `<div class="fc-l"><span class="grow">${esc(exTitle(l.n))}</span><span class="muted">${l.now}</span><b>→ ${l.at} kg</b><em>± ${l.pm}</em></div>`).join('')}` : ''}

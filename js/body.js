@@ -171,7 +171,7 @@ function goalsCard() {
     ${gs.length ? `<div class="gls">${gs.map(g => { const s = goalStatus(g), [lbl, u] = GOAL_KIND[g.kind], good = s.done || s.ok, r = v => fmtNum(Math.round(v * 10) / 10);
       return `<div class="gl${good ? ' ok' : ''}"><p><span>${g.kind === 'lift' ? esc(exTitle(g.ex)) : lbl}</span><button class="del" data-act="goalDel" data-id="${g.id}" aria-label="Xóa">${ic('x')}</button></p>
         <b>${s.cur != null ? r(s.cur) : '—'}<small>/ ${fmtNum(g.target)} ${u}</small></b><i><u style="width:${s.pct}%"></u></i><em>${s.txt}</em></div>`; }).join('')}</div>`
-    : `<button class="next-meal" data-act="goalAdd">${ic('trophy')}<span class="grow"><b>Đặt mục tiêu</b></span>${ic('chev')}</button>`}`;
+    : grp(addRow('goalAdd', 'Đặt mục tiêu', 'Cân nặng, vòng bụng hoặc mức tạ'))}`;
 }
 let goalDraft = null;
 // a target that can be reached: today's pace until the date, on a weight this gym has
@@ -351,40 +351,35 @@ function openBodyEdit(id) {
 function viewBody() {
   const log = bodyLog(), ws = log.filter(b => b.w), wa = log.filter(b => b.waist), bfs = bfSeries(), lastW = ws[ws.length - 1], lastWa = wa[wa.length - 1];
   const gd = goalDeadline(), tet = new Date(gd.date + 'T00:00'), left = Math.ceil((tet - new Date().setHours(0, 0, 0, 0)) / 864e5);
-  const change = (xs, k) => xs.length >= 2 ? `<em>${fmtSigned(Math.round((xs[xs.length - 1][k] - xs[0][k]) * 10) / 10)}</em>` : '';
+  const change = (xs, k) => xs.length >= 2 ? `<em>${fmtSigned(Math.round((xs[xs.length - 1][k] - xs[0][k]) * 100) / 100)}</em>` : '';
   const dm = t => new Date(t).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
   const photoD = daysAgo(S.photoAt);
   const wSlice = ws.slice(-60);
   const wAvg = wSlice.map((_, idx) => { const sub = wSlice.slice(Math.max(0, idx - 6), idx + 1); return sub.reduce((a, b) => a + b.w, 0) / sub.length; });
   const charts = [['w', 'Cân nặng', wSlice, 'w', ' kg'], ['waist', 'Vòng bụng', wa, 'waist', ' cm'], ['bf', 'Mỡ', bfs, 'bf', '%']].filter(c => c[2].length >= 2), ch = charts.find(c => c[0] === bodyCh) || charts[0];
   const rk = Object.keys(S.bodyRev || {}).map(Number).sort((a, b) => b - a)[0], rev = rk ? S.bodyRev[rk] : null, bp = bodyPending();
-  const photoNote = bp ? `<span style="color:var(--warn)">${bp === 'retake' ? 'AI yêu cầu chụp lại ảnh body' : 'Ảnh body chưa được AI chấm'}</span>`
-    : photoD == null || photoD >= 7 ? 'Đến lúc chụp ảnh body' : rev && !rev.retake ? `AI chấm ảnh body ${rev.score}/100, ${esc(rev.verdict).toLowerCase()}` : '';
+  const photoNote = bp ? `<small class="w">${bp === 'retake' ? 'Cần chụp lại' : 'AI chưa chấm'}</small>`
+    : photoD == null || photoD >= 7 ? '<small>Đến lúc chụp</small>' : rev && !rev.retake ? `<small>AI chấm ${rev.score}/100</small>` : '';
   return `
     <div class="bd-h"><h2>${left > 0 ? `Còn ${left} ngày` : `Đã đến ${esc(gd.label)}`}</h2><span>${left > 0 ? 'đến ' + esc(gd.label) : ''}</span></div>
-    <div class="mac me-n bd-n">${[['Cân nặng', lastW?.w, 'kg', ws, 'w'], ['Vòng bụng', lastWa?.waist, 'cm', wa, 'waist'], ['Mỡ', bfs.length ? Math.round(bfs[bfs.length - 1].bf * 10) / 10 : null, '%', bfs, 'bf']].map(([l, v, u, xs, k]) => `<div><b>${v ? fmtNum(v) : '—'}<small>${v ? u : ''}</small></b><span>${l}</span>${change(xs, k)}</div>`).join('')}</div>
-    <div class="two"><button class="cta" data-act="weighOpen">Ghi cân</button><button class="cta line" data-act="openVault">Ảnh body</button></div>
-    ${photoNote ? `<p class="bd-p">${photoNote}</p>` : ''}
-    ${charts.length ? `<div class="pl">${charts.length > 1 ? `<div class="seg">${charts.map(([k, l]) => `<button class="${ch[0] === k ? 'on' : ''}" data-act="bodyCh" data-v="${k}">${l}</button>`).join('')}</div>` : ''}${chart(ch[2].map(b => b[ch[3]]), ch[2].map(b => dm(b.t)), { unit: ch[4], t: ch[2].map(b => b.t), avg: ch[0] === 'w' && wAvg.length > 3 ? wAvg : null, next: ch[0] === 'w' ? weightNext() : null })}</div>` : ''}
+    <div class="mac me-n bd-n">${[['Cân nặng', lastW?.w, 'kg', ws, 'w'], ['Vòng bụng', lastWa?.waist, 'cm', wa, 'waist'], ['Mỡ', bfs.length ? Math.round(bfs[bfs.length - 1].bf * 10) / 10 : null, '%', bfs, 'bf']].map(([l, v, u, xs, k]) => (h => charts.length > 1 && charts.some(c => c[0] === k) ? `<button class="${ch[0] === k ? 'on' : ''}" aria-pressed="${ch[0] === k}" data-act="bodyCh" data-v="${k}">${h}</button>` : `<div>${h}</div>`)(`<b>${v ? fmtNum(v) : '—'}<small>${v ? u : ''}</small></b><span>${l}</span>${change(xs, k)}`)).join('')}</div>
+    ${charts.length ? `<div class="pl bd-c">${chart(ch[2].map(b => b[ch[3]]), ch[2].map(b => dm(b.t)), { unit: ch[4], t: ch[2].map(b => b.t), avg: ch[0] === 'w' && wAvg.length > 3 ? wAvg : null, next: ch[0] === 'w' ? weightNext() : null })}</div>` : ''}
+    <div class="two"><button class="cta" data-act="weighOpen">Ghi cân</button><button class="cta line" data-act="openVault">Ảnh body${photoNote}</button></div>
     ${adviceCard(false)}
-    <div class="fcs">${foldCard('bform', 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
+    <div class="fcs"><h2>Số đo</h2><div class="gp">${foldCard('bform', li('edit') + 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
         <label>Cân nặng (kg)<input id="bW" inputmode="decimal" placeholder="${lastW ? esc(fmtNum(lastW.w)) : '72'}"></label>
         <label>Vòng bụng (cm)<input id="bWaist" inputmode="decimal" placeholder="${lastWa ? esc(fmtNum(lastWa.waist)) : '80'}"></label>
         <label>Vòng cổ (cm)<input id="bNeck" inputmode="decimal" placeholder="${(n => n ? esc(fmtNum(n)) : '38')((log.filter(b => b.neck).pop() || {}).neck)}"></label>
         ${S.profile?.sex === 'f' ? `<label>Vòng hông (cm)<input id="bHip" inputmode="decimal" placeholder="${(log.filter(b => b.hip).pop() || {}).hip ? esc(fmtNum(log.filter(b => b.hip).pop().hip)) : 'chỗ to nhất'}"></label>` : ''}
         <label>Ngày<input type="date" id="bDate" value="${dayKey()}" max="${dayKey()}"></label>
       </div><div class="row gap mt"><button class="btn primary big grow" data-act="saveBody">Lưu</button>${tip('body')}</div>`)}
-    <button class="fc2-l" data-act="tapeOpen"><span class="grow">Số đo cơ</span><em>${(x => x ? agoText((Date.now() - x) / 36e5).replace('Vừa tập', 'Vừa đo') : 'Chưa có')(Math.max(0, ...(S.tape || []).map(x => x.t)))}</em>${ic('chev')}</button>
-    ${forecastCard()}
-    ${sleepSection()}
-    ${scoreChart()}
-    <button class="fc2-l" data-act="weekReport"><span class="grow">Báo cáo tuần</span>${ic('chev')}</button>
-    <button class="fc2-l" data-act="monthReport"><span class="grow">Báo cáo tháng</span>${ic('chev')}</button>
-    <button class="fc2-l" data-act="yearReport"><span class="grow">Tổng kết năm</span>${ic('chev')}</button>
-    ${log.length ? foldCard('blog', 'Lịch sử', log.length + ' lần', `${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
+    <button class="fc2-l" data-act="tapeOpen"><span class="grow">${li('tape')}Số đo cơ</span><em>${(x => x ? agoText((Date.now() - x) / 36e5).replace('Vừa tập', 'Vừa đo') : 'Chưa có')(Math.max(0, ...(S.tape || []).map(x => x.t)))}</em>${ic('chev')}</button>
+    ${log.length ? foldCard('blog', li('clock') + 'Lịch sử', log.length + ' lần', `${[...log].reverse().slice(0, bodyAll ? 400 : 7).map(b => `<div class="food" style="align-items:center">
       <button class="grow" style="text-align:left" data-act="editBody" data-id="${b.id}">${new Date(b.t).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })}</button>
       <span>${b.w ? fmtNum(b.w) + ' kg' : ''}${b.w && b.waist ? ' · ' : ''}${b.waist ? fmtNum(b.waist) + ' cm' : ''}</span>
-      <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}`) : ''}</div>`;
+      <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}`) : ''}</div>
+    ${(h => h ? '<h2>Theo dõi</h2>' + h : '')(grp(forecastCard() + sleepSection() + scoreChart()))}
+    <h2>Báo cáo</h2><div class="rp3">${[['week', 'chart', 'Tuần'], ['month', 'calendar', 'Tháng'], ['year', 'star', 'Năm']].map(([k, i, l]) => `<button data-act="${k}Report" aria-label="Báo cáo ${l.toLowerCase()}">${ic(i)}${l}</button>`).join('')}</div></div>`;
 }
 
 const sleepGoal = () => ({ bed: S.settings.sleepBed || '23:30', h: S.settings.sleepH || 7.5 });
@@ -470,7 +465,7 @@ function sleepSection() {
   const g = sleepGoal(), days = []; for (let i = 13; i >= 0; i--) days.push(addDays(dayKey(), -i));
   const have = days.filter(k => S.sleep?.[k]), last7 = days.slice(-7).filter(k => S.sleep?.[k]);
   const avg = last7.length ? last7.reduce((a, k) => a + sleepMin(S.sleep[k]) + Math.min(napMin(k), NAP_CAP), 0) / last7.length : 0;
-  return foldCard('bsleep', 'Giấc ngủ', last7.length ? fmtHM(avg) : '', `${have.length >= 2 ? sleepBars(days) : '<div class="muted small">Cần 2 đêm để có biểu đồ</div>'}
+  return foldCard('bsleep', li('moon') + 'Giấc ngủ', last7.length ? fmtHM(avg) : '', `${have.length >= 2 ? sleepBars(days) : '<div class="muted small">Cần 2 đêm để có biểu đồ</div>'}
       ${avg && avg < g.h * 60 - 30 ? `<div class="small mt" style="color:var(--warn)">Thiếu trung bình ${fmtHM(g.h * 60 - avg)} mỗi đêm</div>` : ''}
       <div class="row gap mt"><button class="btn grow" data-act="sleepLog" data-k="${dayKey()}">${ic('moon')} ${lastNight() ? 'Sửa đêm qua' : 'Ghi đêm qua'}</button>
       <button class="btn grow" data-act="napLog" data-k="${dayKey()}">${ic('clock')} ${napMin(dayKey()) ? `Trưa ${napMin(dayKey())}p` : 'Ngủ trưa'}</button></div>`);

@@ -142,7 +142,7 @@ function openSteps(k = dayKey()) {
     <button class="rk-b" data-act="appleOpen"><span class="grow">Lấy từ app Sức khỏe</span>${ic('chev')}</button>
     <p class="rk-tip">Dưới 60 tuổi, người đi nhiều bước hơn có nguy cơ tử vong thấp hơn, cho tới khoảng 8.000–10.000 bước mỗi ngày. Từ 60 tuổi là khoảng 6.000–8.000. Đây là mối liên hệ, chưa chứng minh nguyên nhân.</p>${pmRow(35247352, 'Paluch 2022', 'Gộp 15 nghiên cứu, 47.471 người')}`);
 }
-const stepRow = k => { const n = stepsOf(k), g = stepGoal(); return `<button class="rk-b lf-st" data-act="stepsOpen" data-k="${k}"><span class="grow">Bước chân<small>${n ? 'trong ' + fmtNum(g) : 'Chưa có số'}</small></span>${n ? `<b>${fmtNum(n)}</b>` : ''}${ic('chev')}</button>${n ? `<div class="lf-bar" aria-hidden="true"><i style="width:${Math.min(100, n / g * 100).toFixed(1)}%"></i></div>` : ''}`; };
+const stepRow = k => { const n = stepsOf(k), g = stepGoal(); return `<button class="rk-b lf-st" data-act="stepsOpen" data-k="${k}">${li('steps')}<span class="grow">Bước chân<small>${n ? 'trong ' + fmtNum(g) : 'Chưa có số'}</small></span>${n ? `<b>${fmtNum(n)}</b>` : ''}${ic('chev')}</button>${n ? `<div class="lf-bar" aria-hidden="true"><i style="width:${Math.min(100, n / g * 100).toFixed(1)}%"></i></div>` : ''}`; };
 
 const appleActs = {
   appleOpen: () => openApple(), ahPick: () => $('#ahFile').click(), ahLines: () => openLines(),

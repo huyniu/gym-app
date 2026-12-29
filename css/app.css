@@ -361,7 +361,7 @@ h2{font-weight:600;font-size:18px}
 .badge-c{background:var(--card);border-radius:14px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.55}
 .badge-c.on{opacity:1;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 60%,transparent)}
 .badge-c .b-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--muted)}.badge-c.on .b-ic{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)}
-.badge-c b{font-size:12px;line-height:1.2}.badge-c small{font-size:10px;color:var(--muted);line-height:1.25}.badge-c em{font-style:normal;font-size:10px;color:var(--muted)}.badge-c .bar{width:100%;margin-top:2px}
+.badge-c b{font-size:12px;line-height:1.2}.badge-c small{font-size:12px;color:var(--muted);line-height:1.25}.badge-c em{font-style:normal;font-size:10px;color:var(--muted)}.badge-c .bar{width:100%;margin-top:2px}
 .badge-c .bar i{background:var(--accent)}
 
 .fam-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto 40px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -1505,6 +1505,12 @@ main .gp.ck{padding-bottom:14px}.gp>.fc2-l .grow,.gp summary .grow{flex:1 1 auto
 /* sheets: tiles for the everyday entries, a comparison under the weight, the week above the night */
 .qk-t{margin:14px 0 6px;gap:8px}.sheet-panel .qk-t .wt-b{background:rgba(255,255,255,.06)}.qk-t .wt-b .ic{color:#8fb8ff}.qk-t .ok small{color:#8fb8ff}
 .wg-c{display:flex;align-items:center;justify-content:center;gap:12px;min-height:36px;margin:-14px 0 20px;font-size:15px;color:var(--muted)}.wg-c b{color:var(--text);font-weight:500}
-.sl-w{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 4px}.sl-w::before{content:'';position:absolute;left:0;right:0;top:calc(76px - var(--g)*.72px);border-top:1px dashed var(--muted);opacity:.5}.sl-w button{padding:4px 0 6px;font-size:13px;color:var(--muted)}.sl-w span{display:flex;align-items:flex-end;height:72px;margin-bottom:6px;border-radius:7px;background:rgba(255,255,255,.05);overflow:hidden}.sl-w i{flex:1;border-radius:7px;background:#5a6fb0}.sl-w i.lo{background:#7d6a3a}.sl-w .on{color:var(--text)}.sl-w .on span{box-shadow:inset 0 0 0 1.5px var(--accent)}.sl-w .on i{background:var(--accent)}.sl-w .on i.lo{background:var(--gold,#f2b544)}
+.sl-w{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 4px}.sl-w::before{content:'';position:absolute;left:0;right:0;top:calc(76px - var(--g)*.72px);border-top:1px dashed var(--muted);opacity:.5}.sl-w button{padding:4px 0 6px;font-size:13px;color:var(--muted)}.sl-w span{display:flex;align-items:flex-end;height:72px;margin-bottom:6px;border-radius:7px;background:rgba(255,255,255,.05);overflow:hidden}.sl-w i{flex:1;border-radius:7px;background:#5a6fb0}.sl-w i.lo{background:#7d6a3a}.sl-w i.dim{background:#3a4258}.sl-w .on{color:var(--text)}.sl-w .on span{box-shadow:inset 0 0 0 1.5px var(--accent)}.sl-w .on i{background:var(--accent)}.sl-w .on i.lo{background:var(--gold,#f2b544)}
 .sheet-panel .slot-time input{background:none}.sheet-panel .row>.btn{margin-top:0}
 .r-st~.chip{min-width:112px;justify-content:center}@media (max-width:350px){.r-st~.chip{min-width:88px}}
+
+/* the last seven days on the food page, heavy and light sessions in the month, the filter of the progress page */
+.fd7{margin:22px 0 4px}.fd7 p{display:flex;justify-content:space-between;gap:12px;margin:0 4px 10px;font-size:15px;color:var(--muted)}.fd7 p b{font-weight:500;color:var(--text)}
+.c2.h1 span,.c2-k .h1{background:#1f3a70}.c2.h2 span,.c2-k .h2{background:#2c5fc0}.c2-k .h3{background:var(--pri)}.c2 i.pr,.c2-k .pr{background:#f2b544}
+.c2-k{display:flex;justify-content:space-between;margin:12px 4px 0;font-size:14px;color:var(--muted)}.c2-k span{display:flex;align-items:center;gap:6px}.c2-k i{width:14px;height:14px;border-radius:5px}.c2-k .pr{width:7px;height:7px;border-radius:50%}
+.td-f{margin:18px 0 0}.td-f [disabled]{opacity:.35}

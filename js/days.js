@@ -36,10 +36,11 @@ function viewCalendar() {
       <div><b>${weekStreak()}<small> tuần</small></b><span>Đủ buổi liên tục</span></div>
       <div><b>${avg ?? '—'}<small>/100</small></b><span>Điểm trung bình</span></div></div>`;
   };
+  const load = S.workouts.length ? Math.max(1, ...S.workouts.filter(w => w.startedAt > Date.now() - 120 * 864e5).map(volume)) : 1, heavy = k => { const q = trainedOn(k).reduce((a, w) => a + volume(w), 0) / load; return q >= .85 ? 3 : q >= .55 ? 2 : 1; }, pr = k => trainedOn(k).some(w => w.prs?.length);
   const cell = (k, label) => {
     if (k > today || k < first) return `<span class="c2 off"><span>${label}</span></span>`;
     const has = dayHas(k), log = !has.t && (has.f || has.s || has.w); // a quiet dot: no session, but something was written down
-    return `<button class="c2${has.t ? ' tr' : ''}${k === today ? ' now' : ''}" data-act="calDay" data-k="${k}"><span>${label}</span><i${log ? ' class="on"' : ''}></i></button>`;
+    return `<button class="c2${has.t ? ' tr h' + heavy(k) : ''}${k === today ? ' now' : ''}" data-act="calDay" data-k="${k}"><span>${label}</span><i class="${has.t && pr(k) ? 'pr' : log ? 'on' : ''}"></i></button>`;
   };
   if (calMode === 'week') {
     const ws = calW ?? weekStart(), days = Array.from({ length: 7 }, (_, i) => dayKey(ws + i * 864e5 + 12 * 36e5)), isNow = ws === weekStart();
@@ -70,6 +71,7 @@ function viewCalendar() {
       <button class="icon" data-act="calNav" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Tháng sau">${ic('chev')}</button></div>
     <div class="c2-w">${DOW_VI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>
     <div class="c2-g">${'<span></span>'.repeat(lead)}${days.map((k, i) => cell(k, i + 1)).join('')}</div>
+    ${days.some(k => k <= today && trainedOn(k).length) ? `<p class="c2-k"><span>Nhẹ<i class="h1"></i><i class="h2"></i><i class="h3"></i>Nặng</span>${days.some(k => k <= today && pr(k)) ? '<span><i class="pr"></i>Kỷ lục</span>' : ''}</p>` : ''}
   </div>${statCards(days)}${grp(`<button class="fc2-l" data-act="monthReport" data-q="${y * 12 + m}"><span class="grow">${li('calendar')}Báo cáo tháng</span>${ic('chev')}</button>`)}${monthList(days)}`;
 }
 function monthList(days) {

@@ -163,6 +163,7 @@ const A = {
     try { const a = await aiReviewWorkout(d.id, part), w = S.workouts.find(x => x.id === d.id); if (w) { w.ai = a; save(); } if ($('#aiBoxW')) $('#aiBoxW').innerHTML = aiReviewHtml(a) + aiStamp(); }
     catch (e) { if ($('#aiBoxW')) $('#aiBoxW').innerHTML = `<div class="muted small" style="color:var(--danger);margin:10px 0">${esc(e.message)}</div><button class="btn big" data-act="aiReview" data-id="${d.id}">Thử lại</button>`; }
   },
+  foodPick: d => { if (d.k <= dayKey()) { foodDay = d.k; render(); } },
   foodDay: d => { const t = new Date(foodDay + 'T12:00'); t.setDate(t.getDate() + +d.d); const k = dayKey(t); if (k <= dayKey()) { foodDay = k; render(); } },
   foodEdit: d => openFoodEdit(d.id),
   foodEditSave: () => {
@@ -436,6 +437,7 @@ const A = {
   progOpen: d => { progTop = window.scrollY; progIn = true; progEx = d.n; render(); window.scrollTo(0, 0); },
   meTrend: () => { backFrom.progress = tab; progIn = false; progEx = null; tab = 'progress'; render(); window.scrollTo(0, 0); },
   exProg: d => { if (tab !== 'progress') { backFrom.progress = tab; progIn = false; } progEx = d.n; tab = 'progress'; closeSheet(); render(); window.scrollTo(0, 0); },
+  progFilter: d => { progF = d.v; render(); },
   progAll: () => { progEx = null; render(); window.scrollTo(0, progTop); },
   progPick: () => openProgPicker(),
   progSet: d => { progEx = d.name; closeSheet(); render(); window.scrollTo(0, 0); },

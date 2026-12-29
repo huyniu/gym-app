@@ -246,6 +246,14 @@ function foodHeader() {
   const d = new Date(foodDay + 'T12:00'), isToday = foodDay === dayKey();
   return dialHead('Thực đơn', `<div class="dh-nav"><button data-act="foodDay" data-d="-1" aria-label="Ngày trước">${ic('back')}</button><span>${isToday ? 'Hôm nay' : foodDay === logDay() ? 'Hôm qua' : `${d.getDate()}/${d.getMonth() + 1}`}</span><button data-act="foodDay" data-d="1" ${isToday ? 'disabled' : ''} aria-label="Ngày sau">${ic('chev')}</button></div>`);
 }
+// the kcal of the days around the one on screen; a column opens its day
+function foodWeek(t) {
+  const td = dayKey(), end = foodDay > addDays(td, -7) ? td : addDays(foodDay, 3), ks = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6)), v = ks.map(k => Math.round(dayTotals(k).kcal));
+  if (!ks.some((k, i) => k !== td && v[i])) return '';
+  const top = Math.max(t.kcal * 1.25, ...v), full = ks.map((k, i) => k < logDay() ? v[i] : 0).filter(Boolean), near = full.filter(x => Math.abs(x - t.kcal) <= t.kcal * .1).length;
+  return `<div class="fd7"><p><b>${end === td ? '7 ngày qua' : dMon(dayStart(ks[0])) + ' – ' + dMon(dayStart(end))}</b>${full.length ? `<span>${near ? `${near}/${full.length} ngày sát mục tiêu` : `Trung bình ${fmtNum(Math.round(full.reduce((a, x) => a + x, 0) / full.length))} kcal`}</span>` : ''}</p>
+    <div class="sl-w" style="--g:${(t.kcal / top * 100).toFixed(1)}">${ks.map((k, i) => { const w = dowOf(dayStart(k) + 432e5), c = v[i] > t.kcal * 1.1 ? 'lo' : k < logDay() && v[i] < t.kcal * .7 ? 'dim' : ''; return `<button class="${k === foodDay ? 'on' : ''}" data-act="foodPick" data-k="${k}" aria-label="${esc(dayLabel(k))}, ${v[i] ? fmtNum(v[i]) + ' kcal' : 'chưa ghi'}"${k === foodDay ? ' aria-current="date"' : ''}><span><i class="${c}" style="height:${(v[i] / top * 100).toFixed(1)}%"></i></span>${w === 7 ? 'CN' : 'T' + (w + 1)}</button>`; }).join('')}</div></div>`;
+}
 function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
   const left = t.kcal - tot.kcal;
@@ -255,7 +263,7 @@ function foodLogCard(t) {
     <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b${i && v > g * 1.1 ? ' class="over"' : ''}>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
   <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
   <div class="pills">${[['nextMeal', 'bulb', 'Gợi ý bữa tiếp'], ['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['ideas', 'apple', 'Nấu gì'], ['mealPlan', 'calendar', 'Thực đơn tuần'], ['famOpen', 'apple', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu']].map(([a, i, l]) => `<button data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>
-  ${queueCard()}
+  ${queueCard()}${foodWeek(t)}
   ${dayStrip(foodDay, `data-act="openDay" data-k="${foodDay}"`)}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="meal-card">
     <div class="mh"><span>Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>

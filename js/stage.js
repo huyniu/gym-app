@@ -35,7 +35,7 @@ function homeTop() {
   return `<section class="hm">${heroHtml(exs)}
     <div class="hm-t"><div class="hm-h">${niu(niuAt.home(), 'n-home', true)}${say ? `<p class="hm-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h1></div>
       <p>${heroNames(exs)}${exs.length} bài, ${min} phút</p></div>
-    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>
+    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta" ${act}>Bắt đầu</button>`}</section>${yearCall()}
     ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.tired ? `<p>Cơ chưa hồi, nên tập nhẹ</p><div class="hm-rc">${g.tired.map(([n, p]) => `<span>${n}</span><i><u style="width:${p}%"></u></i><b>${p}%</b>`).join('')}</div>` : g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip ? `<div>${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}`;
 }
 

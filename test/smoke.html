@@ -1686,6 +1686,16 @@ const T = {
     const was = ev('lvState'); try { ev(`window.liveForce = 1; S.settings.live = false;`); ok(!ev('liveCan()'), 'tắt trong Cài đặt'); ev(`S.settings.live = true; lvState = 'bad'`); ok(!ev('liveCan()'), 'máy không chạy nổi thì để ảnh'); ok(!ev(`liveUp(document.querySelector('.sg>.hero'))`)); }
     finally { ev(`lvState = '${was}'; delete window.liveForce; S.active = null; render()`); }
   },
+  'Tổng kết năm: cơ thể đầy dần theo tháng, lời mời chỉ hiện quanh Tết dương': async () => {
+    fresh(`const y = wrapYear(); S.workouts = [2, 5].flatMap(m => [1, 8, 15].map(d => { const t = new Date(y, m, d, 18).getTime(); return { id: m + 'q' + d, name: 'B', startedAt: t, endedAt: t + 36e5, prs: m === 5 && d === 15 ? ['Bench Press'] : [], exercises: [{ name: m === 2 ? 'Squat' : 'Bench Press', sets: [{ w: '60', r: '5', done: true }, { w: '60', r: '5', done: true }] }] }; })).reverse(); render();`);
+    eq(ev(`yearSpan(wrapStats())`), [2, 6], 'từ tháng 3 tới hết tháng 6');
+    const f = m => ev(`yearFill(yearSubs(wrapYear()), ${m})`); eq(f(2).chestMid, 0); eq(f(3).chestMid, 0, 'tháng 3 chưa tập ngực'); ok(f(3).qO === 1, 'đùi đầy sau tháng 3'); ok(Math.abs(f(5.5).chestMid - .5) < .01, 'nửa tháng 6'); eq(f(12).chestMid, 1);
+    ok(ev(`yearSubs(wrapYear()).gold.has('chestMid') && !yearSubs(wrapYear()).gold.has('qO')`), 'cơ có kỷ lục');
+    const txt = ev(`wrapSlides(wrapStats()).map(x => x[1]).join(' ')`); ok(!/NaN|undefined|null/.test(txt), 'chữ sạch');
+    ev(`openWrapped(); wrapGo(1)`); ok(ev(`document.querySelector('.yr-mo').textContent.startsWith('Tháng 3')`)); ev(`wrapGo(wrap.n - 1)`); ok(ev(`document.querySelector('.yr-s.on [data-wr=film]').hidden`), 'không có 3D thì không có nút Video'); ev(`closeWrapped()`);
+    eq(ev(`yearCall()`), '', 'đã xem thì thôi mời');
+    const near = ev(`(() => { const d = new Date(); return d.getMonth() === 11 && d.getDate() >= 20 || d.getMonth() === 0 && d.getDate() <= 20; })()`); ev(`S.wrapSeen = {}`); eq(!!ev(`yearCall()`), near);
+  },
   'Trang Phục hồi có cơ thể sống: đúng chỗ, ảnh vẽ cũ không vẽ đè': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]; tab = 'recovery'; recMode = 'set'; render();`);
     ok(ev(`document.querySelector('.rc-fig').matches(LIVE_AT)`), 'chỗ đứng'); ev(`liveTint(k => [REC_COL[0], REC_COL[2], .5])`); eq(ev(`Object.keys(recArgs.col).length`), 32);

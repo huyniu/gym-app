@@ -3,11 +3,11 @@
 // home page (today's muscles lit, drag to turn), the workout screen, the rest screen, the summary and the recovery page (its colours, tap a muscle, drag to turn). One canvas is moved between them, so pressing Start flies from home to the first exercise. Without 3D, or on a phone that is too slow, the picture simply stays.
 // A muscle is full when all its sets of the session are done. It draws only for a while after something happened, so the phone stays cool.
 // Classic script loaded last: shares the global scope with the other js/*.js files.
-const LIVE_AT = '.wow-sum .su-b>.hero,.abot.full>.hero,.sg>.hero,.hm>.hero,.rc-fig';
+const LIVE_AT = '.yr>.hero,#sheet:not([hidden]) .exl.on3>.hero,.wow-sum .su-b>.hero,.abot.full>.hero,.sg>.hero,.hm>.hero,.rc-fig';
 let lv = null, lvState = '', lvLost = [], lvDrop = 0, lvTap = 0, lvFirst = true; // lvState: '' | 'load' | 'on' | 'bad'
 const liveCan = () => S.settings.live !== false && lvState !== 'bad' && !(WOW_OFF && !window.liveForce) && !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof DecompressionStream !== 'undefined';
 // js/hero.js asks: does the living body stand here, so no still picture has to be drawn?
-const liveUp = el => (lvState === 'on' || lvState === 'load') && liveCan() && el.matches(LIVE_AT) && !el.closest('.hm'); // home keeps its picture: it is what the app opens with
+const liveUp = el => (lvState === 'on' || lvState === 'load') && liveCan() && el.matches(LIVE_AT) && !el.closest('.hm,.yr,.exl'); // these keep their picture: it is what they open with
 const liveHost = () => { for (const q of LIVE_AT.split(',')) { const el = document.querySelector(q); if (el) return el; } return null; };
 
 // how full every muscle is: [share of its sets done, 1 as main muscle or .4 as helper]
@@ -93,11 +93,11 @@ function liveBuild(T, g) {
   cv.addEventListener('webglcontextlost', () => { if (lv && lv.cv === cv) setTimeout(() => { if (lv?.cv === cv) liveGone(); }, 60); });
 
   const L = arr(), Lg = arr(), pump = arr(), heat = arr(), act = arr(), O = arr(), v = { full: 0, cy: 0, a: -2.4 }, goal = { y: 0, h: 1, a: 0 };
-  let host = null, W = 0, H = 0, top = 0, low = 0, mode = '', ex = '', sumW = null, wave = 9, waveE = 0, spin = 0, drag = 0, vel = 0, px = null, holdT = 0, holdEx = null, until = 0, fast = 0, t0 = 0, ph = 0, resting = 0, lines = null, raf = 0, slow = 0, seen = 0, fresh = true, key = '', pic = null, snap = 0, sway = 0, dragT = 0, moved0 = 0, late = false, filming = false, turned = false, side = '', said = '';
+  let host = null, W = 0, H = 0, top = 0, low = 0, mode = '', ex = '', sumW = null, wave = 9, waveE = 0, spin = 0, drag = 0, vel = 0, px = null, holdT = 0, holdEx = null, until = 0, fast = 0, t0 = 0, ph = 0, resting = 0, lines = null, raf = 0, slow = 0, seen = 0, fresh = true, key = '', pic = null, snap = 0, sway = 0, dragT = 0, moved0 = 0, late = false, filming = false, turned = false, side = '', said = '', page = null;
   const step = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt)), wrap = (a, b) => b + Math.round((a - b) / 6.2832) * 6.2832;
   // where the camera looks for one exercise: the middle of its main muscles, from the side where they show
-  function aim(name) {
-    const s = name ? heroSpec([{ name }]) : { main: [] }; let a = 9, b = -9;
+  function aim(name, sub) {
+    const s = sub ? { main: [sub], back: !(sub in SUB_FRONT) } : name ? heroSpec([{ name }]) : { main: [] }; let a = 9, b = -9;
     for (const k of s.main) for (const q of [0, 1]) { const x = box[P[k] * 2 + q]; if (x) { a = Math.min(a, x.a[1]); b = Math.max(b, x.b[1]); } }
     if (a > b) return { y: -.05, h: 2.1, a: -.45 };
     const side = s.main.every(k => ['sideDelt', 'obl', 'gMed'].includes(k)); return { y: (a + b) / 2, h: Math.max(.42, Math.min(1.1, (b - a) * 1.45)), a: s.back ? Math.PI - .42 : side ? -.95 : -.5 };
@@ -114,8 +114,8 @@ function liveBuild(T, g) {
     const h0 = H; W = host.clientWidth; H = host.clientHeight; if (!W || !H) return false;
     if (h0 && v.full) { const f = v.full * H / h0; v.cy += (v.full - f) / 2; v.full = f; } // the body keeps its place and size when the canvas moves to another page
     if (mode === 'home') { const z = Math.max(W / 780, H / 1200), t = parseFloat(getComputedStyle(host).getPropertyValue('--sat')) || 0; pic = { k: H / 1200 / z, o: (t + 600 * z - H / 2) / 1200 / z }; } else pic = mode === 'rec' ? { k: 1, o: 0 } : null; // exactly where the still picture stands
-    const r = host.getBoundingClientRect(), num = mode === 'sum' || pic ? null : host.parentNode.querySelector('.sg-w,#abRest')?.getBoundingClientRect(); // the muscle stands between the top bar and the number
-    top = mode === 'sum' ? 12 : Math.min(76, H * .13); low = num && num.left < r.right - 20 && num.top > r.top + H * .3 ? Math.min(H, num.top - r.top) : H * (mode === 'sum' ? .9 : 1);
+    const r = host.getBoundingClientRect(), num = mode === 'sum' || mode === 'year' || mode === 'demo' || pic ? null : host.parentNode.querySelector('.sg-w,#abRest')?.getBoundingClientRect(); // the muscle stands between the top bar and the number
+    top = mode === 'sum' || mode === 'demo' ? 12 : Math.min(76, H * .13); low = num && num.left < r.right - 20 && num.top > r.top + H * .3 ? Math.min(H, num.top - r.top) : H * (mode === 'sum' ? .9 : mode === 'year' ? .94 : 1);
     ren.setPixelRatio(ratio); ren.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); return true;
   }
   function levels(exs, all) { const l = liveLevels(exs, all); for (let i = 0; i < 40; i++) L[i] = 0; for (const k in l) if (P[k] != null) { L[P[k]] = l[k][0] ** .7; /* the first sets show more; full is still full */ Lg[P[k]] = l[k][1]; } if (fresh) { U.uL.value.set(L); fresh = false; } }
@@ -127,11 +127,12 @@ function liveBuild(T, g) {
   }
   function at(el) {
     if (filming) return;
-    const sum = !!el.closest('.wow'), moved = el !== host || cv.parentNode !== el, was = mode; mode = sum ? 'sum' : el.matches('.rc-fig') ? 'rec' : el.closest('.hm') ? 'home' : el.closest('.abot') ? 'rest' : 'set'; const old = host; host = el;
+    const sum = !!el.closest('.wow'), moved = el !== host || cv.parentNode !== el, was = mode; mode = sum ? 'sum' : el.closest('.yr') ? 'year' : el.closest('.exl') ? 'demo' : el.matches('.rc-fig') ? 'rec' : el.closest('.hm') ? 'home' : el.closest('.abot') ? 'rest' : 'set'; const old = host; host = el;
     if (moved) { cv.getAnimations?.().forEach(a => a.finish()); old?.classList.remove('alive'); el.append(cv); el.classList.add('alive'); el.querySelector('.hero-flat')?.remove(); lines = null; v.a += drag; drag = vel = 0; if (!measure()) return; }
     resting = mode === 'rest' ? restEnd - restTotal * 1000 : 0;
     if (mode !== 'home') key = ''; if (mode !== 'home' && mode !== 'rec') sway = 0; if (mode !== 'rec') { side = said = ''; turned = false; for (let j = 3; j < 160; j += 4) Q[j] = 0; }
-    if (mode === 'home') home(el, moved, was); else if (mode === 'rec') rec(el, moved, was);
+    if (mode !== 'year') page = null;
+    if (mode === 'home') home(el, moved, was); else if (mode === 'rec') rec(el, moved, was); else if (mode === 'year') year(); else if (mode === 'demo') demo(el.parentNode.dataset.ex, moved);
     else if (sum) { const w = el.closest('.wow').sumW; if (!w) return;
       if (w !== sumW || moved) { const end = w === S.workouts[0] && Date.now() - w.endedAt < 2e4; sumW = w; levels(w.exercises, true); gold(liveGold(w.exercises, w.prs || [])); act.fill(0); const s = heroSpec(w.exercises), c = s.cam === 'up' ? [.34, .98] : s.cam === 'low' ? [-.4, 1.2] : [-.05, 1.95];
         Object.assign(goal, { y: c[0], h: c[1], a: wrap(v.a, s.back ? Math.PI - .4 : -.4) }); holdT = 0; drag = vel = 0; spin = 6.2832; if (!was || !end) { snap = 1.25; v.a = goal.a - 1.2; }
@@ -147,6 +148,16 @@ function liveBuild(T, g) {
     if (now) { key = k; act.fill(0); L.fill(0); for (const [q, x] of [[s.help, .4], [s.main, 1]]) for (const m of q) if (P[m] != null) { L[P[m]] = 1; Lg[P[m]] = x; } if (fresh) { U.uL.value.set(L); fresh = false; }
       const a = s.back ? Math.PI + .38 : -.38; Object.assign(goal, { y: c[0], h: c[1], a: wrap(v.a, a) }); if (first) { snap = 1; v.a = goal.a; } else if (was === 'home') lift(s.main, .7); sway = 0; }
     if (moved || now) homeLines(el); wake(now ? 16e3 : 3e3, now && !first ? 2600 : 0);
+  }
+  function year() { // a page of the year (js/year.js): yearNow() says which muscles are lit and where the camera goes
+    const o = yearNow(); if (!o) return; const first = !v.full, now = o.id !== page; sumW = null; ex = ''; holdT = 0; act.fill(0); fresh = false;
+    for (let i = 0; i < 40; i++) { const x = o.lit[g.subs[i]] || 0; if (x > L[i] + .004) heat[i] = Math.max(heat[i], now ? .8 : .35); L[i] = x; Lg[i] = 1; } gold(o.gold || []);
+    if (now) { page = o.id; const t = o.cam || aim(o.ex, o.sub); Object.assign(goal, t, { a: wrap(v.a, t.a) }); if (first) { snap = 1.3; v.a = goal.a - 1; } spin = o.spin ? 6.2832 : 0; U.uC.value.set(0, t.y, .05); wave = -.1; waveE = 1.6; }
+    wake(9e3, 9e3);
+  }
+  function demo(name, moved) { // the page of an exercise: its muscles work in the rhythm of a rep
+    sumW = null; ex = ''; holdT = 0; spin = 0; fresh = false; O.fill(0); lookAt(name); act.fill(0); L.fill(0); for (const [k, x] of Object.entries(exSubs(name) || {})) if (P[k] != null) { L[P[k]] = 1; Lg[P[k]] = x === 1 ? 1 : .1; }
+    if (moved) sway = 0; wake(40e3, 1500);
   }
   const tint = (k, a, b, f = 0) => { if (P[k] == null) return; const c = new T.Color(a); if (f) c.lerp(new T.Color(b), f); Q.set([c.r, c.g, c.b, 1], P[k] * 4); };
   function rec(el, moved, was) { // the recovery page: every muscle in the colour of its state, the one that was tapped beats
@@ -175,25 +186,26 @@ function liveBuild(T, g) {
     if (pr) { late = true; holdT = Math.max(holdT, now + 2600); until = Math.max(until, now + 5e3); } else if (late) { late = false; ph = 0; for (let i = 0; i < 40; i++) if (O[i]) heat[i] = 1; wave = 0; waveE = 1.2; fast = now + 3000; }
     if (!pr) for (let i = 0; i < 40; i++) U.uO.value[i] = step(U.uO.value[i], O[i], 2.4, dt);
     if (holdT && now > holdT && mode !== 'sum') { if (!$('#sheet').hidden) holdT = now + 900; else { holdT = 0; const was = holdEx; holdEx = null; lookAt(ex); if (was !== ex) { fast = now + 2600; until = Math.max(until, now + 4e3); } } }
-    if (spin && px == null) { const q = Math.min(spin, dt * .3); goal.a += q; spin -= q; } // one whole turn, back to where it began
+    if (spin && px == null) { const q = Math.min(spin, dt * (mode === 'year' ? 1 : .3)); goal.a += q; spin -= q; } // one whole turn, back to where it began
     if (px == null) { drag += vel; vel *= Math.exp(-3 * dt); }
     if (mode === 'rec') { sway += dt; if (turned && px == null && Math.abs(vel) < .002) recTurned(); }
-    if (mode === 'home') { sway += dt; if (px == null && now > dragT) drag = step(drag, Math.round(drag / 6.2832) * 6.2832, 1.6, dt); }
-    v.a = step(v.a, goal.a + (mode === 'home' ? Math.sin(sway * .55) * .3 * calm : mode === 'rec' && !turned ? Math.sin(sway * .55) * .16 * calm : 0), 2.6, dt);
+    if (mode === 'home' || mode === 'demo') { sway += dt; if (px == null && now > dragT) drag = step(drag, Math.round(drag / 6.2832) * 6.2832, 1.6, dt); }
+    v.a = step(v.a, goal.a + (mode === 'home' || mode === 'demo' ? Math.sin(sway * .55) * .3 * calm : mode === 'rec' && !turned ? Math.sin(sway * .55) * .16 * calm : 0), 2.6, dt);
     const gone = resting ? (Date.now() - resting) / 1000 : 0; ph += dt * (resting ? 15 - 7 * Math.min(1, gone / 50) : 5.5); // the heart slows down while resting
     const beat = Math.pow(Math.max(0, Math.sin(ph)), 6) * calm * (resting ? 1 : .35);
+    const rep = mode === 'demo' ? (.5 - .5 * Math.cos(s * 2.1)) ** 1.5 * Math.min(1, calm * 2) : 0, big = mode === 'sum' || mode === 'year' && goal.h > 1.5; // big: the whole body stands free
     for (let i = 0; i < 40; i++) { heat[i] *= Math.exp(-(resting ? .3 : .7) * dt); U.uL.value[i] = step(U.uL.value[i], L[i], 3.2, dt); U.uA.value[i] = step(U.uA.value[i], act[i], 4, dt); U.uG.value[i] = Lg[i] || 1; const on = L[i] > 0 ? 1 : 0;
-      pump[i] = step(pump[i], L[i] * .009 * (Lg[i] || 0) + heat[i] * .02 * on + (act[i] === 1 || pic && L[i] && Lg[i] === 1 ? beat * .0045 : 0), 9, dt); U.uE.value[i] = step(U.uE.value[i], on * (.2 + heat[i] * 1.5 + (resting && act[i] === 1 ? beat * .6 : 0) + (sumW ? .25 : pic ? .12 + beat * .5 : 0)), 8, dt); }
+      pump[i] = step(pump[i], L[i] * .009 * (Lg[i] || 0) + heat[i] * .02 * on + rep * .011 * L[i] * (Lg[i] || 0) + (act[i] === 1 || pic && L[i] && Lg[i] === 1 ? beat * .0045 : 0), 9, dt); U.uE.value[i] = step(U.uE.value[i], on * (.2 + heat[i] * 1.5 + (resting && act[i] === 1 ? beat * .6 : 0) + (sumW || mode === 'year' ? .25 : mode === 'demo' ? rep * .9 : pic ? .12 + beat * .5 : 0)), 8, dt); }
     { const q = 1 - Math.exp(-(twRun ? 14 : 6) * dt); for (let j = 0; j < 160; j++) pQ[j] += (Q[j] - pQ[j]) * q; }
     if (mode === 'rec') for (let i = 0; i < 40; i++) { U.uA.value[i] = 0; U.uE.value[i] = step(U.uE.value[i], act[i] ? .55 + beat * 1.6 : 0, 8, dt); }
     U.uP.value.set(pump); U.uT.value = s; wave += dt * 1.25; waveE *= Math.exp(-1.9 * dt); U.uR.value = wave; U.uW.value = waveE * 1.5;
     const free = Math.max(120, low - top); let full, cy; // where the camera should be; it glides there
     if (pic) { full = goal.h * pic.k; cy = goal.y + pic.o * goal.h; }
-    else { full = Math.max(mode === 'sum' ? goal.h * H / free : Math.min(goal.h * H / free, Math.max(1.12, goal.h * 1.1)), (mode === 'sum' ? .62 : .45) / cam.aspect * (H / free > 1.2 ? 1 : .9)); cy = goal.y - (H / 2 - (top + low) / 2) / H * full; }
+    else { full = Math.max(big ? goal.h * H / free : Math.min(goal.h * H / free, Math.max(1.12, goal.h * 1.1)), (big ? .62 : .45) / cam.aspect * (H / free > 1.2 ? 1 : .9)); cy = goal.y - (H / 2 - (top + low) / 2) / H * full; }
     if (!v.full && !snap) snap = 1.5; if (snap) { v.full = full * snap; v.cy = cy; snap = 0; } v.full = step(v.full, full, 2.6, dt); v.cy = step(v.cy, cy, 2.6, dt); full = v.full; cy = v.cy;
     cam.position.set(0, cy + Math.sin(s * .7) * .004 * calm, full / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, cam.position.y, 0); body.rotation.y = v.a + drag;
     host.style.setProperty('--lg', (.1 + Math.min(1, Math.max(...heat)) * .5 + beat * .08).toFixed(3)); host.style.setProperty('--ly', ((top + low) / 2 / H * 100).toFixed(1) + '%');
-    pack(); ren.render(scene, cam); lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: mode === 'rec' ? Math.min(118, H * .3) : pic ? 96 : 70, hi: mode === 'rec' ? H - Math.min(150, H * .34) : pic ? H * .6 : H * .7 }, mode === 'rec' && H > 330 ? 3 : 2);
+    pack(); ren.render(scene, cam); if (mode !== 'year' && mode !== 'demo') lines?.tick({ turn: body.rotation.y, tilt: 0, y: cam.position.y, dist: cam.position.z, W, H, lo: mode === 'rec' ? Math.min(118, H * .3) : pic ? 96 : 70, hi: mode === 'rec' ? H - Math.min(150, H * .34) : pic ? H * .6 : H * .7 }, mode === 'rec' && H > 330 ? 3 : 2);
   }
   function loop(t) {
     raf = 0; if (!lv || lv.cv !== cv || filming) return; if (!cv.isConnected) { host = null; liveSync(); return; }
@@ -202,13 +214,14 @@ function liveBuild(T, g) {
     if (t < fast && seen < 60 && gap < 250) { seen++; if (gap > 34) slow++; if (seen === 60 && slow > 30) { if (ratio > 1.25) { ratio = 1.25; seen = slow = 0; measure(); } else if (gap > 90) { if (!window.liveForce) { setTimeout(() => liveStop('bad', 'slow')); return; } } } } // an older phone: fewer pixels first, then the still picture
     draw(Math.min(.05, gap / 1000));
   }
-  const down = e => { if (!e.target.closest?.(mode === 'home' ? '.hm>.hero' : mode === 'sum' ? '.su-b' : mode === 'rec' ? '.rc-fig>.lv-cv' : '#none')) return; px = e.clientX; vel = moved0 = 0; wake(9e3, 9e3); }, move = e => { if (px == null) return; vel = (e.clientX - px) * .008; moved0 += Math.abs(e.clientX - px); drag += vel; px = e.clientX; }, up = () => { if (px != null) { px = null; dragT = performance.now() + 2500; if (mode === 'rec' && moved0 > 8) turned = true; wake(9e3, 1500); } }, click = e => { if (moved0 > 8 && e.target.closest?.('.hm>.hero')) { e.stopPropagation(); e.preventDefault(); } if (mode === 'rec' && moved0 <= 8 && e.target === cv) pick(e); moved0 = 0; }; // turning the body is not a tap
+  const down = e => { if (!e.target.closest?.(mode === 'home' ? '.hm>.hero' : mode === 'demo' ? '.exl>.hero' : mode === 'sum' ? '.su-b' : mode === 'rec' ? '.rc-fig>.lv-cv' : '#none')) return; px = e.clientX; vel = moved0 = 0; wake(9e3, 9e3); }, move = e => { if (px == null) return; vel = (e.clientX - px) * .008; moved0 += Math.abs(e.clientX - px); drag += vel; px = e.clientX; }, up = () => { if (px != null) { px = null; dragT = performance.now() + 2500; if (mode === 'rec' && moved0 > 8) turned = true; wake(9e3, 1500); } }, click = e => { if (moved0 > 8 && e.target.closest?.('.hm>.hero')) { e.stopPropagation(); e.preventDefault(); } if (mode === 'rec' && moved0 <= 8 && e.target === cv) pick(e); moved0 = 0; }; // turning the body is not a tap
   const size = () => { if (!filming && host && cv.isConnected && measure()) { draw(0); wake(600, 600); } }, back = () => { if (!filming && !document.hidden && cv.isConnected) { draw(0); wake(4e3); } };
   document.addEventListener('pointerdown', down); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); document.addEventListener('click', click, true); addEventListener('resize', size); document.addEventListener('visibilitychange', back);
   const film = { // js/film.js: the body of a workout, drawn picture by picture
-    on(w, FW, FH) { filming = true; levels(w.exercises, true); gold(liveGold(w.exercises, w.prs || [])); const s = heroSpec(w.exercises); film.c = s.cam === 'up' ? [.3, 1.12] : s.cam === 'low' ? [-.42, 1.22] : [-.06, 1.95]; film.a = s.back ? Math.PI - .4 : -.4; ren.setPixelRatio(1); ren.setSize(FW, FH, false); cam.aspect = FW / FH; cam.updateProjectionMatrix(); },
+    on(w, FW, FH) { filming = true; film.w = w.year ? w : null; if (w.year) { L.fill(0); Lg.fill(1); O.fill(0); } else { levels(w.exercises, true); gold(liveGold(w.exercises, w.prs || [])); } const s = w.year ? { cam: 'all' } : heroSpec(w.exercises); film.c = s.cam === 'up' ? [.3, 1.12] : s.cam === 'low' ? [-.42, 1.22] : [-.06, 1.95]; film.a = s.back ? Math.PI - .4 : -.4; ren.setPixelRatio(1); ren.setSize(FW, FH, false); cam.aspect = FW / FH; cam.updateProjectionMatrix(); },
     draw(sec, len) { const e = 1 - Math.pow(1 - Math.min(1, sec / 2.4), 3), z = 1 + .22 * (1 - e), beat = Math.pow(Math.max(0, Math.sin(sec * 4.2)), 6);
-      for (let i = 0; i < 40; i++) { U.uL.value[i] = L[i] * e; U.uA.value[i] = 0; U.uG.value[i] = Lg[i] || 1; U.uO.value[i] = O[i]; U.uP.value[i] = L[i] ? (.009 + beat * .005) * (Lg[i] || 0) * e : 0; U.uE.value[i] = L[i] ? .5 + (1 - e) * 1.2 + beat * .3 : 0; }
+      const y = film.w; if (y) { const l = y.fill(sec); for (let i = 0; i < 40; i++) L[i] = l[g.subs[i]] || 0; gold(y.gold(sec) || []); }
+      for (let i = 0; i < 40; i++) { U.uL.value[i] = L[i] * (y ? 1 : e); U.uA.value[i] = 0; U.uG.value[i] = Lg[i] || 1; U.uO.value[i] = O[i]; U.uP.value[i] = L[i] ? (.009 + beat * .005) * (Lg[i] || 0) * e : 0; U.uE.value[i] = L[i] ? .5 + (1 - e) * 1.2 + beat * .3 : 0; }
       U.uT.value = sec; U.uC.value.set(0, film.c[0], .05); U.uR.value = (sec - .3) * .9; U.uW.value = sec > .3 ? 2 * Math.exp(-(sec - .3) * 1.5) : 0;
       cam.position.set(0, film.c[0], film.c[1] * z / 2 / Math.tan(Math.PI / 15)); cam.lookAt(0, film.c[0], 0); body.rotation.y = film.a + sec / len * 6.2832; pack(); for (let j = 3; j < 160; j += 4) pQ[j] = 0; ren.render(scene, cam); return cv; },
     off() { filming = false; if (host && cv.isConnected && measure()) { draw(0); wake(5e3); } else liveSync(); } };

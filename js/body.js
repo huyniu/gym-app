@@ -130,7 +130,7 @@ function openYearReport(y) {
     ${row('Tập đều dài nhất', a.long > 1 && a.long + ' tuần liền')}${row('Bài lập kỷ lục', a.prs)}${row('Hiệp', a.sets && int(a.sets))}${a.most ? row('Tập nhiều nhất', a.most[1] + ' buổi', esc(exTitle(a.most[0]))) : ''}${a.w ? row('Cân nặng', `${f1(a.w[0])} → ${f1(a.w[1])} kg`) : ''}
     ${row('Ngủ mỗi đêm', a.sleep && fmtHM(a.sleep))}${row('Bước chân', a.steps && int(a.steps))}${row('Tâm trạng', a.mood && f1(a.mood) + ' trên 5')}${row('Lần giữ thói quen', a.habit && int(a.habit))}${row('Việc đã xong', a.done && int(a.done))}${row('Giờ tập trung', a.focus && f1(a.focus / 60))}${row('Đã thu', a.inc && vnd(a.inc))}${a.spend ? row('Đã chi', vnd(a.spend), `Nhiều nhất: ${a.cat[0].toLowerCase()}, ${vnd(a.cat[1])}`) : ''}
     ${a.lifts.length ? `<div class="mr-h"><h4>Mạnh lên nhiều nhất</h4></div>${a.lifts.map(([n, o, v, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="up">+${fmtNum(Math.round(r * 100))}%</em></button>`).join('')}` : ''}
-    ${a.n ? `<button class="btn big mt" data-act="wrapped" data-y="${y}">${ic('star')}Xem dạng story</button>` : ''}
+    ${a.n ? `<button class="btn big mt" data-act="wrapped" data-y="${y}">${ic('star')}Xem bằng cơ thể 3D</button>` : ''}
     <div class="row gap mt">${y > min ? `<button class="btn" data-act="yearReportNav" data-v="-1">${ic('back')} Năm trước</button>` : ''}${y < now ? `<button class="btn" data-act="yearReportNav" data-v="1">Năm sau ${ic('chev')}</button>` : ''}</div>`);
 }
 

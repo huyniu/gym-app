@@ -1,7 +1,7 @@
-// Year-in-review story (Wrapped), body photo timelapse video, camera rep counter.
+// Numbers of the year in review, body photo timelapse video, camera rep counter.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
-/* ===================== Gym Log Wrapped: the year in review as a story ===================== */
+/* ===================== Gym Log Wrapped: the numbers of a year (the story itself: js/year.js) ===================== */
 // In January the previous year is still the one worth looking back on.
 const wrapYear = (t = Date.now()) => { const d = new Date(t); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); };
 const DOW_FULL = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -54,110 +54,6 @@ function wrapStats(y = wrapYear()) {
   };
 }
 const tonnes = kg => kg >= 1000 ? `${fmtNum(Math.round(kg / 100) / 10)} tấn` : `${fmtNum(kg)} kg`;
-// The big number counts up when the slide appears.
-const cnt = (v, dec = 0) => `<b class="yr-n" data-to="${v}" data-dec="${dec}">0</b>`;
-function wrapSlides(st) {
-  const fav = st.favs[0], img = fav && exImg(fav[0], 1), mo = `tháng ${st.month + 1}`, hr = HOUR_VI[st.hour];
-  const maxM = Math.max(1, ...st.byMonth), sl = [];
-  sl.push(['#3d82ff', `<small>Gym Log Wrapped</small><div class="yr-year">${st.y}</div><em>Chạm bên phải để xem tiếp</em>`]);
-  sl.push(['#38bdf8', `<small>Năm nay bạn đã tập</small>${cnt(st.n)}<h3>buổi</h3><p>Tổng cộng <b>${fmtNum(st.hours)} giờ</b> trong <b>${st.days} ngày</b> khác nhau.</p>
-    <div class="yr-months">${st.byMonth.map((v, i) => `<i style="--h:${Math.round(v / maxM * 100)}%" class="${i === st.month ? 'on' : ''}"><span>${i + 1}</span></i>`).join('')}</div>
-    <p class="yr-sm">Chăm nhất vào <b>${mo}</b> với ${st.monthN} buổi.</p>`]);
-  sl.push(['#f97316', `<small>Tổng khối lượng đã nâng</small>${cnt(st.vol >= 1000 ? Math.round(st.vol / 100) / 10 : st.vol, st.vol >= 1000 ? 1 : 0)}<h3>${st.vol >= 1000 ? 'tấn' : 'kg'}</h3>
-    ${st.vol >= 4000 ? `<p>Bằng nhấc <b>${fmtNum(Math.round(st.vol / 4000 * 10) / 10)} con voi châu Á</b> lên khỏi mặt đất.</p>` : ''}
-    <p>Hay <b>${fmtNum(Math.round(st.vol / 100))} chiếc xe máy</b>, qua ${fmtNum(st.reps)} rep trong ${fmtNum(st.nSets)} hiệp.</p>`]);
-  if (fav) sl.push(['#a78bfa', `<small>Bài tập ruột của năm</small>${img ? `<img class="yr-img" src="${img}" alt="">` : ''}<h2>${esc(exTitle(fav[0]))}</h2><p><b>${fav[1]} hiệp</b> cả năm.</p>
-    ${st.favs.slice(1).map((f, i) => `<p class="yr-sm">${i + 2}. ${esc(exTitle(f[0]))} · ${f[1]} hiệp</p>`).join('')}
-    ${st.muscle ? `<p class="yr-sm">Nhóm cơ được chăm nhất: <b>${MUSCLES[st.muscle]}</b></p>` : ''}`]);
-  sl.push(['#22c55e', `<small>Kiểu người tập của bạn</small><h2>${hr[2]}</h2><p>Bạn hay đến phòng tập vào <b>${hr[1]}</b>, nhiều nhất là <b>${DOW_FULL[st.dow]}</b>.</p>
-    ${st.weeks >= 2 ? `<p>Chuỗi dài nhất: <b>${st.weeks} tuần liền</b> không bỏ tuần nào.</p>` : ''}`]);
-  if (st.gains.length || st.top || st.prs) sl.push(['#eab308', `<small>Mạnh hơn đầu năm</small>${st.prs ? `${cnt(st.prs)}<h3>kỷ lục mới</h3>` : ''}
-    ${st.gains.map(g => `<div class="yr-gain"><span>${esc(exTitle(g.n))}</span><b>${g.from} → ${g.to} kg</b><em>+${g.pct}%</em></div>`).join('')}
-    ${st.top ? `<p class="yr-sm">Hiệp nặng nhất: <b>${fmtNum(st.top.w)} kg × ${st.top.r}</b> ở ${esc(exTitle(st.top.name))}${st.gains.length ? '. Số 1RM ở trên là ước tính.' : ''}</p>` : ''}`]);
-  const body = [];
-  if (st.w0 != null && st.w1 != null && Math.abs(st.w1 - st.w0) >= .3) body.push(`Cân nặng <b>${fmtNum(st.w0)} → ${fmtNum(st.w1)} kg</b> (${fmtSigned(Math.round((st.w1 - st.w0) * 10) / 10)} kg)`);
-  if (st.meals) body.push(`Ghi <b>${fmtNum(st.meals)} món ăn</b> trong ${st.foodDays} ngày${st.protein >= .5 ? `, tổng <b>${fmtNum(st.protein)} kg đạm</b>` : ''}`);
-  if (st.sleep) body.push(`Ngủ trung bình <b>${Math.floor(st.sleep / 60)} giờ ${st.sleep % 60} phút</b> mỗi đêm`);
-  if (st.badges) body.push(`Mở khóa <b>${st.badges} huy hiệu</b>`);
-  if (body.length) sl.push(['#ef4444', `<small>Ngoài giờ tập</small><h2>Cả cơ thể cùng tiến bộ</h2>${body.map(b => `<p>${b}</p>`).join('')}`]);
-  sl.push(['#3d82ff', `<small>${st.y} của bạn</small><div class="yr-sum">
-      <div><b>${st.n}</b><span>buổi tập</span></div><div><b>${tonnes(st.vol)}</b><span>đã nâng</span></div>
-      <div><b>${fmtNum(st.hours)} giờ</b><span>ở phòng tập</span></div><div><b>${st.prs}</b><span>kỷ lục</span></div></div>
-    ${fav ? `<p class="yr-sm">Bài ruột: <b>${esc(exTitle(fav[0]))}</b></p>` : ''}<p class="yr-sm">${st.y + 1} sẽ còn mạnh hơn.</p>
-    <button class="btn primary big" data-wr="share">${ic('download')} Lưu ảnh để đăng story</button><button class="btn big" data-wr="again" style="margin-top:8px">Xem lại từ đầu</button>`]);
-  return sl;
-}
-let wrap = null;
-function openWrapped(y = wrapYear()) {
-  const st = wrapStats(y); if (!st) { toast(`Chưa có buổi tập nào trong năm ${y}`); return; }
-  closeWrapped();
-  S.wrapSeen = { ...(S.wrapSeen || {}), [y]: Date.now() }; save();
-  const sl = wrapSlides(st), el = document.createElement('div');
-  el.id = 'wrap'; el.className = 'yr';
-  el.innerHTML = `<div class="yr-bars">${sl.map(() => '<i><b></b></i>').join('')}</div><button class="yr-x" data-wr="close" aria-label="Đóng">${ic('x')}</button>
-    <div class="yr-stage">${sl.map(([c, h], i) => `<section class="yr-s" style="--c:${c}" data-i="${i}">${h}</section>`).join('')}</div>`;
-  document.body.appendChild(el);
-  wrap = { el, st, i: -1, n: sl.length, t: null, down: 0, paused: false };
-  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; wrap.down = Date.now(); wrapPause(true); });
-  el.addEventListener('pointerup', e => {
-    const b = e.target.closest('[data-wr]'); if (b) { wrapAct(b.dataset.wr); return; }
-    const held = Date.now() - wrap.down > 280; wrapPause(false);
-    if (!held && wrap.down) wrapGo(wrap.i + (e.clientX < innerWidth / 3 ? -1 : 1));
-    wrap.down = 0;
-  });
-  wrapGo(0);
-}
-function wrapGo(i) {
-  if (!wrap) return;
-  if (i >= wrap.n) { closeWrapped(); return; }
-  i = Math.max(0, i); wrap.i = i;
-  wrap.el.querySelectorAll('.yr-bars i').forEach((b, k) => b.className = k < i ? 'done' : k === i ? 'on' : '');
-  wrap.el.querySelectorAll('.yr-s').forEach((s, k) => s.classList.toggle('on', k === i));
-  wrap.el.style.setProperty('--c', wrap.el.querySelectorAll('.yr-s')[i].style.getPropertyValue('--c'));
-  const bar = wrap.el.querySelectorAll('.yr-bars i')[i].firstChild;
-  bar.onanimationend = () => { if (wrap && wrap.i === i && i < wrap.n - 1) wrapGo(i + 1); };
-  wrap.el.querySelectorAll('.yr-s.on .yr-n').forEach(countUp);
-}
-function wrapPause(p) { if (wrap) { wrap.paused = p; wrap.el.classList.toggle('paused', p); } }
-function countUp(el) {
-  const to = +el.dataset.to, dec = +el.dataset.dec, t0 = performance.now(), dur = 1100;
-  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = to * e;
-    el.textContent = fmtNum(dec ? Math.round(v * 10) / 10 : Math.round(v)); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-function closeWrapped() { if (wrap) { wrap.el.remove(); wrap = null; } }
-async function wrapAct(a) {
-  if (a === 'close') closeWrapped();
-  else if (a === 'again') wrapGo(0);
-  else if (a === 'share') {
-    const blob = await wrapImage(wrap.st), file = new File([blob], `gymlog-wrapped-${wrap.st.y}.png`, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
-    const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = file.name; l.click(); setTimeout(() => URL.revokeObjectURL(u), 4000);
-  }
-}
-// 1080×1920 story image.
-async function wrapImage(st) {
-  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px Inter, system-ui, -apple-system, sans-serif`, L = '#3d82ff';
-  try { await document.fonts?.ready; } catch (e) {}
-  const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
-  g.fillStyle = '#0a0a0b'; g.fillRect(0, 0, 1080, 1920);
-  g.fillStyle = L; g.beginPath(); g.arc(980, 160, 260, 0, 7); g.fill();
-  g.fillStyle = L; g.font = F(800, 64); g.fillText('GYM LOG', 80, 150);
-  g.fillStyle = '#fff'; g.font = F(500, 44); g.fillText('Wrapped', 80, 215);
-  g.fillStyle = '#fff'; g.font = F(900, 300); g.fillText(String(st.y), 60, 560);
-  const cells = [[String(st.n), 'buổi tập'], [tonnes(st.vol), 'đã nâng'], [`${fmtNum(st.hours)} giờ`, 'ở phòng tập'], [String(st.prs), 'kỷ lục mới'],
-    [`${st.days}`, 'ngày đến phòng'], [st.weeks ? `${st.weeks} tuần` : '—', 'chuỗi dài nhất']];
-  cells.forEach(([v, l], i) => { const x = 80 + (i % 2) * 470, y = 640 + Math.floor(i / 2) * 250;
-    box(x, y, 450, 220, 36, '#16171a'); g.fillStyle = i === 1 ? L : '#fff'; g.font = F(800, v.length > 8 ? 64 : 84); g.fillText(v, x + 36, y + 120); g.fillStyle = '#9da2af'; g.font = F(500, 36); g.fillText(l, x + 36, y + 180); });
-  let y = 1420;
-  const line = (k, v) => { g.fillStyle = '#9da2af'; g.font = F(500, 34); g.fillText(k, 80, y); g.fillStyle = '#fff'; g.font = F(700, 48); g.fillText(v.length > 34 ? v.slice(0, 33) + '…' : v, 80, y + 58); y += 128; };
-  if (st.favs[0]) line('Bài tập ruột', exTitle(st.favs[0][0]));
-  line('Kiểu người tập', `${HOUR_VI[st.hour][2]} · hay tập ${DOW_FULL[st.dow]}`);
-  if (st.gains[0]) line('Tiến bộ lớn nhất', `${exTitle(st.gains[0].n)} +${st.gains[0].pct}%`);
-  g.fillStyle = L; g.font = F(700, 36); g.fillText(`${st.y + 1} sẽ còn mạnh hơn`, 80, 1850);
-  return new Promise(ok => c.toBlob(ok, 'image/png'));
-}
 
 /* ===================== Body photo timelapse (stays on the phone; the video itself is not encrypted) ===================== */
 const TL_SPEED = [['Chậm', 1.1], ['Vừa', .7], ['Nhanh', .4]];

@@ -72,7 +72,7 @@ function heroFill() { figFill(); if (typeof liveSync === 'function') liveSync();
 const heroLive = el => typeof liveUp === 'function' && liveUp(el); // the living 3D body stands there (js/live.js)
 async function heroFillOne(el) {
   if (heroLive(el) && lvState === 'on') return;
-  const s = JSON.parse(el.dataset.hero), key = heroKey(s), put = html => { if (el.isConnected && !el.classList.contains('alive')) el.innerHTML = html; };
+  const raw = el.dataset.hero, s = JSON.parse(raw), key = heroKey(s), put = html => { if (el.isConnected && el.dataset.hero === raw && !el.classList.contains('alive')) el.innerHTML = html; };
   const show = blob => { if (!heroUrl.has(key)) heroUrl.set(key, URL.createObjectURL(blob)); put(`<img class="in" src="${heroUrl.get(key)}" alt="">`); window.fxHero?.(); if (el.closest('.hm')) coHome(); if (el.closest('.su-b')) coSum(); };
   let blob = null; try { blob = await kvGet(key); } catch (e) { /* private mode */ }
   if (blob && await picOk(blob)) return show(blob);

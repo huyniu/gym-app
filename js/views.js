@@ -281,7 +281,7 @@ function openExercise(name) {
     ${EX_VI[name] ? `<div class="muted" style="margin:-4px 0 10px">${esc(name)}</div>` : ''}
     ${exImg(name, 0) ? `<div class="demo"><img src="${exImg(name, 0)}" alt="Tư thế bắt đầu">${exImg(name, 1) ? `<img class="f2" src="${exImg(name, 1)}" alt="Tư thế kết thúc" onerror="this.style.display='none'">` : ''}</div>` : ''}
     ${x && !x.p.length ? '<div class="muted small" style="margin:10px 0">Cardio, không tính vào phục hồi cơ</div>' : ''}
-    ${x?.p.length ? exWhere(name, 'tabindex="-1" aria-hidden="true"') || exMuscles(name) : ''}
+    ${x?.p.length ? exWhere(name, 'tabindex="-1" aria-hidden="true"', true) || exMuscles(name) : ''}
     ${exHistory(name)}${rankLine(name)}
     ${S.active ? `<button class="btn primary big mt" data-act="addExFromLib" data-name="${esc(name)}">${ic('plus')} Thêm vào buổi đang tập</button>` : ''}
     <a class="btn big yt" href="${yt}" target="_blank" rel="noopener">${ic('play')} Xem video mẫu</a>
@@ -290,7 +290,7 @@ function openExercise(name) {
     ${x?.tips?.length ? `<h4>Lưu ý</h4><ul class="tips">${x.tips.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     ${n ? `<h4>Thành tích của bạn</h4><div class="kv"><div><span>Đã tập</span><b>${n} buổi</b></div>${b.maxW ? `<div><span>Tạ cao nhất</span><b>${fmtNum(kgShow(name, b.maxW))} ${wUnit(name)}</b></div><div><span>1RM ước tính</span><b>${fmtNum(Math.round(kgShow(name, b.best) * 10) / 10)} ${wUnit(name)}</b></div>` : ''}</div>` : ''}
     ${isCustom || !x || !rankTop(name) ? '' : `<button class="text-btn" data-act="noExTap" data-n="${esc(name)}">${noEx().includes(name) ? 'Phòng đã có bài này' : 'Phòng tôi không có bài này'}</button>`}${noExHtml(name)}
-    ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`);
+    ${isCustom ? `<div class="row gap mt"><button class="btn grow" data-act="editCustomEx" data-name="${esc(name)}">${ic('edit')} Sửa nhóm cơ</button><button class="btn danger" data-act="delCustomEx" data-name="${esc(name)}">Xóa bài</button></div>` : ''}`, () => liveSync());
 }
 let muscleDraft = null;
 // Own exercise: tap the body to choose its muscles (first tap: main, second: helping, third: off)
@@ -320,7 +320,7 @@ function viewMore() {
   const wy = wrapYear(), row = ([attr, i, l, r]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div>${r ? `<small>${r}</small>` : ''}<span class="chev">${ic('chev')}</span></button>`;
   const bk = daysAgo(S.lastBackup);
   return `<input id="findQ" type="search" class="search find" placeholder="Tìm, hoặc ghi “đổ xăng 80k”" aria-label="Tìm chức năng, bài tập, hoặc ghi nhanh" autocomplete="off" autocorrect="off"><div id="findOut"></div><div class="more-b">${moreTop()}${moreTiles()}<div class="lst">${[
-    ...(wrapStats(wy) ? [['data-act="wrapped"', 'star', `Wrapped ${wy}`]] : []),
+    ...(wrapStats(wy) ? [['data-act="wrapped"', 'star', `Năm ${wy} của bạn`]] : []),
     ...((n => n ? [['data-act="oddOpen"', 'info', 'Số liệu lạ', `${n} chỗ`]] : [])(oddData().length)),
     [go('settings'), 'sliders', 'Cài đặt', cloudJob() ? cloudJob()[0] : cloudSafe() ? 'Đã đồng bộ' : S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;
 }

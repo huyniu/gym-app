@@ -52,7 +52,7 @@ async function open3D(d, b, e, at) { // at: the view to come back to
 }
 
 function build3D(T, g, el, at) {
-  const cv = el.querySelector('canvas'), sets = recMode === 'set', rec = subRecovery(), week = weekSubs(sets ? setsWeek ?? weekStart() : weekStart()), trend = recMode === 'up' ? subTrends() : null, colOf = k => trend ? trend[k] ? REC_COL[trend[k].lv] : REC_GREY : sets ? subSetCol(week[k].n, SUBS[k][3]) : subRecCol(rec[k].pct), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const cv = el.querySelector('canvas'), sets = recMode === 'set', rec = subRecovery(recTime()), week = weekSubs(sets ? setsWeek ?? weekStart() : weekStart()), trend = recMode === 'up' ? subTrends() : null, colOf = k => trend ? trend[k] ? REC_COL[trend[k].lv] : REC_GREY : sets ? subSetCol(week[k].n, SUBS[k][3]) : subRecCol(rec[k].pct), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); ren.setPixelRatio(Math.min(2, devicePixelRatio));
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 20);
   scene.add(new T.HemisphereLight(0xdfe8ff, 0x14161c, 1.5));

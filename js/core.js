@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.13.0';
+const APP_VERSION = '2028.14.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -337,9 +337,9 @@ const agoText = h => h == null ? 'Chưa tập' : h < 1 ? 'Vừa tập' : h < 24 
    Each set loads its primary muscles by 1 and secondary by 0.5.
    ~6 hard sets fully fatigue a muscle; fatigue decays linearly over RECOVERY_H. */
 // keys: muscles to report; parts(exercise) -> { muscle: share of a set }; hours(muscle) -> time to recover fully
-function recoveryOf(keys, parts, hours, now = Date.now()) {
+function recoveryOf(keys, parts, hours, now = Date.now(), list = S.workouts) {
   const fat = Object.fromEntries(keys.map(m => [m, 0])), last = {};
-  for (const w of S.workouts) {
+  for (const w of list) {
     const h = (now - (w.endedAt || w.startedAt)) / 36e5, load = {};
     for (const e of w.exercises) {
       const n = workSets(e.sets).length; if (!n) continue;

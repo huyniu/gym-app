@@ -1695,6 +1695,14 @@ const T = {
     ev(`window._said = []; window._say = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = u => _said.push(u.text); S.active = { name: 'X', startedAt: Date.now(), exercises: [{ name: 'Bench Press', sets: [{ w: '52.5', r: '8', done: true }, { w: '52.5', r: '8' }] }] }; startRest(60); restEnd = Date.now() + 9500; tick(); tick()`); eq(ev(`_said`), [], 'chưa bật thì im');
     ev(`S.settings.voiceNext = true; startRest(60); restEnd = Date.now() + 9400; tick(); tick()`); eq(ev(`_said`), [' ', 'Còn 10 giây. Hiệp 2. 52,5 ký, 8 cái'], 'đọc đúng một lần'); ev(`SpeechSynthesis.prototype.speak = _say; delete S.settings.voiceNext; stopRest(); S.active = null; render()`);
   },
+  'Phục hồi: kéo xem trước, buổi kế hồi lúc nào': async () => {
+    fresh(`S.cycle = null; S.workouts = [${workout('a', 0, [{ name: 'Bench Press', sets: Array.from({ length: 6 }, () => ({ w: 60, r: 8 })) }])}]; S.workouts[0].startedAt = Date.now() - 2 * 36e5; S.workouts[0].endedAt = Date.now() - 36e5; tab = 'recovery'; recMode = 'rec'; recSide = 'front'; recSel = null; recIn = 0; render();`);
+    eq(ev(`document.querySelectorAll('.tw-b i').length`), 12); ok(ev(`document.querySelector('.rc h1').textContent`).includes('cần nghỉ')); const now = ev(`subRecovery().chestMid.pct`);
+    ev(`twStart(); twPaint(5.5); twTexts(6); twRun = null; render()`); eq(ev(`recIn`), 6); ok(ev(`subRecovery(recTime()).chestMid.pct`) > now, 'hồi dần theo giờ'); ok(ev(`document.querySelector('.tw p').textContent`).includes('Nếu nghỉ tới'));
+    ev(`recIn = 11; render()`); ok(ev(`document.querySelector('.rc h1').textContent`).includes('Sẵn sàng')); ok(!/NaN|undefined|null|Invalid/.test(ev(`document.querySelector('main').textContent`)));
+    const h = ev(`S.routines = [{ id: 'x', name: 'Ngực', day: dowOf(Date.now()), exercises: [{ name: 'Bench Press', sets: 3, reps: '6–8' }] }]; S.workouts[0].name = 'Khác'; recNext().h`); ok(h > 40 && h < 72, 'ngực hồi 85% sau khoảng 60 giờ: ' + h);
+    ev(`A.tab({ tab: 'recovery' })`); eq(ev(`recIn`), 0, 'mở lại trang là về hiện tại'); ev(`S.workouts = []; render()`); eq(ev(`document.querySelector('.tw')`), null, 'mọi cơ đã hồi thì không cần thanh'); ev(`recMode = 'set'; tab = 'workout'; render()`);
+  },
   'Đua với buổi trước: so sức từng hiệp, tổng kết tháng theo tuần': async () => {
     fresh(`S.cycle = null; S.workouts = [${workout('a', 7, [{ name: 'Bench Press', sets: [{ w: 55, r: 10 }, { w: 55, r: 9 }] }])}]; render();`);
     const go = sets => ev(`raceNow({ exercises: [{ name: 'Bench Press', sets: ${JSON.stringify(sets)} }] })`);

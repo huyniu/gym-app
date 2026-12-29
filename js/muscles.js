@@ -111,7 +111,18 @@ function subsAhead() {
   Object.values(schedState()?.plan || {}).filter(r => r.id !== S.active?.routineId).forEach(r => r.exercises.forEach(e => add(e.name, +e.sets || 0)));
   return out;
 }
-const subRecovery = () => recoveryOf(SUB_KEYS, exSubs, k => RECOVERY_H[SUBS[k][2]]);
+const subRecovery = (now, list) => recoveryOf(SUB_KEYS, exSubs, k => RECOVERY_H[SUBS[k][2]], now, list);
+// Looking ahead, when nothing is trained until then. recIn: steps of 8 hours from now, 0 = now
+let recIn = 0;
+const recTime = (i = recIn) => i ? Date.now() + i * 8 * 36e5 : undefined;
+const recNear = () => S.workouts.filter(w => w.startedAt > Date.now() - 14 * 864e5); // older ones no longer tire anything
+const recWhen = t => { const d = new Date(t), n = Math.round((new Date(t).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5); return `${d.getHours()}h ${n === 0 ? 'hôm nay' : n === 1 ? 'mai' : ['Chủ nhật', 'thứ 2', 'thứ 3', 'thứ 4', 'thứ 5', 'thứ 6', 'thứ 7'][d.getDay()]}`; };
+// the next session of the plan: hours until its main muscles have recovered
+function recNext() {
+  const r = schedState()?.due; if (!r) return null; const ks = [...new Set(r.exercises.flatMap(e => isCardio(e.name) ? [] : Object.entries(exSubs(e.name)).filter(([, v]) => v === 1).map(([k]) => k)))]; if (!ks.length) return null;
+  const list = recNear(), ok = h => { const x = subRecovery(Date.now() + h * 36e5, list); return ks.every(k => x[k].pct >= 85); };
+  let a = -1, b = 128; if (ok(0)) return { r, h: 0 }; while (b - a > 1) { const m = (a + b) >> 1; ok(m) ? b = m : a = m; } return { r, h: b };
+}
 // exercises that train this muscle directly, best one first, without those that load a sore spot
 // the exercise chosen for this small muscle, then the others by their score for the muscle it belongs to
 const subScore = (n, k) => (rankIn(n, k) || rankIn(n, SUBS[k][2]))?.score || 0;
@@ -199,12 +210,12 @@ function viewRecSets() {
 const recFirst = (...lists) => { const side = recSide === 'front' ? SUB_FRONT : SUB_BACK; return lists.flat().find(k => k in side) || Object.keys(side)[1]; };
 const REC_SPLIT = [['ngực, vai', ['chest', 'frontDelt', 'triceps']], ['lưng', ['lats', 'midBack', 'biceps']], ['chân', ['quads', 'hamstrings', 'glutes']], ['bụng', ['abs', 'obliques']]];
 function viewRecReady() {
-  const rec = subRecovery(), big = recovery(), sl = lastNight(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
+  const rec = subRecovery(recTime()), big = recovery(recTime()), sl = recIn ? null : lastNight(), nx = recNext(), tired = SUB_KEYS.filter(k => rec[k].pct < 50).sort((a, b) => rec[a].pct - rec[b].pct);
   const sel = recSel || recFirst(tired), r = rec[sel], go = REC_SPLIT.filter(([, ms]) => ms.every(m => big[m].pct >= 85)).map(([n]) => n);
   return `${recFrame(tired.length ? `<em>${tired.length} cơ</em> cần nghỉ` : 'Sẵn sàng tập', 'rec',
       recBody(k => subRecCol(rec[k].pct), sel), recLegend(['Cần nghỉ', 'Đang hồi', 'Sẵn sàng'], k => subRecLv(rec[k].pct)), sel,
-      r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : '', `<b style="color:${subRecCol(r.pct)}">${r.pct}</b><small>%</small>`)}
-    <div class="kv"><div><span>Nên tập</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
+      r.hoursLeft ? `Còn ${r.hoursLeft} giờ` : '', `<b style="color:${subRecCol(r.pct)}">${r.pct}</b><small>%</small>`, aheadStrip())}
+    <div class="kv rc-kv">${nx ? `<div><span>Buổi ${esc(plainName(nx.r.name))}</span><b>${nx.h ? `Hồi đủ lúc ${recWhen(Date.now() + nx.h * 36e5)}` : 'Sẵn sàng'}</b></div>` : ''}<div><span>${recIn ? 'Lúc đó nên tập' : 'Nên tập'}</span><b>${go.length ? capFirst(go.slice(0, 2).join(', ')) : 'Nghỉ hoặc tập nhẹ'}</b></div>
       ${sl ? `<div><span>Ngủ đêm qua</span><b>${fmtNum(Math.round(sleepMin(sl) / 6) / 10)} giờ</b></div>` : ''}</div>
     <div class="two"><button class="cta" data-act="stretch">Giãn cơ</button><button class="cta line" data-act="coachChat">Hỏi HLV AI</button></div>
     ${recGroups(k => [rec[k].pct, subRecCol(rec[k].pct), rec[k].pct + '%'])}`;

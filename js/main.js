@@ -14,7 +14,7 @@ const A = {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
     if (d.tab === 'life' && tab !== 'life') lifeK = null;
     homePick = null; if (SUB.includes(d.tab) && !d.back && tab !== 'edit' && tab !== d.tab) backFrom[d.tab] = tab;
-    document.body.classList.remove('finding'); if (d.tab === 'progress' && !d.back) progEx = null; tab = d.tab; render(); window.scrollTo(0, 0);
+    document.body.classList.remove('finding'); if (d.tab === 'progress' && !d.back) progEx = null; recIn = 0; tab = d.tab; render(); window.scrollTo(0, 0);
   },
   editWorkout: d => {
     const w = S.workouts.find(x => x.id === d.id); if (!w) return;
@@ -127,7 +127,7 @@ const A = {
   calDay: d => openDay(d.k),
   calWeek: d => { calW = (calW ?? weekStart()) + +d.v * 7 * 864e5; if (calW >= weekStart()) calW = null; render(); },
   dayEditW: d => { closeSheet(); A.editWorkout(d); },
-  recMode: d => { recMode = d.v; recSel = null; render(); },
+  recMode: d => { recMode = d.v; recSel = null; recIn = 0; render(); },
   recUp: () => { closeSheet(); recMode = 'up'; recSel = null; A.tab({ tab: 'recovery' }); },
   recMore: () => { recAll = !recAll; render(); },
   subPick: d => pickSub(d.k, d.up),
@@ -605,7 +605,11 @@ const A = {
     }
     save(); closeSheet(); render();
   },
-  toggleSetting: d => { S.settings[d.k] = !(S.settings[d.k] ?? (d.k !== 'mediaSession')); save(); render(); },
+  toggleSetting: d => {
+    S.settings[d.k] = !(S.settings[d.k] ?? !['mediaSession', 'voiceNext'].includes(d.k));
+    if (d.k === 'voiceNext' && S.settings.voiceNext) { S.settings.sound = true; if (window.speechSynthesis) say('Còn 10 giây. Hiệp 2. 50 ký, 8 cái', 1.05); else toast('Máy này không có giọng đọc'); } // a sample, also to hear whether the phone can
+    save(); render();
+  },
   testBeep: () => { beep(); toast('Đã phát tiếng bíp'); },
   nextMeal: () => openNextMeal(),
   nextMealAdd: d => {

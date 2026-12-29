@@ -119,7 +119,8 @@ function weekStrip(ws) {
 let twRun = null; // the finger on the bars, or the slide that follows it: { p: place 0–11, at: week shown, lv: the state of every muscle per week }
 function twPaint(p) { // colours for a place between two weeks. Close to a week its own colours stand still
   const a = Math.floor(p), b = Math.min(TW_N - 1, a + 1), f = Math.max(0, Math.min(1, (p - a - .2) / .6)), cv = document.querySelector('.rc-cv'), mixed = {};
-  document.querySelector('.tw-b')?.style.setProperty('--p', p.toFixed(3)); const lv = twRun.lv;
+  document.querySelector('.tw-b')?.style.setProperty('--p', p.toFixed(3)); const lv = twRun.lv; // the living 3D body
+  if (document.querySelector('.rc-fig.alive')) { liveTint(k => [REC_COL[lv[a][k]], REC_COL[lv[b][k]], f]); return; }
   if (!cv || !recMaps) { document.querySelectorAll('.rc-svg .rc-m').forEach(g => g.setAttribute('fill', REC_COL[lv[Math.round(p)][g.dataset.k]])); return; }
   const lut = k => { const x = lv[a][k], y = lv[b][k]; if (x === y || !f) return recLut(REC_COL[x]); return mixed[x + '' + y] ||= recLut(REC_COL[x]).map((c, i) => { const d = recLut(REC_COL[y])[i]; return c.map((v, j) => v + (d[j] - v) * f); }); };
   cv.getContext('2d').putImageData(recFill(lut, recSel), 0, 0);

@@ -168,6 +168,7 @@ function recFill(lut, sel, side = recSide) {
 function recPaint() { // called after every render
   const fig = document.querySelector('.rc-fig'); if (!fig) return;
   if (!recMaps) { recMapsJob ||= recLoad().then(m => { recMaps = m; const s = document.querySelector('.rc-svg'); if (s) { s.outerHTML = recBody(k => recArgs.col[k], recArgs.sel); recPaint(); } }).catch(() => { recMapsJob = null; }); return; }
+  if (fig.classList.contains('alive')) return; // the living body has the colours already (js/live.js)
   const cv = fig.querySelector('.rc-cv'); if (!cv) return;
   cv.getContext('2d').putImageData(recFill(k => recLut(recArgs.col[k] || REC_GREY), recArgs.sel), 0, 0);
   coRec(recScan(fig, cv, () => recFill(() => null)));

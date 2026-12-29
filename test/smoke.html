@@ -1686,6 +1686,11 @@ const T = {
     const was = ev('lvState'); try { ev(`window.liveForce = 1; S.settings.live = false;`); ok(!ev('liveCan()'), 'tắt trong Cài đặt'); ev(`S.settings.live = true; lvState = 'bad'`); ok(!ev('liveCan()'), 'máy không chạy nổi thì để ảnh'); ok(!ev(`liveUp(document.querySelector('.sg>.hero'))`)); }
     finally { ev(`lvState = '${was}'; delete window.liveForce; S.active = null; render()`); }
   },
+  'Trang Phục hồi có cơ thể sống: đúng chỗ, ảnh vẽ cũ không vẽ đè': async () => {
+    fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]; tab = 'recovery'; recMode = 'set'; render();`);
+    ok(ev(`document.querySelector('.rc-fig').matches(LIVE_AT)`), 'chỗ đứng'); ev(`liveTint(k => [REC_COL[0], REC_COL[2], .5])`); eq(ev(`Object.keys(recArgs.col).length`), 32);
+    ev(`document.querySelector('.rc-fig').classList.add('alive'); recPaint(); twStart(); twPaint(3.5); twRun = null; render()`); ok(!ev(`document.querySelector('.rc-fig').classList.contains('alive')`), 'vẽ lại thì về ảnh thường');
+  },
   'Kỷ lục thành cơ vàng, video buổi tập đủ chữ': async () => {
     fresh(`S.workouts = [${workout('b', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }, { w: 65, r: 5 }] }])}, ${workout('a', 8, [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }])}]; S.workouts[0].prs = ['Bench Press']; render();`);
     ok(ev(`liveGold(S.workouts[0].exercises, S.workouts[0].prs).has('chestMid')`), 'cơ của bài kỷ lục'); eq(ev(`liveGold(S.workouts[1].exercises, []).size`), 0);

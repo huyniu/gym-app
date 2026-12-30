@@ -173,7 +173,7 @@ function slotPicker() {
 const mealOf = t => { const h = new Date(t).getHours(); return h < 10 ? 'Sáng' : h < 14 ? 'Trưa' : h < 17 ? 'Chiều' : 'Tối'; };
 function dayTotals(k) { return (S.food[k] || []).reduce((a, f) => ({ kcal: a.kcal + f.kcal, p: a.p + f.p, c: a.c + f.c, f: a.f + f.f }), { kcal: 0, p: 0, c: 0, f: 0 }); }
 function foodRow(f, thumb) { // tap to edit or delete
-  return `<button class="fitem" data-act="foodEdit" data-id="${f.id}">${thumb ? foodThumb(f) : ''}<span class="grow">${esc(f.name)}${f.p ? `<small>${Math.round(f.p)} g đạm</small>` : ''}</span><b>${fmtNum(Math.round(f.kcal))}</b></button>`;
+  return `<button class="fitem" data-act="foodEdit" data-id="${f.id}">${thumb ? foodThumb(f) : ''}<span class="grow">${esc(f.name)}${f.p ? `<small class="mg" aria-label="${Math.round(f.p)} g đạm">${macPic(0)}${Math.round(f.p)} g</small>` : ''}</span><b>${fmtNum(Math.round(f.kcal))}</b></button>`;
 }
 function foodGroups(items) {
   const out = [], seen = new Set();
@@ -258,19 +258,29 @@ function foodWeek(t) {
   return `<div class="fd7"><p><b>${end === td ? '7 ngày qua' : dMon(dayStart(ks[0])) + ' – ' + dMon(dayStart(end))}</b>${full.length ? `<span>${near ? `${near}/${full.length} ngày sát mục tiêu` : `Trung bình ${fmtNum(Math.round(full.reduce((a, x) => a + x, 0) / full.length))} kcal`}</span>` : ''}</p>
     <div class="sl-w" style="--g:${(t.kcal / top * 100).toFixed(1)}">${ks.map((k, i) => { const w = dowOf(dayStart(k) + 432e5), c = v[i] > t.kcal * 1.1 ? 'lo' : k < logDay() && v[i] < t.kcal * .7 ? 'dim' : ''; return `<button class="${k === foodDay ? 'on' : ''}" data-act="foodPick" data-k="${k}" aria-label="${esc(dayLabel(k))}, ${v[i] ? fmtNum(v[i]) + ' kcal' : 'chưa ghi'}"${k === foodDay ? ' aria-current="date"' : ''}><span><i class="${c}" style="height:${(v[i] / top * 100).toFixed(1)}%"></i></span>${w === 7 ? 'CN' : 'T' + (w + 1)}</button>`; }).join('')}</div></div>`;
 }
+// The three nutrients as food everybody knows: eggs, sweet potato, peanuts. Used wherever a nutrient would need a word
+const MAC_IMG = ['trung-luoc', 'khoai-lang-luoc', 'lac-rang'], macPic = i => `<img src="img/food/${MAC_IMG[i]}.jpg" alt="">`;
+const ringArc = (r, a, b, cls) => { const C = 2 * Math.PI * r; return b > a ? `<circle cx="50" cy="50" r="${r}" class="${cls}" stroke-dasharray="${((b - a) * C).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-a * C).toFixed(2)}"/>` : ''; };
+// Dishes with a photo that still fit into the day, the most protein first. Nothing is shown once the calories are used up
+function fitDishes(t, tot) {
+  const K = t.kcal - tot.kcal, P = t.protein - tot.p, hr = new Date().getHours(), Km = K / (hr < 10 ? 3 : hr < 15 ? 2 : 1); if (foodDay !== logDay() || K < 150) return [];
+  return DISHES.map((d, i) => ({ d, i })).filter(({ d }) => dishImg(d[0]) && !noEatHit(d[0]) && d[3] <= Math.min(K, Km * 1.1) && d[3] >= Math.min(350, Km * .6) && d[4] >= (P > 15 ? 12 : 5)).sort((a, b) => b.d[4] / b.d[3] - a.d[4] / a.d[3]).slice(0, 8);
+}
+function fitStrip(t, tot) {
+  const l = fitDishes(t, tot); return l.length ? `<div class="fs"><h2>Ăn gì tiếp</h2><div>${l.map(({ d, i }) => `<button data-act="fitPick" data-i="${i}" aria-label="${esc(`${d[0]}, ${d[3]} kcal, ${Math.round(d[4])} g đạm`)}"><img src="${dishImg(d[0])}" alt="" loading="lazy"><b>${esc(d[0])}</b><small>${macPic(0)}${Math.round(d[4])} g<em>${fmtNum(d[3])}</em></small></button>`).join('')}</div></div>` : '';
+}
 function foodLogCard(t) {
   const list = S.food[foodDay] || [], tot = dayTotals(foodDay);
   const left = t.kcal - tot.kcal;
   const mac = [['Đạm', tot.p, t.protein, 4], ['Tinh bột', tot.c, t.carbs, 4], ['Béo', tot.f, t.fat, 9]], all = Math.max(t.kcal, mac.reduce((a, [, v, , k]) => a + v * k, 0));
-  return `${foodDay === logDay() && foodDay !== dayKey() ? '<p class="late-n">Chưa ngủ thì vẫn ghi vào hôm qua</p>' : ''}<section class="eatn${niuOn() ? ' has-niu' : ''}">${niu(niuAt.food(), 'n-food-at', true)}<p>${left >= 0 ? 'Còn lại' : 'Vượt'}</p><b>${fmtNum(Math.abs(Math.round(left)))}</b><span>/ ${fmtNum(t.kcal)} kcal</span>
-    <div class="eatn-b" aria-hidden="true">${mac.map(([, v, , k], i) => v > 0 ? `<i class="m${i}" style="width:${(v * k / all * 100).toFixed(1)}%"></i>` : '').join('')}</div>
-    <div class="eatn-m">${mac.map(([n, v, g], i) => `<div><i class="m${i}"></i>${n}<b${i && v > g * 1.1 ? ' class="over"' : ''}>${Math.round(v)}<small>/${g} g</small></b></div>`).join('')}</div></section>
-  <div class="two"><button class="cta" data-act="snapMeal">Chụp ảnh</button><button class="cta line" data-act="addFoodManual">Nhập tay</button></div>
-  <div class="pills">${[['nextMeal', 'bulb', 'Gợi ý bữa tiếp'], ['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['ideas', 'apple', 'Nấu gì'], ['mealPlan', 'calendar', 'Thực đơn tuần'], ['famOpen', 'apple', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu']].map(([a, i, l]) => `<button data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>
-  ${queueCard()}${foodWeek(t)}
+  return `${foodDay === logDay() && foodDay !== dayKey() ? '<p class="late-n">Chưa ngủ thì vẫn ghi vào hôm qua</p>' : ''}<section class="eat2"><div class="er${left < 0 ? ' over' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/>${(at => mac.map(([, v, , k], i) => { const a = at; at += v * k / all; return ringArc(44, a, Math.max(a, at - .012), 'm' + i); }).join(''))(0)}</svg><span><small>${left >= 0 ? 'Còn' : 'Vượt'}</small><b>${fmtNum(Math.abs(Math.round(left)))}</b><small>kcal</small></span></div>
+    <div class="em">${mac.map(([n, v, g], i) => `<div><span class="ep">${macPic(i)}<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="bg"/>${ringArc(46, 0, Math.min(1, v / (g || 1)), i && v > g * 1.1 ? 'mo' : 'm' + i)}</svg></span><span>${n}<b${i && v > g * 1.1 ? ' class="over"' : ''}>${Math.round(v)}<small>/${g} g</small></b></span></div>`).join('')}</div></section>
+  <div class="two"><button class="cta" data-act="snapMeal">${ic('camera')}Chụp ảnh</button><button class="cta line" data-act="addFoodManual">${ic('edit')}Nhập tay</button></div>
+  <div class="fa">${[['scanOpen', 'barcode', 'Quét mã'], ['quickAdd', 'bolt', 'Ghi nhanh'], ['famOpen', 'bowl', 'Mâm cơm'], ['savedFoodsOpen', 'star', 'Đã lưu'], ['nextMeal', 'bulb', 'Gợi ý'], ['ideas', 'pot', 'Nấu gì'], ['mealPlan', 'calendar', 'Cả tuần'], ['water" data-v="250', 'drop', waterOf(foodDay) ? fmtNum(waterOf(foodDay) / 1000) + ' lít' : '+1 ly']].map(([a, i, l]) => `<button data-act="${a}"${i === 'drop' ? ' aria-label="Thêm 1 ly nước"' : ''}><i>${ic(i)}</i>${l}</button>`).join('')}</div>
+  ${queueCard()}${fitStrip(t, tot)}${foodWeek(t)}
   ${dayStrip(foodDay, `data-act="openDay" data-k="${foodDay}"`)}
   ${['Sáng', 'Trưa', 'Chiều', 'Tối'].map(m => { const it = list.filter(f => mealOf(f.t) === m).sort((a, b) => a.t - b.t); return it.length ? `<div class="meal-card">
-    <div class="mh"><span>Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span></div>
+    <div class="mh"><span>Bữa ${m.toLowerCase()}</span>${foodDay !== dayKey() ? `<button class="link small" data-act="copyMeal" data-m="${m}">Chép sang hôm nay</button>` : ''}${it.length > 1 ? `<span class="chip-lime">${fmtNum(Math.round(it.reduce((a, f) => a + f.kcal, 0)))} kcal</span>` : ''}</div>
     ${foodGroups(it)}</div>` : ''; }).join('')}
   ${waterCard(foodDay)}`;
 }

@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.30.0';
+const APP_VERSION = '2028.31.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -42,6 +42,9 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   sunrise: '<path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 4v5M4.9 11.9l1.4 1.4M19.1 11.9l-1.4 1.4M9.5 6.5 12 4l2.5 2.5"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  bowl: '<path d="M3.5 11h17a8.5 8.5 0 0 1-5.5 7.9V20H9v-1.1A8.5 8.5 0 0 1 3.5 11z"/><path d="M9 7.5c0-1.4 1.2-1.4 1.2-3M13.5 7.5c0-1.4 1.2-1.4 1.2-3"/>',
+  pot: '<path d="M5 10h14v6.5A2.5 2.5 0 0 1 16.500 19h-9A2.500 2.500 0 0 1 5 16.500zM2.500 12.500H5M19 12.500h2.500M4 10h16M10 7h4"/>',
+  foot: '<path d="M8 4c2 0 3 2 3 4.500S10 13 8 13s-3-2-3-4.500S6 4 8 4zM6 15.500h4c0 2-.600 3.500-2 3.500s-2-1.500-2-3.500zM16 7c2 0 3 2 3 4.500S18 16 16 16s-3-2-3-4.500S14 7 16 7zM14 18.500h4c0 1.600-.600 2.500-2 2.500s-2-.900-2-2.500z"/>',
   image: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.5-4 3 2.5 3.5-4 4 4"/>',
   camera: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.5-2h5L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',

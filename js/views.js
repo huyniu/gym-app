@@ -310,10 +310,11 @@ function renderMuscleChooser() {
 }
 
 // More starts with the score of the day; tapping it opens the details
+const DAY_IC = { 'Tập luyện': ['barbell', 'Tập'], 'Ăn uống': ['apple', 'Ăn'], 'Giấc ngủ': ['moon', 'Ngủ'], 'Theo dõi': ['edit', 'Ghi'] };
 function moreTop() { // today's score next to the six days before
   if (!S.profile && !S.workouts.length) return '';
-  const l = Array.from({ length: 7 }, (_, i) => { const k = addDays(dayKey(), i - 6); return [k, dayScore(k).score]; }), wd = k => { const d = dowOf(dayStart(k) + 432e5); return d < 7 ? 'T' + (d + 1) : 'CN'; };
-  return `<button class="dsc" data-act="openDay" data-k="${l[6][0]}" aria-label="Điểm hôm nay ${l[6][1]} trên 100, hôm qua ${l[5][1]}"><span><small>Điểm hôm nay</small><b>${l[6][1]}</b></span><span class="dsc-b" aria-hidden="true">${l.map(([k, v], i) => `<span class="${i === 6 ? 'on' : ''}"><i style="height:${Math.max(4, Math.round(v * .74))}px"></i>${wd(k)}</span>`).join('')}</span></button>`;
+  const l = Array.from({ length: 7 }, (_, i) => { const k = addDays(dayKey(), i - 6), d = dayScore(k); return [k, d.score, d.parts]; }), wd = k => { const d = dowOf(dayStart(k) + 432e5); return d < 7 ? 'T' + (d + 1) : 'CN'; };
+  return `<button class="dsc" data-act="openDay" data-k="${l[6][0]}" aria-label="Điểm hôm nay ${l[6][1]} trên 100, hôm qua ${l[5][1]}"><span class="ds-r"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/>${ringArc(44, 0, l[6][1] / 100, 'm0')}</svg><b>${l[6][1]}</b></span><span class="ds-p">${l[6][2].map(([n, v, m]) => `<span class="${v >= m * .8 ? 'ok' : ''}"><i>${ic(DAY_IC[n][0])}<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="bg"/>${ringArc(46, 0, v / m, 'm0')}</svg></i>${DAY_IC[n][1]}</span>`).join('')}</span><span class="dsc-b" aria-hidden="true">${l.map(([k, v], i) => `<span class="${i === 6 ? 'on' : ''}"><i style="height:${Math.max(4, Math.round(v * .4))}px"></i>${wd(k)}</span>`).join('')}</span></button>`;
 }
 function viewMore() {
   const wy = wrapYear(), row = ([attr, i, l, r]) => `<button class="lib-item" ${attr}><span class="ti-big">${ic(i)}</span><div class="grow">${l}</div>${r ? `<small>${r}</small>` : ''}<span class="chev">${ic('chev')}</span></button>`;

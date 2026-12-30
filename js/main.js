@@ -239,6 +239,7 @@ const A = {
   famAdd: d => { const x = famDraft._extra[+d.i]; if (x) { famDraft.items.push({ ...x, n: 1 }); renderFamily(); const p = $('#sheetPanel'); if (p) p.scrollTop = p.scrollHeight; } },
   famBowl: () => { const z = [120, 150, 180, 220, 250], i = z.indexOf(bowlG()); S.settings.bowlG = z[(i + 1) % z.length]; save(); renderFamily(); },
   famSave: () => famSave(),
+  fitPick: d => { A.dishPick(d); slot = newSlot(foodDay); sheetOnClose = () => { slot = null; }; },
   dishPick: d => {
     const x = DISHES[+d.i];
     openSheet(`<div class="sheet-h"><h3>${esc(x[0])}</h3><button class="link" data-act="closeSheet">Đóng</button></div>

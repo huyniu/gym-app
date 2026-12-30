@@ -1493,6 +1493,19 @@ const T = {
     for (const t of ['workout', 'recovery', 'nutrition', 'more', 'library', 'history', 'progress', 'settings', 'body', 'profile']) { ev(`tab = '${t}'; render()`); eq(ev(`[document.querySelectorAll('.niu').length, /cộng sự/i.test(document.querySelector('#main').textContent)]`), [0, false], t); }
     ok(!/niuOpen|ptOpen|"diary"/.test(ev(`FIND.map(x => x[2]).join()`))); eq(ev(`(h => [/class="niu/.test(h), h.includes('su-q')])(workHtml(S.workouts[0]))`), [false, true]); ev(`tab = 'workout'; render()`);
   },
+  'Thực đơn và Thêm: hình thay chữ': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.food = {}; S.water = {}; S.workouts = []; foodDay = logDay(); tab = 'nutrition'; render()`);
+    ok(ev(`MAC_IMG.every(x => Object.keys(DISH_SRC).some(n => foodSlug(n) === x))`), 'ảnh có thật, có ghi nguồn'); eq(ev(`[document.querySelectorAll('.em img').length, document.querySelectorAll('.fa button').length, [...document.querySelectorAll('.fa button')].every(b => A[b.dataset.act])]`), [3, 8, true]);
+    // every dish offered has a photo and fits into what is left; one tap opens it, closing it forgets the time
+    ok(ev(`(l => l.length > 0 && l.every(({ d }) => dishImg(d[0]) && d[3] <= targets(S.profile).kcal))(fitDishes(targets(S.profile), dayTotals(foodDay)))`));
+    ev(`document.querySelector('.fs button').click()`); ok(ev(`!!slot && !!document.querySelector('#dishN')`)); ev(`closeSheet()`); eq(ev(`slot`), null);
+    ev(`document.querySelector('.fs button').click(); A.dishSave({ i: document.querySelector('.fs button').dataset.i })`); eq(ev(`(S.food[logDay()] || []).length`), 1);
+    ev(`document.querySelector('.fa [data-act=water]').click()`); eq(ev(`waterOf(foodDay)`), 250);
+    // over the target: said so, and nothing more to eat is offered
+    ev(`S.food[foodDay] = [{ id: 'q', t: logTime(foodDay), name: 'Lẩu', kcal: 9000, p: 10, c: 900, f: 10 }]; render()`); ok(ev(`!!document.querySelector('.er.over') && !document.querySelector('.fs') && !/NaN|undefined/.test(document.querySelector('.eat2').innerHTML)`));
+    ev(`tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.ds-p i').length`), ev(`dayScore(dayKey()).parts.length`)); ok(ev(`!/NaN|undefined/.test(document.querySelector('.dsc').innerHTML)`));
+    ev(`S.food = {}; S.water = {}; tab = 'workout'; render()`);
+  },
   'Hạng cơ: mốc, bậc kế, thăng hạng, hình thay chữ': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.profile.sex = 'm'; S.body = [{ t: Date.now(), w: 80 }]; S.settings.plates = undefined`);
     eq(ev(`[tierScore(0, [.5, 1, 1.25, 1.5, 2]), tierScore(.25, [.5, 1, 1.25, 1.5, 2]), tierScore(1, [.5, 1, 1.25, 1.5, 2]), tierScore(9, [.5, 1, 1.25, 1.5, 2]) < 6, tierStep(2), tierName(6), tierName(17)]`), [0, .5, 2, true, 6, 'Bạc 1', 'Kim cương 3']);

@@ -180,8 +180,9 @@ function twGo(to) { // slides to a week and stays there
 // Each tile opens a page and already shows its latest number with a small picture of the data
 const tileUp = '<span class="tl-g" aria-hidden="true">' + ic('chev') + '</span>';
 const tileKg = v => v >= 1000 ? [fmtNum(Math.round(v / 100) / 10), 'tấn'] : [fmtNum(Math.round(v)), 'kg'];
+const TILE_IC = { 'Giấc ngủ': 'moon', 'Bước chân': 'foot', 'Lịch sử': 'calendar', 'Tiến độ': 'up', 'Cơ thể': 'scale', 'Thư viện': 'barbell' };
 function tile(act, name, num, unit, foot, pic = '', cls = '') {
-  return `<button class="tl ${cls}" ${act}><span class="tl-h">${name}${tileUp}</span><b class="tl-n${num === '' ? ' no' : ''}">${num === '' ? 'Chưa có' : num}${unit ? `<small>${unit}</small>` : ''}</b>${pic}<span class="tl-f">${foot}</span></button>`;
+  return `<button class="tl ${cls}" ${act}><span class="tl-h"><span>${TILE_IC[name] ? ic(TILE_IC[name]) : ''}${name}</span>${tileUp}</span><b class="tl-n${num === '' ? ' no' : ''}">${num === '' ? 'Chưa có' : num}${unit ? `<small>${unit}</small>` : ''}</b>${pic}<span class="tl-f">${foot}</span></button>`;
 }
 function tileLine(v, t) { // the last point is marked; points stand at their true distance in time
   if (v.length < 2) return '<span class="tl-p"></span>';
@@ -272,12 +273,12 @@ function moreTiles() {
   const bl = bodyLog().filter(b => b.w), b1 = bl[bl.length - 1], bs = b1 ? bl.filter(b => b.t >= b1.t - 30 * 864e5) : [], bd = b1 ? round1(b1.w - bs[0].w) : 0, bAgo = b1 ? daysAgo(b1.t) : 0;
   const seen = []; for (const w of [...S.workouts].sort((a, b) => b.startedAt - a.startedAt)) for (const e of w.exercises) if (!seen.includes(e.name)) seen.push(e.name);
   const lib = allExercises(), done = seen.filter(n => lib.includes(n)).length, pics = [...new Set([...seen, ...lib])].filter(n => exImg(n, 0)).slice(0, 3);
-  return `<div class="tls"><button class="tl w me" ${go('profile')}>${meAva('')}<span class="grow"><b>${esc(meName() || 'Hồ sơ')}</b><small>Cấp ${lv.lv}</small><span class="tl-x"><i style="width:${Math.round(Math.max(0, Math.min(1, lv.p)) * 100)}%"></i></span></span>${tileUp}</button>
+  return `<div class="tls"><button class="tl w me" ${go('profile')}>${meAva('')}<span class="grow"><b>${esc(meName() || 'Hồ sơ')}</b><small>Cấp ${lv.lv}</small><span class="tl-x"><i style="width:${Math.round(Math.max(0, Math.min(1, lv.p)) * 100)}%"></i></span></span>${(st => st == null ? '' : tierBadge(st, 46))(tierBw() ? tierAll(tierMus()) : null)}${tileUp}</button>
     ${liveTiles()}${S.workouts.length ? weekTile() : ''}
-    ${tile(go('history'), 'Lịch sử', S.workouts.length ? hit.reduce((a, n) => a + n, 0) : '', S.workouts.length ? 'buổi, 4 tuần' : '', lastW ? dn > 1 ? `Lần cuối ${dn} ngày trước` : dn === 1 ? 'Hôm qua có tập' : 'Hôm nay đã tập' : '', `<span class="tl-p tl-d" aria-hidden="true">${days.map((k, i) => `<i class="${hit[i] ? 'on' : k > today ? 'nx' : ''}${k === today ? ' td' : ''}"></i>`).join('')}</span>`)}
-    ${tile(go('progress'), 'Tiến độ', lj ? lc.up : L.length || '', lj ? 'bài đang lên' : L.length ? 'bài' : '', lj ? lc.down ? `${lc.down} bài đang tụt` : lc.flat ? `${lc.flat} bài đứng yên` : 'Lên hết' : L.length ? 'Mới tập' : '', lj ? `<span class="tl-p tl-t">${trendBar(lc)}</span>` : '')}
+    ${tile(go('history'), 'Lịch sử', S.workouts.length ? hit.reduce((a, n) => a + n, 0) : '', S.workouts.length ? 'buổi, 4 tuần' : '', lastW && dn > 2 ? `Lần cuối ${dn} ngày trước` : '', `<span class="tl-p tl-d" aria-hidden="true">${days.map((k, i) => `<i class="${hit[i] ? 'on' : k > today ? 'nx' : ''}${k === today ? ' td' : ''}"></i>`).join('')}</span>`)}
+    ${tile(go('progress'), 'Tiến độ', lj ? lc.up : L.length || '', lj ? 'bài đang lên' : L.length ? 'bài' : '', lj ? lc.down ? `${lc.down} bài đang tụt` : lc.flat ? `${lc.flat} bài đứng yên` : '' : L.length ? 'Mới tập' : '', lj ? (b => `${b ? `<span class="tl-b" aria-hidden="true">${exThumbSm(b.n)}<em>${fmtSigned(round1(b.d))}<small> ${b.u}</small></em></span>` : `<span class="tl-p tl-t">${trendBar(lc)}</span>`}`)(L.filter(x => x.k === 'up' && x.d > 0 && exImg(x.n, 0)).sort((a, b) => b.r - a.r)[0]) : '')}
     ${tile(go('body'), 'Cơ thể', b1 ? fmtNum(b1.w) : '', b1 ? 'kg' : '', b1 ? bAgo > 14 ? `Cân ${bAgo} ngày trước` : bs.length > 1 ? `${bd ? fmtSigned(bd) + ' kg' : 'Giữ nguyên'}, ${Math.max(1, Math.round((b1.t - bs[0].t) / 864e5))} ngày` : 'Lần cân đầu' : '', tileLine(bs.map(b => b.w), bs.map(b => b.t)))}
-    ${tile(go('library'), 'Thư viện', done || lib.length, done ? `/${lib.length} bài` : 'bài', done ? 'Đã tập' : '', `<span class="tl-p tl-i" aria-hidden="true">${pics.map(exThumbSm).join('')}</span>`)}
+    ${tile(go('library'), 'Thư viện', done || lib.length, done ? `/${lib.length} bài` : 'bài', '', `<span class="tl-p tl-i" aria-hidden="true">${pics.map(exThumbSm).join('')}</span>`)}
     <button class="tl w ai" data-act="coachChat">${niuHead() || `<span class="ti-big">${ic('chat')}</span>`}<b class="grow">HLV AI</b>${tileUp}</button></div>`;
 }
 

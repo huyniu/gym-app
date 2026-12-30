@@ -4,7 +4,7 @@
 'use strict';
 const KEY = 'gymlog.v1';
 const WOW_OFF = /[?&]test\b/.test(location.search); // smoke tests drive the app; no overlays there
-const APP_VERSION = '2028.29.0';
+const APP_VERSION = '2028.30.0';
 const DEFAULT_EX = EX_DB.map(e => e[0]);
 
 const $ = s => document.querySelector(s);
@@ -42,6 +42,7 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
   sunrise: '<path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 4v5M4.9 11.9l1.4 1.4M19.1 11.9l-1.4 1.4M9.5 6.5 12 4l2.5 2.5"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  image: '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.5-4 3 2.5 3.5-4 4 4"/>',
   camera: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H8l1.5-2h5L16 6h1.5A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   scale: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0M12 10l1.5-2"/>',
@@ -388,6 +389,7 @@ function dropUndo(list, i, msg, after = () => {}) {
 }
 
 const TIPS = {
+  tier: ['Hạng', '<b>Sắt → Đồng → Bạc → Vàng → Bạch kim → Kim cương</b>, mỗi hạng 3 bậc.<br><br>Tính từ mức tạ tốt nhất 6 tháng qua so với cân nặng của bạn, theo mốc của người tập cùng giới (nguồn: strengthlevel.com). Mỗi cơ lấy bài mạnh nhất. Hạng cả người là trung bình các cơ đã có hạng. Máy mỗi phòng nặng nhẹ khác nhau nên chỉ để tham khảo.'],
   level: ['Cấp', 'Mỗi buổi tập được 100 điểm, mỗi kỷ lục 50 điểm, mỗi huy hiệu 100 điểm.'],
   sets: ['Số hiệp mỗi tuần', 'Mỗi hiệp tính cho <b>cơ chính</b> 1 hiệp, cho <b>cơ phụ</b> ½ hiệp (VD đẩy ngực: ngực 1, vai trước và tay sau ½).<br><br>Khoảng khuyến nghị để tăng cơ: dưới mức thấp thì cơ lớn chậm, trên mức cao thì dễ quá tải.<br><br>Cơ thể chia thành 32 cơ nhỏ. App đoán bài đánh vào cơ nhỏ nào theo góc và kiểu động tác, nên đây là ước tính.<br><br>Số của từng cơ nhỏ là ước tính theo góc và kiểu động tác: bài trúng cơ tính 1 hiệp, bài chỉ hỗ trợ tính ít hơn.'],
   up: ['Cơ mạnh lên', 'So 1RM ước tính của 3 buổi gần nhất với các buổi trước đó trong 8 tuần, theo những bài lấy cơ này làm cơ chính. Buổi nhẹ và tuần giảm tải không tính. Đây là sức, không phải số đo cơ to lên.'],

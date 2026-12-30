@@ -17,7 +17,7 @@ function homeInfo() {
 const heroNames = exs => { const m = mainMuscles(exs).slice(0, 3).map(x => MUSCLES[x]); return m.length ? capFirst(m.join(', ').toLowerCase()) + '. ' : ''; };
 function homeHeader() {
   const st = streakDays(), d = new Date().toLocaleDateString('vi-VN', { weekday: 'long' }), o = recOverall();
-  return dialHead(esc(d), `${st >= 2 ? `<span class="dh-st">${st} ngày liền</span>` : ''}<div class="dh-me"><button class="dh-rd" data-act="tab" data-tab="recovery" aria-label="${o.label}, ${o.pct} phần trăm. Xem phục hồi">Sẵn sàng <b style="color:${o.color}">${o.pct}</b></button><button data-act="tab" data-tab="profile" aria-label="Hồ sơ">${meAva('')}</button></div>`);
+  return dialHead(esc(d), `${st >= 2 ? `<span class="dh-st">${st} ngày liền</span>` : ''}<div class="dh-me"><button class="dh-rd" data-act="recGo" data-v="rec" aria-label="${o.label}, ${o.pct} phần trăm. Xem phục hồi">Sẵn sàng <b style="color:${o.color}">${o.pct}</b></button><button data-act="tab" data-tab="profile" aria-label="Hồ sơ">${meAva('')}</button></div>`);
 }
 function weekRow() {
   const st = schedState(), seq = weekSeq(), now = new Date(), dow = (now.getDay() + 6) % 7 + 1;
@@ -36,8 +36,8 @@ function homeTop() {
   const rest = !other && g.rest, say = other || g.k === 'Lịch hôm nay' ? '' : g.rest || g.k;
   return `<section class="hm">${heroHtml(exs)}
     <div class="hm-t"><div class="hm-h">${niu(niuAt.home(), 'n-home', true)}${say ? `<p class="hm-k">${esc(say)}</p>` : ''}<h1 class="${title.length > 14 ? 'long' : ''}">${esc(title)}</h1></div>
-      <p>${heroNames(exs)}${exs.length} bài, ${min} phút</p></div>
-    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}<button class="cta${rest ? ' line' : ''}" ${act}>${rest ? 'Tập luôn hôm nay' : 'Bắt đầu'}</button>`}</section>
+      <div class="hm-x"><span>${exs.slice(0, 5).map(e => `<i>${exPic(e.name)}</i>`).join('')}${exs.length > 5 ? `<i class="m">+${exs.length - 5}</i>` : ''}</span><em>${ic('clock')}${min}'</em></div></div>
+    ${isNewUser() ? `<button class="cta" data-act="setupOpen">Tạo lịch cho tôi</button><button class="cta line" ${act}>Tập thử ngay</button>` : `${weekRow()}${rest ? '' : tierHome(exs)}<button class="cta${rest ? ' line' : ''}" ${act}>${rest ? 'Tập luôn hôm nay' : 'Bắt đầu'}</button>`}</section>
     ${!other && (g.warn || g.note || g.alt || g.skip) ? `<div class="hm-notes">${g.tired ? `<p>Cơ chưa hồi, nên tập nhẹ</p><div class="hm-rc">${g.tired.map(([n, p]) => `<span>${n}</span><i><u style="width:${p}%"></u></i><b>${p}%</b>`).join('')}</div>` : g.warn ? `<p>${esc(g.warn)}</p>` : ''}${g.note ? `<p>${esc(g.note)}</p>` : ''}${g.alt || g.skip || miss ? `<div>${miss ? '<button class="btn primary" data-act="weekOpen">Chuyển lịch tuần này</button>' : ''}${g.alt ? `<button class="btn" data-act="startRoutine" data-id="${g.alt.id}">Tập theo lịch: ${esc(plainName(g.alt.name))}</button>` : ''}${g.skip ? `<button class="btn" data-act="skipDue" data-id="${g.skip}">Bỏ qua buổi này</button>` : ''}</div>` : ''}</div>` : ''}`;
 }
 

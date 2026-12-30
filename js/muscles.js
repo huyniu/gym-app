@@ -177,7 +177,7 @@ const subScore = (n, k) => (rankIn(n, k) || rankIn(n, SUBS[k][2]))?.score || 0;
 const subExs = k => [...new Set([SUBS[k][4], ...DEFAULT_EX.filter(n => exSubs(n)[k] === 1).map(n => [n, subScore(n, k)]).sort((a, b) => b[1] - a[1]).map(x => x[0])])].filter(n => painHit(n)?.level !== 'p' && !noEx().includes(n));
 
 /* ---------- screen ---------- */
-let recMode = 'set', recSide = 'front', recSel = null, recAll = false;
+let recMode = 'tier', recSide = 'front', recSel = null, recAll = false;
 const subNum = n => fmtNum(Math.round(n * 10) / 10);
 // One rule for both views: red = bad, yellow = halfway, blue = good
 const REC_COL = ['#ff4d4f', '#ffc53d', '#3d82ff'];
@@ -205,7 +205,7 @@ function subAt(x, y) {
   }
   return null;
 }
-const recHeader = () => dialHead('Phục hồi');
+const recHeader = () => dialHead('Cơ thể');
 const recSeg = (act, v, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
 // the colour key doubles as the count of muscles in each state
 const recLegend = (names, lv) => (n => `<div class="rc-lg"><div class="rc-lb" aria-hidden="true">${n.map((v, i) => v ? `<i style="flex:${v};background:${REC_COL[i]}"></i>` : '').join('')}${n.some(Boolean) ? '' : '<i style="flex:1;background:var(--off)"></i>'}</div>${names.map((l, i) => `<span><i style="background:${REC_COL[i]}"></i>${l} <b>${n[i]}</b></span>`).join('')}</div>`)(names.map((_, i) => SUB_KEYS.filter(k => lv(k) === i).length));
@@ -220,7 +220,7 @@ function recGroups(cell) { // cell(muscle) -> [percent, colour, text]
 }
 function recFrame(title, tipKey, fig, legend, sel, info, num, strip = '') {
   return `<section class="rc"><h1>${title} ${tip(tipKey)}</h1>
-    <div class="rc-bar">${recSeg('recMode', recMode, [['set', 'Thiếu đủ'], ['rec', 'Phục hồi'], ['up', 'Tiến bộ']])}</div>
+    <div class="rc-bar">${recSeg('recMode', recMode, [['tier', 'Hạng'], ['set', 'Thiếu đủ'], ['rec', 'Phục hồi'], ['up', 'Tiến bộ']])}</div>
     <div class="rc-fig${strip ? ' s' : ''}">${fig}<button class="rc-3d" data-act="open3D" aria-label="Xem cơ thể 3D">${ic('cube')}3D</button><button class="rc-3d turn" data-act="recSide" data-v="${recSide === 'front' ? 'back' : 'front'}">${ic('refresh')}${recSide === 'front' ? 'Mặt sau' : 'Mặt trước'}</button></div>${legend}${strip}
     <button class="rc-tip" data-act="subOpen" data-k="${sel}"><span class="grow"><b>${SUBS[sel][1]}</b>${info ? `<small>${info}</small>` : ''}</span><span class="rc-n">${num}</span>${ic('chev')}</button></section>`;
 }
@@ -239,7 +239,7 @@ function viewRecUp() {
     ${lifts.length ? `<div class="rc-th"><h2 class="rc-t">${recSel ? 'Bài của cơ này' : 'Cần để ý'}</h2></div>${lifts.map(q => trendRow(q)).join('')}` : ''}
     ${recGroups(k => t[k] ? [Math.max(4, Math.min(100, 50 + t[k].r * 400)), col(k), subTrendTxt(t[k].r) + '%'] : [0, REC_GREY, '–'])}`;
 }
-const viewRecovery = () => (recMode === 'set' ? viewRecSets() : recMode === 'up' ? viewRecUp() : viewRecReady()) + grp(painCard());
+const viewRecovery = () => (recMode === 'tier' ? viewRecTier() : recMode === 'set' ? viewRecSets() : recMode === 'up' ? viewRecUp() : viewRecReady()) + grp(painCard());
 function viewRecSets() {
   const ws = setsWeek ?? weekStart(), isNow = ws === weekStart(), cur = weekSubs(ws), min = k => SUBS[k][3], ahead = isNow ? subsAhead() : subZero();
   const share = k => (cur[k].n + ahead[k]) / min(k), gap = k => min(k) - cur[k].n - ahead[k];

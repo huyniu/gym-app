@@ -61,7 +61,7 @@ const wowAct = {
   reopen: (b, close) => { b.closest('.wow').gone = true; close(); reopenWorkout(b.dataset.id); },
   edit: (b, close) => { b.closest('.wow').gone = true; close(); A.dayEditW({ id: b.dataset.id }); },
   more: b => { b.setAttribute('aria-expanded', b.closest('.su-q').classList.toggle('open')); },
-  goto: (b, close) => { b.closest('.wow').gone = true; close(); closeSheet(); if (b.dataset.tab === 'nutrition') foodDay = logDay(); A.tab({ tab: b.dataset.tab }); },
+  goto: (b, close) => { b.closest('.wow').gone = true; close(); closeSheet(); if (b.dataset.tab === 'nutrition') foodDay = logDay(); if (b.dataset.tab === 'recovery') recMode = 'set'; A.tab({ tab: b.dataset.tab }); },
   film: b => filmStart(b.dataset.id),
   share: async (b) => { b.disabled = true; try { await shareSummary(b.dataset.id); } finally { b.disabled = false; } },
 };
@@ -214,7 +214,7 @@ if (!WOW_OFF) {
     const before = S.workouts[0]?.id;
     baseFinish(...args);
     const w = S.workouts[0];
-    if (w && w.id !== before && !S.active) { streakCheck(); niuGrow(); }
+    if (w && w.id !== before && !S.active) { tierMoment(w); streakCheck(); niuGrow(); }
   };
 }
 

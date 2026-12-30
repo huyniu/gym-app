@@ -10,6 +10,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const bodyBad = (w, waist, neck, hip) => { const x = [['Cân nặng', w, 30, 250, 'kg'], ['Vòng bụng', waist, 40, 200, 'cm'], ['Vòng cổ', neck, 20, 70, 'cm'], ['Vòng mông', hip, 50, 200, 'cm']].find(([, v, a, b]) => v && !(v >= a && v <= b)); if (x) toast(`${x[0]} từ ${x[2]} đến ${x[3]} ${x[4]}, kiểm tra lại`, 3500); return !!x; };
 const savedAgain = () => { if (!$('#sheet').hidden) openSavedFoods(); }; // the list is open: draw it again
 const A = {
+  recGo: d => { closeSheet(); recMode = d.v; recSel = null; recIn = 0; recSim = null; setsWeek = null; A.tab({ tab: 'recovery' }); },
   tab: d => {
     if (tab === 'edit' && d.tab !== 'edit') { if (JSON.stringify(editW) !== editOrig && !confirm('Bỏ các thay đổi chưa lưu?')) return; editW = null; }
     if (d.tab === 'life' && tab !== 'life') lifeK = null;
@@ -219,6 +220,7 @@ const A = {
   favDel: () => favDel(),
   scanOpen: () => openScan(),
   scanType: () => lookupBarcode($('#scanCode').value),
+  scanPick: () => $('#scanPick').click(),
   scanPhoto: () => { scanStop(); $('#scanFile').click(); },
   prodG: d => { $('#pdG').value = d.v; prodTot(); },
   prodSave: () => prodSave(),
@@ -294,7 +296,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...ptActs, ...swapActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
+  ...meAct, ...niuActs, ...ptActs, ...swapActs, ...tierActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -935,7 +937,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pickQ') { const f = document.querySelector('#pickList .pick, #pickList .ex-row'); if (f) f.click(); } });
 $('#labelFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) labelFromPhoto(f); });
-$('#scanFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scanFromPhoto(f); });
+for (const q of ['#scanFile', '#scanPick']) $(q).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) scanFromPhoto(f); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'scanCode') lookupBarcode(e.target.value); });
 $('#famFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !famDraft) return;

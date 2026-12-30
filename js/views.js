@@ -324,7 +324,7 @@ function viewMore() {
     [go('settings'), 'sliders', 'Cài đặt', cloudJob() ? cloudJob()[0] : cloudSafe() ? 'Đã đồng bộ' : S.workouts.length ? bk == null ? 'Chưa sao lưu' : bk ? `Sao lưu ${bk} ngày trước` : 'Đã sao lưu hôm nay' : '']].map(row).join('')}</div></div>`;
 }
 
-const TABS = [['workout', 'Tập'], ['recovery', 'Phục hồi'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];
+const TABS = [['workout', 'Tập'], ['recovery', 'Cơ thể'], ['nutrition', 'Thực đơn'], ['more', 'Thêm']];
 const TITLES = { life: 'Một ngày', health: 'Sức khỏe', desk: 'Đời sống', profile: 'Hồ sơ', vault: 'Kho ảnh body', workout: 'Tập luyện', recovery: 'Phục hồi cơ', nutrition: 'Thực đơn', library: 'Thư viện bài tập', more: 'Thêm', body: 'Cơ thể', history: 'Lịch sử', progress: 'Tiến độ', settings: 'Cài đặt', edit: 'Sửa buổi tập' };
 const backFrom = {}; // page -> the page it was opened from
 const SUB = ['library', 'history', 'progress', 'settings', 'body', 'vault', 'profile', 'life', 'health', 'desk'];

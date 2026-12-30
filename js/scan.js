@@ -55,7 +55,7 @@ async function openScan() {
     <div class="scan-box"><video id="scanVid" playsinline muted autoplay></video><i class="scan-fr"></i><button id="scanTorch" class="scan-t" data-act="scanTorch" aria-pressed="false" hidden>${ic('bulb')} Đèn</button></div>
     <div class="muted small" id="scanMsg" role="status" style="text-align:center;margin:8px 0">Để mã vạch nằm trong khung, cách máy khoảng 20 cm</div>
     <div class="row gap"><input id="scanCode" class="grow" inputmode="numeric" autocomplete="off" aria-label="Số dưới mã vạch" placeholder="Hoặc gõ số dưới mã vạch"><button class="btn" data-act="scanType">Tìm</button></div>
-    <button class="text-btn" data-act="scanPhoto">${ic('camera')} Chụp ảnh mã vạch thay vì quét</button>`, () => { scanStop(); slot = null; });
+    ${scanBtns}`, () => { scanStop(); slot = null; });
   const me = scanCam = { on: true };
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera');
@@ -100,6 +100,15 @@ function scanTorch() {
 
 /* ---------- from a photo ---------- */
 const fileImg = file => new Promise((ok, bad) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); bad(new Error('Không đọc được ảnh')); }; i.src = u; });
+let scanSeq = 0;
+const scanBtns = `<div class="scan-2"><button class="btn" data-act="scanPhoto">${ic('camera')}Chụp</button><button class="btn" data-act="scanPick">${ic('image')}Chọn ảnh</button></div>`;
+function scanShow(img) { // the picture being read, in the place of the camera
+  if (!slot) slot = newSlot(foodDay);
+  openSheet(`<div class="sheet-h"><h3>Quét mã vạch</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+    <div class="scan-box scan-pic"><img src="${imgJpeg(img, 1000)}" alt="Ảnh đang đọc"><i class="scan-line"></i></div>
+    <div class="muted small" id="scanMsg" role="status" style="text-align:center;margin:8px 0">Đang đọc mã</div>
+    <div class="row gap"><input id="scanCode" class="grow" inputmode="numeric" autocomplete="off" aria-label="Số dưới mã vạch" placeholder="Hoặc gõ số dưới mã vạch"><button class="btn" data-act="scanType">Tìm</button></div>${scanBtns}`, () => { scanSeq++; slot = null; });
+}
 async function readImage(img) { // whole picture at several sizes, then closer in, both ways up, then sharpened
   const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, seen = new Map();
   for (const sh of SCAN_SHARP) for (const turn of [false, true]) for (const [r, w] of [[[0, 0, 1, 1], 1000], [[0, 0, 1, 1], 1800], [[.15, .15, .7, .7], 1400], [[.3, .3, .4, .4], 1000], [[0, 0, 1, .55], 1400], [[0, .45, 1, .55], 1400]]) {
@@ -110,15 +119,16 @@ async function readImage(img) { // whole picture at several sizes, then closer i
 }
 const imgJpeg = (img, max) => { const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height; return scanCut(img, W, H, [0, 0, 1, 1], Math.round(W * Math.min(1, max / Math.max(W, H)))).toDataURL('image/jpeg', .85); };
 async function scanFromPhoto(file) {
-  toast('Đang đọc mã…', 20000);
+  scanStop(); let img, code; const seq = ++scanSeq;
   try {
-    await loadZXing(); const img = await fileImg(file); let code = await readImage(img);
+    img = await fileImg(file); scanShow(img); await loadZXing(); code = await readImage(img);
     if (!code && hasKey() && navigator.onLine) { // the digits under the bars, checked by their last one
       const r = await askAI({ system: 'Đọc dãy số in ngay dưới mã vạch trong ảnh. Trả về đúng các chữ số, không có dấu cách. Không thấy rõ thì để rỗng, không đoán.', content: [{ image: imgJpeg(img, 1280).split(',')[1] }, { text: 'Dãy số dưới mã vạch là gì?' }], schema: obj({ digits: { type: 'string' } }), maxTokens: 300 }).catch(() => null);
       const d = String(r?.digits || '').replace(/\D/g, ''); if (eanOk(d)) code = eanFull(d);
     }
-    if (!code) throw new Error('none'); $('#toast').hidden = true; lookupBarcode(code);
-  } catch (e) { toast('Không đọc được mã vạch. Chụp gần, thẳng và đủ sáng hơn, hoặc gõ số.', 4000); }
+    if (seq !== scanSeq || !$('.scan-pic')) return; // closed, or another picture was taken in the meantime
+    if (!code) throw new Error('none'); lookupBarcode(code);
+  } catch (e) { if (seq !== scanSeq) return; const box = $('.scan-pic'); if (!box) { if (!img) toast('Không mở được ảnh này'); return; } box.classList.add('bad'); $('#scanMsg').textContent = 'Không thấy mã. Thử ảnh gần và rõ hơn.'; }
 }
 
 /* ---------- the product ---------- */

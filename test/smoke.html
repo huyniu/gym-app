@@ -1506,6 +1506,16 @@ const T = {
     ev(`tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.ds-p i').length`), ev(`dayScore(dayKey()).parts.length`)); ok(ev(`!/NaN|undefined/.test(document.querySelector('.dsc').innerHTML)`));
     ev(`S.food = {}; S.water = {}; tab = 'workout'; render()`);
   },
+  'Các trang khác: ảnh, hình cơ, huy chương, ô': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.badges = {}; S.workouts = [${[1, 5, 9, 13].map((d, i) => workout('g' + i, d, [{ name: 'Bench Press', sets: [{ w: 60 - i, r: 8 }] }, { name: 'Lat Pulldown', sets: [{ w: 50 - i, r: 8 }] }])).join()}]; tab = 'progress'; progEx = null; progF = ''; render()`);
+    ok(ev(`[...document.querySelectorAll('.td-l .td-r')].every(e => e.querySelector('.ph-s'))`), 'mỗi bài có ảnh');
+    ev(`tab = 'profile'; foldOpen.clear(); render()`); ok(ev(`document.querySelectorAll('.me-c button').length > 0`)); eq(ev(`[document.querySelectorAll('.me-f .mf').length, document.querySelectorAll('.md .ml').length, document.querySelectorAll('.badges .ml').length === BADGES.length]`), [3, 3, true]);
+    ok(ev(`BADGES.every(b => !/undefined|NaN/.test(medal(b[3], .5))) && !/undefined|NaN/.test(document.querySelector('main').innerHTML)`));
+    // a tile opens over the whole width and closes again
+    ev(`document.querySelector('[data-fold="mTrain"] summary').click()`); ok(ev(`(e => e.open && e.offsetWidth > e.parentElement.offsetWidth * .9)(document.querySelector('[data-fold="mTrain"]'))`), 'ô mở ra hết chiều ngang'); ev(`document.querySelector('[data-fold="mTrain"] summary').click()`); ok(ev(`(e => !e.open && e.offsetWidth < e.parentElement.offsetWidth / 2)(document.querySelector('[data-fold="mTrain"]'))`));
+    ev(`libQ = ''; libSub = null; libGroup = 'all'; tab = 'library'; render()`); eq(ev(`[document.querySelectorAll('.gb .chip').length, document.querySelectorAll('.gb .mf').length]`), [8, 6]); ev(`document.querySelector('.gb [data-g="back"]').click()`); eq(ev(`libGroup`), 'back');
+    ev(`libGroup = 'all'; S.workouts = []; foldOpen.clear(); tab = 'workout'; render()`);
+  },
   'Hạng cơ: mốc, bậc kế, thăng hạng, hình thay chữ': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.profile.sex = 'm'; S.body = [{ t: Date.now(), w: 80 }]; S.settings.plates = undefined`);
     eq(ev(`[tierScore(0, [.5, 1, 1.25, 1.5, 2]), tierScore(.25, [.5, 1, 1.25, 1.5, 2]), tierScore(1, [.5, 1, 1.25, 1.5, 2]), tierScore(9, [.5, 1, 1.25, 1.5, 2]) < 6, tierStep(2), tierName(6), tierName(17)]`), [0, .5, 2, true, 6, 'Bạc 1', 'Kim cương 3']);

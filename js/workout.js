@@ -86,10 +86,10 @@ function todayTasks() {
 }
 // One session of the user: tap to start it, the pencil changes it. on: today's, note: a small line above the name
 function routineRow(r, on, day = '', more = '') {
-  const f = figOf(r.exercises), ms = [...new Set(f.m.map(k => MUSCLES[SUBS[k][2]]))].slice(0, 3), own = S.routines.some(x => x.id === r.id);
+  const f = figOf(r.exercises), n = r.exercises.length, own = S.routines.some(x => x.id === r.id);
   return `<div class="rt${on ? ' on' : ''}"><button class="rt-main" data-act="startRoutine" data-id="${r.id}">${figHtml(f)}
       <span class="grow">${on ? '<small class="rt-t">Hôm nay</small>' : ''}<div class="rt-name">${esc(plainName(r.name))}</div>
-      ${ms.length ? `<div class="rt-sub">${ms.map((m, i) => i ? m.toLowerCase() : m).join(', ')}</div>` : ''}<div class="rt-sub">${[day, `${r.exercises.length} bài`, `${estMinutes(r.exercises)} phút`].filter(Boolean).join(', ')}</div></span></button>
+      ${n ? `<span class="rt-x" aria-hidden="true">${r.exercises.slice(0, 4).map(e => `<i>${exThumbSm(e.name)}</i>`).join('')}${n > 4 ? `<i class="m">+${n - 4}</i>` : ''}</span>` : ''}<div class="rt-sub" aria-label="${n} bài, ${estMinutes(r.exercises)} phút">${day ? day + ' ' : ''}${ic('clock')}${estMinutes(r.exercises)}'</div></span></button>
     ${own ? `<button class="icon" data-act="editRoutine" data-id="${r.id}" aria-label="Sửa buổi ${esc(plainName(r.name))}">${ic('edit')}</button>` : ''}${more}</div>`;
 }
 // The week as a line from Monday to Sunday: what was done, what comes, what was missed. Sessions without a place on it are folded up below

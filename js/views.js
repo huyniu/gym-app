@@ -248,8 +248,8 @@ function libBody() {
 }
 function viewLibrary() {
   return `<input class="search" id="libQ" placeholder="Tìm bài tập…" value="${esc(libQ)}" autocomplete="off" autocorrect="off">${libQ.trim() ? '' : `<button class="rk-b" data-act="rank"><span class="grow">Xếp hạng theo nghiên cứu</span>${ic('chev')}</button>`}${libBody()}${libSub ? `<div class="lb-h"><b>${SUBS[libSub][1]}</b><span id="lbN">${libNames().length} bài</span><button class="link" data-act="libSub" data-k="">Bỏ chọn</button></div>` : ''}
-    <div class="chips">${libSub ? SUB_GROUPS.find(g => g[1].includes(libSub))[1].map(k => `<button class="chip ${k === libSub ? 'on' : ''}" data-act="libSub" data-k="${k}">${SUBS[k][0]}</button>`).join('') // muscles next to it: some are too small to hit on the body
-      : [['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${libGroup === k ? 'on' : ''}" data-act="libGroup" data-g="${k}">${l}</button>`).join('')}</div>
+    <div class="chips${libSub ? '' : ' gb'}">${libSub ? SUB_GROUPS.find(g => g[1].includes(libSub))[1].map(k => `<button class="chip ${k === libSub ? 'on' : ''}" data-act="libSub" data-k="${k}">${SUBS[k][0]}</button>`).join('') // muscles next to it: some are too small to hit on the body
+      : [['all', 'Tất cả'], ...Object.entries(GROUPS)].map(([k, l]) => `<button class="chip ${libGroup === k ? 'on' : ''}" data-act="libGroup" data-g="${k}">${(g => g ? figHtml(figSpec(SUB_KEYS.filter(s => g[1].includes(SUBS[s][2])))) : `<i>${ic(k === 'cardio' ? 'heart' : 'list')}</i>`)(PROG_G.find(g => g[0] === l))}${l}</button>`).join('')}</div>
     <div class="chips" style="margin-top:-6px">${EQUIP_FILTERS.map(([k, l]) => `<button class="chip ${libEquip === k ? 'on' : ''}" data-act="libEquip" data-eq="${k}">${l}</button>`).join('')}</div>
     <div id="libList">${libList()}</div>`;
 }
@@ -263,7 +263,7 @@ function libList() {
   const last = {}; if (libSub) { for (const w of S.workouts) for (const e of w.exercises) last[e.name] = Math.max(last[e.name] || 0, w.startedAt); }
   const sc = Object.fromEntries(names.map(n => [n, (libSub && subScore(n, libSub)) || rankTop(n)?.score || 0])); names.sort((a, b) => sc[b] - sc[a] || (last[b] || 0) - (last[a] || 0)); // always from the highest score down, by the number shown
   if (!names.length) return `<div class="empty">${niu('tired', 'n-e')}Không tìm thấy bài tập</div>`;
-  return `<div class="pick-list">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx', null, sc[n])).join('')}</div>`;
+  return `<div class="pick-list${libQ.trim() ? '' : ' nq'}">${names.map(n => exRow(n, last[n] ? (Date.now() - last[n]) / 36e5 : null, 'showEx', null, sc[n])).join('')}</div>`;
 }
 // the lift's own line, a way to its progress page. Not while a workout is being edited or its page lies on top: leaving would lose the place
 function exHistory(name) {

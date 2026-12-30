@@ -368,7 +368,7 @@ function viewBody() {
     ${charts.length ? `<div class="pl bd-c">${chart(cr.map(b => b.v), cr.map(b => spanDay(b.t, cr)), { unit: ch[4], t: cr.map(b => b.t), avg: wAvg, next: ch[0] === 'w' && !sp.far ? weightNext() : null })}${sp.seg}</div>` : ''}
     <div class="two"><button class="cta" data-act="weighOpen">Ghi cân</button><button class="cta line" data-act="openVault">Ảnh body${photoNote}</button></div>
     ${adviceCard(false)}
-    <div class="fcs"><h2>Số đo</h2><div class="gp">${foldCard('bform', li('edit') + 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
+    <div class="fcs"><h2>Số đo</h2><div class="gp tg">${foldCard('bform', li('edit') + 'Nhập số đo', '', `<div class="form3" style="grid-template-columns:1fr 1fr">
         <label>Cân nặng (kg)<input id="bW" inputmode="decimal" placeholder="${lastW ? esc(fmtNum(lastW.w)) : '72'}"></label>
         <label>Vòng bụng (cm)<input id="bWaist" inputmode="decimal" placeholder="${lastWa ? esc(fmtNum(lastWa.waist)) : '80'}"></label>
         <label>Vòng cổ (cm)<input id="bNeck" inputmode="decimal" placeholder="${(n => n ? esc(fmtNum(n)) : '38')((log.filter(b => b.neck).pop() || {}).neck)}"></label>
@@ -380,7 +380,7 @@ function viewBody() {
       <button class="grow" style="text-align:left" data-act="editBody" data-id="${b.id}">${new Date(b.t).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' })}</button>
       <span>${b.w ? fmtNum(b.w) + ' kg' : ''}${b.w && b.waist ? ' · ' : ''}${b.waist ? fmtNum(b.waist) + ' cm' : ''}</span>
       <button class="del" data-act="delBody" data-id="${b.id}" aria-label="Xóa">${ic('x')}</button></div>`).join('')}${log.length > 7 ? `<button class="link more-rows" data-act="bodyAll">${bodyAll ? 'Thu gọn' : `Xem tất cả ${log.length}`}</button>` : ''}`) : ''}</div>
-    ${(h => h ? '<h2>Theo dõi</h2>' + h : '')(grp(forecastCard() + sleepSection() + scoreChart()))}
+    ${(h => h ? '<h2>Theo dõi</h2>' + h.replace('class="gp"', 'class="gp tg"') : '')(grp(forecastCard() + sleepSection() + scoreChart()))}
     <h2>Báo cáo</h2><div class="rp3">${[['week', 'chart', 'Tuần'], ['month', 'calendar', 'Tháng'], ['year', 'star', 'Năm']].map(([k, i, l]) => `<button data-act="${k}Report" aria-label="Báo cáo ${l.toLowerCase()}">${ic(i)}${l}</button>`).join('')}</div></div>`;
 }
 

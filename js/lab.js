@@ -237,7 +237,7 @@ const trendCount = l => Object.fromEntries(Object.keys(TREND).map(k => [k, l.fil
 // The progress page before a lift is chosen: all lifts, those that need attention first
 function trendRow(x, act = 'progOpen') {
   const d = daysAgo(x.p[0].t), sub = x.k === 'flat' ? x.stay + ' buổi' : x.d ? `${fmtSigned(round1(x.d))} ${x.u}` : x.k === 'old' ? d ? `${d} ngày trước` : 'Hôm nay' : x.re ? 'Đổi rep' : `${x.p.length} buổi`;
-  return `<button class="td-r ${x.k}" data-act="${act}" data-n="${esc(x.n)}"><span>${esc(exTitle(x.n))}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${fmtNum(round1(x.now))}${x.u === 'kg' ? '' : `<i>${x.u}</i>`}<small>${sub}</small></b></button>`;
+  return `<button class="td-r p ${x.k}" data-act="${act}" data-n="${esc(x.n)}"><i class="ph-s">${exThumbSm(x.n)}</i><span>${esc(exTitle(x.n))}</span>${tileLine(x.p.map(q => q.v), x.p.map(q => q.t))}<b>${fmtNum(round1(x.now))}${x.u === 'kg' ? '' : `<i>${x.u}</i>`}<small>${sub}</small></b></button>`;
 }
 // On top the lift that rises fastest; the others by muscle, groups with lifts that fall or stand still first
 const PROG_G = [['Ngực', ['chest']], ['Lưng', ['lats', 'midBack', 'traps', 'lowerBack']], ['Vai', ['frontDelt', 'sideDelt', 'rearDelt']], ['Tay', ['biceps', 'triceps', 'forearms']], ['Chân', ['quads', 'hamstrings', 'glutes', 'adductors', 'calves']], ['Bụng', ['abs', 'obliques']]];

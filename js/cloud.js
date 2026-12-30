@@ -25,7 +25,7 @@ async function cloudApi(path, body, onSlow) {
 }
 
 /* ---------- sync: every record is its own item, the last write of each one wins ---------- */
-const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'weekPlan', 'weekNeed', 'planLog', 'oldSched', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'badges', 'adjAt'];
+const SYNC_KV = ['profile', 'me', 'settings', 'exMeta', 'exNotes', 'exUnit', 'exStep', 'customEx', 'customFoods', 'barcodes', 'favMeals', 'mealPlan', 'goals', 'noEx', 'schedAt', 'weekPlan', 'weekNeed', 'planLog', 'oldSched', 'skips', 'offDays', 'deload', 'cycle', 'tape', 'niu', 'partner', 'badges', 'adjAt'];
 const SYNC_KEEP = { me: ['note'], settings: ['budget', 'bkLock'] }; // parts of those that stay on this phone
 // These travel as one piece, so two phones that both added to them must be put together, not one over the other. What was deleted on one and kept on the other stays.
 const byKey = f => (theirs, own) => { const l = Array.isArray(theirs) ? theirs : [], k = new Set(l.map(f)); return [...l.map(x => typeof x === 'object' && own.find(y => f(y) === f(x)) || x), ...own.filter(x => !k.has(f(x)))]; };
@@ -233,7 +233,7 @@ async function clUserLoad() { // links may have changed on another phone
   if (Date.now() - clUserAt < 60e3 || TEST) return; clUserAt = Date.now(); const mine = cloud;
   try { const u = await cloudApi('/api/me'); if (cloud !== mine) return; const same = JSON.stringify(u) === JSON.stringify(cloud.user); cloud.user = u; cloudSave(); if (!same && $('.cl-in') && !/INPUT/.test(document.activeElement?.tagName || '')) openCloud(); } catch (e) { clUserAt = 0; }
 }
-// What needs the user's hand about the account, for Niu and the home page: [title, short title, reason]
+// What needs the user's hand about the account, for the partner and the home page: [title, short title, reason]
 function cloudJob() {
   if (!cloudHas()) return null; if (cloud.lost) return ['Đăng nhập lại', 'Đăng nhập', 'Dữ liệu mới chưa được lưu lên tài khoản']; if (!cloudOn()) return null;
   if (cloud.hold) return ['Xem lại tài khoản', 'Tài khoản', 'Máy này thiếu dữ liệu so với tài khoản']; const d = cloud.err && cloud.bad ? Math.floor((Date.now() - cloud.bad) / 864e5) : 0;

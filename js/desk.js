@@ -84,7 +84,9 @@ function quickLine(text) { // → {kind, say, run} or null
   return t && { kind: t.h ? 'Lịch hẹn' : 'Việc', say: [t.n, todoWhen(t)].filter(Boolean).join('. '), run: () => deskPush('todos', { id: uid(), t: Date.now(), ...t }) };
 }
 function deskPush(q, x) { S[q] = [...(S[q] || []), x]; save(); render(); return () => { S[q] = S[q].filter(y => y.id !== x.id); save(); render(); }; }
-function quickGo(id = 'qkIn') { const el = $('#' + id), r = quickLine(el.value); if (!r) { toast('Gõ một dòng trước'); return; } el.blur(); if (id === 'qkS') closeSheet(); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }
+const GYM_KIND = ['Sức khỏe', 'Nước', 'Bữa ăn'], gymLine = t => (r => r && GYM_KIND.includes(r.kind) ? r : null)(quickLine(t)); // what the gym pages take: food, water, sleep, weight, steps
+const lineOf = id => id === 'qkIn' ? quickLine : gymLine; // the old notes page still takes everything
+function quickGo(id = 'qkIn') { const el = $('#' + id), r = lineOf(id)(el.value); if (!r) { toast(el.value.trim() ? 'Chưa hiểu, thử “ăn phở bò” hoặc “cân 71,5”' : 'Gõ một dòng trước'); return; } el.blur(); if (id === 'qkS') closeSheet(); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }
 const quickBox = (ph = 'Ăn phở bò, đổ xăng 80k', id = 'qkIn') => `<div class="qk"><input id="${id}" data-qk maxlength="200" enterkeyhint="done" placeholder="${ph}" aria-label="Ghi nhanh" autocomplete="off"><button class="icon" data-act="qkGo" data-i="${id}" aria-label="Ghi">${ic('plus')}</button></div><p class="qk-s" id="${id}Say" aria-live="polite"></p>`;
 function oftenSpend() { // the same thing at the same price, at least twice in 60 days
   const from = addDays(dayKey(), -60), m = new Map(); for (const x of S.spend || []) if (x.k >= from && !x.bill) { const q = plain(x.n) + '|' + x.v, o = m.get(q) || { n: x.n, v: x.v, c: x.c, i: 0 }; o.i++; o.c = x.c; m.set(q, o); }
@@ -236,30 +238,13 @@ function openNote(id, edit) { // saved while typing; an empty one is not kept
   openSheet(`<div class="sheet-h"><h3>Ghi chú</h3><button class="link" data-act="closeSheet">Xong</button></div><textarea id="ntX" rows="12" maxlength="20000" aria-label="Nội dung ghi chú">${esc(n?.x || '')}</textarea>${n ? `<button class="btn big mt" data-act="notePin" data-id="${esc(id)}">${n.pin ? 'Bỏ ghim' : 'Ghim lên đầu'}</button><button class="text-btn" data-act="deskDel" data-q="notes" data-id="${esc(id)}" style="color:var(--danger)">Xóa ghi chú</button>` : ''}<p class="rk-tip">Dòng bắt đầu bằng “- ” thành mục tích được.</p>`, () => { if (S.notes?.some(x => !x.x.trim())) { S.notes = S.notes.filter(x => x.x.trim()); save(); } render(); });
 }
 
-/* ---------- finding one's own records ---------- */
-function ownFind(f) { // [icon, title, line under it, attributes]
-  const ws = plain(f).split(/\s+/).filter(Boolean), ok = s => { const x = plain(s); return ws.every(w => x.includes(w)); }, at = (a, id) => `data-act="${a}" data-id="${esc(id)}"`, out = [];
-  for (const n of [...(S.notes || [])].sort((a, b) => b.t - a.t)) if (ok(n.x)) out.push(['edit', n.x.trim().split('\n')[0], 'Ghi chú', at('noteOpen', n.id)]);
-  for (const t of [...todoOpen(), ...(S.todos || []).filter(x => x.done).sort((a, b) => b.done - a.done)]) if (ok(t.n)) out.push(['check', t.n, t.done ? 'Việc đã xong' : ['Việc', todoWhen(t)].filter(Boolean).join(', '), at('todoEdit', t.id)]);
-  for (const m of S.meds || []) if (!m.to && ok(m.n)) out.push(['clock', m.n, 'Thuốc', at('medOpen', m.id)]);
-  for (const n of labNames()) if (ok(n)) out.push(['chart', n, 'Xét nghiệm', `data-act="labOpen" data-n="${esc(n)}"`]);
-  for (const [k, m] of Object.entries(S.mood || {}).sort((a, b) => b[0].localeCompare(a[0]))) if (m.n && ok(m.n)) out.push(['calendar', m.n.trim().split('\n')[0].slice(0, 80), capFirst(dayLabel(k)), `data-act="openDay" data-k="${k}"`]);
-  for (const x of [...(S.income || [])].sort((a, b) => b.k.localeCompare(a.k)).slice(0, 200)) if (ok(x.n)) out.push(['chart', x.n, `Thu ${vnd(x.v)}, ${dayLabel(x.k)}`, at('incEdit', x.id)]);
-  for (const x of S.saves || []) if (ok(x.n)) out.push(['chart', x.n, `Tiết kiệm, ${vnd(saveSum(x))}`, at('svOpen', x.id)]);
-  const sp = (S.spend || []).filter(x => ok(x.n)).sort((a, b) => b.k.localeCompare(a.k)); return [...out.slice(0, sp.length ? 6 : 8), ...sp.slice(0, 4).map(x => ['chart', x.n, `${vnd(x.v)}, ${dayLabel(x.k)}`, at('spendEdit', x.id)])];
-}
-
 /* ---------- the page and its ways in ---------- */
 const viewDesk = () => `<div class="lf dk"><div class="seg">${[['all', 'Tổng'], ['todo', 'Việc'], ['spend', 'Chi tiêu'], ['notes', 'Ghi chú']].map(([k, l]) => `<button class="${deskTab === k ? 'on' : ''}" aria-pressed="${deskTab === k}" data-act="deskTab" data-v="${k}">${l}</button>`).join('')}</div>${deskTab === 'notes' ? '' : quickBox(deskTab === 'all' ? 'Việc, tiền hay ghi chú' : deskTab === 'todo' ? 'Gọi mẹ mai 9h' : 'Ăn sáng 35k')}${deskTab === 'spend' ? oftenHtml() : ''}${deskTab === 'all' ? boardHtml() : deskTab === 'todo' ? todoHtml() : deskTab === 'spend' ? spendHtml() : notesHtml()}</div>`;
 function deskToday(k) { // on the day page: [the tasks, the way in]
   const l = todosFor(k), s = sumV((S.spend || []).filter(x => x.k === k)), now = k === dayKey();
   return [l.length ? `<h2 class="lf-h">Việc</h2>${grp(l.slice(0, 6).map(t => todoRow(t, k)).join(''))}` : '', `<button class="rk-b" data-act="deskOpen" data-v="${s && !l.length ? 'spend' : 'todo'}">${li('list')}<span class="grow">Việc, chi tiêu, ghi chú<small>${capFirst([l.length > 6 ? `còn ${l.length - 6} việc nữa` : '', s ? `đã chi ${vnd(s)}` : now ? 'hôm nay chưa ghi khoản chi' : ''].filter(Boolean).join(', '))}</small></span>${ic('chev')}</button>`];
 }
-function deskTile() {
-  const n = todosFor(dayKey()).length, s = sumV(spendIn(dayKey().slice(0, 7)));
-  return `<button class="tl w lf-tl" ${go('desk')}><span class="grow"><b>Đời sống</b><small>${[n ? `${n} việc hôm nay` : 'Việc, chi tiêu, ghi chú', s ? `tháng này ${shortMoney(s)}` : ''].filter(Boolean).join(', ')}</small></span>${tileUp}</button>`;
-}
-const deskBits = k => { const inc = sumV((S.income || []).filter(x => x.k === k)), d = (S.todos || []).filter(t => t.done && dayKey(t.done) === k), s = sumV((S.spend || []).filter(x => x.k === k)); return [...(focusMin(k) ? [`Tập trung <b>${fmtNum(focusMin(k))} phút</b>`] : []), ...(calmMin(k) ? [`Thở chậm <b>${calmMin(k)} phút</b>`] : []), ...(d.length ? [`Xong <b>${d.length} việc</b>: ${d.slice(0, 5).map(t => esc(t.n)).join(', ')}`] : []), ...(inc ? [`Thu <b>${vnd(inc)}</b>`] : []), ...(s ? [`Đã chi <b>${vnd(s)}</b>`] : [])]; };
+
 
 const deskActs = {
   qkGo: d => quickGo(d?.i), deskTab: d => { deskTab = d.v; noteQ = ''; deskM = boardDay = null; render(); window.scrollTo(0, 0); }, deskOpen: d => { deskTab = d.v || 'todo'; deskM = null; A.tab({ tab: 'desk' }); },
@@ -278,7 +263,7 @@ const deskActs = {
 };
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.qk != null) { const r = quickLine(t.value); $('#' + t.id + 'Say').textContent = r ? `${r.kind}: ${r.say}` : ''; }
+  if (t.dataset.qk != null) { const r = lineOf(t.id)(t.value); $('#' + t.id + 'Say').textContent = r ? `${r.kind}: ${r.say}` : ''; }
   else if (t.id === 'ntQ') { noteQ = t.value; $('#ntL').innerHTML = noteRows(); }
   else if (t.id === 'ntX') { S.notes = S.notes || []; const n = S.notes.find(x => x.id === noteId); if (n) { n.x = t.value; n.t = Date.now(); } else if (t.value.trim()) S.notes.push({ id: noteId, t: Date.now(), x: t.value }); save(); }
 });

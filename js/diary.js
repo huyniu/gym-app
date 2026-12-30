@@ -1,4 +1,4 @@
-// Niu's diary: the week told as a comic, one panel a day, drawn from what the app has on record. Can be saved as one picture.
+// The partner's diary: the week told as a comic, one panel a day, drawn from what the app has on record. Can be saved as one picture.
 // Every line comes from real data (see niuRoast in roast.js); days marked sick or away are never scolded.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 
@@ -18,29 +18,29 @@ function niuDiary(ws) {
   for (const k of days) {
     const pick = (...l) => l[seedOf(k) % l.length], w = trainedOn(k)[0], off = offDay(k), sl = S.sleep?.[k], p = (S.food[k] || []).length ? Math.round(dayTotals(k).p) : null;
     const put = (scene, mood, text, x) => cells.push({ k, cap: ndDay(k), scene, mood, text, ...x });
-    if (w) { const c = niuRoast(w).cuts.find(x => !used.has(x[0])) || ['', ['Xong thêm một buổi.', 'Tập xong. Về ăn đi.', 'Được. Mai tiếp.', 'Niu ghi sổ rồi.'][dull++ % 4]], pr = c[0] === 'pr'; used.add(c[0]);
-      put(pr ? 'win' : 'gym' + ['', 2, 3][gyms++ % 3], c[2] ? 'mad' : pr ? 'go' : 'up', c[1], { id: w.id, cap: `${ndDay(k)} · ${plainName(w.name)}` }); }
+    if (w) { const c = niuRoast(w).cuts.find(x => !used.has(x[0])) || ['', ['Xong thêm một buổi.', 'Tập xong. Về ăn đi.', 'Được. Mai tiếp.', 'Mình ghi sổ rồi.'][dull++ % 4]], pr = c[0] === 'pr'; used.add(c[0]);
+      put(pr ? 'win' : 'gym' + ['', 2, 3][gyms++ % 3], c[2] ? ptSay('mad', 'think') : pr ? 'go' : 'up', c[1], { id: w.id, cap: `${ndDay(k)} · ${plainName(w.name)}` }); }
     else if (off === 'sick') put('bed', 'zz', 'Ốm thì nằm yên. Không ai mắng.');
     else if (off) put('road', 'hi', 'Đi vắng. Nhớ về đấy.');
     else if (planned(k) && k === today) put('gym', 'hi', 'Hôm nay có lịch. Đi chưa?');
-    else if (planned(k) && wos.length < plan) put('empty', 'mad', pick('Có lịch mà không thấy đâu.', 'Niu đợi ở phòng tập. Một mình.', 'Tạ vẫn ở đó. Còn bạn thì không.'));
-    else if (sl && sleepMin(sl) < 360) put('night', 'tired', `Ngủ có ${ndHours(sl)} tiếng. Cơ nào mọc nổi?`);
+    else if (planned(k) && wos.length < plan) put('empty', ptSay('mad', 'think'), ptSay(pick('Có lịch mà không thấy đâu.', 'Mình đợi ở phòng tập. Một mình.', 'Tạ vẫn ở đó. Còn bạn thì không.'), 'Hôm nay lỡ buổi. Mai mình tập nhé.'));
+    else if (sl && sleepMin(sl) < 360) put('night', 'tired', `Ngủ có ${ndHours(sl)} tiếng. ${ptSay('Cơ nào mọc nổi?', 'Tối nay ngủ sớm nhé.')}`);
     else if (t && p >= t.protein) put('food', 'eat', used.has('fed') ? `Lại ${p} g đạm. Ngoan.` : `${p} g đạm. Nghỉ vẫn biết ăn.`), used.add('fed');
-    else if (t && p != null && p < t.protein * .7 && k < today) put('food', 'tired', used.has('thin') ? `Lại ${p} g đạm. Cơ đói rồi.` : `Ghi được ${p}/${t.protein} g đạm. Vậy thôi à?`), used.add('thin');
+    else if (t && p != null && p < t.protein * .7 && k < today) put('food', 'tired', used.has('thin') ? `Lại ${p} g đạm. Cơ đói rồi.` : `Ghi được ${p}/${t.protein} g đạm. ${ptSay('Vậy thôi à?', 'Ăn thêm chút nhé.')}`), used.add('thin');
     else if (sl && sleepMin(sl) >= 420) put('bed', 'zz', `Ngủ ${ndHours(sl)} tiếng. Cơ mọc lúc này đấy.`);
     else { // quiet days in a row share one panel
       const l = cells[cells.length - 1], n = l?.quiet ? l.quiet + 1 : 1;
-      const text = n > 1 ? `${n} ngày im lặng. Niu gặm hết cỏ rồi.` : pick('Ngày nghỉ. Niu đi gặm cỏ.', 'Không có gì để kể.');
+      const text = n > 1 ? `${n} ngày im lặng. Mình đi dạo hết công viên rồi.` : pick('Ngày nghỉ. Mình đi dạo.', 'Không có gì để kể.');
       if (n > 1) Object.assign(l, { quiet: n, text, cap: `${ndDay(l.k)} – ${ndDay(k).toLowerCase()}`, mood: 'think' }); else put('field', 'idle', text, { quiet: 1 });
     }
   }
   if (!cells.length || (!S.workouts.length && cells.every(c => c.quiet))) return [];
   const n = wos.length, prs = wos.reduce((a, w) => a + (w.prs || []).length, 0), away = days.some(offDay), of = plan ? `${n}/${plan} buổi` : `${n} buổi`;
   const left = now ? plan - n : 0, short = plan ? n < plan : !n;
-  const text = left > 0 ? `${of}. Còn ${left} buổi, Niu đang đếm.` : !n ? (away ? 'Tuần này không tập. Khỏe rồi thì quay lại.' : 'Cả tuần không một buổi. Niu tập một mình.')
-    : short ? `${of}. ${away ? 'Có lý do, cho qua.' : 'Thiếu là thiếu, đừng viện cớ.'}` : `${of}. ${prs ? `Thêm ${prs} kỷ lục. Khá đấy.` : 'Đủ. Tuần sau phải có kỷ lục.'}`;
+  const text = left > 0 ? `${of}. Còn ${left} buổi, mình đang đếm.` : !n ? (away ? 'Tuần này không tập. Khỏe rồi thì quay lại.' : ptSay('Cả tuần không một buổi. Mình tập một mình.', 'Tuần này chưa tập buổi nào. Tuần sau bắt đầu lại nhé.'))
+    : short ? `${of}. ${away ? 'Có lý do, cho qua.' : ptSay('Thiếu là thiếu, đừng viện cớ.', 'Gần đủ rồi, tuần sau cố thêm nhé.')}` : `${of}. ${prs ? `Thêm ${prs} kỷ lục. ${ptSay('Khá đấy.', 'Giỏi quá!')}` : ptSay('Đủ. Tuần sau phải có kỷ lục.', 'Đủ cả tuần, tự hào về bạn.')}`;
   const rs = [...wos].sort((a, b) => b.startedAt - a.startedAt).map(niuRoast), fix = (rs.find(r => r.bad) || rs[0])?.fix;
-  cells.push({ end: true, cap: now ? 'Tới giờ' : 'Chốt tuần', scene: short && !left ? 'empty' : 'win', mood: left > 0 ? 'hi' : short ? (away ? 'idle' : 'mad') : 'go', text, fix: fix || 'Tập buổi đầu tiên', fixCap: now ? 'Buổi sau' : 'Tuần sau' });
+  cells.push({ end: true, cap: now ? 'Tới giờ' : 'Chốt tuần', scene: short && !left ? 'empty' : 'win', mood: left > 0 ? 'hi' : short ? (away ? 'idle' : ptSay('mad', 'think')) : 'go', text, fix: fix || 'Tập buổi đầu tiên', fixCap: now ? 'Buổi sau' : 'Tuần sau' });
   return cells;
 }
 // rows of one wide panel or two narrow ones: long lines get a wide panel, and no narrow one is left alone
@@ -80,7 +80,7 @@ function openDiary(ws) {
   const cell = (c, wide) => { const tag = c.end ? 'div' : 'button', at = c.end ? '' : c.id ? `data-act="reviewOpen" data-id="${esc(c.id)}"` : `data-act="openDay" data-k="${c.k}"`;
     return `<${tag} class="nd-p${wide ? ' w' : ''}${i % 2 ? ' r' : ''}" style="--i:${i++}" ${at}>${ndScene(c.scene)}<span class="nd-c">${esc(c.cap)}</span><span class="nd-b">${esc(c.text)}</span><span class="niu nd-n" data-m="${c.mood}" aria-hidden="true">${niuSvg()}</span></${tag}>`; };
   const end = cells[cells.length - 1];
-  openSheet(`<div class="sheet-h"><h3>Nhật ký của Niu</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  openSheet(`<div class="sheet-h"><h3>Nhật ký tuần</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="nd-nav"><button data-act="diaryNav" data-v="-1" aria-label="Tuần trước" ${ws <= lo ? 'disabled' : ''}>${ic('back')}</button><b>${ndDate(ws)} – ${ndDate(ws + 6.5 * 864e5)}</b><button data-act="diaryNav" data-v="1" aria-label="Tuần sau" ${ws >= last ? 'disabled' : ''}>${ic('chev')}</button></div>
     ${cells.length ? `<div class="nd">${ndRows(cells).map(r => r.map(c => cell(c, r.length < 2)).join('')).join('')}</div>${niuFix(end).replace('Buổi sau', end.fixCap)}
     <button class="cta nd-save" data-act="diarySave">${ic('download')} Lưu thành ảnh</button>` : `<div class="empty">${niu('zz', 'n-e')}<p>Chưa có gì để kể.</p></div>`}`);
@@ -89,13 +89,14 @@ function openDiary(ws) {
 
 /* ---------- the week as one picture ---------- */
 const ndImg = svg => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-// Niu in a pose, with the styles of the page written into the drawing: an SVG used as an image cannot see the style sheet
+// The partner in a pose, with the styles of the page written into the drawing: an SVG used as an image cannot see the style sheet
 function ndPose(mood) {
   const box = document.createElement('div'); box.className = 'nd-pose'; box.innerHTML = `<span class="niu" data-m="${mood}">${niuSvg()}</span>`; document.body.append(box);
   const svg = box.querySelector('svg'), gone = [];
   for (const e of svg.querySelectorAll('g,path,ellipse,circle,rect,text')) {
     const c = getComputedStyle(e); if (c.display === 'none') { gone.push(e); continue; }
-    if (c.transform !== 'none' && !e.hasAttribute('transform')) e.style.cssText += `;transform:${c.transform};transform-origin:${c.transformOrigin};transform-box:fill-box`;
+    if (e.matches('.n-al,.n-ar,.n-fl,.n-fr')) { if (c.transform !== 'none') e.setAttribute('transform', c.transform); e.style.transition = 'none'; } // these turn around the shoulder and the elbow, the origin of their group
+    else if (c.transform !== 'none' && !e.hasAttribute('transform')) e.style.cssText += `;transform:${c.transform};transform-origin:${c.transformOrigin};transform-box:fill-box`;
     e.style.opacity = c.opacity;
   }
   gone.forEach(e => e.remove()); svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('viewBox', '-30 -20 300 272'); svg.setAttribute('width', 600); svg.setAttribute('height', 544);
@@ -110,7 +111,7 @@ async function diaryImage(ws) {
   const plan = rows.map(r => { const wide = r.length < 2, w = wide ? W - 2 * M : (W - 2 * M - G) / 2, fs = wide ? 42 : 36, lh = fs * 1.34, bw = wide ? w - 400 : w - 56; x.font = F(fs);
     const ls = r.map(q => wrap(q.text, bw - 64)), bh = Math.max(...ls.map(l => l.length * lh + 52)), h = wide ? Math.max(400, bh + 170) : bh + 400, o = { r, wide, w, h, fs, lh, bw, ls, y }; y += h + G; return o; });
   x.font = F(46); const fix = wrap(end.fix, W - 2 * M - 88), fh = 110 + fix.length * 60; c.width = W; c.height = Math.round(y + fh + 130);
-  x.fillStyle = '#08090b'; x.fillRect(0, 0, W, c.height); x.fillStyle = '#f4f5f7'; x.font = F(68); x.fillText('Nhật ký của Niu', M, 112); x.fillStyle = '#8f949e'; x.font = F(38, 400); x.fillText(`${ndDate(ws)} – ${ndDate(ws + 6.5 * 864e5)}`, M, 168);
+  x.fillStyle = '#08090b'; x.fillRect(0, 0, W, c.height); x.fillStyle = '#f4f5f7'; x.font = F(68); x.fillText(`Nhật ký của ${ptName()}`, M, 112); x.fillStyle = '#8f949e'; x.font = F(38, 400); x.fillText(`${ndDate(ws)} – ${ndDate(ws + 6.5 * 864e5)}`, M, 168);
   const pose = {}; for (const m of new Set(cells.map(q => q.mood))) pose[m] = await ndImg(ndPose(m));
   let i = 0;
   for (const o of plan) for (let j = 0; j < o.r.length; j++) {
@@ -133,7 +134,7 @@ const diaryActs = {
   diaryNav: d => openDiary(ndWeek + d.v * 7 * 864e5 + 36e5 * 12),
   diarySave: async (d, b) => {
     if (ndBusy) return; ndBusy = true; b.disabled = true;
-    try { await shareFile(new File([await diaryImage(ndWeek)], `nhat-ky-niu-${dayKey(ndWeek)}.png`, { type: 'image/png' })); } catch (e) { toast('Không tạo được ảnh, thử lại nhé'); }
+    try { await shareFile(new File([await diaryImage(ndWeek)], `nhat-ky-tuan-${dayKey(ndWeek)}.png`, { type: 'image/png' })); } catch (e) { toast('Không tạo được ảnh, thử lại nhé'); }
     ndBusy = false; b.disabled = false;
   },
 };

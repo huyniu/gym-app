@@ -294,7 +294,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
+  ...meAct, ...niuActs, ...ptActs, ...swapActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -845,6 +845,7 @@ const A = {
     if (d.badges) S.badges = { ...d.badges, ...(S.badges || {}) };
     S.settings = isNew ? { ...S.settings, ...(d.settings || {}) } : { ...(d.settings || {}), ...S.settings };
     if (d.niu && typeof d.niu === 'object') { const days = { ...(d.niu.days || {}), ...niuData().days }, on = S.niu.on.length ? S.niu.on : d.niu.on; S.niu = { ...d.niu, ...S.niu, days, on, lv: null }; }
+    if (!ptMade() && d.partner?.name) S.partner = ptClean(d.partner);
     if (d.me) S.me = { ...d.me, ...(S.me || {}) };
     const tids = new Set((S.tape || []).map(x => x.id)); if (d.tape?.length) S.tape = [...(S.tape || []), ...d.tape.filter(x => !tids.has(x.id))];
     if (d.quickRecent?.length) S.quickRecent = [...(S.quickRecent || []), ...d.quickRecent].filter((x, i, l) => l.findIndex(y => y.name === x.name && y.kcal === x.kcal && y.p === x.p) === i).slice(0, 6);

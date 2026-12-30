@@ -105,7 +105,7 @@
     const wheels = {}, bars = {}, rows = new Set(), nums = same ? [...main.querySelectorAll(NUMS)].map(e => numOf(e.textContent)) : [];
     if (same) { main.querySelectorAll('.sg-n').forEach(n => { wheels[n.dataset.i + n.dataset.f + n.dataset.j] = n.value; }); main.querySelectorAll('.eatn-b i').forEach(i => { bars[i.className] = i.style.width; }); main.querySelectorAll('.fitem[data-id]').forEach(r => rows.add(r.dataset.id)); }
     const day = foodDay, gap = same && tab === 'nutrition' && S.profile ? rows.size : -1, oks = same ? main.querySelectorAll('.sx .ok').length : 99;
-    if (gap >= 0) { // a dish was just logged: Niu eats, and celebrates the moment the protein goal is reached
+    if (gap >= 0) { // a dish was just logged: the partner eats, and celebrates the moment the protein goal is reached
       const d = dayTotals(day), tp = targets(S.profile).protein, n = (S.food[day] || []).length;
       if (day === lastDay && n > lastN) { niuAte = Date.now(); if (lastP < tp && d.p >= tp) { niuWon = Date.now(); confetti(document.body, 90); } }
     }

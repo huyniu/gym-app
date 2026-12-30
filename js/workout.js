@@ -116,7 +116,7 @@ function viewWorkout() {
     return `${homeTop()}
     ${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} ${OFF_KIND[off][0]}<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}
     ${niuOn() ? '' : todayTasks()}${sleepWarn()}${deloadOn() ? deloadCard() : ''}${cycleNow() ? cycleCard() : ''}
-    <div class="pills hm-p"><button data-act="tab" data-tab="life">${ic('sun')}Hôm nay</button><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
+    <div class="pills hm-p"><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
     ${weekBoard(st)}
     ${(l => l ? `<div class="section-h"><h2 class="hs">Gợi ý</h2></div><div class="gy">${l}</div>` : '')(tuneRow() + orderRow() + (deloadOn() ? '' : deloadCard()) + (cycleNow() ? '' : cycleCard()) + yearCall())}
     ${schedSeq().length ? '<div class="section-h"><h2 class="hs">Lịch tập</h2></div>' : ''}${schedRows()}
@@ -373,7 +373,7 @@ function renderRoutineSheet() {
         <button class="chip" data-act="draftRest" data-i="${i}" aria-label="Thời gian nghỉ">${ic('clock')} ${fmtRest(e.rest || S.settings.rest)}</button>
       </div></div>`).join('') || '<div class="empty">Chưa có bài tập</div>'}
     <button class="btn big mt" data-act="draftAdd">${ic('plus')} Thêm bài tập</button>
-    ${draft.id ? `<button class="btn big mt" data-act="dupRoutine">${ic('edit')} Nhân bản buổi này</button>` : ''}
+    ${draft.id ? `<button class="btn big mt" data-act="dupRoutine">${ic('edit')} Nhân bản buổi này</button><button class="btn big mt" data-act="shOne">${ic('user')} Gửi buổi này</button>` : ''}
     <div class="row gap mt">${draft.id ? '<button class="btn danger" data-act="deleteRoutine">Xóa</button>' : ''}<button class="btn primary grow" data-act="saveRoutine">Lưu</button></div>`,
     () => { draft = null; });
 }
@@ -401,7 +401,7 @@ const EXTRA_TPLS = {
 };
 function openTemplates() {
   openSheet(`<div class="sheet-h"><h3>Chọn lịch tập mẫu</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="menu-list">${Object.entries(EXTRA_TPLS).map(([k, v]) => `<button data-act="applyTemplate" data-k="${k}">${ic('calendar')} <span class="grow"><b>${esc(v.label)}</b><br><small class="muted">${v.list.map(x => x.name.split('·')[1]?.trim() || x.name).join(' · ')}</small></span>${ic('chev')}</button>`).join('')}</div>`);
+    <div class="menu-list">${Object.entries(EXTRA_TPLS).map(([k, v]) => `<button data-act="applyTemplate" data-k="${k}">${ic('calendar')} <span class="grow"><b>${esc(v.label)}</b><br><small class="muted">${v.list.map(x => x.name.split('·')[1]?.trim() || x.name).join(' · ')}</small></span>${ic('chev')}</button>`).join('')}</div>${grp(`<button class="rk-b" data-act="shGet">${li('download')}<span class="grow">Nhận lịch được gửi</span>${ic('chev')}</button>${S.routines.length ? `<button class="rk-b" data-act="shPlan">${li('user')}<span class="grow">Gửi lịch của tôi</span>${ic('chev')}</button>` : ''}`)}`);
 }
 
 let actx, lastPip = 0;

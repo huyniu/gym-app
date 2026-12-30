@@ -143,7 +143,7 @@ let restMin = false; // rest screen folded down to a bar so the exercise list ca
 // Niu leads the breath while the timer runs: in for 4 seconds, out for 6. Stops before the countdown.
 function restBreath() {
   const left = (restEnd - Date.now()) / 1000, gone = Math.max(0, restTotal - left), n = Math.floor((Math.min(restTotal, 200) - 4) / 10);
-  return !niuOn() || restTotal < 40 || left < 12 || gone >= n * 10 ? '' : `<div class="br" style="--d:${(-gone).toFixed(1)}s;--n:${n}" aria-hidden="true"><i></i><i></i><span>Hít vào</span><span>Thở ra</span></div>`;
+  return restTotal < 40 || left < 12 || gone >= n * 10 ? '' : `<div class="br" style="--d:${(-gone).toFixed(1)}s;--n:${n}" aria-hidden="true"><i></i><i></i><span>Hít vào</span><span>Thở ra</span></div>`;
 }
 function restFull(ex, j) {
   const r = ex && j >= 0 ? setVal(ex, j, 'r') : 0, w = ex && j >= 0 ? kgShow(ex.name, setVal(ex, j, 'w')) : 0;

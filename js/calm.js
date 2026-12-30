@@ -54,28 +54,33 @@ function breathEnd(run) { // whole minutes only
 /* ---------- ways in ---------- */
 const calmRow = () => { const n = focusMin(dayKey()), c = calmMin(dayKey()); if (S.focus) setTimeout(focusGo); return `<div class="cm-g"><button data-act="focusOpen">${ic('clock')}<span>Tập trung<small class="${S.focus ? 'fc-t' : ''}">${S.focus ? '…' : n ? `${fmtNum(n)} phút hôm nay` : 'Phiên 25 phút'}</small></span></button><button data-act="breathOpen">${ic('pulse')}<span>Thở chậm<small>${c ? `${c} phút hôm nay` : '5 phút, bớt căng'}</small></span></button></div>`; };
 // Lines the quick line understands; a tap fills one in to be changed
-const SAY = [['Ăn uống', ['ăn phở bò', 'nước 500ml']], ['Tiền', ['đổ xăng 80k', 'lương 15tr', 'tiền nhà 3tr5 ngày 5 mỗi tháng', 'cho Nam vay 200k', 'để dành 500k']], ['Việc và lịch hẹn', ['gọi mẹ mai 9h', 'khám răng ngày 15', 'họp nhóm mỗi tuần', 'sinh nhật mẹ 12/3']],
-  ['Sức khỏe', ['cân 71,5', 'ngủ 23h đến 6h30', 'huyết áp 118/76', 'nhịp tim 62', 'bước 8000']], ['Ghi chép', ['mua: sữa, trứng', 'ghi chú: ý tưởng mới']]];
+const SAY = [['Ăn uống', ['ăn phở bò', 'nước 500ml']], ['Cơ thể', ['cân 71,5', 'ngủ 23h đến 6h30', 'bước 8000', 'nhịp tim 62']]];
 function openSay() {
-  openSheet(`<div class="sheet-h"><h3>Gõ được những gì</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="rk-tip">Chạm một dòng để đưa vào ô ghi nhanh rồi sửa lại.</p>${SAY.map(([h, l]) => `<h4 class="sw-h">${h}</h4><div class="lf-ideas">${l.map(x => `<button class="chip" data-act="sayPick" data-n="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}<p class="rk-tip">Tên thói quen hoặc “uống” kèm tên thuốc thì đánh dấu luôn mục đó.</p>`);
+  openSheet(`<div class="sheet-h"><h3>Gõ được những gì</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="rk-tip">Chạm một dòng để đưa vào ô ghi nhanh rồi sửa lại.</p>${SAY.map(([h, l]) => `<h4 class="sw-h">${h}</h4><div class="lf-ideas">${l.map(x => `<button class="chip" data-act="sayPick" data-n="${esc(x)}">${esc(x)}</button>`).join('')}</div>`).join('')}`);
 }
 function openQuickSheet() {
-  openSheet(`<div class="sheet-h"><h3>Ghi nhanh</h3><button class="link" data-act="closeSheet">Đóng</button></div>${quickBox(undefined, 'qkS')}${oftenHtml()}${quickTiles()}
+  openSheet(`<div class="sheet-h"><h3>Ghi nhanh</h3><button class="link" data-act="closeSheet">Đóng</button></div>${quickBox('Ăn phở bò, cân 71,5', 'qkS')}${quickTiles()}
     <button class="text-btn" data-act="sayOpen">Gõ được những gì</button>`);
 }
 // the things logged every day, with what today already has
 function quickTiles() {
-  const k = logDay(), w = bodyLog().filter(b => b.w && dayKey(b.t) === dayKey()).pop(), s = sleepMin(S.sleep?.[dayKey()]), c = Math.round(dayTotals(k).kcal), m = moodOf(k)?.m, n = stepsOf(k);
-  return `<div class="wt qk-t">${[['weighOpen', 'scale', 'Cân nặng', w ? fmtNum(w.w) + ' kg' : ''], [`sleepLog" data-k="${dayKey()}`, 'moon', 'Giấc ngủ', s ? fmtHM(s) : ''], ['addFoodManual', 'apple', 'Bữa ăn', c ? fmtNum(c) + ' kcal' : ''], ['quickWater', 'drop', 'Uống 250 ml', `${fmtNum(waterOf(k) / 1000)}/${fmtNum(waterGoal() / 1000)} lít`], ['quickMood', 'heart', 'Tâm trạng', m ? MOODS[m - 1] : ''], [`stepsOpen" data-k="${k}`, 'steps', 'Bước chân', n ? fmtNum(n) : '']].map(([a, i, t, v]) => `<button class="wt-b${v && a !== 'quickWater' ? ' ok' : ''}" data-act="${a}">${ic(i)}<b>${t}</b><small>${v || 'Chưa ghi'}</small></button>`).join('')}</div>`;
+  const k = logDay(), w = bodyLog().filter(b => b.w && dayKey(b.t) === dayKey()).pop(), s = sleepMin(S.sleep?.[dayKey()]), c = Math.round(dayTotals(k).kcal), n = stepsOf(k);
+  return `<div class="wt qk-t">${[['weighOpen', 'scale', 'Cân nặng', w ? fmtNum(w.w) + ' kg' : ''], [`sleepLog" data-k="${dayKey()}`, 'moon', 'Giấc ngủ', s ? fmtHM(s) : ''], ['addFoodManual', 'apple', 'Bữa ăn', c ? fmtNum(c) + ' kcal' : ''], ['quickWater', 'drop', 'Uống 250 ml', `${fmtNum(waterOf(k) / 1000)}/${fmtNum(waterGoal() / 1000)} lít`], [`stepsOpen" data-k="${k}`, 'steps', 'Bước chân', n ? fmtNum(n) : '']].map(([a, i, t, v]) => `<button class="wt-b${v && a !== 'quickWater' ? ' ok' : ''}" data-act="${a}">${ic(i)}<b>${t}</b><small>${v || 'Chưa ghi'}</small></button>`).join('')}</div>`;
 }
 
+// What was once written down outside the gym: no longer offered anywhere, but nobody's notes are thrown away
+const oldKept = () => [['desk', 'edit', 'Việc, chi tiêu, ghi chú', ['todos', 'spend', 'notes', 'bills', 'income', 'debts', 'saves']], ['life', 'calendar', 'Tâm trạng, thói quen', ['mood', 'habits', 'habitLog']], ['health', 'pulse', 'Huyết áp, thuốc, xét nghiệm', ['vitals', 'meds', 'labs']]].filter(x => x[3].some(k => Object.keys(S[k] || {}).length));
+const oldRow = () => oldKept().length ? '<button class="rk-b" data-act="oldOpen"><span class="grow">Ghi chép cũ</span>' + ic('chev') + '</button>' : '';
+const openOld = () => openSheet(`<div class="sheet-h"><h3>Ghi chép cũ</h3><button class="link" data-act="closeSheet">Đóng</button></div><p class="rk-tip">App giờ chỉ lo việc tập. Những gì bạn từng ghi vẫn còn đây và vẫn nằm trong file sao lưu.</p>${grp(oldKept().map(([t, i, l]) => `<button class="rk-b" ${go(t)}>${li(i)}<span class="grow">${l}</span>${ic('chev')}</button>`).join(''))}`);
+
 const calmActs = {
+  oldOpen: () => openOld(),
   focusOpen: () => openFocus(), focusPick: d => { $('#fcN').value = d.n; },
   focusStart: d => { const min = +d.m, n = $('#fcN').value.trim(); S.focus = { end: Date.now() + min * 6e4, min, ...(n ? { n } : {}) }; save(); calmScreen(true); openFocus(); render(); },
   focusStop: () => { const f = S.focus; if (!f) return; const m = Math.floor(f.min - (f.end - Date.now()) / 6e4); if (m >= 5) focusLog(m, f.n); delete S.focus; calmScreen(false); save(); closeSheet(); render(); toast(m >= 5 ? `Đã ghi ${m} phút tập trung` : 'Đã dừng, dưới 5 phút nên không ghi'); },
   breathOpen: () => openBreath(), breathStart: d => breathStart(+d.m), quickOpen: () => openQuickSheet(),
   quickWater: () => { const k = logDay(); S.water = S.water || {}; S.water[k] = waterOf(k) + 250; save(); closeSheet(); render(); toast('Thêm 250 ml', 4000, () => { S.water[k] = Math.max(0, waterOf(k) - 250); save(); render(); }); },
-  quickMood: () => { closeSheet(); lifeK = null; A.tab({ tab: 'life' }); setTimeout(() => $('.ck')?.scrollIntoView({ block: 'center' }), 60); }, findRun: () => { const e = $('#findQ'), r = quickLine(e.value); if (!r) return; e.value = ''; e.blur(); document.body.classList.remove('finding'); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }, sayOpen: () => openSay(), sayPick: d => { openQuickSheet(); const e = $('#qkS'); e.value = d.n; e.focus(); e.dispatchEvent(new Event('input', { bubbles: true })); },
+  findRun: () => { const e = $('#findQ'), r = gymLine(e.value); if (!r) return; e.value = ''; e.blur(); document.body.classList.remove('finding'); const undo = r.run(); toast(`${r.kind}: ${r.say}`, 6000, undo); }, sayOpen: () => openSay(), sayPick: d => { openQuickSheet(); const e = $('#qkS'); e.value = d.n; e.focus(); e.dispatchEvent(new Event('input', { bubbles: true })); },
   often: d => { const x = oftenSpend()[+d.i]; if (!x) return; const undo = deskPush('spend', { id: uid(), k: dayKey(), t: Date.now(), n: x.n, v: x.v, c: x.c }); if (!$('#sheet').hidden) closeSheet(); toast(`Chi tiêu: ${x.n}, ${vnd(x.v)}`, 6000, undo); },
 };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.focus) focusGo(); });

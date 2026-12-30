@@ -1,11 +1,11 @@
-// What Niu does for the user: the jobs worth doing now, three small tasks a day with an apple as the reward,
-// growing up with the user's level, and gear to wear. Drawing and moods are in js/niu.js.
+// What the partner does for the user: the jobs worth doing now, three small tasks a day with a high five as the reward,
+// growing up with the user's level, and gear to wear. The drawing is in js/partner.js, the moods in js/niu.js.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
-// Data: S.niu = { read: last week of the diary opened, on: [gear worn], lv: last level shown, q: { k: day, ids }, days: { day: 1 when the apple was given } }
+// Data: S.niu = { read: last week of the diary opened, on: [gear worn], lv: last level shown, q: { k: day, ids }, days: { day: 1 when the three tasks were done and the high five given } }
 
 const niuData = () => { const o = S.niu && typeof S.niu === 'object' && !Array.isArray(S.niu) ? S.niu : (S.niu = {}); if (!Array.isArray(o.on)) o.on = []; if (!o.days || typeof o.days !== 'object') o.days = {}; return o; };
 const niuApples = () => S.niu?.days && typeof S.niu.days === 'object' ? Object.keys(S.niu.days).length : 0;
-const NIU_AGE = [[1, 'Nghé con'], [3, 'Trâu tơ'], [6, 'Trâu mộng']]; // from level, name
+const NIU_AGE = [[1, 'Mới tập'], [3, 'Rắn chắc'], [6, 'Lực lưỡng']]; // from level, name
 const NIU_GEAR = [['band', 2, 'Băng đầu', 'head'], ['belt', 4, 'Đai lưng', 'waist'], ['gold', 5, 'Tạ vàng', 'bar'], ['glass', 7, 'Kính đen', 'eyes'], ['medal', 8, 'Huy chương', 'neck'], ['crown', 10, 'Vương miện', 'head']]; // id, level, name, slot
 const niuStageOf = lv => NIU_AGE.filter(a => lv >= a[0]).length;
 const niuStill = () => WOW_OFF || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,8 +18,9 @@ function niuJobs() {
   if (oldHome()) add('moveOpen', 'download', 'Chuyển sang app mới', 'App đã có địa chỉ mới', ''); if (cj) add('cloud', 'user', cj[0], cj[2], '');
   if (backupDue(14)) add('exportData', 'download', 'Sao lưu dữ liệu', cloudSafe() ? 'Sức khỏe, chi tiêu, ghi chú chỉ ở máy này' : S.lastBackup ? `Bản cũ đã ${Math.floor(since)} ngày` : 'Chưa có bản nào', '');
   if (vaultDue()) add('vaultExport', 'download', 'Xuất kho ảnh', `${vaultUn.n} ảnh chỉ có ở máy này`, '');
+  if (!ptMade()) add('ptOpen', 'user', 'Tạo cộng sự', 'Tự chọn khuôn mặt, tóc, quần áo, tên', '');
   const dw = weekStart(dowOf(Date.now()) === 1 ? Date.now() - 3 * 864e5 : Date.now()); // the week is over: Sunday evening and Monday
-  if ((dowOf(Date.now()) === 1 || (dowOf(Date.now()) === 7 && hr >= 18)) && !(S.niu?.read >= dw) && S.workouts.some(w => w.startedAt >= dw && w.startedAt < dw + 7 * 864e5)) add('diary', 'book', 'Đọc nhật ký tuần', 'Niu vừa vẽ xong', '');
+  if ((dowOf(Date.now()) === 1 || (dowOf(Date.now()) === 7 && hr >= 18)) && !(S.niu?.read >= dw) && S.workouts.some(w => w.startedAt >= dw && w.startedAt < dw + 7 * 864e5)) add('diary', 'book', 'Đọc nhật ký tuần', `${esc(ptName())} vừa vẽ xong`, '');
   if (S.profile && food.length && hr >= 11) {
     const t = targets(S.profile), d = dayTotals(k), gap = Math.round(t.protein - d.p);
     if (gap >= 20 && d.kcal < t.kcal) add('nextMeal', 'apple', `Ăn thêm ${gap} g đạm`, 'Xem món vừa đủ', '');
@@ -37,10 +38,6 @@ function niuJobs() {
   if (S.profile && (!wa || daysAgo(wa.t) >= 14)) add('weighOpen', 'scale', 'Đo vòng bụng', wa ? `Lần trước ${Math.floor(daysAgo(wa.t))} ngày rồi` : 'Để biết tỉ lệ mỡ', 'data-k="waist"');
   if (bp || !S.photoAt || daysAgo(S.photoAt) >= 7) add('openVault', 'camera', bp === 'review' ? 'Chấm ảnh body' : bp === 'retake' ? 'Chụp lại ảnh body' : 'Chụp ảnh body', 'Mỗi tuần một lần', '');
   const sp = (S.settings.supps || []).filter(s => !suppsOf(k).includes(s)); if (sp.length && hr >= 12) add('tab', 'check', `Uống ${sp[0]}`, 'Hôm nay chưa đánh dấu', 'data-tab="nutrition"');
-  const late = dosesOf(k).filter(d => !d.on && d.t <= hhmm(Date.now())); if (late.length) add('tab', 'clock', 'Uống ' + esc(late[0].m.n), 'Lịch ' + late[0].t, 'data-tab="health"');
-  const due = todosFor(k).find(t => t.d < k || t.h && t.h <= hhmm(Date.now())); if (due) add('tab', 'check', esc(due.n), 'Việc ' + (due.d < k ? 'quá hạn' : 'lúc ' + due.h), 'data-tab="desk"');
-  const bill = billsDue().find(b => billDay(b, k.slice(0, 7)) <= k); if (bill) add('deskOpen', 'check', 'Trả ' + esc(bill.n), vnd(bill.v) + ', ngày ' + bill.dom, 'data-v="spend"');
-  if (hr >= 20 && !moodOf(k)) add('tab', 'edit', 'Chấm ngày hôm nay', 'Tâm trạng và năng lượng', 'data-tab="life"');
   return out;
 }
 const niuTodo = () => Math.min(3, niuJobs().length);
@@ -71,14 +68,15 @@ let niuShown = null; // ids of the finished tasks the open page showed last
 const niuFed = () => !!niuData().days[logDay()];
 function niuHtml() {
   const lv = meLevel(), jobs = niuJobs().slice(0, 3), qs = niuQuests(), all = qs.length > 0 && qs.every(q => q.ok), fed = niuFed(), on = niuData().on;
-  return `<div class="sheet-h"><h3>Niu</h3><button class="link" data-act="closeSheet">Đóng</button></div>
+  return `<div class="sheet-h"><h3>${esc(ptName())}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
     <div class="nb-top">${niu(jobs.length ? 'hi' : 'idle', 'n-big', true)}<div class="nb-say">${esc(niuHome()[1])}</div></div>
+    <div class="nb-two"><button class="btn" data-act="ptOpen">${ptMade() ? 'Chỉnh nhân vật' : 'Tạo nhân vật'}</button>${ptMade() ? '<button class="btn" data-act="ptRename">Đổi tên</button>' : ''}</div>
     <div class="nb-lv"><b>${NIU_AGE[niuStageOf(lv.lv) - 1][1]}</b><span>Cấp ${lv.lv}</span></div><div class="me-lv" aria-hidden="true"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></div>
     ${jobs.length ? `<h4>Nên làm bây giờ</h4>${jobs.map(([a, i, t, w, x]) => `<button class="nb-job" data-act="niuDo" data-do="${a}" ${x}><span class="nb-i">${ic(i)}</span><span class="grow"><b>${esc(t)}</b><small>${esc(w)}</small></span>${ic('chev')}</button>`).join('')}` : ''}
     <h4>Thử thách hôm nay</h4>${qs.map(q => `<button class="nb-q${q.ok ? ' ok' : ''}" data-q="${q.id}" ${q.ok ? 'disabled' : `data-act="niuDo" data-do="${q.a[0]}" ${q.a[1]}`}><span class="nb-c" style="--p:${(q.p * 100).toFixed(0)}">${ic(q.ok ? 'check' : q.i)}</span><span class="grow">${esc(q.t)}</span>${q.s && !q.ok ? `<small>${q.s}</small>` : ''}</button>`).join('')}
-    ${fed ? '<p class="nb-fed">Niu no rồi. Mai có thử thách mới.</p>' : `<button class="cta nb-feed" data-act="niuFeed" ${all ? '' : 'disabled'}>${all ? 'Cho Niu ăn táo, +50 điểm' : `Xong cả 3 để cho Niu ăn (${qs.filter(q => q.ok).length}/3)`}</button>`}
-    ${S.workouts.length ? `<button class="nb-job nb-dia" data-act="diary"><span class="nb-i">${ic('book')}</span><span class="grow"><b>Nhật ký của Niu</b><small>Truyện tranh về tuần của bạn</small></span>${ic('chev')}</button>` : ''}
-    <h4>Đồ của Niu</h4><div class="nb-g">${NIU_GEAR.map(([id, l, n]) => lv.lv >= l ? `<button class="${on.includes(id) ? 'on' : ''}" data-act="niuWear" data-k="${id}" aria-pressed="${on.includes(id)}">${n}</button>` : `<button disabled>${n}<small>Cấp ${l}</small></button>`).join('')}</div>`;
+    ${fed ? '<p class="nb-fed">Đã đập tay hôm nay. Mai có thử thách mới.</p>' : `<button class="cta nb-feed" data-act="niuFeed" ${all ? '' : 'disabled'}>${all ? `Đập tay với ${esc(ptName())}, +50 điểm` : `Xong cả 3 để đập tay (${qs.filter(q => q.ok).length}/3)`}</button>`}
+    ${S.workouts.length ? `<button class="nb-job nb-dia" data-act="diary"><span class="nb-i">${ic('book')}</span><span class="grow"><b>Nhật ký tuần</b><small>Truyện tranh về tuần của bạn</small></span>${ic('chev')}</button>` : ''}
+        <h4>Đồ của ${esc(ptName())}</h4><div class="nb-g">${NIU_GEAR.map(([id, l, n]) => lv.lv >= l ? `<button class="${on.includes(id) ? 'on' : ''}" data-act="niuWear" data-k="${id}" aria-pressed="${on.includes(id)}">${n}</button>` : `<button disabled>${n}<small>Cấp ${l}</small></button>`).join('')}</div>`;
 }
 const niuOks = () => niuQuests().filter(x => x.ok).map(x => x.id);
 function openNiu() { niuShown = null; const ok = niuOks(); openSheet(`<div id="niuPage">${niuHtml()}</div>`, () => { niuShown = null; }); niuShown = ok; }
@@ -101,38 +99,38 @@ function niuGrow() { // after anything that gives points. Silent the first time,
   const fresh = NIU_GEAR.filter(g => g[1] > was && g[1] <= lv), a = niuStageOf(was), b = niuStageOf(lv), old = [...n.on];
   fresh.forEach(g => niuPut(g[0], true)); save(); if (WOW_OFF || !niuOn()) return;
   const got = fresh.length ? `<div class="wow-sub2">Đồ mới: ${fresh.map(g => g[2].toLowerCase()).join(', ')}</div>` : '', hint = '<div class="wow-hint">Chạm để tiếp tục</div>';
-  if (b > a) wowShow(`<div class="nb-evo"><span class="niu e1" data-m="idle">${niuSvg(false, a, old)}</span>${niu('up', 'e2')}<i></i></div><div class="nb-evt"><div class="wow-k">Niu lớn rồi</div><div class="wow-title">${NIU_AGE[b - 1][1]}</div><div class="wow-sub">Cấp ${lv}</div>${got}</div>${hint}`, { cls: 'wow-niu evo', onClose: () => render() });
-  else wowShow(`${niu('go', 'n-wow')}<div class="wow-k">Niu lên cấp</div><div class="wow-big"><span data-count="${lv}">0</span></div>${got}${hint}`, { cls: 'wow-niu', auto: 4200, burst: true, onClose: () => render() });
+  if (b > a) wowShow(`<div class="nb-evo"><span class="niu e1" data-m="idle">${niuSvg(false, a, old)}</span>${niu('up', 'e2')}<i></i></div><div class="nb-evt"><div class="wow-k">${esc(ptName())} khỏe lên rồi</div><div class="wow-title">${NIU_AGE[b - 1][1]}</div><div class="wow-sub">Cấp ${lv}</div>${got}</div>${hint}`, { cls: 'wow-niu evo', onClose: () => render() });
+  else wowShow(`${niu('go', 'n-wow')}<div class="wow-k">${esc(ptName())} lên cấp</div><div class="wow-big"><span data-count="${lv}">0</span></div>${got}${hint}`, { cls: 'wow-niu', auto: 4200, burst: true, onClose: () => render() });
 }
 
 /* ---------- effects of the page ---------- */
-const niuTop = () => $('#sheetPanel').scrollTo({ top: 0, behavior: niuStill() ? 'auto' : 'smooth' }); // Niu is at the top of its page, the buttons are at the end
-function niuFeedFx(from) { // the apple flies from the button to Niu's mouth
-  const to = $('.n-big .n-mz'), a = from.getBoundingClientRect(), up = $('#sheetPanel').scrollTop; niuTop(); if (!to || niuStill()) return Promise.resolve();
-  const b0 = to.getBoundingClientRect(), b = { x: b0.x, y: b0.y + up, width: b0.width, height: b0.height }, el = document.createElement('i'), dx = b.x + b.width / 2 - a.x - a.width / 2, dy = b.y + b.height / 2 - a.y - a.height / 2, at = (x, y, rest) => `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) ${rest}`;
-  el.className = 'nb-apple'; el.innerHTML = '<svg viewBox="0 0 40 44"><circle cx="20" cy="26" r="16" fill="#ff6b5e"/><path d="M20 11q2 -8 9 -9" fill="none" stroke="#7ad17f" stroke-width="4" stroke-linecap="round"/></svg>';
+const niuTop = () => $('#sheetPanel').scrollTo({ top: 0, behavior: niuStill() ? 'auto' : 'smooth' }); // the partner is at the top, the buttons are at the end
+function niuFeedFx(from) { // the user's hand flies from the button to the partner's
+  niuMood($('.n-big'), 'five'); const to = $('.n-big .n-h'), a = from.getBoundingClientRect(), up = $('#sheetPanel').scrollTop; niuTop(); if (!to || niuStill()) return Promise.resolve();
+  const b0 = to.getBoundingClientRect(), b = { x: b0.x + b0.width * 1.02, y: b0.y + up + b0.height * .55, width: 0, height: 0 }, el = document.createElement('i'), dx = b.x + b.width / 2 - a.x - a.width / 2, dy = b.y + b.height / 2 - a.y - a.height / 2, at = (x, y, rest) => `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) ${rest}`;
+  el.className = 'nb-apple'; el.innerHTML = '<svg viewBox="0 0 40 44"><g stroke="#ffd9a0" stroke-width="6.5" stroke-linecap="round"><path d="M11 24V11M18 22V6M25 22V8M32 25V14M10 31L4 23"/></g><rect x="8" y="20" width="27" height="22" rx="10" fill="#ffd9a0"/></svg>';
   el.style.left = a.x + a.width / 2 + 'px'; el.style.top = a.y + a.height / 2 + 'px'; document.body.append(el);
-  el.animate([{ transform: at(0, 0, 'scale(.4)') }, { transform: at(dx * .5 + 60, dy * .75, 'scale(1.5) rotate(-160deg)'), offset: .55 }, { transform: at(dx, dy, 'scale(.5) rotate(-340deg)') }], { duration: 850, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'both' });
+  el.animate([{ transform: at(0, 0, 'scale(.4)') }, { transform: at(dx * .5 + 60, dy * .75, 'scale(1.4) rotate(14deg)'), offset: .6 }, { transform: at(dx, dy, 'scale(.8) rotate(-14deg)') }], { duration: 850, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'both' });
   return new Promise(r => setTimeout(() => { el.remove(); r(); }, 850));
 }
-function niuPlus(el, t) { // points rising from Niu
+function niuPlus(el, t) { // points rising from the partner
   const s = document.createElement('i'), r = el.getBoundingClientRect(); s.className = 'nb-plus'; s.textContent = t; s.style.left = r.x + r.width / 2 + 'px'; s.style.top = r.y + 14 + 'px'; document.body.append(s); setTimeout(() => s.remove(), 1500);
 }
-function niuJump(r) { // Niu leaps from where it stood to the top of its page
+function niuJump(r) { // the partner leaps from the page to the top of the sheet
   const el = $('.n-big'); if (!el || niuStill()) return;
   const p = $('#sheetPanel'); p.style.animation = 'none'; const t = el.getBoundingClientRect(); p.style.animation = '';
   const x = r.x + r.width / 2 - t.x - t.width / 2, y = r.y + r.height / 2 - t.y - t.height / 2; el.style.zIndex = 5;
   el.animate([{ transform: `translate(${x}px,${y}px) scale(${r.width / t.width})` }, { transform: `translate(${x * .4}px,${Math.min(y, 0) - 40}px) scale(1.06,1.12)`, offset: .5, easing: 'ease-in' }, { transform: 'scale(1.12,.84)', offset: .8 }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.2,.7,.3,1)' });
 }
 const niuActs = {
-  niu: (d, b) => { if (b.matches('.n-rest,.n-big')) { niuTap(b); return; } const r = b.getBoundingClientRect(); openNiu(); niuJump(r); },
+  niu: (d, b) => { if (b.matches('.n-rest,.n-big')) { niuTap(b); return; } if (!ptMade()) { ptMake(); return; } const r = b.getBoundingClientRect(); openNiu(); niuJump(r); },
   niuOpen: () => openNiu(),
   niuDo: (d, b) => { const f = A[d.do]; if (!f) return; if (d.do === 'water') { f({ v: d.v }, b); return; } if (d.do === 'nextMeal') foodDay = logDay(); closeSheet(); f(d, b); },
   niuWear: d => { niuPut(d.k, !niuData().on.includes(d.k)); save(); render(); niuTop(); niuMood($('.n-big'), d.k === 'gold' ? 'up' : 'go', 'idle', 2600); niuStars($('.n-big')); },
   niuFeed: async (d, b) => {
     const n = niuData(), k = logDay(); if (n.days[k] || !niuQuests().every(q => q.ok)) return;
     n.days[k] = 1; save(); b.disabled = true; await niuFeedFx(b);
-    const el = $('.n-big'); if (el) { niuMood(el, 'eat'); niuStars(el); niuPlus(el, '+50'); await new Promise(r => setTimeout(r, niuStill() ? 0 : 1700)); }
+    const el = $('.n-big'); if (el) { buzz([30]); niuMood(el, 'go'); niuStars(el); niuPlus(el, '+50'); await new Promise(r => setTimeout(r, niuStill() ? 0 : 1700)); }
     render(); niuGrow();
   },
 };

@@ -50,10 +50,6 @@ function weekGrid(r) {
     ${row('Ngủ', sl, 480, x => x >= 420, r.sleep == null ? '—' : fmtHM(r.sleep), r.sleep != null && r.sleep < 420)}
     ${days.some(stepsOf) ? row('Bước', days.map(stepsOf), stepGoal(), x => x >= stepGoal(), fmtNum(Math.round(meanOf(days.map(stepsOf).filter(Boolean))))) : ''}</div>`;
 }
-function weekLife(ws) { // the week outside the gym: only what was written down
-  const ks = Array.from({ length: 7 }, (_, i) => addDays(dayKey(ws + 36e5), i)), md = ks.map(k => moodOf(k)?.m).filter(Boolean), hb = ks.reduce((a, k) => a + (S.habitLog?.[k]?.length || 0), 0), fo = ks.reduce((a, k) => a + focusMin(k), 0), dn = (S.todos || []).filter(t => t.done && ks.includes(dayKey(t.done))).length, sp = sumV((S.spend || []).filter(x => ks.includes(x.k)));
-  return [md.length && ['Tâm trạng', fmtNum(Math.round(meanOf(md) * 10) / 10) + ' trên 5'], hb && ['Lần giữ thói quen', fmtNum(hb)], dn && ['Việc đã xong', fmtNum(dn)], fo && ['Tập trung', fo < 60 ? fo + ' phút' : fmtHM(fo)], sp && ['Đã chi', vnd(sp)]].filter(Boolean);
-}
 function openWeekReport(ws) {
   reportWeek = ws = ws ?? (new Date().getDay() === 1 ? weekStart() - 7 * 864e5 : weekStart());
   const r = weekReport(ws), pj = tetProjection(), lbl = x => new Date(x).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
@@ -75,8 +71,7 @@ function openWeekReport(ws) {
       <div class="wr-pj-n"><b>${fmtNum(Math.round(pj.at * 10) / 10)} kg</b>${pj.bfAt != null ? `<span>~${fmtNum(Math.round(pj.bfAt))}% mỡ nếu giữ được cơ</span>` : ''}</div>
       <div class="muted small">${S.profile?.goal === 'cut' ? (pj.perWeek > -.2 ? 'Đang giảm quá chậm: siết calo hoặc tăng vận động.' : pj.perWeek < -1 ? 'Giảm quá nhanh, dễ mất cơ: ăn thêm một chút, giữ đạm cao.' : 'Tốc độ giảm hợp lý (0,2–1 kg/tuần), giữ nguyên.') : ''}</div>`
       : `<div class="muted small">Cần cân ít nhất 4 lần trong 10 ngày trở lên để dự đoán cân nặng tới ${esc(goalDeadline().label)}.</div>`}</div>
-    ${weekLife(ws).map(([l, v]) => line(null, l, v)).join('')}
-    ${niuOn() ? `<button class="rq-o nd-in" data-act="diary" data-w="${ws + 36e5}">${niuHead()}<b class="grow">Nhật ký của Niu</b>${ic('chev')}</button>` : ''}
+    ${niuOn() ? `<button class="rq-o nd-in" data-act="diary" data-w="${ws + 36e5}">${niuHead()}<b class="grow">Nhật ký tuần</b>${ic('chev')}</button>` : ''}
     <div class="row gap mt"><button class="btn" data-act="weekReportNav" data-v="-1">${ic('back')} Tuần trước</button>${ws < weekStart() ? `<button class="btn" data-act="weekReportNav" data-v="1">Tuần sau ${ic('chev')}</button>` : ''}</div>`);
 }
 
@@ -90,7 +85,7 @@ function monthStats(q, upto) {
   for (const w of wos) for (const e of w.exercises) if (!isCardio(e.name) && !isTimed(e.name)) for (const s of workSets(e.sets)) best[e.name] = Math.max(best[e.name] || 0, e1rm(num(s.w), num(s.r)));
   return { days, from, to, wos, best, n: wos.length, sets: wos.reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e.sets).length, 0), 0), vol: wos.reduce((a, w) => a + volume(w), 0), min: wos.reduce((a, w) => a + durMin(w), 0),
     prs: new Set(wos.flatMap(w => w.prs || [])).size, kcal: avg(fed.map(f => f.kcal)), prot: avg(fed.map(f => f.p)), sleep: avg(days.filter(k => S.sleep?.[k]).map(k => sleepMin(S.sleep[k]))), w: avg(ws),
-    steps: avg(days.map(stepsOf).filter(Boolean)), mood: avg(days.map(k => moodOf(k)?.m).filter(Boolean)), spend: sumV((S.spend || []).filter(x => days.includes(x.k))), inc: sumV((S.income || []).filter(x => days.includes(x.k))), done: (S.todos || []).filter(x => x.done >= from && x.done < to).length, focus: days.reduce((a, k) => a + focusMin(k), 0), habit: habits().length ? avg(days.map(k => S.habitLog?.[k]?.length || 0)) : null };
+    steps: avg(days.map(stepsOf).filter(Boolean)) };
 }
 const monthNow = () => new Date().getFullYear() * 12 + new Date().getMonth();
 function openMonthReport(q) {
@@ -110,7 +105,7 @@ function openMonthReport(q) {
     <div class="mr-h"><h4>So với ${mn(q - 1 + 12)}</h4>${live ? `<span>cùng ${a.days.length} ngày đầu</span>` : ''}</div>
     ${row('Buổi tập', a.n, b.n, int, 1)}${row('Hiệp', a.sets, b.sets, int, 1)}${row('Khối lượng', a.vol, b.vol, kg, 1)}${row('Giờ tập', a.min, b.min, hr, 1)}
     ${row('Calo mỗi ngày', a.kcal, b.kcal, int, 0)}${row('Đạm mỗi ngày', a.prot, b.prot, v => int(v) + ' g', a.prot != null && t && a.prot >= t.protein ? 0 : 1)}${row('Ngủ mỗi đêm', a.sleep, b.sleep, fmtHM, 1)}${row('Cân nặng', a.w, b.w, v => fmtNum(Math.round(v * 10) / 10) + ' kg', S.profile && S.profile.goal !== 'keep' ? cut ? -1 : 1 : 0)}
-    ${row('Bước chân mỗi ngày', a.steps, b.steps, int, 1)}${row('Tâm trạng', a.mood, b.mood, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Thói quen mỗi ngày', a.habit, b.habit, v => fmtNum(Math.round(v * 10) / 10), 1)}${row('Việc đã xong', a.done, b.done, int, 1)}${row('Giờ tập trung', a.focus, b.focus, hr, 1)}${row('Khoản thu', a.inc, b.inc, vnd, 0)}${row('Chi tiêu', a.spend, b.spend, vnd, 0)}
+    ${row('Bước chân mỗi ngày', a.steps, b.steps, int, 1)}
     ${up.length ? `<div class="mr-h"><h4>Tiến bộ nhất</h4></div>${up.map(lift).join('')}` : ''}${dn.length ? `<div class="mr-h"><h4>Đang tụt</h4></div>${dn.map(lift).join('')}` : ''}
     ${a.n > 1 ? `<button class="btn big mt" data-act="wrapped" data-q="${q}" data-sheet="1">${ic('star')}Xem bằng cơ thể 3D</button>` : ''}
     <div class="row gap mt">${q > min ? `<button class="btn" data-act="monthReportNav" data-v="-1">${ic('back')} Tháng trước</button>` : ''}${q < now ? `<button class="btn" data-act="monthReportNav" data-v="1">Tháng sau ${ic('chev')}</button>` : ''}</div>`);
@@ -123,10 +118,10 @@ function yearStats(y) {
   const first = {}, best = {}; for (const m of l) for (const [n, v] of Object.entries(m.best)) if (v > 0) { first[n] ??= [v, m]; best[n] = Math.max(best[n] || 0, v); }
   const cnt = {}; for (const w of wos) for (const e of w.exercises) if (!isCardio(e.name) && workSets(e.sets).length) cnt[e.name] = (cnt[e.name] || 0) + 1;
   const wk = [...new Set(wos.map(w => weekStart(w.startedAt)))].sort((a, b) => a - b); let run = 0, long = 0, was = null; for (const s of wk) { run = was != null && weekStart(was + 7.5 * 864e5) === s ? run + 1 : 1; long = Math.max(long, run); was = s; }
-  const sp = (S.spend || []).filter(x => x.k >= from && x.k <= to), cats = CATS.map(c => [c[0], sumV(sp.filter(x => x.c === c[0]))]).sort((a, b) => b[1] - a[1]), t0 = new Date(y, 0, 1).getTime(), t1 = new Date(y + 1, 0, 1).getTime(), ws = bodyLog().filter(b => b.w && b.t >= t0 && b.t < t1);
+  const t0 = new Date(y, 0, 1).getTime(), t1 = new Date(y + 1, 0, 1).getTime(), ws = bodyLog().filter(b => b.w && b.t >= t0 && b.t < t1);
   return { ms: ms.map(m => m?.n ?? 0), n: wos.length, vol: sum(m => m.vol), min: sum(m => m.min), sets: sum(m => m.sets), days: new Set(wos.map(w => dayKey(w.startedAt))).size, long, prs: new Set(wos.flatMap(w => w.prs || [])).size,
     most: Object.entries(cnt).sort((a, b) => b[1] - a[1])[0], lifts: Object.keys(best).map(n => [n, first[n][0], best[n], best[n] / first[n][0] - 1]).filter(x => x[3] >= .01).sort((a, b) => b[3] - a[3]).slice(0, 5),
-    steps: inY(S.steps).reduce((a, [k]) => a + (stepsOf(k) || 0), 0), sleep: av(inY(S.sleep).map(x => sleepMin(x[1]))), mood: av(inY(S.mood).map(([k]) => moodOf(k)?.m).filter(Boolean)), habit: inY(S.habitLog).reduce((a, x) => a + x[1].length, 0), done: sum(m => m.done), focus: sum(m => m.focus), spend: sumV(sp), inc: sum(m => m.inc), cat: cats[0], w: ws.length > 1 ? [ws[0].w, ws[ws.length - 1].w] : null };
+    steps: inY(S.steps).reduce((a, [k]) => a + (stepsOf(k) || 0), 0), sleep: av(inY(S.sleep).map(x => sleepMin(x[1]))), w: ws.length > 1 ? [ws[0].w, ws[ws.length - 1].w] : null };
 }
 let reportYear = null;
 function openYearReport(y) {
@@ -136,7 +131,7 @@ function openYearReport(y) {
     <div class="wr-top"><div><b>${a.n}</b><small>Buổi tập</small></div><div><b>${tileKg(a.vol)[0]}<small> ${tileKg(a.vol)[1]}</small></b><small>Đã nâng</small></div><div><b>${int(a.min / 60)}</b><small>Giờ tập</small></div></div>
     ${a.n ? `<div class="mr-w mr-12" role="img" aria-label="Số buổi mỗi tháng: ${a.ms.join(', ')}">${a.ms.map((n, i) => `<div><i style="height:${Math.max(4, Math.round(n / mx * 72))}px" class="${n ? 'on' : ''}"></i><b>${n || ''}</b><span>${i + 1}</span></div>`).join('')}</div><p class="rk-tip">Chăm nhất là tháng ${top + 1}, ${a.ms[top]} buổi.</p>` : `<div class="empty">${niu('tired', 'n-e')}Năm này chưa có buổi tập</div>`}
     ${row('Tập đều dài nhất', a.long > 1 && a.long + ' tuần liền')}${row('Bài lập kỷ lục', a.prs)}${row('Hiệp', a.sets && int(a.sets))}${a.most ? row('Tập nhiều nhất', a.most[1] + ' buổi', esc(exTitle(a.most[0]))) : ''}${a.w ? row('Cân nặng', `${f1(a.w[0])} → ${f1(a.w[1])} kg`) : ''}
-    ${row('Ngủ mỗi đêm', a.sleep && fmtHM(a.sleep))}${row('Bước chân', a.steps && int(a.steps))}${row('Tâm trạng', a.mood && f1(a.mood) + ' trên 5')}${row('Lần giữ thói quen', a.habit && int(a.habit))}${row('Việc đã xong', a.done && int(a.done))}${row('Giờ tập trung', a.focus && f1(a.focus / 60))}${row('Đã thu', a.inc && vnd(a.inc))}${a.spend ? row('Đã chi', vnd(a.spend), `Nhiều nhất: ${a.cat[0].toLowerCase()}, ${vnd(a.cat[1])}`) : ''}
+    ${row('Ngủ mỗi đêm', a.sleep && fmtHM(a.sleep))}${row('Bước chân', a.steps && int(a.steps))}
     ${a.lifts.length ? `<div class="mr-h"><h4>Mạnh lên nhiều nhất</h4></div>${a.lifts.map(([n, o, v, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="up">+${fmtNum(Math.round(r * 100))}%</em></button>`).join('')}` : ''}
     ${a.n ? `<button class="btn big mt" data-act="wrapped" data-y="${y}">${ic('star')}Xem bằng cơ thể 3D</button>` : ''}
     <div class="row gap mt">${y > min ? `<button class="btn" data-act="yearReportNav" data-v="-1">${ic('back')} Năm trước</button>` : ''}${y < now ? `<button class="btn" data-act="yearReportNav" data-v="1">Năm sau ${ic('chev')}</button>` : ''}</div>`);

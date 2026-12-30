@@ -167,7 +167,7 @@ function viewHealth() {
     <p class="rk-tip">App không thay bác sĩ. Dữ liệu này chỉ nằm trên máy và không gửi cho AI.</p></div>`;
 }
 const healthRow = () => { const d = dosesOf(logDay()), h = vitalsOf('hr').pop(), b = vitalsOf('bp').pop(); return `<button class="rk-b" ${go('health')}>${li('heart')}<span class="grow">Sức khỏe<small>${capFirst([h ? 'nhịp tim ' + h.v : '', b ? 'huyết áp ' + vitTxt(b) : '', d.length ? `thuốc ${d.filter(x => x.on).length}/${d.length}` : ''].filter(Boolean).join(', ')) || 'Nhịp tim, huyết áp, thuốc'}</small></span>${ic('chev')}</button>`; };
-const healthBits = k => { const v = (S.vitals || []).filter(x => dayKey(x.t) === k), d = dosesOf(k); return [...v.map(x => `${VIT[x.k][0]} <b>${vitTxt(x)}</b>`), ...(d.length ? [`Thuốc <b>${d.filter(x => x.on).length}/${d.length} lần</b>`] : []), ...(S.labs || []).filter(x => x.d === k).map(x => `${esc(x.n)} <b>${fmtNum(x.v)} ${esc(x.u || '')}</b>`)]; };
+
 
 const healthActs = {
   vitOpen: d => openVital(d.k), vitAdd: d => openVitAdd(d.k), vitSave: d => vitSave(d.k), beat: () => beatTap(),

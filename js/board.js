@@ -30,7 +30,7 @@ const boardRow = x => `<div class="${x.ok ? 'ok' : ''}" style="--c:${x.c}"><em>$
 function boardHtml() {
   const k = boardDay || dayKey(), w = boardWeek(k), l = dayItems(k, w.ag), notes = [...(S.notes || [])].sort((a, b) => (b.pin || 0) - (a.pin || 0) || b.t - a.t).slice(0, 2), none = !['todos', 'spend', 'notes', 'bills'].some(q => S[q]?.length);
   return `${w.html}${boardMoney()}
-    ${none ? `<div class="be">${niu('hi')}<p>Chạm thử một câu, Niu tự xếp đúng chỗ.</p></div><div class="be-l">${[['Gọi mẹ mai 9h', 'Việc', BD_COL.todo], ['Ăn sáng 35k', 'Chi tiêu', BD_COL.money], ['Tiền nhà 3tr5 ngày 1 mỗi tháng', 'Cố định', '#a9c4ff']].map(([t, q, c]) => `<button data-act="boardTry" data-v="${t}"><i style="background:${c}"></i><span>${t}</span><small>${q}</small></button>`).join('')}</div>` : ''}
+    ${none ? `<div class="be">${niu('hi')}<p>Chạm thử một câu, app tự xếp đúng chỗ.</p></div><div class="be-l">${[['Gọi mẹ mai 9h', 'Việc', BD_COL.todo], ['Ăn sáng 35k', 'Chi tiêu', BD_COL.money], ['Tiền nhà 3tr5 ngày 1 mỗi tháng', 'Cố định', '#a9c4ff']].map(([t, q, c]) => `<button data-act="boardTry" data-v="${t}"><i style="background:${c}"></i><span>${t}</span><small>${q}</small></button>`).join('')}</div>` : ''}
     ${none && !l.length ? '' : `<h2 class="lf-h">${capFirst(dayLabel(k))}</h2>${l.length ? `<div class="bt${l.some(x => x.h) ? '' : ' no-h'}">${l.map(boardRow).join('')}</div>` : '<p class="rk-tip">Không có gì.</p>'}${addRow(`todoNew" data-k="${k}`, 'Thêm việc ngày này')}`}
     ${notes.length ? `<div class="bn">${notes.map(n => { const [h, ...r] = n.x.trim().split('\n').filter(Boolean), t = noteTicks(n); return `<button data-act="noteOpen" data-id="${esc(n.id)}"><b>${esc((h || 'Ghi chú').replace(TICK, ''))}</b><small>${t ? `Xong ${t[0]}/${t[1]}` : esc(r[0] || dayLabel(dayKey(n.t)))}</small></button>`; }).join('')}</div>` : ''}`;
 }
@@ -40,18 +40,13 @@ function miniLine(v) {
   if (v.length < 2) return ''; const a = Math.min(...v), b = Math.max(...v), p = v.map((x, i) => [3 + i / (v.length - 1) * 58, 31 - (b > a ? (x - a) / (b - a) : .5) * 26]);
   return `<svg class="mini" viewBox="0 0 66 36" width="66" height="36" fill="none" aria-hidden="true"><path d="M${p.map(q => q.map(n => n.toFixed(1)).join(' ')).join('L')}" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${p[p.length - 1][0]}" cy="${p[p.length - 1][1].toFixed(1)}" r="3.5" fill="#fff"/></svg>`;
 }
-// Spending and sleep of the last seven days side by side. With neither, the two plain rows; with one, the other half says what is missing.
+// Sleep and steps of the last seven days side by side: the two things outside the gym that decide how a session goes
 function liveTiles() {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(dayKey(), i - 6)), sp = days.map(k => sumV((S.spend || []).filter(x => x.k === k))), sl = days.map(k => S.sleep?.[k] || null), got = sl.filter(e => e && sleepMin(e) > 0), sum = sumV(sp.map(v => ({ v }))); if (!sum && !got.length) return deskTile() + healthTile();
-  const n = todosFor(dayKey()).length, mx = Math.max(...sp), d = dosesOf(logDay()), last = sl[6], avg = got.length ? got.reduce((a, e) => a + sleepMin(e), 0) / got.length : 0, foot = t => `<em>${t}</em>`;
-  const at = got.map(e => (hm2m(e.bed) - 1200 + 1440) % 1440), top = Math.min(...at), all = Math.max(...got.map((e, i) => at[i] + sleepMin(e))) - top || 1, px = v => (v / all * 58).toFixed(1);
-  return tile(go('desk'), 'Chi tiêu', sum ? shortMoney(sum) : '', '', foot((sum ? '7 ngày' : '7 ngày chưa ghi') + (n ? `, ${n} việc hôm nay` : '')), sum ? `<span class="sp7" aria-hidden="true">${sp.map(v => `<i style="height:${Math.max(3, Math.round(v / mx * 58))}px"></i>`).join('')}</span>` : `<span class="sp7 no" aria-hidden="true">${'<i></i>'.repeat(7)}</span>`)
-    + tile(go('health'), 'Giấc ngủ', last ? fmtHM(sleepMin(last)) : got.length ? fmtHM(avg) : '', '', foot(d.length ? `Thuốc ${d.filter(q => q.on).length}/${d.length}` : !got.length ? 'Ghi đêm qua' : !last ? 'Trung bình, đêm qua chưa ghi' : got.length > 1 ? 'Trung bình ' + fmtHM(avg) : 'Đêm qua'),
-      got.length ? `<span class="sl7" aria-hidden="true">${sl.map((e, i) => { const j = got.indexOf(e); return `<span>${j < 0 ? '' : `<i class="${i === 6 ? 'on' : ''}" style="top:${px(at[j] - top)}px;height:${px(sleepMin(e))}px"></i>`}</span>`; }).join('')}</span>` : '');
-}
-function healthTile() {
-  const h = vitalsOf('hr'), b = vitalsOf('bp').pop(), d = dosesOf(logDay()), x = h[h.length - 1];
-  return `<button class="tl w lf-tl" ${go('health')}><span class="grow"><b>Sức khỏe</b><small>${[x ? 'nhịp tim ' + x.v : '', b ? 'huyết áp ' + vitTxt(b) : '', d.length ? `thuốc ${d.filter(q => q.on).length}/${d.length}` : ''].filter(Boolean).slice(0, 2).join(', ').replace(/^./, c => c.toUpperCase()) || 'Nhịp tim, giấc ngủ, thuốc'}</small></span>${miniLine(h.slice(-12).map(v => v.v))}${tileUp}</button>`;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(dayKey(), i - 6)), sl = days.map(k => S.sleep?.[k] || null), got = sl.filter(e => e && sleepMin(e) > 0), st = days.map(stepsOf), last = sl[6], avg = got.length ? got.reduce((a, e) => a + sleepMin(e), 0) / got.length : 0, foot = t => `<em>${t}</em>`;
+  const at = got.map(e => (hm2m(e.bed) - 1200 + 1440) % 1440), top = Math.min(...at), all = Math.max(...got.map((e, i) => at[i] + sleepMin(e))) - top || 1, px = v => (v / all * 58).toFixed(1), g = stepGoal(), mx = Math.max(g, ...st), sn = st.filter(Boolean).length;
+  return tile(`data-act="sleepLog" data-k="${dayKey()}"`, 'Giấc ngủ', last ? fmtHM(sleepMin(last)) : got.length ? fmtHM(avg) : '', '', foot(!got.length ? 'Ghi đêm qua' : !last ? 'Trung bình, đêm qua chưa ghi' : got.length > 1 ? 'Trung bình ' + fmtHM(avg) : 'Đêm qua'),
+      got.length ? `<span class="sl7" aria-hidden="true">${sl.map((e, i) => { const j = got.indexOf(e); return `<span>${j < 0 ? '' : `<i class="${i === 6 ? 'on' : ''}" style="top:${px(at[j] - top)}px;height:${px(sleepMin(e))}px"></i>`}</span>`; }).join('')}</span>` : '')
+    + tile(`data-act="stepsOpen" data-k="${dayKey()}"`, 'Bước chân', st[6] ? fmtNum(st[6]) : '', '', foot(sn > 1 ? `Trung bình ${fmtNum(Math.round(st.reduce((a, v) => a + v, 0) / sn))}` : st[6] ? `Mục tiêu ${fmtNum(g)}` : 'Ghi hôm nay'), sn ? `<span class="sp7" aria-hidden="true">${st.map(v => `<i style="height:${Math.max(3, Math.round(v / mx * 58))}px"></i>`).join('')}</span>` : `<span class="sp7 no" aria-hidden="true">${'<i></i>'.repeat(7)}</span>`);
 }
 
 /* ---------- the body with the health numbers ---------- */

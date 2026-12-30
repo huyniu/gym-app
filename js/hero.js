@@ -35,15 +35,18 @@ const heroFlat = s => `<svg viewBox="10 0 180 396" class="hero-flat ${s.cam}"><g
 // called after every render: fills the pictures that are not there yet
 /* ---------- small bodies in lists: the muscles of a workout or a group, cut out of the recovery picture ----------
    Each one is made once and kept in IndexedDB, so a list only shows pictures; the flat figure stands in until then. */
-const FIG_CUT = { up: [.015, .5], low: [.44, .56], all: [0, 1] }, FIG_W = 312, FIG_H = 345, figUrl = new Map(), figJobs = new Map();
+const FIG_CUT = { up: [.015, .5], low: [.44, .56], all: [0, 1], bust: [.1, .26], hip: [.36, .3] }, FIG_W = 312, FIG_H = 345, figUrl = new Map(), figJobs = new Map();
 function figSpec(main, help = []) {
+  if (main.length === 1 && !help.length) { // two small ones are cut off or lost in the usual picture: go closer
+    if (main[0] === 'chestLow') return { m: main, h: ['chestMid', 'chestUp'], c: 'bust', b: 0 }; if (main[0] === 'gMed') return { m: main, h: ['gMax'], c: 'hip', b: 1 };
+  }
   const low = main.filter(k => HERO_LOW.includes(k)).length / (main.length || 1), only = (a, b) => main.filter(k => k in a && !(k in b)).length;
   return { m: main, h: help, c: low >= .75 ? 'low' : low <= .3 ? 'up' : 'all', b: !main.includes('chestMid') && only(SUB_BACK, SUB_FRONT) > only(SUB_FRONT, SUB_BACK) ? 1 : 0 };
 }
 const figKey = s => `mini1:${s.c}${s.b}:${s.m.join()}:${s.h.join()}`;
 const figOf = exs => { const s = heroSpec(exs); return figSpec(s.main, s.help); };
 function figFlat(s) {
-  const box = { up: '10.5 4 179 198', low: '0 174 200 222', all: '-79 0 358 396' }[s.c];
+  const box = { up: '10.5 4 179 198', low: '0 174 200 222', all: '-79 0 358 396', bust: '53.5 40 93 103', hip: '46.5 142 107 119' }[s.c];
   return `<svg viewBox="${box}"><g fill="#16191e">${subMir(SUB_OUT)}</g>${Object.entries(s.b ? SUB_BACK : SUB_FRONT).map(([k, d]) => `<g fill="${s.m.includes(k) ? '#3d82ff' : s.h.includes(k) ? '#234a8f' : '#262a32'}">${[d].flat().map(subMir).join('')}</g>`).join('')}</svg>`;
 }
 // late: in a long list, leave the place empty instead of drawing hundreds of flat bodies

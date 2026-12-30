@@ -88,15 +88,16 @@ function monthStats(q, upto) {
     steps: avg(days.map(stepsOf).filter(Boolean)) };
 }
 const monthNow = () => new Date().getFullYear() * 12 + new Date().getMonth();
+const MR_IC = { 'Buổi tập': 'calendar', 'Hiệp': 'check', 'Khối lượng': 'barbell', 'Giờ tập': 'clock', 'Calo mỗi ngày': 'flame', 'Đạm mỗi ngày': 'apple', 'Ngủ mỗi đêm': 'moon', 'Cân nặng': 'scale', 'Bước chân mỗi ngày': 'foot' };
 function openMonthReport(q) {
   const now = monthNow(); reportMonth = q = q ?? (new Date().getDate() <= 3 ? now - 1 : now);
   const live = q === now, a = monthStats(q, live ? new Date().getDate() : 0), b = monthStats(q - 1, live ? new Date().getDate() : 0), first = new Date(Math.min(dayStart(firstDataDay()), Date.now())), min = first.getFullYear() * 12 + first.getMonth(), t = S.profile ? targets(S.profile) : null, cut = S.profile?.goal !== 'bulk';
   const row = (l, x, y, f, good) => { // good: 1 more is better, -1 less is better, 0 no judgement
     if (x == null || !x && !y) return ''; const d = y ? x - y : null, p = f(Math.abs(d || 0));
-    return `<div class="mr-r"><span class="grow">${l}</span><b>${f(x)}</b><em class="${d == null || p === f(0) || !good ? '' : d * good > 0 ? 'up' : 'dn'}">${d == null ? '—' : p === f(0) ? 'Bằng' : (d > 0 ? '+' : '−') + p}</em></div>`; };
+    return `<div class="mr-r">${ic(MR_IC[l] || 'chart')}<span class="grow">${l}</span><b>${f(x)}</b><em class="${d == null || p === f(0) || !good ? '' : d * good > 0 ? 'up' : 'dn'}">${d == null ? '—' : p === f(0) ? 'Bằng' : (d > 0 ? '+' : '−') + p}</em></div>`; };
   const int = v => fmtNum(Math.round(v)), hr = v => fmtNum(Math.round(v / 6) / 10) + ' giờ', kg = v => tileKg(v).join(' ');
   const lifts = Object.entries(a.best).map(([n, v]) => [n, v, b.best[n]]).filter(x => x[1] > 0 && x[2] > 0).map(x => [...x, x[1] / x[2] - 1]).sort((x, y) => y[3] - x[3]), up = lifts.filter(x => x[3] >= .005).slice(0, 3), dn = lifts.filter(x => x[3] <= -.03).slice(-2).reverse();
-  const lift = ([n, v, o, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="${r > 0 ? 'up' : 'dn'}">${r > 0 ? '+' : '−'}${fmtNum(Math.round(Math.abs(r) * 1000) / 10)}%</em></button>`;
+  const lift = ([n, v, o, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><i class="ph-s">${exThumbSm(n)}</i><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="${r > 0 ? 'up' : 'dn'}">${r > 0 ? '+' : '−'}${fmtNum(Math.round(Math.abs(r) * 1000) / 10)}%</em></button>`;
   const wk = []; for (let s = weekStart(a.from); s < Math.min(a.to, Date.now()); s = weekStart(s + 7.5 * 864e5)) wk.push(S.workouts.filter(w => w.startedAt >= Math.max(s, a.from) && w.startedAt < Math.min(a.to, weekStart(s + 7.5 * 864e5))).length);
   const mx = Math.max(1, ...wk), mn = x => `tháng ${x % 12 + 1}`;
   openSheet(`<div class="sheet-h"><h3>Tháng ${q % 12 + 1}${Math.floor(q / 12) === new Date().getFullYear() ? '' : ' ' + Math.floor(q / 12)}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -132,7 +133,7 @@ function openYearReport(y) {
     ${a.n ? `<div class="mr-w mr-12" role="img" aria-label="Số buổi mỗi tháng: ${a.ms.join(', ')}">${a.ms.map((n, i) => `<div><i style="height:${Math.max(4, Math.round(n / mx * 72))}px" class="${n ? 'on' : ''}"></i><b>${n || ''}</b><span>${i + 1}</span></div>`).join('')}</div><p class="rk-tip">Chăm nhất là tháng ${top + 1}, ${a.ms[top]} buổi.</p>` : `<div class="empty">${niu('tired', 'n-e')}Năm này chưa có buổi tập</div>`}
     ${row('Tập đều dài nhất', a.long > 1 && a.long + ' tuần liền')}${row('Bài lập kỷ lục', a.prs)}${row('Hiệp', a.sets && int(a.sets))}${a.most ? row('Tập nhiều nhất', a.most[1] + ' buổi', esc(exTitle(a.most[0]))) : ''}${a.w ? row('Cân nặng', `${f1(a.w[0])} → ${f1(a.w[1])} kg`) : ''}
     ${row('Ngủ mỗi đêm', a.sleep && fmtHM(a.sleep))}${row('Bước chân', a.steps && int(a.steps))}
-    ${a.lifts.length ? `<div class="mr-h"><h4>Mạnh lên nhiều nhất</h4></div>${a.lifts.map(([n, o, v, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="up">+${fmtNum(Math.round(r * 100))}%</em></button>`).join('')}` : ''}
+    ${a.lifts.length ? `<div class="mr-h"><h4>Mạnh lên nhiều nhất</h4></div>${a.lifts.map(([n, o, v, r]) => `<button class="mr-l" data-act="exProg" data-n="${esc(n)}"><i class="ph-s">${exThumbSm(n)}</i><span class="grow">${esc(exTitle(n))}<small>1RM ${fmtNum(Math.round(kgShow(n, o)))} → ${fmtNum(Math.round(kgShow(n, v)))} ${wUnit(n)}</small></span><em class="up">+${fmtNum(Math.round(r * 100))}%</em></button>`).join('')}` : ''}
     ${a.n ? `<button class="btn big mt" data-act="wrapped" data-y="${y}">${ic('star')}Xem bằng cơ thể 3D</button>` : ''}
     <div class="row gap mt">${y > min ? `<button class="btn" data-act="yearReportNav" data-v="-1">${ic('back')} Năm trước</button>` : ''}${y < now ? `<button class="btn" data-act="yearReportNav" data-v="1">Năm sau ${ic('chev')}</button>` : ''}</div>`);
 }

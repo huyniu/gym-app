@@ -1526,6 +1526,15 @@ const T = {
     ev(`setupStart()`); for (const s of [1, 2, 4]) { ev(`meDraft.step = ${s}; openSetup()`); ok(ev(`!/NaN|undefined/.test($('#sheetPanel').innerHTML)`), 'bước ' + s); if (s < 4) eq(ev(`document.querySelectorAll('.pc-o .ph-s').length`), 3); }
     eq(ev(`document.querySelectorAll('.st-f').length`), ev(`splitsFor(meDraft).length`)); ev(`closeSheet(); meDraft = null; tab = 'workout'; render()`);
   },
+  'Ba vòng của tuần và sao': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.food = {}; S.sleep = {}; S.naps = {}; S.active = null; S.routines = []; S.workouts = []; S.weekNeed = {}; S.planLog = {}; S.oldSched = []`);
+    // last week: three sessions, five days of protein, four long nights and one that is long enough only with the nap
+    ev(`(() => { const ws = weekStart(weekStart() - 3 * 864e5), k = i => addDays(dayKey(ws), i), p = targets(S.profile).protein; S.workouts = [0, 2, 6].map(i => ({ id: 'q' + i, name: 'A', startedAt: dayStart(k(i)) + 18 * 36e5, endedAt: dayStart(k(i)) + 19 * 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }] })); for (let i = 0; i < 5; i++) { S.food[k(i)] = [{ id: 'f' + i, t: dayStart(k(i)) + 432e5, name: 'x', kcal: 900, p: p, c: 1, f: 1 }]; S.sleep[k(i)] = { bed: '23:00', wake: i ? '06:30' : '05:30' }; } S.naps[k(0)] = [{ s: '12:00', e: '12:40' }]; window.wqW = ws; })()`);
+    eq(ev(`[weekQuest(wqW).l.map(x => x[1]), weekQuest(wqW).full, weekQuest().full, weekStars().filter(x => x.full).length, weekStars().length]`), [[3, 5, 5], true, false, 1, 26]);
+    ok(ev(`weekStars().every((x, i, l) => x.ws === weekStart(x.ws + 36e5) && (!i || x.ws > l[i - 1].ws))`), 'mỗi tuần một lần'); eq(ev(`[figSpec(['gMed']).c, figSpec(['chestLow']).c, figSpec(['gMed', 'gMax']).c]`), ['hip', 'bust', 'low'], 'hình cắt đúng chỗ cơ nhỏ'); ev(`delete S.naps[dayKey(wqW)]`); eq(ev(`weekQuest(wqW).full`), false, 'thiếu một đêm thì không có sao');
+    ev(`tab = 'workout'; render()`); eq(ev(`[document.querySelectorAll('.wq > button').length, document.querySelectorAll('.wq .ml').length]`), [4, 3]); ev(`document.querySelector('.wq [data-act=starOpen]').click()`); eq(ev(`document.querySelectorAll('.wq-g .wq-s').length`), 26); ev(`closeSheet()`);
+    ev(`S.workouts = []; S.food = {}; S.sleep = {}; S.naps = {}; S.profile = null; render()`); ok(!ev(`document.querySelector('.wq')`), 'người mới chưa thấy');
+  },
   'Hạng cơ: mốc, bậc kế, thăng hạng, hình thay chữ': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.profile.sex = 'm'; S.body = [{ t: Date.now(), w: 80 }]; S.settings.plates = undefined`);
     eq(ev(`[tierScore(0, [.5, 1, 1.25, 1.5, 2]), tierScore(.25, [.5, 1, 1.25, 1.5, 2]), tierScore(1, [.5, 1, 1.25, 1.5, 2]), tierScore(9, [.5, 1, 1.25, 1.5, 2]) < 6, tierStep(2), tierName(6), tierName(17)]`), [0, .5, 2, true, 6, 'Bạc 1', 'Kim cương 3']);

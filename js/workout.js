@@ -117,7 +117,7 @@ function viewWorkout() {
     ${off ? `<div class="deload-line">${ic(OFF_KIND[off][1])} ${OFF_KIND[off][0]}<button class="link" data-act="offDay" data-k="${dayKey()}" data-v="">Bỏ</button></div>` : ''}
     ${niuOn() ? '' : todayTasks()}${sleepWarn()}${deloadOn() ? deloadCard() : ''}${cycleNow() ? cycleCard() : ''}
     <div class="pills hm-p"><button data-act="quickOpen">${ic('edit')}Ghi nhanh</button><button data-act="startEmpty">${ic('plus')}Tự chọn bài</button><button data-act="hiit">${ic('clock')}HIIT</button><button data-act="newRoutine">${ic('calendar')}Tạo buổi</button></div>
-    ${weekBoard(st)}
+    ${questRow()}${weekBoard(st)}
     ${(l => l ? `<div class="section-h"><h2 class="hs">Gợi ý</h2></div><div class="gy">${l}</div>` : '')(tuneRow() + orderRow() + (deloadOn() ? '' : deloadCard()) + (cycleNow() ? '' : cycleCard()) + yearCall())}
     ${schedSeq().length ? '<div class="section-h"><h2 class="hs">Lịch tập</h2></div>' : ''}${schedRows()}
     ${S.routines.some(r => r.tpl) ? '' : `<button class="btn ghost big mt" data-act="loadTemplate">${ic('calendar')} Lịch tập mẫu</button>`}

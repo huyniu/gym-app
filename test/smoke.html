@@ -76,7 +76,7 @@ const T = {
     fresh(`S.routines = [{ id: 'r1', name: 'Push', day: 1, exercises: [{ name: 'Bench Press', sets: 2, reps: '8–10' }, { name: 'Push-up', sets: 1, reps: '10–15' }] }];
       S.workouts = [${workout('old', 3, [{ name: 'Bench Press', sets: [{ w: 60, r: 9 }, { w: 60, r: 8 }] }])}]`);
     ev(`A.startRoutine({ id: 'r1' })`);
-    ok(ev(`!!document.querySelector('#sheetPanel .rd-res')`), 'không hiện bảng trạng thái');
+    ok(ev(`!!document.querySelector('#sheetPanel .rd-res')`), 'không hiện bảng trạng thái'); eq(ev(`document.querySelectorAll('#sheetPanel .rd-p').length`), 6, 'pin và mặt cười');
     ev(`A.readySkip()`);
     eq(ev(`S.active.exercises.map(e => e.sets.length)`), [2, 1], 'số hiệp');
     ev(`const ex = S.active.exercises[0]; ex.sets[0].w = '60'; ex.sets[0].r = '10'; A.completeSet();`);
@@ -1515,6 +1515,16 @@ const T = {
     ev(`document.querySelector('[data-fold="mTrain"] summary').click()`); ok(ev(`(e => e.open && e.offsetWidth > e.parentElement.offsetWidth * .9)(document.querySelector('[data-fold="mTrain"]'))`), 'ô mở ra hết chiều ngang'); ev(`document.querySelector('[data-fold="mTrain"] summary').click()`); ok(ev(`(e => !e.open && e.offsetWidth < e.parentElement.offsetWidth / 2)(document.querySelector('[data-fold="mTrain"]'))`));
     ev(`libQ = ''; libSub = null; libGroup = 'all'; tab = 'library'; render()`); eq(ev(`[document.querySelectorAll('.gb .chip').length, document.querySelectorAll('.gb .mf').length]`), [8, 6]); ev(`document.querySelector('.gb [data-g="back"]').click()`); eq(ev(`libGroup`), 'back');
     ev(`libGroup = 'all'; S.workouts = []; foldOpen.clear(); tab = 'workout'; render()`);
+  },
+  'Các bảng: đĩa cơm, pin, vòng điểm, ảnh bài': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.food = {}; S.active = null; S.pain = []; foodDay = logDay(); tab = 'nutrition'; render(); openNextMeal()`);
+    eq(ev(`[document.querySelectorAll('.nm').length === nextIdeas.ideas.length, document.querySelectorAll('.nm .plate').length === nextIdeas.ideas.filter(x => !x.dish).length, document.querySelectorAll('.nm .nm-a[aria-label]').length === nextIdeas.ideas.length]`), [true, true, true]);
+    // the parts of the plate add up to a whole one; oil has no place on it
+    ok(ev(`nextIdeas.ideas.filter(x => !x.dish).every(x => { const C = 2 * Math.PI * 19, d = [...plateSvg(x.items).matchAll(/dasharray="([\\d.]+)/g)].map(m => +m[1] + 1.2); return d.length === x.items.filter(i => !/^Dầu/.test(i.name)).length && Math.abs(d.reduce((a, b) => a + b, 0) - C) < .1; })`), 'đĩa đủ một vòng');
+    ev(`openDay(dayKey())`); eq(ev(`document.querySelectorAll('#sheetPanel .ds-p i').length`), ev(`dayScore(dayKey()).parts.length`)); ok(ev(`!!document.querySelector('#sheetPanel [data-fold="ditems"]') && !/NaN|undefined/.test(document.querySelector('#sheetPanel').innerHTML)`));
+    ok(ev(`SUB_KEYS.every(k => { openSub(k); return document.querySelector('.sb-t') && !/NaN|undefined/.test($('#sheetPanel').innerHTML); })`), 'bảng của cả 32 cơ'); ok(ev(`[...document.querySelectorAll('#sheetPanel .rc-r')].every(e => e.querySelector('.ph-s') && e.querySelector('.rc-add').getAttribute('aria-label'))`));
+    ev(`setupStart()`); for (const s of [1, 2, 4]) { ev(`meDraft.step = ${s}; openSetup()`); ok(ev(`!/NaN|undefined/.test($('#sheetPanel').innerHTML)`), 'bước ' + s); if (s < 4) eq(ev(`document.querySelectorAll('.pc-o .ph-s').length`), 3); }
+    eq(ev(`document.querySelectorAll('.st-f').length`), ev(`splitsFor(meDraft).length`)); ev(`closeSheet(); meDraft = null; tab = 'workout'; render()`);
   },
   'Hạng cơ: mốc, bậc kế, thăng hạng, hình thay chữ': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.profile.sex = 'm'; S.body = [{ t: Date.now(), w: 80 }]; S.settings.plates = undefined`);

@@ -33,18 +33,21 @@ function nextMealIdeas() {
   return { K, P, late, meals, Km, ideas: [...homes, ...outs].map(x => ({ ...x, tot: sum(x.items) })) };
 }
 let nextIdeas = null;
+// a home-cooked meal as a plate: how much of it is meat or fish, rice, vegetables (by weight; oil is left out)
+const PLATE = ['#3d82ff', '#f0d9a8', '#4fae6e'], plateKind = (x, i) => /^Dầu/.test(x.name) ? -1 : !i ? 0 : /^Rau/.test(x.name) ? 2 : 1;
+function plateSvg(items) {
+  const l = items.map((x, i) => [plateKind(x, i), x.g]).filter(x => x[0] >= 0), all = l.reduce((a, x) => a + x[1], 0) || 1, C = 2 * Math.PI * 19; let at = 0;
+  return `<svg class="plate" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#e9ecf2"/><circle cx="50" cy="50" r="40" fill="#cfd5e0"/>${l.map(([k, g]) => { const a = at / all, n = g / all; at += g; return `<circle cx="50" cy="50" r="19" fill="none" stroke="${PLATE[k]}" stroke-width="38" stroke-dasharray="${Math.max(0, n * C - 1.2).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-a * C).toFixed(2)}"/>`; }).join('')}</svg>`;
+}
 function openNextMeal() {
   const r = nextIdeas = nextMealIdeas(); if (!r) { toast('Nhập thông tin cơ thể ở Thực đơn trước'); return; }
   openSheet(`<div class="sheet-h"><h3>Bữa tiếp ăn gì?</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="nm-left"><div><b>${fmtNum(Math.max(0, r.K))}</b><small>kcal còn lại</small></div><div><b class="sky">${fmtNum(Math.max(0, r.P))}</b><small>g đạm còn thiếu</small></div></div>
+    <div class="nm-left"><div><b>${fmtNum(Math.max(0, r.K))}</b><small>kcal còn lại</small></div><div><b class="sky">${macPic(0)}${fmtNum(Math.max(0, r.P))}</b><small>g đạm còn thiếu</small></div></div>
     ${!r.full && r.meals > 1 ? `<div class="muted small" style="margin:-4px 0 10px;text-align:center">Bữa này nên khoảng ${fmtNum(Math.round(r.Km / 10) * 10)} kcal</div>` : ''}
-    ${r.full && r.ideas.length ? `<p class="rk-tip">Calo gần đủ mà còn thiếu đạm. Chọn món nhiều đạm, ít calo:</p>${r.ideas.map((x, i) => `<button class="rk-b" data-act="nextMealAdd" data-i="${i}"><span class="grow">${esc(x.items[0].name)}<small>${Math.round(x.tot.p)} g đạm, ${fmtNum(Math.round(x.tot.kcal))} kcal</small></span>${ic('plus')}</button>`).join('')}`
+    ${r.full && r.ideas.length ? `<p class="rk-tip">Calo gần đủ mà còn thiếu đạm. Chọn món nhiều đạm, ít calo:</p>${r.ideas.map((x, i) => `<button class="rk-b" data-act="nextMealAdd" data-i="${i}">${x.items[0].dish ? foodThumb(x.items[0]) : /trứng/i.test(x.items[0].name) ? `<span class="fthumb">${macPic(0)}</span>` : foodThumb({})}<span class="grow">${esc(x.items[0].name)}<small>${Math.round(x.tot.p)} g đạm, ${fmtNum(Math.round(x.tot.kcal))} kcal</small></span>${ic('plus')}</button>`).join('')}`
     : r.full ? `<div class="empty">${niu('go', 'n-e')}${r.K < -100 ? `Hôm nay đã vượt ${fmtNum(-r.K)} kcal.` : 'Đã gần đủ calo hôm nay.'} Đói thì ăn rau, dưa chuột, uống nước.</div>`
-    : r.ideas.map((x, i) => `<div class="nm">
-      <div class="nm-h">${x.dish ? foodThumb({ dish: x.dish }) : `<span class="fthumb ph">${ic('apple')}</span>`}<div class="grow"><small>${x.kind}</small><b>${esc(x.dish || x.items[0].base + (x.items[1]?.base && x.items[1].base !== 'Rau xanh luộc' ? ' + ' + x.items[1].base.toLowerCase() : ''))}</b></div>
-        <div class="nm-k"><b>${fmtNum(Math.round(x.tot.kcal))}</b><small>${Math.round(x.tot.p)} g đạm</small></div></div>
-      ${x.dish ? '' : `<div class="nm-items">${x.items.map(it => esc(it.name)).join(' · ')}</div>`}
-      <button class="btn mt" data-act="nextMealAdd" data-i="${i}">${ic('plus')} Ghi bữa này</button></div>`).join('')}
+    : r.ideas.map((x, i) => `<div class="nm">${x.dish ? foodThumb({ dish: x.dish }) : plateSvg(x.items)}<div class="grow"><b>${esc(x.dish || x.items[0].base + (x.items[1]?.base && x.items[1].base !== 'Rau xanh luộc' ? ' + ' + x.items[1].base.toLowerCase() : ''))}</b><small class="mg">${macPic(0)}${Math.round(x.tot.p)} g<span>${fmtNum(Math.round(x.tot.kcal))} kcal</span></small>
+      ${x.dish ? '' : `<ul>${x.items.map((it, j) => (k => `<li><i style="background:${k < 0 ? '#8a90a0' : PLATE[k]}"></i>${esc(it.name)}</li>`)(plateKind(it, j))).join('')}</ul>`}</div><button class="nm-a" data-act="nextMealAdd" data-i="${i}" aria-label="Ghi bữa này">${ic('plus')}</button></div>`).join('')}
     ${r.late ? '<div class="muted small mt">Đã sau 20h nên tinh bột được giảm bớt.</div>' : ''}`);
 }
 const waterGoal = () => Math.round((S.profile?.weight || 70) * 35 / 250) * 250; // ml

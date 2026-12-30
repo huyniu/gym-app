@@ -284,10 +284,9 @@ document.addEventListener('click', e => {
 function openSub(k) {
   const [, full, big, min] = SUBS[k], ws = setsWeek ?? weekStart(), x = weekSubs(ws)[k], prev = weekSubs(ws - 7 * 864e5)[k].n, r = subRecovery()[k], list = Object.entries(x.from).sort((a, b) => b[1] - a[1]);
   openSheet(`<div class="sheet-h"><h3>${full}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="kv"><div><span>${ws === weekStart() ? 'Tuần này' : 'Tuần đang xem'}</span><b>${subNum(x.n)} / ${min} hiệp</b></div><div><span>Tuần trước đó</span><b>${subNum(prev)} hiệp</b></div>
-      <div><span>Hồi phục</span><b>${r.pct}%${r.hoursLeft ? `, còn ${r.hoursLeft} giờ` : ''}</b></div>${(t => t ? `<div><span>Sức 8 tuần qua</span><b>${subTrendTxt(t.r)}%</b></div>` : '')(subTrends()[k])}</div>
+    <div class="sb-t">${figHtml(figSpec([k]))}<div><span><b>${subNum(x.n)}<small>/${min}</small></b>hiệp ${ws === weekStart() ? 'tuần này' : 'tuần đó'}</span><span><b style="color:${subRecCol(r.pct)}">${r.pct}<small>%</small></b>${r.hoursLeft ? `hồi, còn ${r.hoursLeft} giờ` : 'đã hồi'}</span><span><b>${subNum(prev)}</b>hiệp tuần trước</span>${(t => t ? `<span><b>${subTrendTxt(t.r)}<small>%</small></b>sức, 8 tuần</span>` : '')(subTrends()[k])}</div></div>
     ${list.length ? `<h4>Đã tính từ</h4>${list.map(([n, v]) => `<div class="food" style="align-items:center"><span class="grow">${exTag(n)}</span><b>${subNum(v)} hiệp</b></div>`).join('')}` : ''}
-    <h4>Bài tập trúng cơ này</h4>${subExs(k).slice(0, 6).map(n => `<div class="rc-r"><button class="grow" data-act="showEx" data-name="${esc(n)}">${esc(exTitle(n))}<small>${esc(n)}</small></button><button class="rc-add" data-act="subAdd" data-k="${k}" data-name="${esc(n)}">Thêm</button></div>`).join('') || '<div class="empty">Không còn bài nào hợp: chỗ đang đau hoặc phòng không có máy.</div>'}
+    <h4>Bài tập trúng cơ này</h4>${subExs(k).slice(0, 6).map(n => `<div class="rc-r"><button class="grow sb-x" data-act="showEx" data-name="${esc(n)}"><i class="ph-s">${exThumbSm(n)}</i>${esc(exTitle(n))}</button><button class="rc-add ico" data-act="subAdd" data-k="${k}" data-name="${esc(n)}" aria-label="Thêm ${esc(exTitle(n))}">${ic('plus')}</button></div>`).join('') || '<div class="empty">Không còn bài nào hợp: chỗ đang đau hoặc phòng không có máy.</div>'}
     <button class="btn big mt" data-act="muscle" data-m="${big}">Lịch sử và mức tạ: ${MUSCLES[big].toLowerCase()}</button>`);
 }
 

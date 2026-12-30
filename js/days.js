@@ -212,11 +212,10 @@ function dayScore(k) {
 function openDay(k) {
   const d = dayScore(k), a = S.dayAI?.[k];
   openSheet(`<div class="sheet-h"><h3>${esc(dayLabel(k).charAt(0).toUpperCase() + dayLabel(k).slice(1))}</h3><button class="link" data-act="closeSheet">Đóng</button></div>
-    <div class="score"><div class="ring" style="--p:${d.score}"><b>${d.score}</b></div><div class="grow"><div class="title">${d.grade}</div>
-      ${d.parts.map(([n, v, m]) => `<div class="dpart"><span>${n}</span><div class="bar thin"><i style="width:${v / m * 100}%;background:${recColor(v / m * 100)}"></i></div><b>${v}/${m}</b></div>`).join('')}</div></div>
+    <div class="dsc dd-t" aria-label="${d.score} trên 100"><span class="ds-r"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="bg"/>${ringArc(44, 0, d.score / 100, 'm0')}</svg><b>${d.score}</b></span>${dayRings(d.parts)}</div>
     ${dayStrip(k)}
-    ${revList(d.items, 'rvd')}
     ${dayDetail(k)}
+    ${foldCard('ditems', 'Vì sao ' + d.score + ' điểm', '', revList(d.items, 'rvd'))}
     ${d.todo.length ? `<div class="todo">${d.todo.map(x => `<button class="btn" data-act="${x.act}" ${x.id ? `data-id="${x.id}"` : ''} ${x.k ? `data-k="${x.k}"` : ''} ${x.tab ? `data-tab="${x.tab}"` : ''}>${esc(x.label)}</button>`).join('')}</div>` : ''}
     <div id="aiBox">${a ? aiDayHtml(a) + `<button class="text-btn" data-act="aiDay" data-k="${k}">${ic('refresh')} Chấm lại</button>`
       : `<button class="btn big mt" data-act="aiDay" data-k="${k}">${ic('bolt')} AI chấm ngày ${k === dayKey() ? 'hôm nay' : 'này'}</button>

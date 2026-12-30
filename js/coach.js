@@ -242,9 +242,12 @@ function openReady(name, exercises, extra) {
   readyDraft = readyDraft && readyDraft.name === name ? { ...readyDraft, exercises, extra } : { name, exercises, extra, energy: 1, sore: 0, sleepAns: null, quick: false };
   renderReady();
 }
+const RD_PIC = {
+  energy: i => `<svg class="rd-p" viewBox="0 0 44 24" aria-hidden="true"><rect x="1.500" y="1.500" width="37" height="21" rx="6"/><path d="M41.500 9v6"/>${[0, 1, 2].slice(0, i + 1).map(j => `<rect class="f" x="${6 + j * 10}" y="6" width="8" height="12" rx="2"/>`).join('')}</svg>`,
+  sore: i => `<svg class="rd-p" viewBox="0 0 44 24" aria-hidden="true"><circle cx="22" cy="12" r="10.500"/><path d="M18.500 9.200v.1M25.500 9.200v.1${['M17 14.500q5 4.500 10 0', 'M17.500 16h9', 'M17 17.500q5-4.500 10 0'][i]}"/></svg>` };
 function renderReady() {
   const r = readyDraft, p = readyPlan(r), sl = lastNight(), exs = r.quick ? quickExs(r.exercises) : r.exercises;
-  const seg = (k, opts) => `<div class="seg">${opts.map(([l], i) => `<button class="${r[k] === i ? 'on' : ''}" data-act="readySet" data-k="${k}" data-v="${i}">${l}</button>`).join('')}</div>`;
+  const seg = (k, opts) => `<div class="seg rd-s">${opts.map(([l], i) => `<button class="${r[k] === i ? 'on' : ''}" data-act="readySet" data-k="${k}" data-v="${i}">${RD_PIC[k](i)}${l}</button>`).join('')}</div>`;
   const msg = [['Bình thường', 'Tập đủ kế hoạch.' + (READY_E[r.energy][1] > 0 && p.pts >= 0 ? ' Hôm nay khỏe: thử lên tạ nếu được gợi ý.' : '')],
     ['Buổi nhẹ', 'Bớt ~25% số hiệp, tạ ~95%.'], ['Buổi rất nhẹ', 'Bớt ~40% số hiệp, tạ ~90%. Tập cho có, đừng cố.']][p.level];
   openSheet(`<div class="sheet-h"><h3>Trước khi tập</h3><button class="link" data-act="closeSheet">Đóng</button></div>
@@ -252,7 +255,7 @@ function renderReady() {
     <div class="rd-q"><span>Năng lượng</span>${seg('energy', READY_E)}</div>
     <div class="rd-q"><span>Đau mỏi cơ</span>${seg('sore', READY_S)}</div>
     <button class="rd-quick${r.quick ? ' on' : ''}" data-act="readyQuick">${''}<span class="grow"><b>Chỉ có 30 phút</b><small>Chỉ 3 bài chính</small></span><i>${r.quick ? ic('check') : ''}</i></button>
-    <div class="rd-res lv${p.level}"><b>${msg[0]}</b><span>${msg[1]}</span><small>${exs.length} bài · ~${estMinutes(exs.map(e => ({ ...e, sets: Math.max(1, Math.round(e.sets * p.setsF)) })))} phút</small></div>
+    <div class="rd-res lv${p.level}"><b>${msg[0]}</b><span>${msg[1]}</span><span class="rt-x" aria-hidden="true">${exs.slice(0, 6).map(e => `<i>${exThumbSm(e.name)}</i>`).join('')}${exs.length > 6 ? `<i class="m">+${exs.length - 6}</i>` : ''}</span><small>${exs.length} bài · ~${estMinutes(exs.map(e => ({ ...e, sets: Math.max(1, Math.round(e.sets * p.setsF)) })))} phút</small></div>
     <button class="btn primary big mt" data-act="readyGo">${ic('play')} Bắt đầu</button>
     <button class="text-btn" data-act="readySkip">Bỏ qua, tập theo kế hoạch</button>`, () => { readyDraft = null; });
 }

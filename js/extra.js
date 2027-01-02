@@ -55,7 +55,6 @@ function wrapStats(y = wrapYear(), q) {
     foodDays: foodDays.length, meals: foodDays.reduce((a, k) => a + S.food[k].length, 0),
     protein: Math.round(foodDays.reduce((a, k) => a + S.food[k].reduce((b, f) => b + num(f.p), 0), 0) / 1000 * 10) / 10,
     sleep: nights.length >= 7 ? Math.round(nights.reduce((a, m) => a + m, 0) / nights.length) : null,
-    badges: Object.values(S.badges || {}).filter(inY).length,
   };
 }
 const tonnes = kg => kg >= 1000 ? `${fmtNum(Math.round(kg / 100) / 10)} tấn` : `${fmtNum(kg)} kg`;

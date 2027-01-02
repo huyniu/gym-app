@@ -297,7 +297,7 @@ const A = {
   coachChat: () => openCoach(),
   bodyCh: d => { bodyCh = d.v; render(); },
   bodyAll: () => { bodyAll = !bodyAll; render(); },
-  ...meAct, ...niuActs, ...ptActs, ...swapActs, ...weekActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
+  ...meAct, ...niuActs, ...ptActs, ...swapActs, ...diaryActs, ...lifeActs, ...healthActs, ...appleActs, ...deskActs, ...backupActs, ...calmActs, ...planActs, ...buildActs, ...scanActs, ...setupActs, ...shiftActs, ...cloudActs, ...faceActs, ...boardActs,
   coachAsk: d => coachSend(COACH_Q[+d.i]),
   coachSend: () => coachSend($('#chatQ')?.value),
   coachClear: () => { if (confirm('Xóa cuộc trò chuyện với HLV AI?')) { S.chat = []; save(); openCoach(); } },
@@ -1010,7 +1010,6 @@ document.addEventListener('change', e => { if (e.target.matches?.('.sg-n')) rend
 window.visualViewport?.addEventListener('resize', kbNudge);
 setTimeout(runMealQueue, 2000);
 if (!TEST) setTimeout(() => vaultCount().then(() => { if (vaultDue() && tab === 'workout' && $('#sheet').hidden && !document.activeElement?.matches('input,textarea,select')) render(); }).catch(() => {}), 2500);
-setTimeout(() => { try { checkBadges(); } catch (e) {} }, 2500);
 if (/[?&]check/.test(location.search)) { history.replaceState(null, '', location.pathname); eveningCheck(true); } else eveningCheck(false);
 // The app always opens from the phone's cache. A new version downloads in the background and is switched on
 // only while the app is out of sight with nothing open, so it never reloads under the user's fingers.

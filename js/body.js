@@ -1,4 +1,4 @@
-// Body: weigh-ins and measurements, calorie advice, sleep, body composition, Big 3, badges, profile, goals, weekly report.
+// Body: weigh-ins and measurements, calorie advice, sleep, body composition, Big 3, profile, goals, weekly report.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 let bodyCh = 'w', bodyAll = false; // body history: show the latest 7 unless expanded
 
@@ -252,59 +252,6 @@ function calcOut() {
   el.innerHTML = `<div class="calc-1rm">1RM ước tính <b>${fmtNum(Math.round(one * 10) / 10)} kg</b></div>
     <div class="calc-t">${PCT_REPS.map(([p, n]) => `<div><span>${p}%</span><b>${fmtNum(Math.round(one * p / 100 / 2.5) * 2.5)} kg</b><small>~${n} rep${p >= 85 ? ' · sức mạnh' : p >= 65 ? ' · to cơ' : ' · sức bền'}</small></div>`).join('')}</div>`;
 }
-
-function badgeStats() { return cutHold(badgeCount); }
-function badgeCount() {
-  const ws = S.workouts, today = dayKey(), p = S.profile, t = p ? targets(p) : null;
-  const first = firstDataDay();
-  // Days with 85+ points, newest first; 30 is the highest goal. Training and sleep give at most 50, so a day
-  // with under 35 points for food and tracking (see dayScore) cannot get there and needs no full score.
-  const weighed = new Set((S.body || []).filter(b => b.w).map(b => dayKey(b.t)));
-  const canBe = k => { const l = S.food[k]; if (!l?.length) return false; const m = new Set(l.map(f => mealOf(f.t))).size; return foodPts(dayTotals(k), t) + (weighed.has(k) ? 8 : 0) + (m >= 3 ? 7 : m === 2 ? 4 : 2) >= 35; };
-  let perfect = 0; if (p) for (let k = addDays(today, -1); k >= first && perfect < 30; k = addDays(k, -1)) if (canBe(k) && dayScore(k).score >= 85) perfect++;
-  const streak = test => { let n = 0, k = test(today) ? today : addDays(today, -1); while (k >= first && test(k)) { n++; k = addDays(k, -1); } return n; };
-  const protein = t ? streak(k => dayTotals(k).p >= t.protein * .9) : 0;
-  const sleep = streak(k => S.sleep?.[k] && sleepMin(S.sleep[k]) / 60 >= sleepGoal().h);
-  const perWeek = w => weekGoal(w) || 3;
-  let wkStreak = 0; for (let w = weekStart() - (ws.filter(x => x.startedAt >= weekStart()).length >= perWeek(weekStart()) ? -7 * 864e5 : 0) - 7 * 864e5; ; w -= 7 * 864e5) {
-    if (ws.filter(x => x.startedAt >= w && x.startedAt < w + 7 * 864e5).length >= perWeek(w)) wkStreak++; else break; if (wkStreak > 520) break; }
-  const fullWeek = ws.length ? (() => { for (let w = weekStart(); w >= weekStart(ws[ws.length - 1].startedAt); w -= 7 * 864e5) { const s = weekSets(w); if (MAJOR.every(m => s[m].n >= SET_TARGET[m][0])) return 1; } return 0; })() : 0;
-  let photoStreak = 0; for (let w = weekStart(); ; w -= 7 * 864e5) { const v = S.vPoses?.[w]; if (v && POSES.every(x => v.p.includes(x))) photoStreak++; else if (w !== weekStart()) break; if (photoStreak > 520 || w < weekStart() - 3 * 365 * 864e5) break; }
-  const b3 = big3(), lift = n => b3.lifts.find(l => l.n === n);
-  return { nW: ws.length, prs: ws.reduce((a, w) => a + (w.prs || []).length, 0), perfect, protein, sleep, wkStreak, fullWeek, photoStreak,
-    bodyBest: Math.max(0, ...Object.values(S.bodyRev || {}).map(r => r.retake ? 0 : r.score || 0)),
-    weighDays: weighed.size,
-    benchR: lift('Bench Press').r, squatR: lift('Squat').r, deadR: lift('Deadlift').r, total: b3.total };
-}
-const BADGES = [
-  ['w1', 'Buổi đầu tiên', 'Hoàn thành 1 buổi tập', 'nW', 1], ['w10', 'Vào guồng', '10 buổi tập', 'nW', 10], ['w25', 'Chăm chỉ', '25 buổi tập', 'nW', 25],
-  ['w50', 'Kỷ luật', '50 buổi tập', 'nW', 50], ['w100', 'Trăm buổi', '100 buổi tập', 'nW', 100], ['w200', 'Gym là nhà', '200 buổi tập', 'nW', 200],
-  ['pr1', 'Kỷ lục đầu', 'Lập 1 PR', 'prs', 1], ['pr10', 'Phá kỷ lục', '10 PR', 'prs', 10], ['pr50', 'Cỗ máy PR', '50 PR', 'prs', 50],
-  ['wk2', 'Đúng lịch', '2 tuần liền đủ số buổi', 'wkStreak', 2], ['wk4', 'Một tháng không bỏ', '4 tuần liền đủ số buổi', 'wkStreak', 4],
-  ['wk8', 'Thói quen thép', '8 tuần liền đủ số buổi', 'wkStreak', 8], ['wk12', 'Không thể cản', '12 tuần liền đủ số buổi', 'wkStreak', 12],
-  ['d1', 'Ngày hoàn hảo', '1 ngày đạt 85+ điểm', 'perfect', 1], ['d7', 'Tuần vàng', '7 ngày đạt 85+ điểm', 'perfect', 7], ['d30', 'Tháng vàng', '30 ngày đạt 85+ điểm', 'perfect', 30],
-  ['p3', 'Đủ đạm', '3 ngày liền đủ đạm', 'protein', 3], ['p7', 'Đạm cả tuần', '7 ngày liền đủ đạm', 'protein', 7], ['p30', 'Thánh đạm', '30 ngày liền đủ đạm', 'protein', 30],
-  ['s3', 'Ngủ ngoan', '3 đêm liền ngủ đủ', 'sleep', 3], ['s7', 'Tuần ngủ đủ', '7 đêm liền ngủ đủ', 'sleep', 7], ['s30', 'Đồng hồ sinh học', '30 đêm liền ngủ đủ', 'sleep', 30],
-  ['full', 'Cân đối', 'Một tuần đủ hiệp mọi nhóm cơ chính', 'fullWeek', 1],
-  ['ph4', 'Theo dõi body', '4 tuần liền chụp ảnh body', 'photoStreak', 4], ['ph12', 'Nhật ký body', '12 tuần liền chụp ảnh body', 'photoStreak', 12],
-  ['ai70', 'Giám khảo gật đầu', 'Điểm body AI từ 70', 'bodyBest', 70], ['wd30', 'Cân đều', 'Cân 30 ngày', 'weighDays', 30],
-  ['bench1', 'Đẩy bằng người', 'Bench 1RM = 1× cân nặng', 'benchR', 1], ['squat15', 'Chân trụ', 'Squat 1RM = 1,5× cân nặng', 'squatR', 1.5],
-  ['dead2', 'Nhấc gấp đôi', 'Deadlift 1RM = 2× cân nặng', 'deadR', 2], ['t300', 'Câu lạc bộ 300', 'Tổng Big 3 đạt 300 kg', 'total', 300],
-  ['t400', 'Câu lạc bộ 400', 'Tổng Big 3 đạt 400 kg', 'total', 400], ['t500', 'Câu lạc bộ 500', 'Tổng Big 3 đạt 500 kg', 'total', 500],
-];
-function checkBadges(quiet) {
-  if (!S.profile && !S.workouts.length) return;
-  const st = badgeStats(), had = S.badges || {}, first = !S.badges, fresh = [];
-  S.badges = { ...had };
-  for (const [id, name, , k, goal] of BADGES) if (st[k] >= goal && !had[id]) { S.badges[id] = Date.now(); fresh.push(name); }
-  if (!fresh.length && !first) return;
-  writeState();
-  if (quiet) return;
-  if (first) { if (fresh.length) toast(`Đã mở ${fresh.length} huy hiệu từ dữ liệu cũ. Xem ở Thêm → Hồ sơ`, 4000); }
-  else toast(`Huy hiệu mới: ${fresh.join(', ')}`, 4000);
-}
-let badgeTimer = null;
-const queueBadges = () => { clearTimeout(badgeTimer); badgeTimer = setTimeout(() => { try { checkBadges(); } catch (e) {} }, 1500); };
 
 function avgWeight(from, to) {
   const xs = bodyLog().filter(b => b.w && b.t >= from && b.t < to);

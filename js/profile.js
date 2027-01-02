@@ -1,4 +1,4 @@
-// Personal profile: photo, level, lifetime numbers, records, measurements, habits the AI must respect,
+// Personal profile: photo, lifetime numbers, records, measurements, habits the AI must respect,
 // quick weigh-in and the search over every function of the app.
 // Classic script: shares the global scope with the other js/*.js files (see the load order in index.html).
 // Data: S.me = { name, equip, min, exp, noEat: [], note }, S.mePic = small square JPEG, S.tape = [{ id, t, k, v }], S.profile.birth
@@ -11,7 +11,7 @@ const meName = () => (me().name || '').trim();
 const meAva = cls => `<span class="ava ${cls}">${S.mePic ? `<img src="${esc(S.mePic)}" alt="">` : meName() ? esc(meName().split(/\s+/).pop().charAt(0).toUpperCase()) : ic('user')}</span>`;
 
 /* ---------- numbers ---------- */
-// Points: 100 a session, 50 a record, 100 a badge, 50 a high five with the partner. Level n starts at 250·n·(n−1) points.
+// Only the partner, which is switched off (see niuOn), still grows with this. Points: 100 a session, 50 a record, 100 a badge, 50 a high five with the partner. Level n starts at 250·n·(n−1) points.
 function meLevel() {
   const prs = S.workouts.reduce((a, w) => a + (w.prs || []).length, 0), xp = S.workouts.length * 100 + prs * 50 + Object.keys(S.badges || {}).length * 100 + niuApples() * 50;
   const lv = Math.max(1, Math.floor((1 + Math.sqrt(1 + xp / 62.5)) / 2)), from = 250 * lv * (lv - 1), to = 250 * lv * (lv + 1);
@@ -69,19 +69,14 @@ function meYear() { // the last 26 weeks, one column a week
     h += '</div>'; }
   return `${meSec('6 tháng qua', `<span class="muted">${n} ngày tập</span>`)}<button class="me-y" data-act="tab" data-tab="history" aria-label="${n} ngày tập trong 6 tháng, mở lịch sử">${h}</button>`;
 }
-// A medal: a picture of what it is for, the ring shows how much is done
-const MEDAL_IC = { nW: 'barbell', prs: 'trophy', wkStreak: 'flame', perfect: 'star', protein: 'apple', sleep: 'moon', fullWeek: 'body', photoStreak: 'camera', bodyBest: 'star', weighDays: 'scale' };
-const medal = (k, q, got) => `<span class="ml${got ? ' got' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" class="bg"/>${ringArc(45, 0, q, 'm0')}</svg>${k === 'protein' ? macPic(0) : ic(ICONS[MEDAL_IC[k]] ? MEDAL_IC[k] : 'barbell')}</span>`;
 function viewProfile() {
-  const p = S.profile, lv = meLevel(), t = meTotals(), c = bodyComp(), b3 = big3(), got = S.badges || {}, st = badgeStats(), rec = meRecords(), bal = meBalance(), ms = meMilestones(), m = me(), tc = trendCount(liftTrends()), judged = tc.up + tc.flat + tc.down;
-  const nBadge = BADGES.filter(b => got[b[0]]).length, next = BADGES.filter(b => !got[b[0]]).map(b => [b, Math.min(1, (st[b[3]] || 0) / b[4])]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const p = S.profile, t = meTotals(), c = bodyComp(), b3 = big3(), rec = meRecords(), bal = meBalance(), ms = meMilestones(), m = me(), tc = trendCount(liftTrends()), judged = tc.up + tc.flat + tc.down;
   const [tv, tu] = t.vol >= 1000 ? [fmtNum(Math.round(t.vol / 100) / 10), 'tấn'] : [fmtNum(Math.round(t.vol)), 'kg'];
   const chg = (v, u) => v == null || Math.abs(v) < .05 ? '' : `${fmtSigned(Math.round(v * 10) / 10)}${u}`, bmi = p?.height && c.w ? c.w / (p.height / 100) ** 2 : 0;
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${(m[k] ?? '') === v ? 'on' : ''}" data-act="meSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const recRow = r => `<button data-act="meRec" data-n="${esc(r.n)}"><i class="ph-s">${exThumbSm(r.n)}</i><span class="grow">${esc(exTitle(r.n))}</span><b>${esc(fmtSet(r.s, r.n))}</b></button>`;
   return `<section class="me"><div class="me-h"><button class="me-av" data-act="meEdit" aria-label="Sửa hồ sơ">${meAva('big')}</button>
-      <div class="grow"><h1>${esc(meName() || 'Thêm tên của bạn')}</h1><p>Cấp ${lv.lv}, còn ${fmtNum(lv.left)} điểm ${tip('level')}</p></div></div>
-      <div class="me-lv" aria-hidden="true"><i style="width:${(lv.p * 100).toFixed(1)}%"></i></div>
+      <div class="grow"><h1>${esc(meName() || 'Thêm tên của bạn')}</h1>${GOALS[p?.goal] ? `<p>${GOALS[p.goal][0]}</p>` : ''}</div></div>
       <div class="two"><button class="cta line" data-act="meEdit">Sửa</button><button class="cta line" data-act="meShare">Chia sẻ</button></div></section>
     ${meStrip([[t.n, '', 'Buổi tập', 'calendar'], [tv, tu, 'Đã nâng', 'barbell'], [fmtNum(t.hours), 'giờ', 'Đã tập', 'clock'], [t.prs, '', 'Kỷ lục', 'trophy'], [t.streak, 'ngày', 'Liên tục', 'flame'], [fmtNum(t.sets), '', 'Hiệp', 'check']])}
     ${meYear()}
@@ -101,11 +96,8 @@ function viewProfile() {
     ${rec.length ? `${meSec('Kỷ lục')}<div class="me-c">${rec.slice(0, 3).map(r => `<button data-act="meRec" data-n="${esc(r.n)}">${exThumbSm(r.n)}<b>${esc(fmtSet(r.s, r.n))}</b><span>${esc(exTitle(r.n))}</span></button>`).join('')}</div>${rec.length > 3 ? `<div class="gp">${foldCard('recs', `Cả ${rec.length} bài`, '', `<div class="kv me-r">${rec.slice(3).map(recRow).join('')}</div>`)}</div>` : ''}` : ''}
     ${bal.tot ? `${meSec('Cân đối 4 tuần', bal.low ? `<span style="color:var(--warn)">Thiếu ${bal.low.toLowerCase()}</span>` : '<span class="muted">Ổn</span>')}
       <div class="mac me-f">${Object.entries(bal.n).map(([k, v]) => `<div>${figHtml(figSpec(SUB_KEYS.filter(s => BAL[k].includes(SUBS[s][2]))))}<b>${v}<small>hiệp</small></b><i><u style="width:${v / bal.top * 100}%${k === bal.low ? ';background:var(--warn)' : ''}"></u></i><span>${k}</span></div>`).join('')}</div>` : ''}
-    ${meSec('Huy hiệu', `<span class="muted">${nBadge}/${BADGES.length}</span>`)}
-    ${next.length ? `<div class="md">${next.map(([[, name, desc, k, goal], q]) => `<div>${medal(k, q)}<b>${name}</b><small>${desc}</small></div>`).join('')}</div>` : ''}
-    <div class="gp">${foldCard('badges', li('trophy') + 'Tất cả huy hiệu', '', `<div class="badges">${BADGES.map(([id, name, desc, k, goal]) => `<div class="badge-c${got[id] ? ' on' : ''}">${medal(k, got[id] ? 1 : Math.min(1, (st[k] || 0) / goal), got[id])}<b>${name}</b>${got[id] ? '' : `<small>${desc}</small>`}</div>`).join('')}</div>`)}
-    ${ms.length ? foldCard('miles', li('star') + 'Cột mốc', '', `<div class="kv">${ms.map(([d, l]) => `<div><span>${new Date(d).toLocaleDateString('vi-VN')}</span><b>${l}</b></div>`).join('')}</div>`) : ''}
-    </div>${meSec('Để app hiểu bạn', '<button class="link" data-act="setupOpen">Xếp lại lịch</button>')}
+    ${ms.length ? `<div class="gp">${foldCard('miles', li('star') + 'Cột mốc', '', `<div class="kv">${ms.map(([d, l]) => `<div><span>${new Date(d).toLocaleDateString('vi-VN')}</span><b>${l}</b></div>`).join('')}</div>`)}</div>` : ''}
+    ${meSec('Để app hiểu bạn', '<button class="link" data-act="setupOpen">Xếp lại lịch</button>')}
     <div class="gp tg">${foldCard('mTrain', li('barbell') + 'Cách tập', m.equip ? ME_EQ[m.equip] : '', `<h4>Dụng cụ</h4>${seg('equip', Object.entries(ME_EQ))}<h4>Mỗi buổi</h4>${seg('min', [[30, '30'], [45, '45'], [60, '60'], [90, '90 phút']])}<h4>Kinh nghiệm</h4>${seg('exp', Object.entries(ME_EXP))}`)}
     ${foldCard('mEat', li('apple') + 'Không ăn được', (m.noEat || []).length || '', `<input id="meNoEat" aria-label="Món không ăn được, cách nhau dấu phẩy" placeholder="Sữa, hải sản, đậu phộng" value="${esc((m.noEat || []).join(', '))}"><div class="muted small mt">Thực đơn và AI sẽ tránh các món này</div>`)}
     ${painCard()}
@@ -247,12 +239,12 @@ document.addEventListener('input', e => {
 /* ---------- profile card as a picture ---------- */
 async function meCard() {
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350; try { await document.fonts?.ready; } catch (e) { /* system font */ }
-  const F = (s, w = 400) => `${w} ${s}px Geist, -apple-system, system-ui, sans-serif`, lv = meLevel(), t = meTotals(), mid = (s, y, f, col) => { x.font = f; x.fillStyle = col; x.textAlign = 'center'; x.fillText(s, 540, y); };
+  const F = (s, w = 400) => `${w} ${s}px Geist, -apple-system, system-ui, sans-serif`, t = meTotals(), did = new Set(S.workouts.map(w => dayKey(w.startedAt))), mid = (s, y, f, col) => { x.font = f; x.fillStyle = col; x.textAlign = 'center'; x.fillText(s, 540, y); };
   x.fillStyle = '#08090b'; x.fillRect(0, 0, 1080, 1350); x.lineWidth = 6; x.lineCap = 'round';
-  for (let i = 0; i < 126; i++) { const a = i / 126 * Math.PI * 2 - Math.PI / 2, on = i < lv.p * 126; x.strokeStyle = on ? '#3d82ff' : '#2a2d33'; x.beginPath(); x.moveTo(540 + Math.cos(a) * 300, 420 + Math.sin(a) * 300); x.lineTo(540 + Math.cos(a) * 338, 420 + Math.sin(a) * 338); x.stroke(); }
+  for (let i = 0; i < 126; i++) { const a = i / 126 * Math.PI * 2 - Math.PI / 2, on = did.has(addDays(dayKey(), i - 125)); x.strokeStyle = on ? '#3d82ff' : '#2a2d33'; x.beginPath(); x.moveTo(540 + Math.cos(a) * 300, 420 + Math.sin(a) * 300); x.lineTo(540 + Math.cos(a) * 338, 420 + Math.sin(a) * 338); x.stroke(); }
   x.save(); x.beginPath(); x.arc(540, 420, 225, 0, 7); x.clip(); x.fillStyle = '#1b1e24'; x.fillRect(300, 180, 480, 480);
-  if (S.mePic) { const im = new Image(); await new Promise(r => { im.onload = im.onerror = r; im.src = S.mePic; }); if (im.width) x.drawImage(im, 315, 195, 450, 450); } else mid(String(lv.lv), 505, F(240), '#fff');
-  x.restore(); mid(meName() || 'Gym Log', 880, F(84, 500), '#f4f5f7'); mid(`Cấp ${lv.lv}`, 945, F(42), '#8b919c');
+  if (S.mePic) { const im = new Image(); await new Promise(r => { im.onload = im.onerror = r; im.src = S.mePic; }); if (im.width) x.drawImage(im, 315, 195, 450, 450); } else mid((meName() || 'G').split(/\s+/).pop().charAt(0).toUpperCase(), 505, F(240), '#fff');
+  x.restore(); mid(meName() || 'Gym Log', 880, F(84, 500), '#f4f5f7');
   const tn = t.vol >= 1000 ? [fmtNum(Math.round(t.vol / 1000)), 'tấn đã nâng'] : [fmtNum(Math.round(t.vol)), 'kg đã nâng'];
   [[fmtNum(t.n), 'buổi tập'], tn, [fmtNum(t.prs), 'kỷ lục']].forEach(([v, l], i) => { const cx = 210 + i * 330; x.textAlign = 'center'; x.fillStyle = '#f4f5f7'; x.font = F(92); x.fillText(v, cx, 1120); x.fillStyle = '#8b919c'; x.font = F(36); x.fillText(l, cx, 1175); });
   mid('Gym Log', 1290, F(38, 500), '#3d82ff');

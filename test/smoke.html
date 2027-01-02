@@ -185,14 +185,13 @@ const T = {
     fresh(`S.pain = [{ area: 'Vai', t: Date.now() }]`);
     eq(ev(`painHit('Overhead Press').level`), 'p');
   },
-  'Hồ sơ: % mỡ, Big 3, mục tiêu, huy hiệu': () => {
+  'Hồ sơ: % mỡ, Big 3, mục tiêu': () => {
     fresh(`S.body = [{ id: 'b', t: Date.now(), w: 72, waist: 84, neck: 38 }];
       S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 70, r: 5 }] }])}];
       S.goals = [{ id: 'g', kind: 'lift', ex: 'Bench Press', target: 80, start: 70, t: Date.now() }]`);
     ok(Math.abs(ev(`bodyComp().bf`) - 17.5) < 1.5, '% mỡ thước dây lệch');
     ok(ev(`big3().lifts.find(l => l.n === 'Bench Press').best`) > 75);
     ok(ev(`goalStatus(S.goals[0]).pct`) >= 0);
-    ev(`checkBadges(true)`); ok(ev(`Object.keys(S.badges).includes('w1')`), 'thiếu huy hiệu buổi đầu');
   },
   'Lịch tháng, báo cáo tuần, nước uống': () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Squat', sets: [{ w: 80, r: 5 }] }])}]`);
@@ -811,7 +810,7 @@ const T = {
     let text = null;
     w.navigator.canShare = () => true; w.navigator.share = async o => { text = await o.files[0].text(); };
     try {
-      await clear();
+      await clear(); ev(`tab = 'vault'`); // any other page that is drawn meanwhile locks the vault
       await ev(`vaultSetPassword('1111')`);
       await ev(`(async () => { const c = document.createElement('canvas'); c.width = 40; c.height = 60; c.getContext('2d').fillRect(0, 0, 40, 60); const b = await new Promise(r => c.toBlob(r, 'image/jpeg')); await vaultAdd(new File([b], 'a.jpg')); vault.reviews = { 7: { score: 80 } }; await saveReviews(vault.key); await vaultExport(); })()`);
       w._vt = text; const id = JSON.parse(text).photos[0].id; eq(ev(`vaultUn.n`), 0, 'xuất xong thì không còn ảnh chưa lưu');
@@ -1364,7 +1363,7 @@ const T = {
     let n = 0; eq(await F.twice(async () => (n++ ? good : blank), F.picOk) === good, true, 'trống thì vẽ lại'); eq(await F.twice(async () => blank, F.picOk), null, 'vẫn trống thì bỏ');
   },
   'Hai tab cùng mở: tab cũ không ghi đè tab mới': async () => {
-    fresh(`S.workouts = []; save()`); const f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test'; const wait = ms => new Promise(r => setTimeout(r, ms));
+    fresh(`S.workouts = []; S.photos = {}; save()`); await ev(`mediaLoaded`); ev(`S.photos = {}; save()`); await ev(`mediaJob`); /* pictures of earlier tests are off the disk before the second tab reads it */ const f = document.createElement('iframe'); f.style.cssText = 'width:390px;height:700px'; f.src = '../?test'; const wait = ms => new Promise(r => setTimeout(r, ms));
     try {
       await new Promise(r => { f.addEventListener('load', () => setTimeout(r, 300), { once: true }); document.body.append(f); }); const w = f.contentWindow;
       w.eval(`S.workouts = [${workout('t2', 1, [{ name: 'Bench Press', sets: [{ w: 50, r: 8 }] }])}]; save()`); for (let i = 0; i < 20 && !ev(`S.workouts.length`); i++) await wait(100); eq(ev(`S.workouts.map(x => x.id)`), ['t2'], 'tab kia nhận buổi mới');
@@ -1506,11 +1505,11 @@ const T = {
     ev(`tab = 'more'; render()`); eq(ev(`document.querySelectorAll('.ds-p i').length`), ev(`dayScore(dayKey()).parts.length`)); ok(ev(`!/NaN|undefined/.test(document.querySelector('.dsc').innerHTML)`));
     ev(`S.food = {}; S.water = {}; tab = 'workout'; render()`);
   },
-  'Các trang khác: ảnh, hình cơ, huy chương, ô': () => {
-    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.badges = {}; S.workouts = [${[1, 5, 9, 13].map((d, i) => workout('g' + i, d, [{ name: 'Bench Press', sets: [{ w: 60 - i, r: 8 }] }, { name: 'Lat Pulldown', sets: [{ w: 50 - i, r: 8 }] }])).join()}]; tab = 'progress'; progEx = null; progF = ''; render()`);
+  'Các trang khác: ảnh, hình cơ, ô': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.workouts = [${[1, 5, 9, 13].map((d, i) => workout('g' + i, d, [{ name: 'Bench Press', sets: [{ w: 60 - i, r: 8 }] }, { name: 'Lat Pulldown', sets: [{ w: 50 - i, r: 8 }] }])).join()}]; tab = 'progress'; progEx = null; progF = ''; render()`);
     ok(ev(`[...document.querySelectorAll('.td-l .td-r')].every(e => e.querySelector('.ph-s'))`), 'mỗi bài có ảnh');
-    ev(`tab = 'profile'; foldOpen.clear(); render()`); ok(ev(`document.querySelectorAll('.me-c button').length > 0`)); eq(ev(`[document.querySelectorAll('.me-f .mf').length, document.querySelectorAll('.md .ml').length, document.querySelectorAll('.badges .ml').length === BADGES.length]`), [3, 3, true]);
-    ok(ev(`BADGES.every(b => !/undefined|NaN/.test(medal(b[3], .5))) && !/undefined|NaN/.test(document.querySelector('main').innerHTML)`));
+    ev(`tab = 'profile'; foldOpen.clear(); render()`); ok(ev(`document.querySelectorAll('.me-c button').length > 0`)); eq(ev(`[document.querySelectorAll('.me-f .mf').length]`), [3]);
+    ok(ev(`!/undefined|NaN/.test(document.querySelector('main').innerHTML)`));
     // a tile opens over the whole width and closes again
     ev(`document.querySelector('[data-fold="mTrain"] summary').click()`); ok(ev(`(e => e.open && e.offsetWidth > e.parentElement.offsetWidth * .9)(document.querySelector('[data-fold="mTrain"]'))`), 'ô mở ra hết chiều ngang'); ev(`document.querySelector('[data-fold="mTrain"] summary').click()`); ok(ev(`(e => !e.open && e.offsetWidth < e.parentElement.offsetWidth / 2)(document.querySelector('[data-fold="mTrain"]'))`));
     ev(`libQ = ''; libSub = null; libGroup = 'all'; tab = 'library'; render()`); eq(ev(`[document.querySelectorAll('.gb .chip').length, document.querySelectorAll('.gb .mf').length]`), [8, 6]); ev(`document.querySelector('.gb [data-g="back"]').click()`); eq(ev(`libGroup`), 'back');
@@ -1526,19 +1525,10 @@ const T = {
     ev(`setupStart()`); for (const s of [1, 2, 4]) { ev(`meDraft.step = ${s}; openSetup()`); ok(ev(`!/NaN|undefined/.test($('#sheetPanel').innerHTML)`), 'bước ' + s); if (s < 4) eq(ev(`document.querySelectorAll('.pc-o .ph-s').length`), 3); }
     eq(ev(`document.querySelectorAll('.st-f').length`), ev(`splitsFor(meDraft).length`)); ev(`closeSheet(); meDraft = null; tab = 'workout'; render()`);
   },
-  'Ba vòng của tuần và sao': () => {
-    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.food = {}; S.sleep = {}; S.naps = {}; S.active = null; S.routines = []; S.workouts = []; S.weekNeed = {}; S.planLog = {}; S.oldSched = []`);
-    // last week: three sessions, five days of protein, four long nights and one that is long enough only with the nap
-    ev(`(() => { const ws = weekStart(weekStart() - 3 * 864e5), k = i => addDays(dayKey(ws), i), p = targets(S.profile).protein; S.workouts = [0, 2, 6].map(i => ({ id: 'q' + i, name: 'A', startedAt: dayStart(k(i)) + 18 * 36e5, endedAt: dayStart(k(i)) + 19 * 36e5, prs: [], exercises: [{ name: 'Bench Press', sets: [{ w: 60, r: 8 }] }] })); for (let i = 0; i < 5; i++) { S.food[k(i)] = [{ id: 'f' + i, t: dayStart(k(i)) + 432e5, name: 'x', kcal: 900, p: p, c: 1, f: 1 }]; S.sleep[k(i)] = { bed: '23:00', wake: i ? '06:30' : '05:30' }; } S.naps[k(0)] = [{ s: '12:00', e: '12:40' }]; window.wqW = ws; })()`);
-    eq(ev(`[weekQuest(wqW).l.map(x => x[1]), weekQuest(wqW).full, weekQuest().full, weekStars().filter(x => x.full).length, weekStars().length]`), [[3, 5, 5], true, false, 1, 26]);
-    ok(ev(`weekStars().every((x, i, l) => x.ws === weekStart(x.ws + 36e5) && (!i || x.ws > l[i - 1].ws))`), 'mỗi tuần một lần'); eq(ev(`[figSpec(['gMed']).c, figSpec(['chestLow']).c, figSpec(['gMed', 'gMax']).c]`), ['hip', 'bust', 'low'], 'hình cắt đúng chỗ cơ nhỏ'); ev(`delete S.naps[dayKey(wqW)]`); eq(ev(`weekQuest(wqW).full`), false, 'thiếu một đêm thì không có sao');
-    ev(`tab = 'workout'; render()`); eq(ev(`[document.querySelectorAll('.wq > button').length, document.querySelectorAll('.wq .ml').length]`), [4, 3]); ev(`document.querySelector('.wq [data-act=starOpen]').click()`); eq(ev(`document.querySelectorAll('.wq-g .wq-s').length`), 26); ev(`closeSheet()`);
-    ev(`S.workouts = []; S.food = {}; S.sleep = {}; S.naps = {}; S.profile = null; render()`); ok(!ev(`document.querySelector('.wq')`), 'người mới chưa thấy');
-  },
-  'Không còn hạng cơ ở đâu cả': () => {
+  'Không còn hạng, cấp, sao, huy chương': () => {
     fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.body = [{ t: Date.now(), w: 80 }]; S.workouts = [${workout('a', 3, [{ name: 'Bench Press', sets: [{ w: 80, r: 8 }] }])}]`);
-    for (const t of ['workout', 'recovery', 'profile', 'more', 'progress']) { ev(`tab = '${t}'; render()`); ok(!ev(`/Bạch kim|Kim cương|Hạng cơ|class="tb"|class="th"/.test(document.body.innerHTML.replace(/<script[\\s\\S]*?<\\/script>/g, ''))`), t); }
-    ev(`tab = 'recovery'; render()`); eq(ev(`document.querySelectorAll('.rc-bar .seg button').length`), 3); ev(`A.recGo({ v: 'rec' })`); eq(ev(`recMode`), 'rec'); ev(`recSide = 'front'; recSel = null; recMode = 'set'; tab = 'workout'; render()`);
+    for (const t of ['workout', 'recovery', 'profile', 'more', 'progress']) { ev(`tab = '${t}'; render()`); ok(!ev(`/Bạch kim|Kim cương|Hạng cơ|Huy hiệu|sao tuần|Cấp \\d|class="(tb|th|wq|ml|me-lv)"/.test(document.body.innerHTML.replace(/<script[\\s\\S]*?<\\/script>/g, ''))`), t); }
+    ev(`tab = 'recovery'; render()`); eq(ev(`document.querySelectorAll('.rc-bar .seg button').length`), 3); eq(ev(`[figSpec(['gMed']).c, figSpec(['chestLow']).c, figSpec(['gMed', 'gMax']).c]`), ['hip', 'bust', 'low'], 'hình cắt đúng chỗ cơ nhỏ'); ev(`S.badges = { w1: 5 }; save()`); eq(ev(`S.badges`), { w1: 5 }, 'dữ liệu cũ giữ nguyên'); ev(`A.recGo({ v: 'rec' })`); eq(ev(`recMode`), 'rec'); ev(`recSide = 'front'; recSel = null; recMode = 'set'; tab = 'workout'; render()`);
   },
   'Lấy buổi tập từ Hevy và Strong': () => {
     fresh(`S.workouts = []; S.customEx = []`); const read = t => ev(`(r => r && { app: r.app, unit: r.unit, l: r.list })(imRead(${JSON.stringify(t)}))`);
@@ -1621,7 +1611,7 @@ const T = {
     // another order loses nothing, a day marked off gets no session, a week laid out again can still be complete
     fresh(seed); eq(ev(`(() => { const ws = weekStart(), at = (d, h) => ws + (d - 1) * 864e5 + h * 36e5; _w(2, at(1, 9)); const a = schedState(at(2, 8)); return [Object.values(a.plan).map(r => r.id), a.due.id, a.dropped.length, !!weekMiss(at(2, 8)), Object.values(schedState(at(3, 8)).plan).map(r => r.id), weekMiss(at(3, 8)).map(r => r.id)]; })()`), [['r0', 'r1', 'r3', 'r4'], 'r0', 0, false, ['r3', 'r4'], ['r0', 'r1']]);
     fresh(seed); eq(ev(`(() => { const ws = weekStart(), at = (d, h) => ws + (d - 1) * 864e5 + h * 36e5; _w(0, at(1, 9)); S.offDays = { [dayKey(at(2, 12))]: 'sick', [dayKey(at(5, 12))]: 'trip' }; const p = schedState(at(2, 8)).plan; return [Object.keys(p), weekMiss(at(2, 8)).length, weekFree(at(2, 8))]; })()`), [['3', '6'], 2, [3, 4, 6, 7]]);
-    fresh(seed); eq(ev(`(() => { const pw = weekStart(weekStart() - 3 * 864e5); for (let i = 0; i < 3; i++) _w(i, pw + i * 864e5 + 36e6); const a = weekStreak(), b = badgeStats().wkStreak; S.weekNeed = { [pw]: 3 }; return [a, b, weekStreak(), badgeStats().wkStreak, weekReport(pw).plan]; })()`), [0, 0, 1, 1, 3]);
+    fresh(seed); eq(ev(`(() => { const pw = weekStart(weekStart() - 3 * 864e5); for (let i = 0; i < 3; i++) _w(i, pw + i * 864e5 + 36e6); const a = weekStreak(); S.weekNeed = { [pw]: 3 }; return [a, weekStreak(), weekReport(pw).plan]; })()`), [0, 1, 3]);
     // choosing a schedule, and going back to the one before
     fresh(seed); ev(`for (let i = 1; i < 4; i++) for (let j = 0; j < 3; j++) _w(j, weekStart(weekStart() - i * 7 * 864e5 + 3 * 864e5) + j * 864e5 + 36e6); S.workouts.sort((a, b) => b.startedAt - a.startedAt); _w(0, weekStart() - 50 * 864e5); S.workouts.sort((a, b) => b.startedAt - a.startedAt); tab = 'workout'; render()`); eq(ev(`schedFit()`), { n: 3, lo: 3, hi: 3 });
     ev(`document.querySelector('.wt [data-act="bdOpen"]').click()`); eq(ev(`[bdSet.days, bdSet.at]`), [3, [1, 3, 5]]); ev(`A.bdPick({ k: 'split', v: '2' }); A.bdDay({ v: 5 }); A.bdDay({ v: 6 }); A.bdPick({ k: 'split', v: '2' })`); eq(ev(`[bdSet.at, buildWeek(bdSet).days.map(d => d.name)]`), [[1, 3, 6], ['Thứ 2 · Đẩy', 'Thứ 4 · Kéo', 'Thứ 7 · Chân']]);
@@ -1857,12 +1847,12 @@ const T = {
     ev(`delete S.photos; mediaReady = false; save()`); await sleep(150);
     await ev(`mediaLoad()`); eq(ev(`Object.keys(S.photos || {})`), ['a'], 'ảnh còn nguyên'); ev(`S.photos = {}; save()`);
   },
-  'Huy hiệu ngày hoàn hảo: cách tính nhanh giống cách tính đủ': () => {
+  'Điểm ngày: có cả ngày từ 85 và dưới 85': () => {
     fresh(`const t = targets(S.profile); for (let i = 1; i <= 24; i++) { const k = addDays(dayKey(), -i), q = i % 3 ? 1 : .6; S.body.push({ id: 'b' + i, t: dayStart(k) + 3e7, w: 72 });
       S.food[k] = [7, 12, 19].map((h, j) => ({ id: i + '_' + j, t: dayStart(k) + h * 36e5, name: 'x', kcal: t.kcal * q / 3, p: t.protein * q / 3, c: 0, f: 0 })); }
       A.applyTemplate({ k: 'ppl5' }); S.schedAt = Date.now() - 60 * 864e5; S.workouts = Array.from({ length: 24 }, (_, i) => ({ id: 'w' + i, name: 'x', startedAt: Date.now() - (i + 1) * 864e5, endedAt: Date.now() - (i + 1) * 864e5 + 36e5, prs: [], exercises: ['Bench Press', 'Squat', 'Lat Pulldown', 'Leg Curl'].map(name => ({ name, sets: Array.from({ length: 4 }, () => ({ w: 60, r: 8 })) })) }))`);
     const full = ev(`(() => { let n = 0; for (let k = firstDataDay(); k < dayKey(); k = addDays(k, 1)) if (dayScore(k).score >= 85) n++; return n; })()`);
-    ok(full > 0 && full < 24, 'dữ liệu thử có cả ngày đạt và không đạt: ' + full); eq(ev(`badgeStats().perfect`), full);
+    ok(full > 0 && full < 24, 'dữ liệu thử có cả ngày đạt và không đạt: ' + full);
   },
   'Xuất CSV và hiện dung lượng': async () => {
     fresh(`S.workouts = [${workout('a', 1, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])}]; tab = 'settings'; render();`);

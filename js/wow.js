@@ -214,7 +214,7 @@ if (!WOW_OFF) {
     const before = S.workouts[0]?.id;
     baseFinish(...args);
     const w = S.workouts[0];
-    if (w && w.id !== before && !S.active) { tierMoment(w); streakCheck(); niuGrow(); }
+    if (w && w.id !== before && !S.active) { streakCheck(); niuGrow(); }
   };
 }
 

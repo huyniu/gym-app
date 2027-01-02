@@ -1535,21 +1535,10 @@ const T = {
     ev(`tab = 'workout'; render()`); eq(ev(`[document.querySelectorAll('.wq > button').length, document.querySelectorAll('.wq .ml').length]`), [4, 3]); ev(`document.querySelector('.wq [data-act=starOpen]').click()`); eq(ev(`document.querySelectorAll('.wq-g .wq-s').length`), 26); ev(`closeSheet()`);
     ev(`S.workouts = []; S.food = {}; S.sleep = {}; S.naps = {}; S.profile = null; render()`); ok(!ev(`document.querySelector('.wq')`), 'người mới chưa thấy');
   },
-  'Hạng cơ: mốc, bậc kế, thăng hạng, hình thay chữ': () => {
-    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.profile.sex = 'm'; S.body = [{ t: Date.now(), w: 80 }]; S.settings.plates = undefined`);
-    eq(ev(`[tierScore(0, [.5, 1, 1.25, 1.5, 2]), tierScore(.25, [.5, 1, 1.25, 1.5, 2]), tierScore(1, [.5, 1, 1.25, 1.5, 2]), tierScore(9, [.5, 1, 1.25, 1.5, 2]) < 6, tierStep(2), tierName(6), tierName(17)]`), [0, .5, 2, true, 6, 'Bạc 1', 'Kim cương 3']);
-    ok(ev(`Object.entries(TIER_STD).every(([n, d]) => EX_MAP[n] && [d.m, d.f].every(l => l.length === 5 && l.every((x, i) => x > 0 && (!i || x > l[i - 1]))))`), 'mốc tăng dần, tên bài có thật');
-    ok(ev(`[.3, 1.2, 2.5, 3.9, 4.99, 5.4].every(v => Math.abs(tierScore(tierX(v, [.5, 1, 1.25, 1.5, 2]), [.5, 1, 1.25, 1.5, 2]) - v) < 1e-6)`), 'đi ngược lại đúng');
-    eq(ev(`tierHome([{ name: 'Bench Press' }])`), ''); eq(ev(`tierAll(tierMus())`), null);
-    ev(`S.workouts = [${workout('a', 3, [{ name: 'Bench Press', sets: [{ w: 80, r: 1 }, { w: 200, r: 1, type: 'w' }] }, { name: 'Pull-up', sets: [{ w: 0, r: 7 }] }, { name: 'Bicep Curl', sets: [{ w: 20, r: 1 }] }])}]`);
-    eq(ev(`(m => [m.chestMid.step, tierName(m.lats.step), m.bicL.v < 3])(tierMus())`), [6, 'Bạc 1', true], 'hiệp khởi động không tính');
-    ok(ev(`Object.values(tierMus()).every(x => { const q = tierNext(x.lift, x.step), n = tierSet(x.lift.n, q.w, q.r, 80); return tierStep(n.v) > x.step; })`), 'làm đúng số gợi ý thì lên bậc');
-    const up = ev(`(() => { const w = ${workout('b', 0, [{ name: 'Bench Press', sets: [{ w: 100, r: 1 }] }])}; S.workouts.unshift(w); return tierUps(w).filter(q => q.k === 'chestMid').map(q => [q.from, q.to]); })()`); eq(up, [[6, 9]]);
-    ev(`S.workouts.unshift(${workout('c', 0, [{ name: 'Bench Press', sets: [{ w: 60, r: 5 }] }])})`); eq(ev(`tierUps(S.workouts[0]).length`), 0, 'buổi nhẹ không lên cũng không tụt');
-    eq(ev(`tierLifts(null, Date.now() + 200 * 864e5)['Bench Press']`), undefined, 'chỉ tính nửa năm');
-    ev(`A.tierOpen({ k: 'lats' })`); eq(ev(`[tab, recMode, recSel, 'lats' in (recSide === 'front' ? SUB_FRONT : SUB_BACK), document.querySelectorAll('.tr-lg .tb').length, !!document.querySelector('.tr-r img')]`), ['recovery', 'tier', 'lats', true, 6, true]);
-    ev(`S.profile = null; S.body = []; render()`); ok(ev(`!!document.querySelector('.rc [data-act="weighOpen"]')`), 'chưa có cân nặng thì hỏi'); ev(`A.recGo({ v: 'rec' })`); eq(ev(`recMode`), 'rec');
-    ev(`recSide = 'front'; recSel = null; recMode = 'set'; tab = 'workout'; render()`);
+  'Không còn hạng cơ ở đâu cả': () => {
+    fresh(`S.profile = ${JSON.stringify(PROFILE)}; S.body = [{ t: Date.now(), w: 80 }]; S.workouts = [${workout('a', 3, [{ name: 'Bench Press', sets: [{ w: 80, r: 8 }] }])}]`);
+    for (const t of ['workout', 'recovery', 'profile', 'more', 'progress']) { ev(`tab = '${t}'; render()`); ok(!ev(`/Bạch kim|Kim cương|Hạng cơ|class="tb"|class="th"/.test(document.body.innerHTML.replace(/<script[\\s\\S]*?<\\/script>/g, ''))`), t); }
+    ev(`tab = 'recovery'; render()`); eq(ev(`document.querySelectorAll('.rc-bar .seg button').length`), 3); ev(`A.recGo({ v: 'rec' })`); eq(ev(`recMode`), 'rec'); ev(`recSide = 'front'; recSel = null; recMode = 'set'; tab = 'workout'; render()`);
   },
   'Lấy buổi tập từ Hevy và Strong': () => {
     fresh(`S.workouts = []; S.customEx = []`); const read = t => ev(`(r => r && { app: r.app, unit: r.unit, l: r.list })(imRead(${JSON.stringify(t)}))`);

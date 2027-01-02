@@ -20,7 +20,6 @@ function coAt([x, y, z, nx, nz], turn, camY, dist, aspect, tilt = 0) {
 }
 // what to tell: the muscles that lack the most, one per big group first. With a chosen muscle only that one
 function coItems(keys, sel, max) {
-  if (recMode === 'tier') return tierItems(keys, sel, max);
   const sets = recMode === 'set', wk = sets ? weekSubs(setsWeek ?? weekStart()) : null, rec = sets ? null : recLook();
   const one = k => sets ? { k, p: wk[k].n / SUBS[k][3], num: subNum(wk[k].n), of: `/${SUBS[k][3]} hiệp`, col: subSetCol(wk[k].n, SUBS[k][3]) }
     : { k, p: rec[k].pct / 85, num: rec[k].hoursLeft || rec[k].pct, of: rec[k].hoursLeft ? ' giờ' : '%', col: subRecCol(rec[k].pct) };
@@ -32,7 +31,7 @@ function coItems(keys, sel, max) {
   const l = keys.map(one).filter(q => q.p < 1).sort((a, b) => a.p - b.p || SUBS[b.k][3] - SUBS[a.k][3]), seen = new Set(), first = l.filter(q => !seen.has(SUBS[q.k][2]) && seen.add(SUBS[q.k][2]));
   return [...first, ...l.filter(q => !first.includes(q))].slice(0, max);
 }
-const coLabel = (q, i = 0) => `<button class="${q.side || 'l'}" style="--i:${i};${q.ly != null ? `top:${q.ly.toFixed(1)}px` : ''}" data-act="subOpen" data-k="${q.k}" aria-label="${SUBS[q.k][1]}, ${q.num}${q.of}"><span>${SUBS[q.k][1]}</span>${q.pic || `<b style="color:${q.col}">${q.num}<small>${q.of}</small></b>`}</button>`;
+const coLabel = (q, i = 0) => `<button class="${q.side || 'l'}" style="--i:${i};${q.ly != null ? `top:${q.ly.toFixed(1)}px` : ''}" data-act="subOpen" data-k="${q.k}" aria-label="${SUBS[q.k][1]}, ${q.num}${q.of}"><span>${SUBS[q.k][1]}</span><b style="color:${q.col}">${q.num}<small>${q.of}</small></b></button>`;
 const coLine = (q, L, R, w) => `M${q.x.toFixed(1)} ${q.y.toFixed(1)}L${(q.side === 'l' ? L + w : R - w).toFixed(1)} ${q.ly.toFixed(1)}H${q.side === 'l' ? L : R}`;
 let coLast = ''; // the lines draw themselves only when they are new
 function coDraw(box, items, key, o) { // o: { L, R, w, l: [lowest, highest line on the left], r: the same on the right, wait }
@@ -62,8 +61,8 @@ function coRec(wait = 0) { // called after the figure is painted
   const fig = document.querySelector('.rc-fig'), cv = fig?.querySelector('.rc-cv'); if (!cv) return;
   const W = fig.clientWidth, H = fig.clientHeight, cw = cv.offsetWidth, cx = cv.offsetLeft, cy = cv.offsetTop, back = recSide === 'back', turn = back ? Math.PI + .2 : -.2, dist = 1.79 / 2 / CO_T;
   const at = p => { const q = coAt(p, turn, -.04, dist, .5); return { x: cx + q.u * cw, y: cy + q.v * H, f: q.f, left: q.u < .5 }; }, small = W < 330 || H < 330;
-  const items = coSides(coItems(SUB_KEYS.filter(k => (CO_PT[k] || []).some(p => at(p).f > .25)), recSel, small || recMode === 'tier' ? 2 : 3), at);
-  coDraw(fig, items, ['rec', recMode, recSide, setsWeek, recIn, recSim?.t, items.map(q => q.k)].join(), { L: 0, R: W, w: small ? 76 : CO_W, l: [recMode === 'tier' ? 62 : 48, H - 178], r: [122, Math.max(122, H - 80)], wait });
+  const items = coSides(coItems(SUB_KEYS.filter(k => (CO_PT[k] || []).some(p => at(p).f > .25)), recSel, small ? 2 : 3), at);
+  coDraw(fig, items, ['rec', recMode, recSide, setsWeek, recIn, recSim?.t, items.map(q => q.k)].join(), { L: 0, R: W, w: small ? 76 : CO_W, l: [48, H - 178], r: [122, Math.max(122, H - 80)], wait });
 }
 
 /* ---------- home: the sets of today's workout ---------- */
